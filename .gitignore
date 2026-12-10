@@ -1,0 +1,13 @@
+# never commit secrets or build output
+*.jks
+*.keystore
+*.p12
+*token*.txt
+pair-code.txt
+pairing.json
+config.json
+node_modules/
+build-out/
+build/
+*.apk
+*.bak

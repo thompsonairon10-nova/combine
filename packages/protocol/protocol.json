@@ -1,0 +1,32 @@
+{
+  "name": "nova-link-protocol",
+  "version": 1,
+  "ports": {
+    "stream": 17655,
+    "termSync": 17656,
+    "powersWebUi": 17660,
+    "powersDesktopUi": 17661
+  },
+  "pairing": {
+    "format": "NOVA1-<code>",
+    "pcFiles": ["~/.nova-cli/pairing.json", "~/Desktop/NOVA-PAIR-CODE.txt"],
+    "termTokenFile": "~/.nova-cli/term-token.txt",
+    "termTokenHeader": "x-nova-term-token"
+  },
+  "envelopeJob": {
+    "transport": "file in stream-outbox named <id>.envelope.json, pushed by stream server :17655",
+    "shape": { "type": "envelope", "job": { "id": "string", "kind": "string", "payload": "any" } }
+  },
+  "termSync": {
+    "base": "http://<pc-lan-ip>:17656/term",
+    "auth": "header x-nova-term-token: <term-token.txt contents>",
+    "state": "GET /term/state?since=<n> -> {total, lines[]} (ANSI-stripped terminal output, ring buffer)",
+    "input": "POST /term/input {line} -> runs in the one PC Powers session; exit/quit refused (local-only)",
+    "session": "single PC Powers REPL session; PC window and phone pane mirror the same stream"
+  },
+  "brainSync": {
+    "pc": "~/.nova-cli/",
+    "phone": "/sdcard/Nova/brain/",
+    "files": ["shared-memory.json", "memory.json"]
+  }
+}

@@ -1,0 +1,62 @@
+# combine — Nova Phone ⇄ Nova-Powers, one project
+
+One repo, two deployables, one shared link. This repo was empty
+on GitHub and is used for this combined project.
+
+## Layout
+
+```
+apps/
+  phone-android/   Nova phone app (com.nova.agent). Chat side
+                   STAYS THE SAME — regular chat, no Linux
+                   userland added, no chat changes.
+  powers-pc/       Nova-Powers on the PC: terminal REPL (the
+                   real session), web UI, MCP, ADB hands,
+                   stream server producer.
+packages/
+  protocol/        The link contract both sides build against:
+                   envelope frames, ports, pairing, term sync.
+  brain/           Shared-memory format (PC ~/.nova-cli ⇄
+                   phone /sdcard/Nova/brain).
+```
+
+## The combined app (what's being built)
+
+One app on the phone: regular Nova chat (unchanged) **plus a
+Powers terminal pane in the app**. The pane is a thin client —
+the real Powers session runs on the PC and is the single source
+of truth. Typing in the phone pane executes in the PC session;
+everything the terminal prints streams back to the pane, and
+the PC terminal window shows the same session live. One
+session, synced both ways. See `packages/protocol/`.
+
+Offline: typed lines queue in the existing envelope outbox
+and deliver on reconnect (same mechanism jobs use today).
+
+## Ports
+
+| Port | What |
+|---|---|
+| 17655 | Nova stream server (envelope jobs PC → phone) |
+| 17656 | Powers terminal sync (phone pane ⇄ PC session) |
+| 17660 | Powers web UI (local) |
+| 17661 | Powers desktop UI (local) |
+
+Pairing: `NOVA1-…` code (Desktop\NOVA-PAIR-CODE.txt /
+~/.nova-cli/pairing.json). Term-sync token:
+~/.nova-cli/term-token.txt — never commit tokens or keystores.
+
+## Build order
+
+1. PC: terminal-sync endpoint wired into Powers
+   (`apps/powers-pc/terminal-sync/`).
+2. Phone: terminal pane in the chat screen; chat unchanged.
+3. APK: build from the phone's stamped source bundle
+   (vc249-source, per-file SHA-256 in its INDEX.md; source pin
+   stamped by the build), sign with the 2026 keys, install and
+   verify over ADB.
+
+## Status
+
+Scaffolded 2026-12-10. Phone chat side untouched by design.
+Not yet pushed — push after `gh auth login` (see git remote).
