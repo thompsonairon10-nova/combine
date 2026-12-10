@@ -56,6 +56,12 @@ Pairing: `NOVA1-…` code (Desktop\NOVA-PAIR-CODE.txt /
    stamped by the build), sign with the 2026 keys, install and
    verify over ADB.
 
+## Settings
+
+The web UI's Settings face is wired the same as NovaPhone's —
+same rows, same sources, no fake switches, Harlem-held keys.
+See `apps/powers-pc/web-ui/SETTINGS.md`.
+
 ## Status
 
 Scaffolded 2026-12-10. Phone chat side untouched by design.
