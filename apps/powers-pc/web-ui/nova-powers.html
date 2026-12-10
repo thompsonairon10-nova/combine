@@ -1650,22 +1650,70 @@
         /* Bumped by New chat so a reply owed to the old chat never lands in the fresh one */
         var session = 0;
 
+        /* ---------- Real Powers connection (web app) ----------
+           Session + SSE from the PC Powers server on this origin.
+           Real events drive the right panel (steps/thinking);
+           if Powers is unreachable the built-in preview replies
+           below still answer. */
+        var novaSessionId = null, novaEs = null;
+        function novaHookEvents() {
+          if (novaEs || !novaSessionId) return;
+          window.__novaReal = true;
+          try { novaEs = new EventSource("/api/events?sessionId=" + encodeURIComponent(novaSessionId)); } catch (e) { return; }
+          novaEs.addEventListener("task", function (ev) {
+            try {
+              var d = JSON.parse(ev.data);
+              var msg = d.message || (d.tool ? ((d.status === "started" ? "Running " : "Tool returned: ") + d.tool) : "");
+              if (msg) {
+                document.querySelectorAll("[data-step-words]").forEach(function (el) { el.textContent = msg; });
+                if (d.type === "progress") document.querySelectorAll("[data-thinking]").forEach(function (el) { el.textContent = msg; });
+              }
+            } catch (e) { /* ignore malformed event */ }
+          });
+        }
+        async function novaSession() {
+          if (novaSessionId) return novaSessionId;
+          var saved = localStorage.getItem("novaPowersSession");
+          if (saved) {
+            var rr = await fetch("/api/session/resume", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId: saved }) });
+            if (rr.ok) { novaSessionId = saved; novaHookEvents(); return novaSessionId; }
+          }
+          var r = await fetch("/api/session", { method: "POST" });
+          var d = await r.json();
+          novaSessionId = d.id;
+          localStorage.setItem("novaPowersSession", d.id);
+          novaHookEvents();
+          return novaSessionId;
+        }
+        async function novaRealReply(text) {
+          var sid = await novaSession();
+          var r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId: sid, text: text, images: [], roundLimit: 10 }) });
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.error || "Powers unavailable");
+          if (!d.answer) throw new Error("Empty reply");
+          return d.answer;
+        }
+
         function processQueue() {
           if (busy || queue.length === 0) return;
           busy = true;
           var text = queue.shift();
           var mySession = session;
           var typing = showTyping();
-          var wait = reduced ? 250 : 950 + Math.min(text.length * 12, 550);
-          setTimeout(function () {
+          novaRealReply(text).then(function (reply) {
             if (mySession !== session) return;
             typing.remove();
-            var reply = replyFor(text);
             addNova(reply);
             addEventStep("Replying", "brain", "Nova replied in the chat", reply);
+          }).catch(function () {
+            if (mySession !== session) return;
+            typing.remove();
+            addNova(replyFor(text));
+            addEventStep("Replying", "brain", "Nova replied in the chat (preview)", text);
+          }).then(function () {
             busy = false;
             processQueue();
-          }, wait);
+          });
         }
 
         function send(text) {
@@ -2323,6 +2371,42 @@
           termScroll.scrollTop = termScroll.scrollHeight;
         }
 
+        /* ---------- Terminal wire: real PC Powers session (:17656) ---------- */
+        var termToken = null, termSince = 0, termPollTimer = null;
+        async function termEnsureToken() {
+          if (termToken) return termToken;
+          var r = await fetch("/api/term-token");
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.error || "no token");
+          termToken = d.token;
+          return termToken;
+        }
+        async function termPollOnce() {
+          try {
+            var tk = await termEnsureToken();
+            var r = await fetch("http://" + location.hostname + ":17656/term/state?since=" + termSince, { headers: { "x-nova-term-token": tk } });
+            if (!r.ok) return;
+            var d = await r.json();
+            termSince = d.total;
+            (d.lines || []).forEach(function (l) {
+              if (!l || l.indexOf("? ") === 0) return;
+              l.split("\n").forEach(function (part) { if (part.trim()) termPrint(part); });
+            });
+            termScroll.scrollTop = termScroll.scrollHeight;
+          } catch (e) { /* bridge offline: preview below still works */ }
+        }
+        function termSendReal(text) {
+          termEnsureToken().then(function (tk) {
+            if (!termPollTimer) termPollTimer = setInterval(termPollOnce, 1500);
+            return fetch("http://" + location.hostname + ":17656/term/input", { method: "POST", headers: { "content-type": "application/json", "x-nova-term-token": tk }, body: JSON.stringify({ line: text }) });
+          }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d.ok) termPrint("[bridge] " + (d.error || "unavailable"), "gold");
+            termPollOnce();
+          }).catch(function () {
+            termPrint("[bridge offline] PC Powers terminal unreachable — preview only.", "gold");
+          });
+        }
+
         function termRun(raw) {
           var text = raw.trim();
           if (!text) return;
@@ -2332,6 +2416,13 @@
           var parts = (slashed ? text.slice(1) : text).split(/\s+/);
           var cmd = parts[0].toLowerCase();
           var arg = parts.slice(1).join(" ");
+          /* Wired: everything except exit/clear runs in the real
+             PC Powers session via term-sync; exit backs out to
+             chat here, clear re-seeds from the synced scroll. */
+          if (cmd === "exit" || cmd === "quit") { termPrint("Nova out. ✦", "cyan"); setTimeout(function () { showView("chat"); }, reduced ? 60 : 480); return; }
+          if (cmd === "clear") { termScroll.textContent = ""; termSince = 0; termPollOnce(); return; }
+          termSendReal(text);
+          return;
           switch (cmd) {
             case "help":
               termPrint("Nova Powers CLI — doors:", "cyan");
