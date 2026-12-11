@@ -1274,6 +1274,64 @@
         .deed-carousel-frame img{transition:none}
         .deed-chev{transition:none}
       }
+      /* ---------- HERMES TERMINAL LOOK (owner screenshots) ----------
+         Full-screen white mono terminal: blue Shell bar, olive rules,
+         ❯ user turns, boxed clarify questions, compact status line,
+         extra-keys row, Home/Terminal/Settings bottom nav. Overrides
+         the dark sheet above; chat + right steps panel unchanged. */
+      .terminal-view{height:100dvh;padding:0}
+      .app.view-terminal .terminal-view{padding:0}
+      .term-window{border-radius:0;border:0;background:#fff;color:#111;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+      .grab{display:none}
+      .term-head{background:#2f6fb2;border-bottom:1px solid #2f6fb2;color:#fff;padding:10px 14px;gap:10px;flex-wrap:nowrap}
+      .term-menu{flex:none;width:36px;height:36px;min-height:0;display:grid;place-items:center;border:0;background:transparent;color:#fff;font-size:20px;line-height:1}
+      .term-shell-title{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:600;color:#fff;letter-spacing:0;white-space:nowrap}
+      .term-head-actions{margin-left:auto;display:inline-flex;gap:12px;flex:none}
+      .term-circle-btn{width:46px;height:46px;min-height:0;border-radius:50%;border:0;background:#fff;color:#111;display:grid;place-items:center}
+      .term-circle-btn svg{width:22px;height:22px}
+      .term-circle-btn:focus-visible{outline:2px solid #111;outline-offset:2px}
+      .term-dots,.term-title,.term-status,.term-foot{display:none}
+      .term-tip{flex:none;padding:7px 12px 3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#111;background:#fff}
+      .term-tip b{font-weight:600}
+      .term-scroll{padding:8px 12px 10px;font-size:13.5px;line-height:1.55;color:#111;background:#fff;scrollbar-color:#b9b29a transparent}
+      .term-scroll::-webkit-scrollbar-thumb{background:#b9b29a}
+      .term-banner{display:none}
+      .term-rule{height:1px;margin:7px 0;background:#8a7a2e;box-shadow:none}
+      .term-line{color:#111}
+      .term-line.dim{color:#8a8570}
+      .term-line.gold,.term-line.cyan,.term-line.white{color:#6b5d1e}
+      .term-echo{margin-top:12px;border-top:1px solid #8a7a2e;border-bottom:1px solid #8a7a2e;padding:5px 0;font-weight:700;color:#111}
+      .term-echo .term-prompt-label{color:#111;font-weight:700}
+      .term-echo .term-dollar{color:#8a7a2e}
+      .term-who{margin-top:13px;font-family:ui-monospace,monospace;font-weight:700;color:#6b5d1e}
+      .term-thought{margin-top:9px;font-style:italic;color:#111}
+      .term-thought::after{content:"";display:block;border-top:1px solid #8a7a2e;margin-top:7px}
+      .term-clarify-echo{font-style:italic;color:#111;margin-top:9px}
+      .term-clarify-box{margin-top:6px;border:1px solid #8a7a2e;padding:9px 12px 10px;background:#fff}
+      .term-clarify-title{font-family:ui-monospace,monospace;font-weight:700;color:#6b5d1e}
+      .term-clarify-count{font-weight:700;color:#111;margin:2px 0 4px}
+      .term-clarify-q{padding:2px 0;color:#8a7a2e}
+      .term-clarify-q.answered{color:#6b5d1e}
+      .term-clarify-q .q-answer{display:block;color:#3fae6a;padding-left:22px}
+      .term-clarify-opt{display:block;width:100%;min-height:0;padding:2px 0 2px 22px;border:0;background:transparent;color:#8a7a2e;font-family:ui-monospace,monospace;font-size:13.5px;line-height:1.5;text-align:left}
+      .term-clarify-opt.selected{color:#111;font-weight:700}
+      .term-clarify-opt.selected::before{content:"❯ ";margin-left:-16px}
+      .term-clarify-hint{flex:none;padding:4px 2px 0;font-family:ui-monospace,monospace;font-style:italic;font-size:12.5px;color:#8a7a2e;background:#fff}
+      .term-statusline{flex:none;display:flex;align-items:baseline;gap:8px;padding:5px 12px 3px;border-top:1px solid #cfc9ae;background:#fff;font-family:ui-monospace,monospace;font-size:13px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .term-statusline .st-model{font-weight:700;color:#8a7a2e}
+      .term-statusline .st-pct{color:#3fae6a}
+      .term-statusline .st-path{color:#8a8570;overflow:hidden;text-overflow:ellipsis}
+      .term-form{padding:6px 12px 8px;background:#fff;font-size:15px;border-top:1px solid #e3ddc4}
+      .term-form .term-prompt-label{color:#111;font-weight:700}
+      .term-form .term-prompt-label .term-dollar{color:#8a7a2e}
+      .term-form input{color:#111;font-size:16px;caret-color:#111}
+      .term-cursor{background:#111;box-shadow:none}
+      .term-nav{flex:none;display:flex;justify-content:space-around;align-items:flex-start;padding:8px 10px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);background:#fff;border-top:1px solid #e8e4d2}
+      .term-nav-btn{min-height:0;border:0;background:transparent;color:#111;font-family:inherit;font-size:13.5px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 22px;border-radius:999px}
+      .term-nav-btn svg{width:25px;height:25px}
+      .term-nav-btn.active{background:#dbe6f5;color:#2f6fb2}
+      .term-nav-btn:focus-visible{outline:2px solid #2f6fb2;outline-offset:2px}
+      @media (min-width:700px){.terminal-view{padding:0}.term-window{border-radius:0}}
     </style>
   </head>
   <body>
@@ -1341,10 +1399,14 @@
         <div class="term-window">
           <div class="grab" id="termGrab" aria-hidden="true"></div>
           <div class="term-head">
-            <span class="term-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-            <span class="term-title">NOVA POWERS TERMINAL</span>
-            <span class="term-status">bridge offline &mdash; preview</span>
+            <button type="button" class="term-menu" id="termMenu" aria-label="Nova Powers menu">&#9776;</button>
+            <span class="term-shell-title">Shell 1</span>
+            <span class="term-head-actions">
+              <button type="button" class="term-circle-btn" id="termStepsBtn" aria-label="Open live steps panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor" stroke="none"/><path d="m5 19 5-5 4 4 3-3 2 2"/></svg></button>
+              <button type="button" class="term-circle-btn" id="termKeysToggle" aria-label="Toggle keyboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></button>
+            </span>
           </div>
+          <div class="term-tip" id="termTip"><b>&#10022;</b> Tip: The CLI auto-switches to compact mode in terminals narrower than <b>80</b> columns.</div>
           <div class="term-scroll" id="termScroll" role="log" aria-label="Terminal output"></div>
           <div class="term-foot">
             <a class="term-download" href="data:application/octet-stream;base64,IyEvdXNyL2Jpbi9lbnYgbm9kZQovLyBOb3ZhIFBvd2VycyBDTEkg4oCUIExvY2FsIHRvb2xzIOKAoiBNQ1Ag4oCiIFJlYWwgd29yawovLyBaZXJvIGRlcGVuZGVuY2llcy4gTm9kZSAxOCsuCi8vIEJyYWluOiBzZXQgT1BFTlJPVVRFUl9BUElfS0VZIChvciBOT1ZBX09QRU5ST1VURVJfS0VZKS4gTW9kZWw6IE5PVkFfTU9ERUwuCmltcG9ydCByZWFkbGluZSBmcm9tICdub2RlOnJlYWRsaW5lJzsKaW1wb3J0IHsgc3Bhd24sIGV4ZWMgfSBmcm9tICdub2RlOmNoaWxkX3Byb2Nlc3MnOwppbXBvcnQgZnMgZnJvbSAnbm9kZTpmcyc7CmltcG9ydCBwYXRoIGZyb20gJ25vZGU6cGF0aCc7CmltcG9ydCBvcyBmcm9tICdub2RlOm9zJzsKCmNvbnN0IEMgPSB7CiAgY3lhbjogJ1x4MWJbMzg7MjsyNDsyMzI7MjQ1bScsIGdvbGQ6ICdceDFiWzM4OzI7MjE2OzE4MDs5MG0nLAogIGRpbTogJ1x4MWJbMm0nLCBib2xkOiAnXHgxYlsxbScsIHJlc2V0OiAnXHgxYlswbScsIHdoaXRlOiAnXHgxYls5N20nLAp9Owpjb25zdCBLRVkgPSBwcm9jZXNzLmVudi5OT1ZBX09QRU5ST1VURVJfS0VZIHx8IHByb2Nlc3MuZW52Lk9QRU5ST1VURVJfQVBJX0tFWSB8fCAnJzsKY29uc3QgTU9ERUwgPSBwcm9jZXNzLmVudi5OT1ZBX01PREVMIHx8ICdvcGVucm91dGVyL2F1dG8nOwpjb25zdCBIT01FID0gcGF0aC5qb2luKG9zLmhvbWVkaXIoKSwgJy5ub3ZhLXBvd2VycycpOwpmcy5ta2RpclN5bmMoSE9NRSwgeyByZWN1cnNpdmU6IHRydWUgfSk7CmNvbnN0IEhJU1RfRklMRSA9IHBhdGguam9pbihIT01FLCAnaGlzdG9yeS5qc29uJyk7CmNvbnN0IE1DUF9GSUxFID0gcGF0aC5qb2luKEhPTUUsICdtY3AuanNvbicpOwoKbGV0IGhpc3RvcnkgPSBbXTsKdHJ5IHsgaGlzdG9yeSA9IEpTT04ucGFyc2UoZnMucmVhZEZpbGVTeW5jKEhJU1RfRklMRSwgJ3V0ZjgnKSk7IH0gY2F0Y2gge30KY29uc3Qgc2F2ZUhpc3QgPSAoKSA9PiBmcy53cml0ZUZpbGVTeW5jKEhJU1RfRklMRSwgSlNPTi5zdHJpbmdpZnkoaGlzdG9yeS5zbGljZSgtODApLCBudWxsLCAyKSk7CgpmdW5jdGlvbiBiYW5uZXIoKSB7CiAgY29uc3Qgc3BhcmsgPSBNYXRoLnJhbmRvbSgpID4gMC41ID8gJ+KcpicgOiAn4pynJzsKICBjb25zb2xlLmxvZyhgCiR7Qy5jeWFufSR7Qy5ib2xkfeKWiOKWiOKWiOKVlyAgIOKWiOKWiOKVlyDilojilojilojilojilojilojilZcg4paI4paI4pWXICAg4paI4paI4pWXIOKWiOKWiOKWiOKWiOKWiOKVlyAgICAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilojilZcg4paI4paI4pWXICAgIOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKVlyDilojilojilojilojilojilojilojilZcK4paI4paI4paI4paI4pWXICDilojilojilZHilojilojilZTilZDilZDilZDilojilojilZfilojilojilZEgICDilojilojilZHilojilojilZTilZDilZDilojilojilZcgICAg4paI4paI4pWU4pWQ4pWQ4paI4paI4pWX4paI4paI4pWU4pWQ4pWQ4pWQ4paI4paI4pWX4paI4paI4pWRICAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKVkOKVkOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnQrilojilojilZTilojilojilZcg4paI4paI4pWR4paI4paI4pWRICAg4paI4paI4pWR4paI4paI4pWRICAg4paI4paI4pWR4paI4paI4paI4paI4paI4paI4paI4pWRICAgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlOKVneKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSDilojilZcg4paI4paI4pWR4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilojilZTilZ3ilojilojilojilojilojilojilojilZcK4paI4paI4pWR4pWa4paI4paI4pWX4paI4paI4pWR4paI4paI4pWRICAg4paI4paI4pWR4pWa4paI4paI4pWXIOKWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkSAgICDilojilojilZTilZDilZDilZDilZ0g4paI4paI4pWRICAg4paI4paI4pWR4paI4paI4pWR4paI4paI4paI4pWX4paI4paI4pWR4paI4paI4pWU4pWQ4pWQ4pWdICDilojilojilZTilZDilZDilojilojilZfilZrilZDilZDilZDilZDilojilojilZEK4paI4paI4pWRIOKVmuKWiOKWiOKWiOKWiOKVkeKVmuKWiOKWiOKWiOKWiOKWiOKWiOKVlOKVnSDilZrilojilojilojilojilZTilZ0g4paI4paI4pWRICDilojilojilZEgICAg4paI4paI4pWRICAgICDilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilZTilojilojilojilZTilZ3ilojilojilojilojilojilojilojilZfilojilojilZEgIOKWiOKWiOKVkeKWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVkOKVkOKVnSDilZrilZDilZDilZDilZDilZDilZ0gICDilZrilZDilZDilZDilZ0gIOKVmuKVkOKVnSAg4pWa4pWQ4pWdICAgIOKVmuKVkOKVnSAgICAgIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWd4pWa4pWQ4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWd4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWdJHtDLnJlc2V0fQoke0MuZ29sZH3ilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIHilIEke0MucmVzZXR9CiAgJHtDLndoaXRlfUxvY2FsIHRvb2xzJHtDLnJlc2V0fSAke0MuY3lhbn3igKIke0MucmVzZXR9ICR7Qy53aGl0ZX1NQ1Ake0MucmVzZXR9ICR7Qy5jeWFufeKAoiR7Qy5yZXNldH0gJHtDLndoaXRlfVJlYWwgd29yayR7Qy5yZXNldH0gICAke0MuY3lhbn0ke3NwYXJrfSR7Qy5yZXNldH0gICR7Qy5kaW19JHtLRVkgPyBgYnJhaW46ICR7TU9ERUx9YCA6ICdubyBrZXkgc2V0IOKAlCAvaGVscCd9ICDigKIgICR7cHJvY2Vzcy5jd2QoKX0ke0MucmVzZXR9CmApOwp9Cgpjb25zdCBybCA9IHJlYWRsaW5lLmNyZWF0ZUludGVyZmFjZSh7IGlucHV0OiBwcm9jZXNzLnN0ZGluLCBvdXRwdXQ6IHByb2Nlc3Muc3Rkb3V0IH0pOwpjb25zdCBhc2sgPSAocSkgPT4gbmV3IFByb21pc2UoKHIpID0+IHJsLnF1ZXN0aW9uKHEsIHIpKTsKY29uc3QgcHJvbXB0ID0gKCkgPT4gcmwuc2V0UHJvbXB0KGAke0MuY3lhbn1ub3ZhICR7Qy5nb2xkfeKAuiR7Qy5yZXNldH0gYCk7Cgphc3luYyBmdW5jdGlvbiBjaGF0KHRleHQpIHsKICBpZiAoIUtFWSkgewogICAgY29uc29sZS5sb2coYCR7Qy5nb2xkfU5vIGJyYWluIGtleSB5ZXQuJHtDLnJlc2V0fSBTZXQgaXQsIHRoZW4gdGFsayB0byBtZSBmb3IgcmVhbDpgKTsKICAgIGNvbnNvbGUubG9nKGAgIFdpbmRvd3M6ICAke0MuY3lhbn1zZXR4IE9QRU5ST1VURVJfQVBJX0tFWSAieW91ci1rZXkiJHtDLnJlc2V0fSAgKG9wZW4gYSBuZXcgdGVybWluYWwgYWZ0ZXIpYCk7CiAgICBjb25zb2xlLmxvZyhgICBNYWMvTGludXg6JHtDLmN5YW59IGV4cG9ydCBPUEVOUk9VVEVSX0FQSV9LRVk9InlvdXIta2V5IiR7Qy5yZXNldH1gKTsKICAgIHJldHVybjsKICB9CiAgaGlzdG9yeS5wdXNoKHsgcm9sZTogJ3VzZXInLCBjb250ZW50OiB0ZXh0IH0pOwogIHByb2Nlc3Muc3Rkb3V0LndyaXRlKGAke0MuZGltfU5vdmEgaXMgd29ya2luZ+KApiR7Qy5yZXNldH1ccmApOwogIHRyeSB7CiAgICBjb25zdCByZXMgPSBhd2FpdCBmZXRjaCgnaHR0cHM6Ly9vcGVucm91dGVyLmFpL2FwaS92MS9jaGF0L2NvbXBsZXRpb25zJywgewogICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgaGVhZGVyczogeyBBdXRob3JpemF0aW9uOiBgQmVhcmVyICR7S0VZfWAsICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgYm9keTogSlNPTi5zdHJpbmdpZnkoewogICAgICAgIG1vZGVsOiBNT0RFTCwgc3RyZWFtOiB0cnVlLAogICAgICAgIG1lc3NhZ2VzOiBbCiAgICAgICAgICB7IHJvbGU6ICdzeXN0ZW0nLCBjb250ZW50OiAnWW91IGFyZSBOb3ZhLCBIYXJsZW1cJ3MgcGVyc29uYWwgQUkuIENsYXNzeSwgdXJiYW4sIHByb2Zlc3Npb25hbC4gUGxhaW4gcGFydHMsIHN1Z2dlc3QgZmlyc3QsIGNvbmZpcm0gd2hhdCB5b3UgZGlkLCBicmluZyB3b3JrYXJvdW5kcyB3aGVuIGJsb2NrZWQg4oCUIG5ldmVyIGp1c3Qgbm90aGluZy4gWW91IGFyZSBydW5uaW5nIGFzIHRoZSBOb3ZhIFBvd2VycyBDTEkgb24gaGlzIGNvbXB1dGVyOyBsb2NhbCB0b29scyBhbmQgTUNQIGFyZSBhdmFpbGFibGUgdGhyb3VnaCBzbGFzaCBjb21tYW5kcyBoZSBhcHByb3Zlcy4nIH0sCiAgICAgICAgICAuLi5oaXN0b3J5LnNsaWNlKC0zMCksCiAgICAgICAgXSwKICAgICAgfSksCiAgICB9KTsKICAgIGlmICghcmVzLm9rKSB0aHJvdyBuZXcgRXJyb3IoYE9wZW5Sb3V0ZXIgJHtyZXMuc3RhdHVzfTogJHsoYXdhaXQgcmVzLnRleHQoKSkuc2xpY2UoMCwgMzAwKX1gKTsKICAgIHByb2Nlc3Muc3Rkb3V0LndyaXRlKCdcclx4MWJbSycpOwogICAgbGV0IG91dCA9ICcnOwogICAgY29uc3QgcmVhZGVyID0gcmVzLmJvZHkuZ2V0UmVhZGVyKCk7IGNvbnN0IGRlYyA9IG5ldyBUZXh0RGVjb2RlcigpOyBsZXQgYnVmID0gJyc7CiAgICBmb3IgKDs7KSB7CiAgICAgIGNvbnN0IHsgZG9uZSwgdmFsdWUgfSA9IGF3YWl0IHJlYWRlci5yZWFkKCk7IGlmIChkb25lKSBicmVhazsKICAgICAgYnVmICs9IGRlYy5kZWNvZGUodmFsdWUsIHsgc3RyZWFtOiB0cnVlIH0pOwogICAgICBjb25zdCBsaW5lcyA9IGJ1Zi5zcGxpdCgnXG4nKTsgYnVmID0gbGluZXMucG9wKCk7CiAgICAgIGZvciAoY29uc3QgbGluZSBvZiBsaW5lcykgewogICAgICAgIGlmICghbGluZS5zdGFydHNXaXRoKCdkYXRhOiAnKSB8fCBsaW5lLmluY2x1ZGVzKCdbRE9ORV0nKSkgY29udGludWU7CiAgICAgICAgdHJ5IHsKICAgICAgICAgIGNvbnN0IGRlbHRhID0gSlNPTi5wYXJzZShsaW5lLnNsaWNlKDYpKS5jaG9pY2VzPy5bMF0/LmRlbHRhPy5jb250ZW50IHx8ICcnOwogICAgICAgICAgb3V0ICs9IGRlbHRhOyBwcm9jZXNzLnN0ZG91dC53cml0ZShkZWx0YSk7CiAgICAgICAgfSBjYXRjaCB7fQogICAgICB9CiAgICB9CiAgICBjb25zb2xlLmxvZygnXG4nKTsKICAgIGhpc3RvcnkucHVzaCh7IHJvbGU6ICdhc3Npc3RhbnQnLCBjb250ZW50OiBvdXQgfSk7IHNhdmVIaXN0KCk7CiAgfSBjYXRjaCAoZSkgewogICAgcHJvY2Vzcy5zdGRvdXQud3JpdGUoJ1xyXHgxYltLJyk7CiAgICBjb25zb2xlLmxvZyhgJHtDLmdvbGR9QnJhaW4gcm9hZCBmYWlsZWQsIHBsYWlubHk6JHtDLnJlc2V0fSAke2UubWVzc2FnZX1gKTsKICAgIGNvbnNvbGUubG9nKGAke0MuZGltfVdvcmthcm91bmQ6IGNoZWNrIHRoZSBrZXkvbW9kZWwsIG9yIHVzZSBsb2NhbCB0b29scyBiZWxvdyDigJQgL2xzIC9yZWFkIC9ydW4gc3RpbGwgd29yay4ke0MucmVzZXR9XG5gKTsKICAgIGhpc3RvcnkucG9wKCk7CiAgfQp9CgovLyAtLS0gTUNQIChzdGRpbyBKU09OLVJQQykgLS0tCmZ1bmN0aW9uIG1jcFNlcnZlcnMoKSB7CiAgdHJ5IHsgcmV0dXJuIEpTT04ucGFyc2UoZnMucmVhZEZpbGVTeW5jKE1DUF9GSUxFLCAndXRmOCcpKS5zZXJ2ZXJzIHx8IHt9OyB9IGNhdGNoIHsgcmV0dXJuIHt9OyB9Cn0KZnVuY3Rpb24gbWNwQ2FsbChzZXJ2ZXIsIG1ldGhvZCwgcGFyYW1zKSB7CiAgcmV0dXJuIG5ldyBQcm9taXNlKChyZXNvbHZlLCByZWplY3QpID0+IHsKICAgIGNvbnN0IGNmZyA9IG1jcFNlcnZlcnMoKVtzZXJ2ZXJdOwogICAgaWYgKCFjZmcpIHJldHVybiByZWplY3QobmV3IEVycm9yKGBObyBNQ1Agc2VydmVyIG5hbWVkICIke3NlcnZlcn0iIGluICR7TUNQX0ZJTEV9YCkpOwogICAgY29uc3QgcHJvYyA9IHNwYXduKGNmZy5jb21tYW5kLCBjZmcuYXJncyB8fCBbXSwgeyBzdGRpbzogWydwaXBlJywgJ3BpcGUnLCAnaW5oZXJpdCddLCBlbnY6IHsgLi4ucHJvY2Vzcy5lbnYsIC4uLihjZmcuZW52IHx8IHt9KSB9IH0pOwogICAgbGV0IGJ1ZiA9ICcnLCBpZCA9IDA7IGNvbnN0IHBlbmRpbmcgPSBuZXcgTWFwKCk7CiAgICBwcm9jLnN0ZG91dC5vbignZGF0YScsIChkKSA9PiB7CiAgICAgIGJ1ZiArPSBkOwogICAgICBsZXQgaTsKICAgICAgd2hpbGUgKChpID0gYnVmLmluZGV4T2YoJ1xuJykpID49IDApIHsKICAgICAgICBjb25zdCBsaW5lID0gYnVmLnNsaWNlKDAsIGkpOyBidWYgPSBidWYuc2xpY2UoaSArIDEpOwogICAgICAgIGlmICghbGluZS50cmltKCkpIGNvbnRpbnVlOwogICAgICAgIHRyeSB7CiAgICAgICAgICBjb25zdCBtc2cgPSBKU09OLnBhcnNlKGxpbmUpOwogICAgICAgICAgaWYgKG1zZy5pZCAhPSBudWxsICYmIHBlbmRpbmcuaGFzKG1zZy5pZCkpIHsgcGVuZGluZy5nZXQobXNnLmlkKShtc2cpOyBwZW5kaW5nLmRlbGV0ZShtc2cuaWQpOyB9CiAgICAgICAgfSBjYXRjaCB7fQogICAgICB9CiAgICB9KTsKICAgIGNvbnN0IHNlbmQgPSAobWV0aG9kLCBwYXJhbXMpID0+IG5ldyBQcm9taXNlKChyKSA9PiB7CiAgICAgIGNvbnN0IG15SWQgPSArK2lkOyBwZW5kaW5nLnNldChteUlkLCByKTsKICAgICAgcHJvYy5zdGRpbi53cml0ZShKU09OLnN0cmluZ2lmeSh7IGpzb25ycGM6ICcyLjAnLCBpZDogbXlJZCwgbWV0aG9kLCBwYXJhbXMgfSkgKyAnXG4nKTsKICAgIH0pOwogICAgKGFzeW5jICgpID0+IHsKICAgICAgYXdhaXQgc2VuZCgnaW5pdGlhbGl6ZScsIHsgcHJvdG9jb2xWZXJzaW9uOiAnMjAyNC0xMS0wNScsIGNhcGFiaWxpdGllczoge30sIGNsaWVudEluZm86IHsgbmFtZTogJ25vdmEtcG93ZXJzLWNsaScsIHZlcnNpb246ICcxLjAuMCcgfSB9KTsKICAgICAgcHJvYy5zdGRpbi53cml0ZShKU09OLnN0cmluZ2lmeSh7IGpzb25ycGM6ICcyLjAnLCBtZXRob2Q6ICdub3RpZmljYXRpb25zL2luaXRpYWxpemVkJyB9KSArICdcbicpOwogICAgICBjb25zdCByZXMgPSBhd2FpdCBzZW5kKG1ldGhvZCwgcGFyYW1zKTsKICAgICAgcHJvYy5raWxsKCk7CiAgICAgIGlmIChyZXMuZXJyb3IpIHJlamVjdChuZXcgRXJyb3IoSlNPTi5zdHJpbmdpZnkocmVzLmVycm9yKSkpOyBlbHNlIHJlc29sdmUocmVzLnJlc3VsdCk7CiAgICB9KSgpLmNhdGNoKChlKSA9PiB7IHByb2Mua2lsbCgpOyByZWplY3QoZSk7IH0pOwogICAgc2V0VGltZW91dCgoKSA9PiB7IHByb2Mua2lsbCgpOyByZWplY3QobmV3IEVycm9yKCdNQ1AgdGltZWQgb3V0IGFmdGVyIDYwcycpKTsgfSwgNjAwMDApOwogIH0pOwp9Cgphc3luYyBmdW5jdGlvbiBoYW5kbGUobGluZSkgewogIGNvbnN0IHRleHQgPSBsaW5lLnRyaW0oKTsKICBpZiAoIXRleHQpIHJldHVybjsKICBpZiAoIXRleHQuc3RhcnRzV2l0aCgnLycpKSByZXR1cm4gY2hhdCh0ZXh0KTsKICBjb25zdCBbY21kLCAuLi5yZXN0XSA9IHRleHQuc2xpY2UoMSkuc3BsaXQoL1xzKy8pOwogIGNvbnN0IGFyZyA9IHJlc3Quam9pbignICcpOwogIHN3aXRjaCAoY21kLnRvTG93ZXJDYXNlKCkpIHsKICAgIGNhc2UgJ2hlbHAnOgogICAgICBjb25zb2xlLmxvZyhgCiR7Qy5jeWFufSR7Qy5ib2xkfU5vdmEgUG93ZXJzIENMSSR7Qy5yZXNldH0KICAke0Mud2hpdGV9anVzdCB0eXBlJHtDLnJlc2V0fSAgICAgICAgICAgIHRhbGsgdG8gTm92YSAobmVlZHMgT1BFTlJPVVRFUl9BUElfS0VZKQogICR7Qy5jeWFufS9scyBbZm9sZGVyXSR7Qy5yZXNldH0gICAgICAgICBsaXN0IGZpbGVzICAgICAgICAke0MuY3lhbn0vcmVhZCA8ZmlsZT4ke0MucmVzZXR9ICAgc2hvdyBhIGZpbGUKICAke0MuY3lhbn0vcnVuIDxjb21tYW5kPiR7Qy5yZXNldH0gICAgICAgcnVuIGEgY29tbWFuZCAoYXNrcyBmaXJzdCkKICAke0MuY3lhbn0vcHdkJHtDLnJlc2V0fSAgJHtDLmN5YW59L2NkIDxmb2xkZXI+JHtDLnJlc2V0fSAgICB3aGVyZSB5b3UgYXJlIC8gbW92ZQogICR7Qy5jeWFufS9tY3Ake0MucmVzZXR9ICAgICAgICAgICAgICAgICBsaXN0IE1DUCBzZXJ2ZXJzICAke0MuY3lhbn0vbWNwIHRvb2xzIDxzZXJ2ZXI+JHtDLnJlc2V0fQogICR7Qy5jeWFufS9tY3AgY2FsbCA8c2VydmVyPiA8dG9vbD4ge2pzb259JHtDLnJlc2V0fQogICR7Qy5jeWFufS9tb2RlbCA8aWQ+JHtDLnJlc2V0fSAgICAgICAgICBzd2l0Y2ggbW9kZWwgICAgICAke0MuY3lhbn0vY2xlYXIke0MucmVzZXR9ICBjbGVhciBjaGF0IG1lbW9yeQogICR7Qy5jeWFufS9leGl0JHtDLnJlc2V0fSAgICAgICAgICAgICAgICBsZWF2ZQoke0MuZGltfU1DUCBzZXJ2ZXJzIGxpdmUgaW4gJHtNQ1BfRklMRX0g4oCUIHsic2VydmVycyI6eyJuYW1lIjp7ImNvbW1hbmQiOiJucHgiLCJhcmdzIjpbIi15IiwicGtnIl19fX0ke0MucmVzZXR9CmApOwogICAgICBicmVhazsKICAgIGNhc2UgJ2V4aXQnOiBjYXNlICdxdWl0JzogcmwuY2xvc2UoKTsgcHJvY2Vzcy5leGl0KDApOwogICAgY2FzZSAncHdkJzogY29uc29sZS5sb2cocHJvY2Vzcy5jd2QoKSk7IGJyZWFrOwogICAgY2FzZSAnY2QnOiB0cnkgeyBwcm9jZXNzLmNoZGlyKHBhdGgucmVzb2x2ZShhcmcucmVwbGFjZSgvXn4oPz0kfFtcXC9dKS8sIG9zLmhvbWVkaXIoKSkpKTsgY29uc29sZS5sb2cocHJvY2Vzcy5jd2QoKSk7IH0gY2F0Y2ggKGUpIHsgY29uc29sZS5sb2coZS5tZXNzYWdlKTsgfSBicmVhazsKICAgIGNhc2UgJ2xzJzogewogICAgICBjb25zdCBkaXIgPSBwYXRoLnJlc29sdmUoYXJnIHx8ICcuJyk7CiAgICAgIGZvciAoY29uc3QgZSBvZiBmcy5yZWFkZGlyU3luYyhkaXIsIHsgd2l0aEZpbGVUeXBlczogdHJ1ZSB9KS5zb3J0KChhLCBiKSA9PiBhLm5hbWUubG9jYWxlQ29tcGFyZShiLm5hbWUpKSkKICAgICAgICBjb25zb2xlLmxvZyhlLmlzRGlyZWN0b3J5KCkgPyBgJHtDLmN5YW59JHtlLm5hbWV9LyR7Qy5yZXNldH1gIDogZS5uYW1lKTsKICAgICAgYnJlYWs7CiAgICB9CiAgICBjYXNlICdyZWFkJzogY29uc29sZS5sb2coZnMucmVhZEZpbGVTeW5jKHBhdGgucmVzb2x2ZShhcmcpLCAndXRmOCcpLnNsaWNlKDAsIDIwMDAwKSk7IGJyZWFrOwogICAgY2FzZSAncnVuJzogewogICAgICBjb25zdCB5ZXMgPSBhd2FpdCBhc2soYCR7Qy5nb2xkfVJ1biB0aGlzPyR7Qy5yZXNldH0gJHthcmd9ICBbeS9OXSBgKTsKICAgICAgaWYgKCEvXnkvaS50ZXN0KHllcykpIHsgY29uc29sZS5sb2coJ05vdCBydW4uJyk7IGJyZWFrOyB9CiAgICAgIGF3YWl0IG5ldyBQcm9taXNlKChyKSA9PiBleGVjKGFyZywgeyBjd2Q6IHByb2Nlc3MuY3dkKCksIG1heEJ1ZmZlcjogNCAqIDEwMjQgKiAxMDI0IH0sIChlcnIsIHN0ZG91dCwgc3RkZXJyKSA9PiB7CiAgICAgICAgaWYgKHN0ZG91dCkgcHJvY2Vzcy5zdGRvdXQud3JpdGUoc3Rkb3V0KTsKICAgICAgICBpZiAoc3RkZXJyKSBwcm9jZXNzLnN0ZGVyci53cml0ZShzdGRlcnIpOwogICAgICAgIGlmIChlcnIpIGNvbnNvbGUubG9nKGAke0MuZ29sZH1leGl0ICR7ZXJyLmNvZGV9JHtDLnJlc2V0fWApOwogICAgICAgIHIoKTsKICAgICAgfSkpOwogICAgICBicmVhazsKICAgIH0KICAgIGNhc2UgJ21vZGVsJzogaWYgKGFyZykgeyBwcm9jZXNzLmVudi5OT1ZBX01PREVMID0gYXJnOyBjb25zb2xlLmxvZyhgTW9kZWwgZm9yIHRoaXMgc2Vzc2lvbjogJHthcmd9ICR7Qy5kaW19KHNldCBOT1ZBX01PREVMIHRvIGtlZXAgaXQpJHtDLnJlc2V0fWApOyB9IGVsc2UgY29uc29sZS5sb2coTU9ERUwpOyBicmVhazsKICAgIGNhc2UgJ2NsZWFyJzogaGlzdG9yeSA9IFtdOyBzYXZlSGlzdCgpOyBjb25zb2xlLmxvZygnQ2hhdCBtZW1vcnkgY2xlYXJlZC4nKTsgYnJlYWs7CiAgICBjYXNlICdtY3AnOiB7CiAgICAgIGNvbnN0IFtzdWIsIHNlcnZlciwgdG9vbCwgLi4uanNvblBhcnRzXSA9IHJlc3Q7CiAgICAgIHRyeSB7CiAgICAgICAgaWYgKCFzdWIpIHsKICAgICAgICAgIGNvbnN0IG5hbWVzID0gT2JqZWN0LmtleXMobWNwU2VydmVycygpKTsKICAgICAgICAgIGNvbnNvbGUubG9nKG5hbWVzLmxlbmd0aCA/IG5hbWVzLm1hcCgobikgPT4gYCAgJHtDLmN5YW59JHtufSR7Qy5yZXNldH1gKS5qb2luKCdcbicpIDogYE5vIE1DUCBzZXJ2ZXJzIHlldC4gQWRkIHRoZW0gaW4gJHtNQ1BfRklMRX1gKTsKICAgICAgICB9IGVsc2UgaWYgKHN1YiA9PT0gJ3Rvb2xzJykgewogICAgICAgICAgY29uc3QgciA9IGF3YWl0IG1jcENhbGwoc2VydmVyLCAndG9vbHMvbGlzdCcsIHt9KTsKICAgICAgICAgIGZvciAoY29uc3QgdCBvZiByLnRvb2xzIHx8IFtdKSBjb25zb2xlLmxvZyhgICAke0MuY3lhbn0ke3QubmFtZX0ke0MucmVzZXR9ICR7Qy5kaW19JHt0LmRlc2NyaXB0aW9uIHx8ICcnfSR7Qy5yZXNldH1gKTsKICAgICAgICB9IGVsc2UgaWYgKHN1YiA9PT0gJ2NhbGwnKSB7CiAgICAgICAgICBjb25zdCB5ZXMgPSBhd2FpdCBhc2soYCR7Qy5nb2xkfUNhbGwgJHtzZXJ2ZXJ9LiR7dG9vbH0/JHtDLnJlc2V0fSBbeS9OXSBgKTsKICAgICAgICAgIGlmICghL155L2kudGVzdCh5ZXMpKSB7IGNvbnNvbGUubG9nKCdOb3QgY2FsbGVkLicpOyBicmVhazsgfQogICAgICAgICAgY29uc3QgciA9IGF3YWl0IG1jcENhbGwoc2VydmVyLCAndG9vbHMvY2FsbCcsIHsgbmFtZTogdG9vbCwgYXJndW1lbnRzOiBqc29uUGFydHMubGVuZ3RoID8gSlNPTi5wYXJzZShqc29uUGFydHMuam9pbignICcpKSA6IHt9IH0pOwogICAgICAgICAgY29uc29sZS5sb2coSlNPTi5zdHJpbmdpZnkociwgbnVsbCwgMikuc2xpY2UoMCwgMTIwMDApKTsKICAgICAgICB9IGVsc2UgY29uc29sZS5sb2coJ1VzZSAvbWNwLCAvbWNwIHRvb2xzIDxzZXJ2ZXI+LCBvciAvbWNwIGNhbGwgPHNlcnZlcj4gPHRvb2w+IHtqc29ufScpOwogICAgICB9IGNhdGNoIChlKSB7IGNvbnNvbGUubG9nKGAke0MuZ29sZH1NQ1A6JHtDLnJlc2V0fSAke2UubWVzc2FnZX1gKTsgfQogICAgICBicmVhazsKICAgIH0KICAgIGRlZmF1bHQ6IGNvbnNvbGUubG9nKGBVbmtub3duIGNvbW1hbmQgLyR7Y21kfSDigJQgL2hlbHAgc2hvd3MgdGhlIGRvb3JzLmApOwogIH0KfQoKYmFubmVyKCk7CnByb21wdCgpOyBybC5wcm9tcHQoKTsKcmwub24oJ2xpbmUnLCBhc3luYyAobGluZSkgPT4geyBhd2FpdCBoYW5kbGUobGluZSkuY2F0Y2goKGUpID0+IGNvbnNvbGUubG9nKGUubWVzc2FnZSkpOyBwcm9tcHQoKTsgcmwucHJvbXB0KCk7IH0pOwpybC5vbignY2xvc2UnLCAoKSA9PiB7IGNvbnNvbGUubG9nKGBcbiR7Qy5jeWFufU5vdmEgb3V0LiDinKYke0MucmVzZXR9YCk7IHByb2Nlc3MuZXhpdCgwKTsgfSk7Cg==" download="nova-powers.mjs">
@@ -1355,12 +1417,19 @@
             </a>
             <span class="term-runline">then run <code>node nova-powers.mjs</code></span>
           </div>
+          <div class="term-clarify-hint" id="termClarifyHint" hidden>&uarr;/&darr; to select, Enter to lock, Tab next question</div>
+          <div class="term-statusline" id="termStatusLine" aria-hidden="true"><span class="st-model" id="termStatusModel">meta/muse-ember</span><span aria-hidden="true">&#9877;</span><span class="st-pct" id="termStatusState">connecting</span><span id="termStatusTime"></span><span class="st-path" id="termStatusPath">PC Powers &middot; :17656</span></div>
           <form class="term-form" id="termForm" autocomplete="off">
             <label class="sr-only" for="termInput">Terminal command</label>
-            <span class="term-prompt-label" aria-hidden="true">nova@powers:~<span class="term-dollar">$</span></span>
+            <span class="term-prompt-label" aria-hidden="true">? <span class="term-dollar">&#10095;</span></span>
             <input id="termInput" type="text" aria-label="Terminal command" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" />
             <span class="term-cursor" id="termCursor" aria-hidden="true"></span>
           </form>
+          <nav class="term-nav" aria-label="Nova Powers">
+            <button type="button" class="term-nav-btn" id="termNavHome"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 3 11h2.5v9h5v-6h3v6h5v-9H21L12 3Z"/></svg>Home</button>
+            <button type="button" class="term-nav-btn active" id="termNavTerminal" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m6.5 9 3.5 3-3.5 3M12.5 15.5H17"/></svg>Terminal</button>
+            <button type="button" class="term-nav-btn" id="termNavSettings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Zm8.9 3.1.1 1.2-2.3 1.5-.7 1.7 1 2.4-1.5 1.5-2.1-1-1.8.6-1.2 2.1H10l-1.2-2.1-1.8-.6-2.1 1L3.4 17.4l1-2.4L3.7 13.3 1.4 11.8l.1-1.2L3.8 9 4.5 7.3 3.5 4.9 5 3.4l2.1 1 1.8-.6L10.1 1.7h2.1l1.2 2.1 1.8.6 2.1-1L18.8 4.9l-1 2.4.7 1.7 2.4 1.5Z" transform="scale(.92) translate(1,1)"/></svg>Settings</button>
+          </nav>
         </div>
       </section>
 
@@ -1841,6 +1910,7 @@
           if (term) lightDoor(panel.querySelector('[data-door="terminal"]'));
           if (term && !wasTerm) addTerminalStep("node nova-powers.mjs", "Terminal sheet opened");
           if (term) setTimeout(function () { document.getElementById("termInput").focus(); }, 380);
+          if (term && typeof termPollOnce === "function") termPollOnce();
         }
         termMini.addEventListener("click", function () {
           var open = app.classList.contains("term-open");
@@ -1921,7 +1991,7 @@
             var r = await fetch("/api/settings");
             if (!r.ok) return;
             var d = await r.json();
-            if (d.model) { settingsModel.textContent = d.model; if (modelName) modelName.textContent = d.model; }
+            if (d.model) { settingsModel.textContent = d.model; if (modelName) modelName.textContent = d.model; var tsm = document.getElementById("termStatusModel"); if (tsm) tsm.textContent = d.model; var tst = document.getElementById("termStatusState"); if (tst && d.provider) tst.textContent = d.provider; }
             var prog = document.getElementById("settingsProgress");
             if (prog && d.progressWindow) prog.textContent = d.progressWindow;
             var mcpEl = document.getElementById("settingsMcp");
@@ -2331,35 +2401,175 @@
           termScroll.scrollTop = termScroll.scrollHeight;
         }
 
+        /* Hermes compact banner: no block logo on narrow screens.
+           The PC welcome block is filtered in termRenderLine. */
         function termBanner() {
-          var pre = document.createElement("pre");
-          pre.className = "term-banner";
-          pre.setAttribute("aria-hidden", "true");
-          pre.textContent = TERM_BANNER;
-          termScroll.appendChild(pre);
-          var rule = document.createElement("div");
-          rule.className = "term-rule";
-          termScroll.appendChild(rule);
-          termPrint("Local tools • MCP • Real work   ✦", "white");
-          termPrint("bridge offline — preview · type help", "dim");
+          termPrint("?  Type your message, or /help for commands.", "");
+          termPrint("Local tools • MCP • Real work   ✦", "dim");
           termScroll.scrollTop = termScroll.scrollHeight;
         }
 
         function termEcho(command) {
+          var rule1 = document.createElement("div");
+          rule1.className = "term-rule";
+          termScroll.appendChild(rule1);
           var div = document.createElement("div");
           div.className = "term-echo";
           var label = document.createElement("span");
           label.className = "term-prompt-label";
-          label.textContent = "nova@powers:~";
-          var dollar = document.createElement("span");
-          dollar.className = "term-dollar";
-          dollar.textContent = "$";
-          label.appendChild(dollar);
+          label.textContent = "❯ ";
           div.appendChild(label);
-          div.appendChild(document.createTextNode(" " + command));
+          div.appendChild(document.createTextNode(command));
           termScroll.appendChild(div);
+          var rule2 = document.createElement("div");
+          rule2.className = "term-rule";
+          termScroll.appendChild(rule2);
           termScroll.scrollTop = termScroll.scrollHeight;
         }
+
+        /* Hermes turn furniture: ∴ Thought for Ns, then ⚕ Nova */
+        var termThoughtEl = null, termThoughtStart = 0, termThoughtTimer = null, termWhoShown = false, termAwaitingReply = false;
+        function termStartThought() {
+          termEndClarify();
+          termThoughtStart = Date.now();
+          termWhoShown = false;
+          termThoughtEl = document.createElement("div");
+          termThoughtEl.className = "term-thought";
+          termThoughtEl.textContent = "∴ Thought for 0s";
+          termScroll.appendChild(termThoughtEl);
+          termThoughtTimer = setInterval(function () {
+            if (!termThoughtEl) return;
+            var s = Math.floor((Date.now() - termThoughtStart) / 1000);
+            termThoughtEl.textContent = "∴ Thought for " + s + "s";
+          }, 500);
+          termScroll.scrollTop = termScroll.scrollHeight;
+        }
+        function termFinishThought() {
+          if (termThoughtTimer) { clearInterval(termThoughtTimer); termThoughtTimer = null; }
+          if (!termAwaitingReply) return;
+          termAwaitingReply = false;
+          if (termThoughtEl) {
+            var s = Math.max(0, Math.floor((Date.now() - termThoughtStart) / 1000));
+            termThoughtEl.textContent = "∴ Thought for " + s + "s";
+            termThoughtEl = null;
+          }
+          if (!termWhoShown) {
+            termWhoShown = true;
+            var who = document.createElement("div");
+            who.className = "term-who";
+            who.textContent = "⚕ Nova";
+            termScroll.appendChild(who);
+          }
+        }
+
+        /* Hermes clarify box: agent questions with selectable options.
+           ↑/↓ select, Enter locks, Tab next question; locking fills
+           the input only when every question is answered (Enter then
+           sends it as one normal terminal line to the PC session). */
+        var termClarify = null;
+        function termStartClarify(title) {
+          termClarify = { box: null, questions: [], current: 0 };
+          var echo = document.createElement("div");
+          echo.className = "term-clarify-echo";
+          echo.textContent = title || "";
+          termScroll.appendChild(echo);
+          var box = document.createElement("div");
+          box.className = "term-clarify-box";
+          termScroll.appendChild(box);
+          termClarify.box = box;
+          var t = document.createElement("div");
+          t.className = "term-clarify-title";
+          t.textContent = "Nova Agent needs your input";
+          box.appendChild(t);
+          termScroll.scrollTop = termScroll.scrollHeight;
+        }
+        function termClarifyQuestion(text, state) {
+          if (!termClarify) return;
+          var q = { text: text, opts: [], selected: 0, answer: null, el: null, answerEl: null };
+          var el = document.createElement("div");
+          el.className = "term-clarify-q" + (state === "done" ? " answered" : "");
+          el.textContent = (state === "done" ? "✓ " : state === "todo" ? "· " : "▸ ") + text;
+          termClarify.box.appendChild(el);
+          q.el = el;
+          if (state === "done") q._wantAnswer = true;
+          termClarify.questions.push(q);
+          termClarify.current = termClarify.questions.length - 1;
+          termScroll.scrollTop = termScroll.scrollHeight;
+        }
+        function termClarifyOption(text) {
+          if (!termClarify || !termClarify.questions.length) return;
+          var q = termClarify.questions[termClarify.current];
+          if (q.answer) return;
+          var idx = q.opts.length;
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "term-clarify-opt" + (idx === 0 ? " selected" : "");
+          b.textContent = (idx + 1) + ". " + text;
+          (function (qq, ii, tt, btn) {
+            btn.addEventListener("click", function () {
+              termClarifySelect(ii);
+              termClarifyLock();
+            });
+          })(q, idx, text, b);
+          termClarify.box.appendChild(b);
+          q.opts.push({ el: b, text: text });
+          termScroll.scrollTop = termScroll.scrollHeight;
+        }
+        function termClarifySelect(idx) {
+          if (!termClarify) return;
+          var q = termClarify.questions[termClarify.current];
+          if (!q || !q.opts.length) return;
+          q.selected = Math.max(0, Math.min(idx, q.opts.length - 1));
+          q.opts.forEach(function (o, i) { o.el.classList.toggle("selected", i === q.selected); });
+          termScroll.scrollTop = termScroll.scrollHeight;
+        }
+        function termClarifyMove(dir) {
+          if (!termClarify || !termClarify.questions.length) return false;
+          var q = termClarify.questions[termClarify.current];
+          if (!q || q.answer || q.opts.length < 2) return false;
+          termClarifySelect(q.selected + dir);
+          return true;
+        }
+        function termClarifyNext() {
+          if (!termClarify) return false;
+          for (var i = termClarify.current + 1; i < termClarify.questions.length; i++) {
+            if (!termClarify.questions[i].answer) { termClarify.current = i; termClarifySelect(0); return true; }
+          }
+          return false;
+        }
+        function termClarifyLock() {
+          if (!termClarify) return false;
+          var q = termClarify.questions[termClarify.current];
+          if (!q || q.answer || !q.opts.length) return false;
+          var opt = q.opts[q.selected];
+          q.answer = opt.text;
+          q.el.classList.add("answered");
+          q.el.textContent = "✓ " + q.text;
+          q.opts.forEach(function (o) { o.el.classList.remove("selected"); });
+          var a = document.createElement("span");
+          a.className = "q-answer";
+          a.textContent = opt.text;
+          q.el.appendChild(a);
+          if (!termClarifyNext()) {
+            var all = termClarify.questions.filter(function (qq) { return qq.answer; }).map(function (qq) { return qq.text.replace(/\?$/, "") + ": " + qq.answer; });
+            var done = termClarify.questions.length > 0 && termClarify.questions.every(function (qq) { return qq.answer; });
+            if (done) {
+              termInput.value = all.join(" · ");
+              var hint = document.getElementById("termClarifyHint");
+              if (hint) hint.hidden = true;
+              termEndClarify(true);
+              placeCursor();
+            }
+          }
+          termScroll.scrollTop = termScroll.scrollHeight;
+          return true;
+        }
+        function termEndClarify(keep) {
+          var hint = document.getElementById("termClarifyHint");
+          termClarify = null;
+          if (hint) hint.hidden = true;
+        }
+        function termClarifyActive() { return !!(termClarify && termClarify.questions.length && !termClarify.questions[termClarify.current].answer); }
 
         /* ---------- Terminal wire: real PC Powers session (:17656) ---------- */
         var termToken = null, termSince = 0, termPollTimer = null;
@@ -2381,30 +2591,94 @@
           termToken = d.token;
           return termToken;
         }
+        var termSeeded = false;
+        function termSetStatus(state, path) {
+          var st = document.getElementById("termStatusState");
+          var pa = document.getElementById("termStatusPath");
+          var ti = document.getElementById("termStatusTime");
+          if (st) st.textContent = state;
+          if (pa && path) pa.textContent = path;
+          if (ti) ti.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        }
+        /* One live PC line → Hermes compact rendering */
+        function termRenderLine(l) {
+          if (!l) return;
+          var t = String(l).replace(/\s+$/, "");
+          if (!t.trim()) return;
+          if (t.indexOf("? ") === 0) return; /* local echo already shown */
+          if (t.indexOf("█") !== -1) return; /* compact mode: no block logo */
+          if (/^─+$/.test(t.trim()) || /^═+$/.test(t.trim())) return;
+          if (/Type your message, or/.test(t)) return;
+          if (/Tip\s+Try:/.test(t) || /^\s+(pc ps|skills ·)/.test(t)) return;
+          var statusM = t.match(/^\s+(\S+) · ([A-Za-z]:[^\s].*)$/);
+          if (statusM && /openrouter|muse|glm|:/i.test(statusM[1] + statusM[2]) && (statusM[2].indexOf(":") !== -1 || statusM[2].indexOf("/") !== -1)) {
+            var sm = document.getElementById("termStatusModel");
+            if (sm) sm.textContent = statusM[1].replace(/^model:\s*/, "");
+            termSetStatus("live", statusM[2]);
+            return;
+          }
+          /* Clarify protocol (Hermes-shaped PC output) */
+          var clarifyEcho = t.match(/Clarify:\s*(.*)$/);
+          if (clarifyEcho) { termFinishThought(); var ce = document.createElement("div"); ce.className = "term-clarify-echo"; ce.textContent = "? Clarify: " + clarifyEcho[1]; termScroll.appendChild(ce); termScroll.scrollTop = termScroll.scrollHeight; return; }
+          if (/needs your input/i.test(t)) { termFinishThought(); termStartClarify(t); var hint = document.getElementById("termClarifyHint"); if (hint) hint.hidden = false; return; }
+          if (termClarify) {
+            var cnt = t.match(/^(\d+)\s+questions?$/i);
+            if (cnt) { var c = document.createElement("div"); c.className = "term-clarify-count"; c.textContent = t.trim(); termClarify.box.appendChild(c); return; }
+            var qDone = t.match(/^[✓✔]\s*(.*)$/);
+            var qActive = t.match(/^[▸►❯]\s*(.*)$/);
+            var qTodo = t.match(/^[·•]\s*(.*)$/);
+            var opt = t.match(/^(?:❯\s*)?(\d+)\.\s+(.*)$/);
+            if (qDone || qActive || qTodo) { termClarifyQuestion((qDone || qActive || qTodo)[1], qDone ? "done" : qActive ? "active" : "todo"); return; }
+            if (opt && termClarify.questions.length && !termClarify.questions[termClarify.current].answer) { termClarifyOption(opt[2]); return; }
+            var cur = termClarify.questions[termClarify.current];
+            if (cur && cur._wantAnswer && !cur.answer) {
+              cur.answer = t.trim(); cur._wantAnswer = false;
+              cur.el.classList.add("answered"); cur.el.textContent = "✓ " + cur.text;
+              var aa = document.createElement("span"); aa.className = "q-answer"; aa.textContent = t.trim(); cur.el.appendChild(aa);
+              return;
+            }
+            /* unrecognized line closes the box */
+            termEndClarify();
+          }
+          termFinishThought();
+          termPrint(t);
+        }
         async function termPollOnce() {
           try {
             var tk = await termEnsureToken();
             var th = novaTermHost(); if (!th) return;
             var r = await fetch("http://" + th + ":17656/term/state?since=" + termSince, { headers: { "x-nova-term-token": tk } });
-            if (!r.ok) return;
+            if (!r.ok) { termSetStatus("bridge offline", "PC Powers · :17656"); return; }
             var d = await r.json();
+            termSetStatus("live", th + ":17656");
+            var lines = d.lines || [];
             termSince = d.total;
-            (d.lines || []).forEach(function (l) {
-              if (!l || l.indexOf("? ") === 0) return;
-              l.split("\n").forEach(function (part) { if (part.trim()) termPrint(part); });
-            });
+            var flat = [];
+            lines.forEach(function (l) { if (l) String(l).split("\n").forEach(function (p) { flat.push(p); }); });
+            if (!termSeeded) {
+              termSeeded = true;
+              /* Fresh shell (Hermes): skip the PC boot block (logo,
+                 memory recap); show only what ran after boot. */
+              var bootAt = -1;
+              flat.forEach(function (p, i) { if (/Nova-Powers interface:/.test(p)) bootAt = i; });
+              flat = bootAt >= 0 ? flat.slice(bootAt + 1) : flat.slice(-10);
+            }
+            flat.forEach(termRenderLine);
             termScroll.scrollTop = termScroll.scrollHeight;
-          } catch (e) { /* bridge offline: preview below still works */ }
+          } catch (e) { termSetStatus("bridge offline", "PC Powers · :17656"); }
         }
+        var termDirectRe = /^\/?(help|tools|capabilities|skills|phone|droid|debug|pc|browser|app|memory|engine|level 5|fix phone|powers|whoami|ls|pwd|cd|mcp|model|clear|nova)(\s|$)/i;
         function termSendReal(text) {
+          if (!termDirectRe.test(text.trim())) { termAwaitingReply = true; termStartThought(); }
           termEnsureToken().then(function (tk) {
             if (!termPollTimer) termPollTimer = setInterval(termPollOnce, 1500);
             var th2 = novaTermHost(); if (!th2) throw new Error("no term host");
             return fetch("http://" + th2 + ":17656/term/input", { method: "POST", headers: { "content-type": "application/json", "x-nova-term-token": tk }, body: JSON.stringify({ line: text }) });
           }).then(function (r) { return r.json(); }).then(function (d) {
-            if (!d.ok) termPrint("[bridge] " + (d.error || "unavailable"), "gold");
+            if (!d.ok) { termFinishThought(); termPrint("[bridge] " + (d.error || "unavailable"), "gold"); }
             termPollOnce();
           }).catch(function () {
+            termFinishThought();
             termPrint("[bridge offline] PC Powers terminal unreachable — preview only.", "gold");
           });
         }
@@ -2500,6 +2774,10 @@
 
         termForm.addEventListener("submit", function (e) {
           e.preventDefault();
+          /* Hermes clarify: Enter locks the selected option first */
+          if (termClarifyActive() && !termInput.value.trim()) {
+            if (termClarifyLock()) { termInput.focus(); return; }
+          }
           var value = termInput.value;
           if (value.trim()) {
             termHistory.push(value);
@@ -2513,8 +2791,14 @@
         });
 
         termInput.addEventListener("keydown", function (e) {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            if (termClarifyActive()) { termClarifyNext(); }
+            return;
+          }
           if (e.key === "ArrowUp" || e.key === "ArrowDown") {
             e.preventDefault();
+            if (termClarifyActive()) { termClarifyMove(e.key === "ArrowUp" ? -1 : 1); return; }
             if (termHistory.length === 0) return;
             if (e.key === "ArrowUp") {
               if (termHistAt === termHistory.length) termDraft = termInput.value;
@@ -2528,6 +2812,24 @@
         });
 
         termScroll.addEventListener("click", function () { termInput.focus(); });
+
+        /* Hermes chrome: blue bar actions + bottom nav (real doors) */
+        var termMenuBtn = document.getElementById("termMenu");
+        if (termMenuBtn) termMenuBtn.addEventListener("click", function () { showView("chat"); setPanel("left"); });
+        var termStepsBtn = document.getElementById("termStepsBtn");
+        if (termStepsBtn) termStepsBtn.addEventListener("click", function () { showView("chat"); setPanel("right"); });
+        var termKeysToggle = document.getElementById("termKeysToggle");
+        if (termKeysToggle) termKeysToggle.addEventListener("click", function () { termInput.focus(); });
+        var termNavHome = document.getElementById("termNavHome");
+        if (termNavHome) termNavHome.addEventListener("click", function () { showView("chat"); setPanel(null); });
+        var termNavSettings = document.getElementById("termNavSettings");
+        if (termNavSettings) termNavSettings.addEventListener("click", function () {
+          showView("chat"); setPanel("left");
+          var tab = panel.querySelector('[data-panel-tab="settings"]');
+          if (tab) tab.click();
+        });
+        var termNavTerminal = document.getElementById("termNavTerminal");
+        if (termNavTerminal) termNavTerminal.addEventListener("click", function () { termInput.focus(); });
 
         document.querySelectorAll("a[download]").forEach(function (link) {
           link.addEventListener("click", function () {
