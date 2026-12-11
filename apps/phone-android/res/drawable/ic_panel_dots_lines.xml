@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- vc82 (owner card pick, 2026-11-18): "Dots + lines" —
+         three dots with three lines, a list glyph, for the
+         left-panel button. Drawn in the ic_line_* family
+         style (2dp round-cap strokes, black, tinted at the
+         render site by NovaUi.lineIcon). The dots are
+         near-zero-length segments with a 3dp stroke, which
+         round caps render as solid dots. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9,6h10.5M9,12h10.5M9,18h10.5"
+        android:strokeWidth="2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.2,6h0.02M4.2,12h0.02M4.2,18h0.02"
+        android:strokeWidth="3"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

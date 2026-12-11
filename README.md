@@ -66,3 +66,8 @@ See `apps/powers-pc/web-ui/SETTINGS.md`.
 
 Scaffolded 2026-12-10. Phone chat side untouched by design.
 Not yet pushed — push after `gh auth login` (see git remote).
+
+## Framework everything UI — READMEs
+Per-area step-by-step how everything was built: [docs/readmes/README.md](docs/readmes/README.md)
+Previews in `previews/`, CLI in `apps/powers-cli/`, phone source in `apps/phone-android/`.
+Excluded named plain: keys/pass/tokens (pair code redacted), linux-payload.zip, signed APKs.

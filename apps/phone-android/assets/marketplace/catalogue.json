@@ -1,0 +1,922 @@
+{
+ "shelf": "Nova skill shelf — catalogue of record (vc92 Lane G, regenerated 2026-11-19 under the owner's disposition order of 2026-11-19 01:06 EST). This catalogue enumerates exactly the skills that ship in her library — every entry is bundled in the APK under assets/skills/ and runnable on her toolset; there is no optional tier and nothing on this shelf is a document pretending to be a capability. Skills she cannot run do not appear here; they are named, with reasons, in the vc92 fence (workers/laneG/DISPOSITIONS.md).",
+ "skills": [
+  {
+   "name": "3-statement-model",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build integrated IS/BS/CF financial workbooks in Excel.",
+   "source": "skills/finance/3-statement-model"
+  },
+  {
+   "name": "accounts-and-mail",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Work her connected accounts and mail, carefully.",
+   "source": "skills/nova/accounts-and-mail"
+  },
+  {
+   "name": "adversarial-ux-test",
+   "family": "Dogfood",
+   "tier": "bundled",
+   "blurb": "Roleplay a hostile user to find and triage UX pain points.",
+   "source": "skills/dogfood/adversarial-ux-test"
+  },
+  {
+   "name": "agent-merge-conflict-arbiter",
+   "family": "Autonomous AI Agents",
+   "tier": "bundled",
+   "blurb": "Neutral arbiter for merge conflicts between two agents.",
+   "source": "skills/autonomous-ai-agents/agent-merge-conflict-arbiter"
+  },
+  {
+   "name": "agentmail",
+   "family": "Email",
+   "tier": "bundled",
+   "blurb": "Use when an agent needs AgentMail CLI email inboxes.",
+   "source": "skills/email/agentmail"
+  },
+  {
+   "name": "anatomy",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Explain an idea as an interactive isometric machine figure.",
+   "source": "skills/creative/anatomy"
+  },
+  {
+   "name": "app-building",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Plan, implement, inspect, and package small Android or web apps with Nova's available tools.",
+   "source": "skills/software-development/app-building"
+  },
+  {
+   "name": "archify",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Validated interactive HTML diagrams, upstream-maintained.",
+   "source": "skills/creative/archify"
+  },
+  {
+   "name": "architecture-diagram",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Dark-themed SVG architecture/cloud/infra diagrams as HTML.",
+   "source": "skills/creative/architecture-diagram"
+  },
+  {
+   "name": "arxiv",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Search arXiv papers by keyword, author, category, or ID.",
+   "source": "skills/research/arxiv"
+  },
+  {
+   "name": "ascii-art",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "ASCII art: pyfiglet, cowsay, boxes, image-to-ascii.",
+   "source": "skills/creative/ascii-art"
+  },
+  {
+   "name": "ascii-video",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "ASCII video: convert video/audio to colored ASCII MP4/GIF.",
+   "source": "skills/creative/ascii-video"
+  },
+  {
+   "name": "ast-grep",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "AST-aware structural code search and rewrite via ast-grep.",
+   "source": "skills/software-development/ast-grep"
+  },
+  {
+   "name": "auteur",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Design and build cinematic, award-level web pages.",
+   "source": "skills/creative/auteur"
+  },
+  {
+   "name": "baoyu-infographic",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Infographics: 21 layouts x 21 styles (信息图, 可视化).",
+   "source": "skills/creative/baoyu-infographic"
+  },
+  {
+   "name": "blocked-page-recovery",
+   "family": "Web",
+   "tier": "bundled",
+   "blurb": "Use when a fetch fails: 403/429, paywall, WAF, bot wall.",
+   "source": "skills/web/blocked-page-recovery"
+  },
+  {
+   "name": "blogwatcher",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Monitor blogs and RSS/Atom feeds via blogwatcher-cli tool.",
+   "source": "skills/research/blogwatcher"
+  },
+  {
+   "name": "browser-and-web",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Browse the web, read pages, and work web flows.",
+   "source": "skills/nova/browser-and-web"
+  },
+  {
+   "name": "builds-and-delivery",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Build packages and deliver them, verified.",
+   "source": "skills/nova/builds-and-delivery"
+  },
+  {
+   "name": "business-finance",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Business finance: budgets, cash-flow, pricing and unit economics for a small business.",
+   "source": "skills/finance/business-finance"
+  },
+  {
+   "name": "claude-design",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Design one-off HTML artifacts (landing, deck, prototype).",
+   "source": "skills/creative/claude-design"
+  },
+  {
+   "name": "code-wiki",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Generate wiki docs + Mermaid diagrams for any codebase.",
+   "source": "skills/software-development/code-wiki"
+  },
+  {
+   "name": "codebase-inspection",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Inspect codebases w/ pygount: LOC, languages, ratios.",
+   "source": "skills/software-development/codebase-inspection"
+  },
+  {
+   "name": "competitor-news-monitor",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Watch named companies for material news; cited digests.",
+   "source": "skills/research/competitor-news-monitor"
+  },
+  {
+   "name": "comps-analysis",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build comparable-company valuation workbooks in Excel.",
+   "source": "skills/finance/comps-analysis"
+  },
+  {
+   "name": "concept-diagrams",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Generate flat, minimal educational SVG visuals as HTML.",
+   "source": "skills/creative/concept-diagrams"
+  },
+  {
+   "name": "creative-ideation",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Generate ideas via named methods from creative practice.",
+   "source": "skills/creative/creative-ideation"
+  },
+  {
+   "name": "customer-outreach",
+   "family": "Email",
+   "tier": "bundled",
+   "blurb": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
+   "source": "skills/email/customer-outreach"
+  },
+  {
+   "name": "darwinian-evolver",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Evolve prompts/regex/SQL/code with Imbue's evolution loop.",
+   "source": "skills/research/darwinian-evolver"
+  },
+  {
+   "name": "dcf-model",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build discounted cash flow valuation workbooks in Excel.",
+   "source": "skills/finance/dcf-model"
+  },
+  {
+   "name": "decision-questionnaire",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Turn an unanswerable decision into a questionnaire doc.",
+   "source": "skills/productivity/decision-questionnaire"
+  },
+  {
+   "name": "design-md",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Author/validate/export Google's DESIGN.md token spec files.",
+   "source": "skills/creative/design-md"
+  },
+  {
+   "name": "device-data",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Read the owner's contacts and calendar held on this device, and manage her local copies of them.",
+   "source": "skills/productivity/device-data"
+  },
+  {
+   "name": "document-to-action-items",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Extract cited obligations, deadlines, tasks from documents.",
+   "source": "skills/productivity/document-to-action-items"
+  },
+  {
+   "name": "domain-intel",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Passive recon of subdomains, SSL certs, WHOIS, and DNS.",
+   "source": "skills/research/domain-intel"
+  },
+  {
+   "name": "drug-discovery",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Drug discovery: ChEMBL search, drug-likeness, interactions.",
+   "source": "skills/research/drug-discovery"
+  },
+  {
+   "name": "dspy",
+   "family": "MLOps",
+   "tier": "bundled",
+   "blurb": "DSPy: declarative LM programs, auto-optimize prompts, RAG.",
+   "source": "skills/mlops/research/dspy"
+  },
+  {
+   "name": "dynamic-workflow",
+   "family": "Autonomous AI Agents",
+   "tier": "bundled",
+   "blurb": "Plan-in-code fan-outs, adversarial verification, waves.",
+   "source": "skills/autonomous-ai-agents/dynamic-workflow"
+  },
+  {
+   "name": "email-inbox-triage",
+   "family": "Email",
+   "tier": "bundled",
+   "blurb": "Triage an inbox: prioritize threads, draft replies safely.",
+   "source": "skills/email/email-inbox-triage"
+  },
+  {
+   "name": "evm",
+   "family": "Blockchain",
+   "tier": "bundled",
+   "blurb": "Read-only EVM client: wallets, tokens, gas across 8 chains.",
+   "source": "skills/blockchain/evm"
+  },
+  {
+   "name": "excalidraw",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Hand-drawn Excalidraw JSON diagrams (arch, flow, seq).",
+   "source": "skills/creative/excalidraw"
+  },
+  {
+   "name": "excel-author",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build auditable financial workbooks headless via openpyxl.",
+   "source": "skills/finance/excel-author"
+  },
+  {
+   "name": "fastmcp",
+   "family": "MCP",
+   "tier": "bundled",
+   "blurb": "Build, test, and deploy Python MCP servers.",
+   "source": "skills/mcp/fastmcp"
+  },
+  {
+   "name": "file-hosting",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Put a file where the right people can open it and return a safe link, through a door the owner names.",
+   "source": "skills/productivity/file-hosting"
+  },
+  {
+   "name": "financial-planning",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Personal financial planning: budgets, affordability checks and debt payoff plans from reconciled numbers.",
+   "source": "skills/finance/financial-planning"
+  },
+  {
+   "name": "fitness-nutrition",
+   "family": "Health",
+   "tier": "bundled",
+   "blurb": "Workout planning, macros, and body metrics via wger/USDA.",
+   "source": "skills/health/fitness-nutrition"
+  },
+  {
+   "name": "flight-tracking",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Check a flight's live status and watch a booked trip for changes worth acting on.",
+   "source": "skills/research/flight-tracking"
+  },
+  {
+   "name": "forget",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Remove information the owner asks Nova to forget — from her memory, its copies, and work that could bring it back.",
+   "source": "skills/nova/forget"
+  },
+  {
+   "name": "form-design",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Design and build forms that collect clean answers — as web files.",
+   "source": "skills/productivity/form-design"
+  },
+  {
+   "name": "gif-search",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Search/download GIFs from Tenor via curl + jq.",
+   "source": "skills/media/gif-search"
+  },
+  {
+   "name": "github",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "GitHub via gh CLI: PRs, issues, reviews, repos, auth.",
+   "source": "skills/software-development/github"
+  },
+  {
+   "name": "goals",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Create, track and work the owner's goals — the durable outcomes in her Goals tab.",
+   "source": "skills/nova/goals"
+  },
+  {
+   "name": "grill-me",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Adversarial plan interview before implementation.",
+   "source": "skills/software-development/grill-me"
+  },
+  {
+   "name": "grounded-citations",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Ground answers and documents in cited, verifiable sources.",
+   "source": "skills/research/grounded-citations"
+  },
+  {
+   "name": "health-review",
+   "family": "Health",
+   "tier": "bundled",
+   "blurb": "Organise the owner's health records and recent changes into a clear summary and useful questions for a clinician visit.",
+   "source": "skills/health/health-review"
+  },
+  {
+   "name": "home-search",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Search homes and rentals, compare them on the owner's criteria, and keep a shortlist honest.",
+   "source": "skills/research/home-search"
+  },
+  {
+   "name": "humanizer",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Humanize text: strip AI-isms and add real voice.",
+   "source": "skills/creative/humanizer"
+  },
+  {
+   "name": "hyperliquid",
+   "family": "Blockchain",
+   "tier": "bundled",
+   "blurb": "Hyperliquid market data, account history, trade review.",
+   "source": "skills/blockchain/hyperliquid"
+  },
+  {
+   "name": "image-search",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Search the web for images and return them with their source pages.",
+   "source": "skills/research/image-search"
+  },
+  {
+   "name": "impeccable",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Frontend design guidance, upstream-maintained (impeccable).",
+   "source": "skills/creative/impeccable"
+  },
+  {
+   "name": "intake",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Take in files, repos, and links and judge their use.",
+   "source": "skills/nova/intake"
+  },
+  {
+   "name": "ip-as-logo",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Design minimal cute IP mascot marks readable at 32px.",
+   "source": "skills/creative/ip-as-logo"
+  },
+  {
+   "name": "lbo-model",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build leveraged buyout workbooks with IRR/MOIC in Excel.",
+   "source": "skills/finance/lbo-model"
+  },
+  {
+   "name": "live-dashboard",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Build self-updating dashboards from live sources.",
+   "source": "skills/productivity/live-dashboard"
+  },
+  {
+   "name": "live-page-checks",
+   "family": "Web",
+   "tier": "bundled",
+   "blurb": "Check a product's current price, stock or availability from its live page, and watch it when asked.",
+   "source": "skills/web/live-page-checks"
+  },
+  {
+   "name": "llama-cpp",
+   "family": "MLOps",
+   "tier": "bundled",
+   "blurb": "llama.cpp local GGUF inference + HF Hub model discovery.",
+   "source": "skills/mlops/inference/llama-cpp"
+  },
+  {
+   "name": "llm-wiki",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Karpathy's LLM Wiki: build/query interlinked markdown KB.",
+   "source": "skills/research/llm-wiki"
+  },
+  {
+   "name": "maps",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.",
+   "source": "skills/productivity/maps"
+  },
+  {
+   "name": "media-and-voice",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Make and work media: images, voice, and audio.",
+   "source": "skills/nova/media-and-voice"
+  },
+  {
+   "name": "media-library",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Search and inspect the owner's photo library on this device.",
+   "source": "skills/media/media-library"
+  },
+  {
+   "name": "meeting-action-items",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Turn meeting notes into cited decisions, owners, tickets.",
+   "source": "skills/productivity/meeting-action-items"
+  },
+  {
+   "name": "meme-generation",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Create meme PNGs from templates with Pillow text overlay.",
+   "source": "skills/creative/meme-generation"
+  },
+  {
+   "name": "memento-flashcards",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Spaced-repetition flashcards: create, review, quiz, export.",
+   "source": "skills/productivity/memento-flashcards"
+  },
+  {
+   "name": "merger-model",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build M&A accretion/dilution workbooks in Excel.",
+   "source": "skills/finance/merger-model"
+  },
+  {
+   "name": "messaging",
+   "family": "Communication",
+   "tier": "bundled",
+   "blurb": "Message people from the owner's own accounts and carry a delegated conversation through to its result.",
+   "source": "skills/communication/messaging"
+  },
+  {
+   "name": "microsoft-office",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Create, read, and edit Word, PowerPoint, and Excel files.",
+   "source": "skills/productivity/microsoft-office"
+  },
+  {
+   "name": "mono-color",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Generate one- or two-ink editorial print poster images.",
+   "source": "skills/creative/mono-color"
+  },
+  {
+   "name": "mortgage-comparison",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Compare mortgages on true total cost, from public lender data.",
+   "source": "skills/finance/mortgage-comparison"
+  },
+  {
+   "name": "motionsites-web-builder",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Build cinematic, award-level websites and heroes.",
+   "source": "skills/nova/motionsites-web-builder"
+  },
+  {
+   "name": "obsidian",
+   "family": "Note Taking",
+   "tier": "bundled",
+   "blurb": "Read, search, create, and edit notes in the Obsidian vault.",
+   "source": "skills/note-taking/obsidian"
+  },
+  {
+   "name": "one-three-one-rule",
+   "family": "Communication",
+   "tier": "bundled",
+   "blurb": "1-3-1 decision briefs: problem, three options, one pick.",
+   "source": "skills/communication/one-three-one-rule"
+  },
+  {
+   "name": "osint-investigation",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Follow the money via public records and sanctions data.",
+   "source": "skills/research/osint-investigation"
+  },
+  {
+   "name": "oss-forensics",
+   "family": "Security",
+   "tier": "bundled",
+   "blurb": "GitHub supply-chain forensics: recovery, IOCs, reporting.",
+   "source": "skills/security/oss-forensics"
+  },
+  {
+   "name": "p5js",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "p5.js sketches: gen art, shaders, interactive, 3D.",
+   "source": "skills/creative/p5js"
+  },
+  {
+   "name": "page-agent",
+   "family": "Web Development",
+   "tier": "bundled",
+   "blurb": "Embed an in-page natural-language GUI copilot in web apps.",
+   "source": "skills/web-development/page-agent"
+  },
+  {
+   "name": "pdf",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "PDF files: create, read, merge, fill, OCR, edit text.",
+   "source": "skills/productivity/pdf"
+  },
+  {
+   "name": "pixel-art",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Pixel art w/ era palettes (NES, Game Boy, PICO-8).",
+   "source": "skills/creative/pixel-art"
+  },
+  {
+   "name": "place-discovery",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Find and compare places to go — restaurants, cafes, shops, parks, attractions — with verified locations and hours.",
+   "source": "skills/research/place-discovery"
+  },
+  {
+   "name": "polymarket",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Query Polymarket: markets, prices, orderbooks, history.",
+   "source": "skills/finance/polymarket"
+  },
+  {
+   "name": "popular-web-designs",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.",
+   "source": "skills/creative/popular-web-designs"
+  },
+  {
+   "name": "pptx-author",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Build PowerPoint decks headless with python-pptx.",
+   "source": "skills/finance/pptx-author"
+  },
+  {
+   "name": "pr-lens",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Draw code changes as animated architecture/data-flow SVGs.",
+   "source": "skills/software-development/pr-lens"
+  },
+  {
+   "name": "pretext",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Build creative browser demos with DOM-free text layout.",
+   "source": "skills/creative/pretext"
+  },
+  {
+   "name": "product-price-monitor",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Watch product, flight, or listing prices; alert on target.",
+   "source": "skills/productivity/product-price-monitor"
+  },
+  {
+   "name": "property-listings",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Present property and rental listings as desktop cards.",
+   "source": "skills/productivity/property-listings"
+  },
+  {
+   "name": "publish-site",
+   "family": "Web Development",
+   "tier": "bundled",
+   "blurb": "Versioned site deploys to GitHub/Cloudflare/Netlify Pages.",
+   "source": "skills/web-development/publish-site"
+  },
+  {
+   "name": "qmd",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Hybrid local search over notes, docs, and transcripts.",
+   "source": "skills/research/qmd"
+  },
+  {
+   "name": "reddit-reading",
+   "family": "Social Media",
+   "tier": "bundled",
+   "blurb": "Read Reddit: subreddits, search, threads, users. No browser.",
+   "source": "skills/social-media/reddit-reading"
+  },
+  {
+   "name": "remember-products",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Remember products the owner picks, and show them again without a new search.",
+   "source": "skills/productivity/remember-products"
+  },
+  {
+   "name": "requesting-code-review",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Pre-commit review: security scan, quality gates, auto-fix.",
+   "source": "skills/software-development/requesting-code-review"
+  },
+  {
+   "name": "research-paper-writing",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Write ML papers for NeurIPS/ICML/ICLR: design→submit.",
+   "source": "skills/research/research-paper-writing"
+  },
+  {
+   "name": "rest-graphql-debug",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Debug REST/GraphQL APIs: status codes, auth, schemas, repro.",
+   "source": "skills/software-development/rest-graphql-debug"
+  },
+  {
+   "name": "rss-feeds",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Read RSS, Atom, JSON feeds; discover feeds behind a page.",
+   "source": "skills/research/rss-feeds"
+  },
+  {
+   "name": "scrollcraft",
+   "family": "Web Development",
+   "tier": "bundled",
+   "blurb": "Premium scroll-driven landing pages; scroll = timeline.",
+   "source": "skills/web-development/scrollcraft"
+  },
+  {
+   "name": "sdlc-review",
+   "family": "DevOps",
+   "tier": "bundled",
+   "blurb": "Review Kanban handoffs and route verified outcomes.",
+   "source": "skills/devops/sdlc-review"
+  },
+  {
+   "name": "setup-wizard-generator",
+   "family": "DevOps",
+   "tier": "bundled",
+   "blurb": "Generate a bash wizard guiding a human through manual setup.",
+   "source": "skills/devops/setup-wizard-generator"
+  },
+  {
+   "name": "share-ideas",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Capture ideas — hers and the owner's — into the Ideas tab as offerings, never decisions.",
+   "source": "skills/nova/share-ideas"
+  },
+  {
+   "name": "sherlock",
+   "family": "Security",
+   "tier": "bundled",
+   "blurb": "Find accounts for a username across 400+ platforms.",
+   "source": "skills/security/sherlock"
+  },
+  {
+   "name": "simple-english",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Rewrite text to ASD-STE100 Simplified Technical English.",
+   "source": "skills/creative/simple-english"
+  },
+  {
+   "name": "simplify-code",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Parallel 4-agent cleanup of recent code changes.",
+   "source": "skills/software-development/simplify-code"
+  },
+  {
+   "name": "sketch",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Throwaway HTML mockups: 2-3 design variants to compare.",
+   "source": "skills/creative/sketch"
+  },
+  {
+   "name": "skill-authoring",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Author in-repo SKILL.md files: frontmatter and structure.",
+   "source": "skills/software-development/skill-authoring"
+  },
+  {
+   "name": "social-media-content-calendar",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Plan multi-platform social campaigns: briefs to posting.",
+   "source": "skills/creative/social-media-content-calendar"
+  },
+  {
+   "name": "solana",
+   "family": "Blockchain",
+   "tier": "bundled",
+   "blurb": "Query Solana wallets, tokens, txs, and NFTs in USD.",
+   "source": "skills/blockchain/solana"
+  },
+  {
+   "name": "songsee",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Audio spectrograms/features (mel, chroma, MFCC) via CLI.",
+   "source": "skills/media/songsee"
+  },
+  {
+   "name": "songwriting-and-ai-music",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Songwriting craft and Suno AI music prompts.",
+   "source": "skills/creative/songwriting-and-ai-music"
+  },
+  {
+   "name": "spike",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Throwaway experiments to validate an idea before build.",
+   "source": "skills/software-development/spike"
+  },
+  {
+   "name": "stocks",
+   "family": "Finance",
+   "tier": "bundled",
+   "blurb": "Stock quotes, history, search, compare, crypto via Yahoo.",
+   "source": "skills/finance/stocks"
+  },
+  {
+   "name": "subagent-driven-development",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "Execute plans via delegate_task subagents (2-stage review).",
+   "source": "skills/software-development/subagent-driven-development"
+  },
+  {
+   "name": "system-atlas",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Build explorable isometric architecture atlases as HTML.",
+   "source": "skills/creative/system-atlas"
+  },
+  {
+   "name": "systematic-debugging",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "4-phase root cause debugging: understand bugs before fixing.",
+   "source": "skills/software-development/systematic-debugging"
+  },
+  {
+   "name": "task-management",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Track tasks across the owner's tools: capture, organise, remind, and close them honestly.",
+   "source": "skills/productivity/task-management"
+  },
+  {
+   "name": "test-driven-development",
+   "family": "Software Development",
+   "tier": "bundled",
+   "blurb": "TDD: enforce RED-GREEN-REFACTOR, tests before code.",
+   "source": "skills/software-development/test-driven-development"
+  },
+  {
+   "name": "transcribe-recordings",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Transcribe audio and video recordings into text she can search, summarise and quote.",
+   "source": "skills/media/transcribe-recordings"
+  },
+  {
+   "name": "translation",
+   "family": "Communication",
+   "tier": "bundled",
+   "blurb": "Translate text, messages and documents — accurately, in the register the situation needs.",
+   "source": "skills/communication/translation"
+  },
+  {
+   "name": "trip-planning",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Plan a feasible trip in one living itinerary — flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
+   "source": "skills/research/trip-planning"
+  },
+  {
+   "name": "watchers",
+   "family": "DevOps",
+   "tier": "bundled",
+   "blurb": "Poll RSS, JSON APIs, and GitHub with watermark dedup.",
+   "source": "skills/devops/watchers"
+  },
+  {
+   "name": "weekly-review-planning",
+   "family": "Productivity",
+   "tier": "bundled",
+   "blurb": "Weekly reset: commitments, stalled work, next-week plan.",
+   "source": "skills/productivity/weekly-review-planning"
+  },
+  {
+   "name": "wide-research",
+   "family": "Research",
+   "tier": "bundled",
+   "blurb": "Research a question widely before answering: many sources, compared, with the disagreements kept.",
+   "source": "skills/research/wide-research"
+  },
+  {
+   "name": "workshop",
+   "family": "Nova",
+   "tier": "bundled",
+   "blurb": "Build and change code in her workshop, end to end.",
+   "source": "skills/nova/workshop"
+  },
+  {
+   "name": "youtube-content",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "YouTube transcripts to summaries, threads, blogs.",
+   "source": "skills/media/youtube-content"
+  }
+ ]
+}

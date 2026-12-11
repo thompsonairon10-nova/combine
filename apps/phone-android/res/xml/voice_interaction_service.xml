@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v11.6 (default assistant): the service info the framework reads
+     from NovaVoiceInteractionService's android.voice_interaction
+     meta-data. sessionService / recognitionService name the real
+     components: the session brings Nova's chat forward on invocation
+     and receives the assist payload for NovaAssistIntake
+     (NovaVoiceSessionService — supportsAssist below is behaviour
+     since the assist-face build, not only a declaration); the
+     recognition service is a framework-required placeholder that
+     honestly errors — Nova has no speech engine in it
+     (NovaRecognitionService). -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.nova.agent.NovaVoiceSessionService"
+    android:recognitionService="com.nova.agent.NovaRecognitionService"
+    android:supportsAssist="true" />

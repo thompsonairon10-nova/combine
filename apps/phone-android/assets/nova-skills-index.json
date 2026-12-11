@@ -1,0 +1,1197 @@
+{
+ "library": "Nova skills — her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
+ "count": 132,
+ "bundled": 132,
+ "optional": 0,
+ "absentFromRepo": [],
+ "skills": [
+  {
+   "name": "3-statement-model",
+   "catalogueName": null,
+   "description": "Build integrated IS/BS/CF financial workbooks in Excel.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/3-statement-model"
+  },
+  {
+   "name": "accounts-and-mail",
+   "catalogueName": null,
+   "description": "Work her connected accounts and mail, carefully.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/accounts-and-mail"
+  },
+  {
+   "name": "adversarial-ux-test",
+   "catalogueName": null,
+   "description": "Roleplay a hostile user to find and triage UX pain points.",
+   "family": "Dogfood",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/dogfood/adversarial-ux-test"
+  },
+  {
+   "name": "agent-merge-conflict-arbiter",
+   "catalogueName": null,
+   "description": "Neutral arbiter for merge conflicts between two agents.",
+   "family": "Autonomous AI Agents",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/autonomous-ai-agents/agent-merge-conflict-arbiter"
+  },
+  {
+   "name": "agentmail",
+   "catalogueName": null,
+   "description": "Use when an agent needs AgentMail CLI email inboxes.",
+   "family": "Email",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/email/agentmail"
+  },
+  {
+   "name": "anatomy",
+   "catalogueName": null,
+   "description": "Explain an idea as an interactive isometric machine figure.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/anatomy"
+  },
+  {
+   "name": "app-building",
+   "catalogueName": null,
+   "description": "Plan, implement, inspect, and package small Android or web apps with Nova's available tools.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/app-building"
+  },
+  {
+   "name": "archify",
+   "catalogueName": null,
+   "description": "Validated interactive HTML diagrams, upstream-maintained.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/archify"
+  },
+  {
+   "name": "architecture-diagram",
+   "catalogueName": null,
+   "description": "Dark-themed SVG architecture/cloud/infra diagrams as HTML.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/architecture-diagram"
+  },
+  {
+   "name": "arxiv",
+   "catalogueName": null,
+   "description": "Search arXiv papers by keyword, author, category, or ID.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/arxiv"
+  },
+  {
+   "name": "ascii-art",
+   "catalogueName": null,
+   "description": "ASCII art: pyfiglet, cowsay, boxes, image-to-ascii.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ascii-art"
+  },
+  {
+   "name": "ascii-video",
+   "catalogueName": null,
+   "description": "ASCII video: convert video/audio to colored ASCII MP4/GIF.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ascii-video"
+  },
+  {
+   "name": "ast-grep",
+   "catalogueName": null,
+   "description": "AST-aware structural code search and rewrite via ast-grep.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/ast-grep"
+  },
+  {
+   "name": "auteur",
+   "catalogueName": null,
+   "description": "Design and build cinematic, award-level web pages.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/auteur"
+  },
+  {
+   "name": "baoyu-infographic",
+   "catalogueName": null,
+   "description": "Infographics: 21 layouts x 21 styles (信息图, 可视化).",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/baoyu-infographic"
+  },
+  {
+   "name": "blocked-page-recovery",
+   "catalogueName": null,
+   "description": "Use when a fetch fails: 403/429, paywall, WAF, bot wall.",
+   "family": "Web",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/web/blocked-page-recovery"
+  },
+  {
+   "name": "blogwatcher",
+   "catalogueName": null,
+   "description": "Monitor blogs and RSS/Atom feeds via blogwatcher-cli tool.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/blogwatcher"
+  },
+  {
+   "name": "browser-and-web",
+   "catalogueName": null,
+   "description": "Browse the web, read pages, and work web flows.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/browser-and-web"
+  },
+  {
+   "name": "builds-and-delivery",
+   "catalogueName": null,
+   "description": "Build packages and deliver them, verified.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/builds-and-delivery"
+  },
+  {
+   "name": "business-finance",
+   "catalogueName": null,
+   "description": "Business finance: budgets, cash-flow, pricing and unit economics for a small business.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/business-finance"
+  },
+  {
+   "name": "claude-design",
+   "catalogueName": null,
+   "description": "Design one-off HTML artifacts (landing, deck, prototype).",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/claude-design"
+  },
+  {
+   "name": "code-wiki",
+   "catalogueName": null,
+   "description": "Generate wiki docs + Mermaid diagrams for any codebase.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/code-wiki"
+  },
+  {
+   "name": "codebase-inspection",
+   "catalogueName": null,
+   "description": "Inspect codebases w/ pygount: LOC, languages, ratios.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/codebase-inspection"
+  },
+  {
+   "name": "competitor-news-monitor",
+   "catalogueName": null,
+   "description": "Watch named companies for material news; cited digests.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/competitor-news-monitor"
+  },
+  {
+   "name": "comps-analysis",
+   "catalogueName": null,
+   "description": "Build comparable-company valuation workbooks in Excel.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/comps-analysis"
+  },
+  {
+   "name": "concept-diagrams",
+   "catalogueName": null,
+   "description": "Generate flat, minimal educational SVG visuals as HTML.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/concept-diagrams"
+  },
+  {
+   "name": "creative-ideation",
+   "catalogueName": null,
+   "description": "Generate ideas via named methods from creative practice.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/creative-ideation"
+  },
+  {
+   "name": "customer-outreach",
+   "catalogueName": null,
+   "description": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
+   "family": "Email",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/email/customer-outreach"
+  },
+  {
+   "name": "darwinian-evolver",
+   "catalogueName": null,
+   "description": "Evolve prompts/regex/SQL/code with Imbue's evolution loop.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/darwinian-evolver"
+  },
+  {
+   "name": "dcf-model",
+   "catalogueName": null,
+   "description": "Build discounted cash flow valuation workbooks in Excel.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/dcf-model"
+  },
+  {
+   "name": "decision-questionnaire",
+   "catalogueName": null,
+   "description": "Turn an unanswerable decision into a questionnaire doc.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/decision-questionnaire"
+  },
+  {
+   "name": "design-md",
+   "catalogueName": null,
+   "description": "Author/validate/export Google's DESIGN.md token spec files.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/design-md"
+  },
+  {
+   "name": "device-data",
+   "catalogueName": null,
+   "description": "Read the owner's contacts and calendar held on this device, and manage her local copies of them.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/device-data"
+  },
+  {
+   "name": "document-to-action-items",
+   "catalogueName": null,
+   "description": "Extract cited obligations, deadlines, tasks from documents.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/document-to-action-items"
+  },
+  {
+   "name": "domain-intel",
+   "catalogueName": null,
+   "description": "Passive recon of subdomains, SSL certs, WHOIS, and DNS.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/domain-intel"
+  },
+  {
+   "name": "drug-discovery",
+   "catalogueName": null,
+   "description": "Drug discovery: ChEMBL search, drug-likeness, interactions.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/drug-discovery"
+  },
+  {
+   "name": "dspy",
+   "catalogueName": null,
+   "description": "DSPy: declarative LM programs, auto-optimize prompts, RAG.",
+   "family": "MLOps",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/mlops/research/dspy"
+  },
+  {
+   "name": "dynamic-workflow",
+   "catalogueName": null,
+   "description": "Plan-in-code fan-outs, adversarial verification, waves.",
+   "family": "Autonomous AI Agents",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/autonomous-ai-agents/dynamic-workflow"
+  },
+  {
+   "name": "email-inbox-triage",
+   "catalogueName": null,
+   "description": "Triage an inbox: prioritize threads, draft replies safely.",
+   "family": "Email",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/email/email-inbox-triage"
+  },
+  {
+   "name": "evm",
+   "catalogueName": null,
+   "description": "Read-only EVM client: wallets, tokens, gas across 8 chains.",
+   "family": "Blockchain",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/blockchain/evm"
+  },
+  {
+   "name": "excalidraw",
+   "catalogueName": null,
+   "description": "Hand-drawn Excalidraw JSON diagrams (arch, flow, seq).",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/excalidraw"
+  },
+  {
+   "name": "excel-author",
+   "catalogueName": null,
+   "description": "Build auditable financial workbooks headless via openpyxl.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/excel-author"
+  },
+  {
+   "name": "fastmcp",
+   "catalogueName": null,
+   "description": "Build, test, and deploy Python MCP servers.",
+   "family": "MCP",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/mcp/fastmcp"
+  },
+  {
+   "name": "file-hosting",
+   "catalogueName": null,
+   "description": "Put a file where the right people can open it and return a safe link, through a door the owner names.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/file-hosting"
+  },
+  {
+   "name": "financial-planning",
+   "catalogueName": null,
+   "description": "Personal financial planning: budgets, affordability checks and debt payoff plans from reconciled numbers.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/financial-planning"
+  },
+  {
+   "name": "fitness-nutrition",
+   "catalogueName": null,
+   "description": "Workout planning, macros, and body metrics via wger/USDA.",
+   "family": "Health",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/health/fitness-nutrition"
+  },
+  {
+   "name": "flight-tracking",
+   "catalogueName": null,
+   "description": "Check a flight's live status and watch a booked trip for changes worth acting on.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/flight-tracking"
+  },
+  {
+   "name": "forget",
+   "catalogueName": null,
+   "description": "Remove information the owner asks Nova to forget — from her memory, its copies, and work that could bring it back.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/forget"
+  },
+  {
+   "name": "form-design",
+   "catalogueName": null,
+   "description": "Design and build forms that collect clean answers — as web files.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/form-design"
+  },
+  {
+   "name": "gif-search",
+   "catalogueName": null,
+   "description": "Search/download GIFs from Tenor via curl + jq.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/gif-search"
+  },
+  {
+   "name": "github",
+   "catalogueName": null,
+   "description": "GitHub via gh CLI: PRs, issues, reviews, repos, auth.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/github"
+  },
+  {
+   "name": "goals",
+   "catalogueName": null,
+   "description": "Create, track and work the owner's goals — the durable outcomes in her Goals tab.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/goals"
+  },
+  {
+   "name": "grill-me",
+   "catalogueName": null,
+   "description": "Adversarial plan interview before implementation.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/grill-me"
+  },
+  {
+   "name": "grounded-citations",
+   "catalogueName": null,
+   "description": "Ground answers and documents in cited, verifiable sources.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/grounded-citations"
+  },
+  {
+   "name": "health-review",
+   "catalogueName": null,
+   "description": "Organise the owner's health records and recent changes into a clear summary and useful questions for a clinician visit.",
+   "family": "Health",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/health/health-review"
+  },
+  {
+   "name": "home-search",
+   "catalogueName": null,
+   "description": "Search homes and rentals, compare them on the owner's criteria, and keep a shortlist honest.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/home-search"
+  },
+  {
+   "name": "humanizer",
+   "catalogueName": null,
+   "description": "Humanize text: strip AI-isms and add real voice.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/humanizer"
+  },
+  {
+   "name": "hyperliquid",
+   "catalogueName": null,
+   "description": "Hyperliquid market data, account history, trade review.",
+   "family": "Blockchain",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/blockchain/hyperliquid"
+  },
+  {
+   "name": "image-search",
+   "catalogueName": null,
+   "description": "Search the web for images and return them with their source pages.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/image-search"
+  },
+  {
+   "name": "impeccable",
+   "catalogueName": null,
+   "description": "Frontend design guidance, upstream-maintained (impeccable).",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/impeccable"
+  },
+  {
+   "name": "intake",
+   "catalogueName": null,
+   "description": "Take in files, repos, and links and judge their use.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/intake"
+  },
+  {
+   "name": "ip-as-logo",
+   "catalogueName": null,
+   "description": "Design minimal cute IP mascot marks readable at 32px.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ip-as-logo"
+  },
+  {
+   "name": "lbo-model",
+   "catalogueName": null,
+   "description": "Build leveraged buyout workbooks with IRR/MOIC in Excel.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/lbo-model"
+  },
+  {
+   "name": "live-dashboard",
+   "catalogueName": null,
+   "description": "Build self-updating dashboards from live sources.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/live-dashboard"
+  },
+  {
+   "name": "live-page-checks",
+   "catalogueName": null,
+   "description": "Check a product's current price, stock or availability from its live page, and watch it when asked.",
+   "family": "Web",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/web/live-page-checks"
+  },
+  {
+   "name": "llama-cpp",
+   "catalogueName": null,
+   "description": "llama.cpp local GGUF inference + HF Hub model discovery.",
+   "family": "MLOps",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/mlops/inference/llama-cpp"
+  },
+  {
+   "name": "llm-wiki",
+   "catalogueName": null,
+   "description": "Karpathy's LLM Wiki: build/query interlinked markdown KB.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/llm-wiki"
+  },
+  {
+   "name": "maps",
+   "catalogueName": null,
+   "description": "Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/maps"
+  },
+  {
+   "name": "media-and-voice",
+   "catalogueName": null,
+   "description": "Make and work media: images, voice, and audio.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/media-and-voice"
+  },
+  {
+   "name": "media-library",
+   "catalogueName": null,
+   "description": "Search and inspect the owner's photo library on this device.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/media-library"
+  },
+  {
+   "name": "meeting-action-items",
+   "catalogueName": null,
+   "description": "Turn meeting notes into cited decisions, owners, tickets.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/meeting-action-items"
+  },
+  {
+   "name": "meme-generation",
+   "catalogueName": null,
+   "description": "Create meme PNGs from templates with Pillow text overlay.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/meme-generation"
+  },
+  {
+   "name": "memento-flashcards",
+   "catalogueName": null,
+   "description": "Spaced-repetition flashcards: create, review, quiz, export.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/memento-flashcards"
+  },
+  {
+   "name": "merger-model",
+   "catalogueName": null,
+   "description": "Build M&A accretion/dilution workbooks in Excel.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/merger-model"
+  },
+  {
+   "name": "messaging",
+   "catalogueName": null,
+   "description": "Message people from the owner's own accounts and carry a delegated conversation through to its result.",
+   "family": "Communication",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/communication/messaging"
+  },
+  {
+   "name": "microsoft-office",
+   "catalogueName": null,
+   "description": "Create, read, and edit Word, PowerPoint, and Excel files.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/microsoft-office"
+  },
+  {
+   "name": "mono-color",
+   "catalogueName": null,
+   "description": "Generate one- or two-ink editorial print poster images.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/mono-color"
+  },
+  {
+   "name": "mortgage-comparison",
+   "catalogueName": null,
+   "description": "Compare mortgages on true total cost, from public lender data.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/mortgage-comparison"
+  },
+  {
+   "name": "motionsites-web-builder",
+   "catalogueName": null,
+   "description": "Build cinematic, award-level websites and heroes.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/motionsites-web-builder"
+  },
+  {
+   "name": "obsidian",
+   "catalogueName": null,
+   "description": "Read, search, create, and edit notes in the Obsidian vault.",
+   "family": "Note Taking",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/note-taking/obsidian"
+  },
+  {
+   "name": "one-three-one-rule",
+   "catalogueName": null,
+   "description": "1-3-1 decision briefs: problem, three options, one pick.",
+   "family": "Communication",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/communication/one-three-one-rule"
+  },
+  {
+   "name": "osint-investigation",
+   "catalogueName": null,
+   "description": "Follow the money via public records and sanctions data.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/osint-investigation"
+  },
+  {
+   "name": "oss-forensics",
+   "catalogueName": null,
+   "description": "GitHub supply-chain forensics: recovery, IOCs, reporting.",
+   "family": "Security",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/security/oss-forensics"
+  },
+  {
+   "name": "p5js",
+   "catalogueName": null,
+   "description": "p5.js sketches: gen art, shaders, interactive, 3D.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/p5js"
+  },
+  {
+   "name": "page-agent",
+   "catalogueName": null,
+   "description": "Embed an in-page natural-language GUI copilot in web apps.",
+   "family": "Web Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/web-development/page-agent"
+  },
+  {
+   "name": "pdf",
+   "catalogueName": null,
+   "description": "PDF files: create, read, merge, fill, OCR, edit text.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/pdf"
+  },
+  {
+   "name": "phone-agent",
+   "catalogueName": null,
+   "description": "Control Android apps through visible, verified phone actions.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/phone-agent"
+  },
+  {
+   "name": "pixel-art",
+   "catalogueName": null,
+   "description": "Pixel art w/ era palettes (NES, Game Boy, PICO-8).",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/pixel-art"
+  },
+  {
+   "name": "place-discovery",
+   "catalogueName": null,
+   "description": "Find and compare places to go — restaurants, cafes, shops, parks, attractions — with verified locations and hours.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/place-discovery"
+  },
+  {
+   "name": "polymarket",
+   "catalogueName": null,
+   "description": "Query Polymarket: markets, prices, orderbooks, history.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/polymarket"
+  },
+  {
+   "name": "popular-web-designs",
+   "catalogueName": null,
+   "description": "54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/popular-web-designs"
+  },
+  {
+   "name": "pptx-author",
+   "catalogueName": null,
+   "description": "Build PowerPoint decks headless with python-pptx.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/pptx-author"
+  },
+  {
+   "name": "pr-lens",
+   "catalogueName": null,
+   "description": "Draw code changes as animated architecture/data-flow SVGs.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/pr-lens"
+  },
+  {
+   "name": "pretext",
+   "catalogueName": null,
+   "description": "Build creative browser demos with DOM-free text layout.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/pretext"
+  },
+  {
+   "name": "product-price-monitor",
+   "catalogueName": null,
+   "description": "Watch product, flight, or listing prices; alert on target.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/product-price-monitor"
+  },
+  {
+   "name": "property-listings",
+   "catalogueName": null,
+   "description": "Present property and rental listings as desktop cards.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/property-listings"
+  },
+  {
+   "name": "publish-site",
+   "catalogueName": null,
+   "description": "Versioned site deploys to GitHub/Cloudflare/Netlify Pages.",
+   "family": "Web Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/web-development/publish-site"
+  },
+  {
+   "name": "qmd",
+   "catalogueName": null,
+   "description": "Hybrid local search over notes, docs, and transcripts.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/qmd"
+  },
+  {
+   "name": "reddit-reading",
+   "catalogueName": null,
+   "description": "Read Reddit: subreddits, search, threads, users. No browser.",
+   "family": "Social Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/social-media/reddit-reading"
+  },
+  {
+   "name": "remember-products",
+   "catalogueName": null,
+   "description": "Remember products the owner picks, and show them again without a new search.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/remember-products"
+  },
+  {
+   "name": "requesting-code-review",
+   "catalogueName": null,
+   "description": "Pre-commit review: security scan, quality gates, auto-fix.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/requesting-code-review"
+  },
+  {
+   "name": "research-paper-writing",
+   "catalogueName": null,
+   "description": "Write ML papers for NeurIPS/ICML/ICLR: design→submit.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/research-paper-writing"
+  },
+  {
+   "name": "rest-graphql-debug",
+   "catalogueName": null,
+   "description": "Debug REST/GraphQL APIs: status codes, auth, schemas, repro.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/rest-graphql-debug"
+  },
+  {
+   "name": "rss-feeds",
+   "catalogueName": null,
+   "description": "Read RSS, Atom, JSON feeds; discover feeds behind a page.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/rss-feeds"
+  },
+  {
+   "name": "scrollcraft",
+   "catalogueName": null,
+   "description": "Premium scroll-driven landing pages; scroll = timeline.",
+   "family": "Web Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/web-development/scrollcraft"
+  },
+  {
+   "name": "sdlc-review",
+   "catalogueName": null,
+   "description": "Review Kanban handoffs and route verified outcomes.",
+   "family": "DevOps",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/devops/sdlc-review"
+  },
+  {
+   "name": "setup-wizard-generator",
+   "catalogueName": null,
+   "description": "Generate a bash wizard guiding a human through manual setup.",
+   "family": "DevOps",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/devops/setup-wizard-generator"
+  },
+  {
+   "name": "share-ideas",
+   "catalogueName": null,
+   "description": "Capture ideas — hers and the owner's — into the Ideas tab as offerings, never decisions.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/share-ideas"
+  },
+  {
+   "name": "sherlock",
+   "catalogueName": null,
+   "description": "Find accounts for a username across 400+ platforms.",
+   "family": "Security",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/security/sherlock"
+  },
+  {
+   "name": "simple-english",
+   "catalogueName": null,
+   "description": "Rewrite text to ASD-STE100 Simplified Technical English.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/simple-english"
+  },
+  {
+   "name": "simplify-code",
+   "catalogueName": null,
+   "description": "Parallel 4-agent cleanup of recent code changes.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/simplify-code"
+  },
+  {
+   "name": "sketch",
+   "catalogueName": null,
+   "description": "Throwaway HTML mockups: 2-3 design variants to compare.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/sketch"
+  },
+  {
+   "name": "skill-authoring",
+   "catalogueName": null,
+   "description": "Author in-repo SKILL.md files: frontmatter and structure.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/skill-authoring"
+  },
+  {
+   "name": "social-media-content-calendar",
+   "catalogueName": null,
+   "description": "Plan multi-platform social campaigns: briefs to posting.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/social-media-content-calendar"
+  },
+  {
+   "name": "solana",
+   "catalogueName": null,
+   "description": "Query Solana wallets, tokens, txs, and NFTs in USD.",
+   "family": "Blockchain",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/blockchain/solana"
+  },
+  {
+   "name": "songsee",
+   "catalogueName": null,
+   "description": "Audio spectrograms/features (mel, chroma, MFCC) via CLI.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/songsee"
+  },
+  {
+   "name": "songwriting-and-ai-music",
+   "catalogueName": null,
+   "description": "Songwriting craft and Suno AI music prompts.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/songwriting-and-ai-music"
+  },
+  {
+   "name": "spike",
+   "catalogueName": null,
+   "description": "Throwaway experiments to validate an idea before build.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/spike"
+  },
+  {
+   "name": "stocks",
+   "catalogueName": null,
+   "description": "Stock quotes, history, search, compare, crypto via Yahoo.",
+   "family": "Finance",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/finance/stocks"
+  },
+  {
+   "name": "subagent-driven-development",
+   "catalogueName": null,
+   "description": "Execute plans via delegate_task subagents (2-stage review).",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/subagent-driven-development"
+  },
+  {
+   "name": "system-atlas",
+   "catalogueName": null,
+   "description": "Build explorable isometric architecture atlases as HTML.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/system-atlas"
+  },
+  {
+   "name": "systematic-debugging",
+   "catalogueName": null,
+   "description": "4-phase root cause debugging: understand bugs before fixing.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/systematic-debugging"
+  },
+  {
+   "name": "task-management",
+   "catalogueName": null,
+   "description": "Track tasks across the owner's tools: capture, organise, remind, and close them honestly.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/task-management"
+  },
+  {
+   "name": "test-driven-development",
+   "catalogueName": null,
+   "description": "TDD: enforce RED-GREEN-REFACTOR, tests before code.",
+   "family": "Software Development",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/software-development/test-driven-development"
+  },
+  {
+   "name": "transcribe-recordings",
+   "catalogueName": null,
+   "description": "Transcribe audio and video recordings into text she can search, summarise and quote.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/transcribe-recordings"
+  },
+  {
+   "name": "translation",
+   "catalogueName": null,
+   "description": "Translate text, messages and documents — accurately, in the register the situation needs.",
+   "family": "Communication",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/communication/translation"
+  },
+  {
+   "name": "trip-planning",
+   "catalogueName": null,
+   "description": "Plan a feasible trip in one living itinerary — flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/trip-planning"
+  },
+  {
+   "name": "watchers",
+   "catalogueName": null,
+   "description": "Poll RSS, JSON APIs, and GitHub with watermark dedup.",
+   "family": "DevOps",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/devops/watchers"
+  },
+  {
+   "name": "weekly-review-planning",
+   "catalogueName": null,
+   "description": "Weekly reset: commitments, stalled work, next-week plan.",
+   "family": "Productivity",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/productivity/weekly-review-planning"
+  },
+  {
+   "name": "wide-research",
+   "catalogueName": null,
+   "description": "Research a question widely before answering: many sources, compared, with the disagreements kept.",
+   "family": "Research",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/research/wide-research"
+  },
+  {
+   "name": "workshop",
+   "catalogueName": null,
+   "description": "Build and change code in her workshop, end to end.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/workshop"
+  },
+  {
+   "name": "youtube-content",
+   "catalogueName": null,
+   "description": "YouTube transcripts to summaries, threads, blogs.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/youtube-content"
+  }
+ ]
+}

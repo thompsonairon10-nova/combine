@@ -1,0 +1,96 @@
+package com.nova.agent
+
+import org.json.JSONArray
+
+/**
+ * The source-display law (commit 2b33681, "Keep source and
+ * diffs out of chat unless requested"): source code and diffs
+ * stay OUT of the chat face unless the owner explicitly asks
+ * for them, and the ask is per-turn — a reply's saved record
+ * carries whether ITS turn asked (NovaChat stamps
+ * `sourceRequested` / `diffsRequested` at the append door), so
+ * a later render never inherits permission from a different
+ * message.
+ *
+ * This object is the one seam the render path reads for that
+ * law. Its text functions restore exactly the behaviour the
+ * call sites carried before the law was named: the settled
+ * bubble shows her words with fenced blocks elided (the
+ * blocks render as their own code cards under the bubble
+ * only when the turn asked), a carried HTML page keeps the
+ * engine's lead/outro treatment, and streaming text passes
+ * through the engine's streaming guard so raw HTML source
+ * never spills mid-stream.
+ */
+object NovaCodeDisplayPolicy {
+
+    // ---------- the ask: did HIS words request it? ----------
+
+    /** The display verbs of an explicit ask. The list is kept
+     *  tight on purpose: a missed ask falls back to the law's
+     *  default (source stays out), while a loose match would
+     *  put code on the face he never asked to see. */
+    private const val DISPLAY_VERBS =
+        "(?:show|see|send|give|print|post|share|display|paste)"
+
+    private val CODE_REQUEST = Regex(
+        "(?i)\\b$DISPLAY_VERBS\\b[^.?!\\n]{0,40}?\\b(?:source\\s+code|code|source)\\b"
+    )
+
+    private val DIFF_REQUEST = Regex(
+        "(?i)\\b$DISPLAY_VERBS\\b[^.?!\\n]{0,40}?\\bdiffs?\\b" +
+            "|\\bwhat(?:'s| is| was) the diff\\b"
+    )
+
+    /** True when [userText] explicitly asks to see code or
+     *  source ("show me the code", "send me the source", …). */
+    fun explicitlyRequestsCode(userText: String): Boolean =
+        CODE_REQUEST.containsMatchIn(userText)
+
+    /** True when [userText] explicitly asks to see a diff
+     *  ("show the diff", "what's the diff", …). */
+    fun explicitlyRequestsDiff(userText: String): Boolean =
+        DIFF_REQUEST.containsMatchIn(userText)
+
+    /** True when the LATEST user message in [messages] asked
+     *  for a diff — the live list model's `showDiffs` read: a
+     *  live diff renders only for the turn whose owner asked. */
+    fun latestUserAskedForDiff(messages: JSONArray): Boolean {
+        for (i in messages.length() - 1 downTo 0) {
+            val m = messages.optJSONObject(i) ?: continue
+            if (m.optString("kind") == "user") {
+                return explicitlyRequestsDiff(m.optString("text"))
+            }
+        }
+        return false
+    }
+
+    // ---------- the text seams ----------
+
+    /** The streaming face of a text still arriving: the HTML
+     *  engine's streaming guard — HTML source is replaced with
+     *  its short status so an unfenced document cannot spill
+     *  into the conversation before the settled card is built;
+     *  everything else passes as it stands. */
+    fun streamingText(text: String): String =
+        NovaHtmlEngine.streamingDisplayText(text)
+
+    /** A settled reply's fenced source blocks, split out in
+     *  order — the segments the render path may stand as code
+     *  cards under her bubble when the turn asked for source. */
+    fun sourceSegments(text: String): List<NovaMark.Seg> =
+        NovaMark.codeBlocks(text)
+
+    /** The settled bubble's visible text: fenced blocks
+     *  elided whole (they render separately, and only on an
+     *  explicit ask); a carried page keeps the engine's
+     *  visible-text treatment; anything else stands as
+     *  written. */
+    fun visibleText(text: String): String {
+        if (NovaMark.codeBlocks(text).isNotEmpty()) {
+            return NovaMark.visibleTextExcluding(text) { true }
+        }
+        if (NovaHtmlEngine.hasPage(text)) return NovaHtmlEngine.visibleText(text)
+        return text
+    }
+}

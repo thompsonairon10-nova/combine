@@ -11,3 +11,5 @@ build-out/
 build/
 *.apk
 *.bak
+*.pass
+*.idsig

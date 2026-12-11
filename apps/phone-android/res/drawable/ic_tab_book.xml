@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- vc129: Book glyph — a simple book (cover, spine and
+         page edge), drawn in the ic_tab_* line style (1.8
+         stroke, transparent fill, round caps/joins). -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4,19.5A2.5,2.5 0 0,1 6.5,17H20V2H6.5A2.5,2.5 0 0,0 4,4.5v15z"/>
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4,19.5A2.5,2.5 0 0,0 6.5,22H20v-5"/>
+</vector>

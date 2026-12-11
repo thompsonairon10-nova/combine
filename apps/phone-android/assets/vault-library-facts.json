@@ -1,0 +1,9658 @@
+{
+ "knowledge": [
+  {
+   "body": "Appium's stated job is to make the automation capabilities of many different platforms (mobile, desktop, TV, IoT) available under one cross-platform, standard API, reachable from any programming language.\n\nIt is an OpenJS Foundation Impact Project, Apache-2.0 licensed, and written in Node.js/JavaScript \u2014 at its core it is a specialised web server. Its founding bet is on a standard instead of a proprietary stack: it adopted Selenium/WebDriver's API, which became the W3C WebDriver specification, and extends it only through the spec's own extensibility mechanisms.\n\nA core principle is driving apps as shipped: because it relies on standard, vendor-provided automation APIs on each platform, the app under automation normally does not need to be recompiled or modified, and no test-only SDK has to be built into it \u2014 so the thing driven is the production app, not a special test build.\n\nThe core alone automates nothing. Appium is split into four parts: Core (the shared APIs), Drivers (per-platform connectivity), Clients (the API in each programming language), and Plugins (extensions to core behaviour).",
+   "family": "tools",
+   "l0": "Appium is an open-source, cross-platform UI-automation framework that drives native, hybrid, mobile-web and desktop apps through the standard WebDriver API \u2014 without the app being rebuilt or modified for it.",
+   "slug": "appium-what-it-is",
+   "source": "appium/appium",
+   "title": "Appium \u2014 what it is"
+  },
+  {
+   "body": "The chain is: test/automation code -> client library (official clients for Java, Python, Ruby and .NET C#, plus third-party clients) -> HTTP requests encoding WebDriver commands -> Appium server -> the driver for the target platform -> the platform's native automation machinery. Responses travel back the same way.\n\nBecause the protocol is HTTP, client and server do not have to be on the same computer; the server just has to be reachable on the network (default host 0.0.0.0, port 4723). The server can run parallel processes and parallel driver sessions within one process.\n\nThe server core is deliberately thin: the appium package, built on @appium/base-driver (the class every driver extends, which encapsulates the whole WebDriver protocol), @appium/http-server, @appium/schema, @appium/types and @appium/support. Drivers are pluggable Node.js modules installed and managed separately through the Extension CLI (driver install / list / update / uninstall); installing one registers the platform names it serves and the automationName that selects it. Plugins are the second extension kind \u2014 they change server behaviour without changing server code, are managed through the same CLI, but must be explicitly switched on at server start (--use-plugins=...).\n\nPlatform differences live entirely inside the driver: the same WebDriver command (find element, click, get source, screenshot) is implemented by each driver against its platform's own technology. Some commands are simply unsupported on some platforms, and drivers may add spec-compliant extension commands (including mobile: execute methods). Gestures are standardised the same way, through the W3C Actions API (virtual input sources; pointerMove / pointerDown / pointerUp / pause sequences).",
+   "family": "tools",
+   "l0": "Appium is an HTTP server: language-specific client libraries send W3C WebDriver commands over HTTP, the server routes each command to the installed driver for that platform, and the driver translates it into that platform's own automation technology.",
+   "slug": "appium-webdriver-protocol",
+   "source": "appium/appium",
+   "title": "Appium \u2014 the server + W3C WebDriver protocol"
+  },
+  {
+   "body": "UiAutomator2 is one of the official, Appium-team-maintained drivers. It is not vendored in the Appium repo \u2014 it lives in its own repository (appium-uiautomator2-driver) and is installed into a server with the Extension CLI under the official name uiautomator2, registering platformNames [\"Android\"] and the selecting automation name UiAutomator2. It targets Android applications (mobile, TV, Wear, XR, Automotive) in native, hybrid and mobile-web modes.\n\nThe driver is built from three technologies tied together: (a) Google's UiAutomator2 framework (Android's own UI-automation technology), (b) functions only available through ADB, and (c) functions only available via the Android SDK inside a helper app that runs on the device. Mapping the single WebDriver interface onto that mix is the driver's whole job. It follows the general two-halves driver shape: a Node.js half inside the Appium server that receives WebDriver commands, and an instrumentation-based on-device half exposing the accessibility/UI tree and actions, reached and managed over ADB.\n\nIts computer-side prerequisites underline where it lives: a running Appium server, the Android SDK with ANDROID_HOME set, a Java JDK with JAVA_HOME set, and a device or emulator prepared for development with USB debugging enabled, verified via adb devices.\n\nPrivileged Android operations surface as named, gated features rather than ambient power: the adb_shell feature must be opted into at server start with an insecure-feature flag, and from Appium 3 that flag must be scoped to the driver (uiautomator2:adb_shell, or *: for all drivers).",
+   "family": "tools",
+   "l0": "For Android, the UiAutomator2 driver is the per-platform half of Appium: a computer-side driver that reaches the device over ADB and leans on Google's UiAutomator2 framework plus an on-device helper app to read the UI tree and perform actions.",
+   "slug": "appium-uiautomator2-driver",
+   "source": "appium/appium",
+   "title": "Appium \u2014 the UiAutomator2 driver stack (Android)"
+  },
+  {
+   "body": "A session is created with a Create Session request (HTTP POST /session) carrying capabilities: key-value pairs (any JSON type) that describe the session wanted. The server answers with a unique session ID; commands are then session-scoped URLs, e.g. POST /session/:sessionId/element for Find Element, and Delete Session ends it. Disconnecting mid-work does not by itself end a session \u2014 it must be explicitly deleted.\n\nCapabilities follow the W3C WebDriver capabilities model. The small standard set (browserName, browserVersion, platformName) is not enough for app automation, so Appium adds vendor-prefixed extension capabilities under the appium: namespace \u2014 chiefly appium:automationName (which driver to use), appium:udid (which specific device), and appium:app (path to the installable app); the many appium: values can also be grouped under a single appium:options object. A worked example from the repo's quickstart (Python): platformName 'Android', automationName 'uiautomator2', deviceName 'Android', appPackage 'com.android.settings', appActivity '.Settings' \u2014 platform, driver, device, and the app (by package + activity rather than a file path) are all named up front, before any command is sent.\n\nCapabilities are fixed for the life of the session: once the session has started they cannot be changed; behaviour a driver allows to change mid-session goes through a separate Settings API instead. Session creation is idempotency-aware, listing existing sessions to attach to one is a deliberate gated feature (in Appium 3: GET /appium/sessions behind the session_discovery flag), and WebDriver BiDi is an opt-in extra switched on per session with the standard webSocketUrl capability.\n\nThe transferable discipline (why this node files under skills): declare the target declaratively up front in a small fixed key set, fix that declaration for the life of one bounded unit of work, scope every action to that unit, and close it explicitly.",
+   "family": "skills",
+   "l0": "All Appium work happens inside a session: the client opens one by sending a set of capabilities \u2014 platformName, appium:automationName (e.g. UiAutomator2), device and app identifiers \u2014 and every later command is addressed to that session's ID until the session is deleted.",
+   "slug": "appium-session-capabilities",
+   "source": "appium/appium",
+   "title": "Appium \u2014 the session / capabilities model"
+  },
+  {
+   "body": "The UI half maps to Nova's accessibility hands. Appium's driver reads the device's UI/accessibility tree, finds elements by locator (XPath over the tree, accessibility id, text), and acts on element references \u2014 click, get text, get source \u2014 plus coordinate gestures expressed as standardised action sequences. That is the same shape as her hands road: perceive the tree first, address a named element, then gesture \u2014 never blind coordinates first.\n\nThe privileged half maps to Nova's helper. The UiAutomator2 driver gets its beyond-the-UI power from ADB and from an on-device helper app, and exposes shell-level ability only as a named, explicitly enabled feature (adb_shell, scoped per driver from Appium 3). That mirrors her split: ordinary driving through the UI road, shell-identity work through the privileged helper road, with the powerful road named and gated rather than ambient \u2014 and never silently swapped for the other road when one fails.\n\nThe boundary, stated plainly: Appium's server is a computer-side program. The server and the driver's Node.js half run on a computer; the phone is reached from outside, over ADB, and the on-device component exists only as the driver's far end. Nova's roads invert that: her perception, decision and both driving roads all live on the phone itself, with no computer, no ADB session and no external server in the loop. She must not model herself as an Appium server on the phone \u2014 the topology does not transfer.\n\nWhat she does take is the know, in three parts: (1) the UI-tree command vocabulary \u2014 find element / click element / get element text / get page source / screenshot, element references instead of raw coordinates, gestures as explicit timed action sequences; (2) session discipline \u2014 one bounded unit of work, opened deliberately, every command scoped to it, state fixed at open, an explicit close; (3) capability naming \u2014 describing a target declaratively before acting (platform, automation/driver name, device identity, app by package + activity) in a small fixed key set before the first command.\n\nOne more transferable caution: in a stacked system (client -> server -> driver -> on-device half -> OS framework), a failure can sit in any layer, and proxying can mean the code you are reading is not the code that ran. Her own fault reports should likewise name which layer \u2014 perception, hands, helper, or the target app \u2014 actually failed.",
+   "family": "skills",
+   "l0": "Appium splits phone-driving into a UI-tree-and-gesture half and a privileged shell-command half reached over ADB from a computer \u2014 Nova has the same two halves, but both live on the phone itself, so what she takes from Appium is the vocabulary and discipline, not the architecture.",
+   "slug": "appium-mapping-to-nova",
+   "source": "appium/appium",
+   "title": "Appium \u2014 the mapping to Nova's own roads"
+  }
+ ],
+ "languages": [
+  {
+   "evidence": [
+    "Her own source is Kotlin-first: 182 .kt files in the carried source library.",
+    "Android shelf: **Phone-side rule (owner, 2026-11-21):** every source in the ten is phone-side \u2014 Android"
+   ],
+   "name": "Kotlin",
+   "pointers": [
+    "files/linux/source/com/nova/agent/",
+    "files/linux/indexes/android-failure-index/"
+   ],
+   "slug": "kotlin"
+  },
+  {
+   "evidence": [
+    "38 .java files ride in her carried source (her direct server + platform seams).",
+    "The CS shelf carries Defects4J among its mined Java failure sources."
+   ],
+   "name": "Java",
+   "pointers": [
+    "files/linux/source/com/nova/agent/",
+    "files/linux/indexes/cs-failure-index/"
+   ],
+   "slug": "java"
+  },
+  {
+   "evidence": [
+    "Her Linux carries python3.14 as a shipped tool (see the python3.14 tool note).",
+    "The CS shelf carries BugsInPy; the AI/ML shelf is Python-ecosystem failure knowledge."
+   ],
+   "name": "Python",
+   "pointers": [
+    "files/linux/indexes/cs-failure-index/",
+    "files/linux/indexes/aiml-failure-index/"
+   ],
+   "slug": "python"
+  },
+  {
+   "evidence": [
+    "Her Linux carries the clang-21 / gcc toolchains (cc, gcc, clang in usr/bin).",
+    "CS shelf: computer science in the classic breadth \u2014 algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
+   ],
+   "name": "C",
+   "pointers": [
+    "files/linux/indexes/cs-failure-index/"
+   ],
+   "slug": "c"
+  },
+  {
+   "evidence": [
+    "Her Linux carries clang++ / g++ and libc++_shared in the payload.",
+    "CS shelf: computer science in the classic breadth \u2014 algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
+   ],
+   "name": "C++",
+   "pointers": [
+    "files/linux/indexes/cs-failure-index/"
+   ],
+   "slug": "cpp"
+  },
+  {
+   "evidence": [
+    "Her Linux carries node as a shipped tool (see the node tool note).",
+    "Web shelf: web development \u2014 JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
+   ],
+   "name": "JavaScript",
+   "pointers": [
+    "files/linux/indexes/web-failure-index/"
+   ],
+   "slug": "javascript"
+  },
+  {
+   "evidence": [
+    "Web shelf: web development \u2014 JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
+   ],
+   "name": "TypeScript",
+   "pointers": [
+    "files/linux/indexes/web-failure-index/"
+   ],
+   "slug": "typescript"
+  },
+  {
+   "evidence": [
+    "iOS shelf: the other phone side \u2014 Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
+   ],
+   "name": "Swift",
+   "pointers": [
+    "files/linux/indexes/ios-failure-index/"
+   ],
+   "slug": "swift"
+  },
+  {
+   "evidence": [
+    "iOS shelf: the other phone side \u2014 Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
+   ],
+   "name": "Objective-C",
+   "pointers": [
+    "files/linux/indexes/ios-failure-index/"
+   ],
+   "slug": "objective-c"
+  },
+  {
+   "evidence": [
+    "Databases shelf: Scan this file first. Each line is one source: what it holds, the verified headline count, and a verdict.",
+    "Her own store layer is SQLite-shaped (her source: the store + cabinet machinery)."
+   ],
+   "name": "SQL",
+   "pointers": [
+    "files/linux/indexes/databases-failure-index/"
+   ],
+   "slug": "sql"
+  },
+  {
+   "evidence": [
+    "103 of her shipped usr/bin tools are shell/interpreter scripts; bash and sh ride in the payload.",
+    "Her build + gate machinery is shell-driven (build.sh, tests/run-*.sh in her carried source tree)."
+   ],
+   "name": "Shell",
+   "pointers": [
+    "files/linux/source/"
+   ],
+   "slug": "shell"
+  }
+ ],
+ "layouts": [
+  {
+   "doc": "docs/product/autonomous-reply.md",
+   "lead": "Owner orders: voice call 2026-11-23 07:11\u201307:14 EST. Build 58.",
+   "name": "Autonomous reply",
+   "slug": "autonomous-reply"
+  },
+  {
+   "doc": "docs/product/book-skills-docs.md",
+   "lead": "Nova carries three kinds of written material, and they are not",
+   "name": "Book, skills and docs \u2014 how they fit together",
+   "slug": "book-skills-docs"
+  },
+  {
+   "doc": "docs/product/book.md",
+   "lead": "The Book is Nova's customer book: one record per customer, kept for the business her owner runs. It is her fifth tab \u2014 Chat \u00b7 Ideas \u00b7 Goals \u00b7 Feeds \u00b7 **Book** \u2014 and it is worked as much in chat as in its tab: the book is",
+   "name": "The Book \u2014 her customer book",
+   "slug": "book"
+  },
+  {
+   "doc": "docs/product/browser.md",
+   "lead": "Nova has two web tools in this build (vc93): `web_search` and `web_fetch`. Both are brain-callable tools in her turn loop, on every provider route, and each use is entered as a step in her internal record under the steps",
+   "name": "Her browser \u2014 web search and web reading",
+   "slug": "browser"
+  },
+  {
+   "doc": "docs/product/chat.md",
+   "lead": "Chat is where she and her owner talk. This is the chat component's document: where the messages live, how they get there, and the one mutation they can undergo after they land \u2014 an edit, made in place, with its record ke",
+   "name": "Chat \u2014 her messages, and the one way they change",
+   "slug": "chat"
+  },
+  {
+   "doc": "docs/product/connection.md",
+   "lead": "Since vc102 (v15.5.15), Nova on the phone can connect to her computer face \u2014 her IDE body on her owner's PC. The connection was removed in vc73 by her owner's order of 2026-11-18 and restored in this build by the owner's",
+   "name": "The connection \u2014 her road to her computer face",
+   "slug": "connection"
+  },
+  {
+   "doc": "docs/product/documents-home.md",
+   "lead": "Her documents are her .md documents, hers to read and the owner's to edit:",
+   "name": "Documents home \u2014 her .md documents",
+   "slug": "documents-home"
+  },
+  {
+   "doc": "docs/product/feeds.md",
+   "lead": "The Feeds tab (Chat \u00b7 Ideas \u00b7 Goals \u00b7 **Feeds** \u00b7 Book) gathers news and social posts from public sources and shows them as story cards. Everything on it is real or is labelled as not available \u2014 nothing is invented to f",
+   "name": "Feeds \u2014 her news tab",
+   "slug": "feeds"
+  },
+  {
+   "doc": "docs/product/help-and-support.md",
+   "lead": "Chat is home. The tabs are Chat, Ideas, Goals, Feeds and Book. Her SOUL.md \u2014 the document that says who she is \u2014 opens from the chat page's Open menu (the SOUL.md entry); her memory lives in Settings \u203a Memory. Settings i",
+   "name": "Help & support",
+   "slug": "help-and-support"
+  },
+  {
+   "doc": "docs/product/ide.md",
+   "lead": "Nova has two bodies: her phone body, and her computer body. On the computer, she does not use an IDE \u2014 she **is** the IDE. Her IDE face is her computer body: her chat, her terminal, her files, her memory and her work sur",
+   "name": "Her IDE face \u2014 she is the IDE on the computer",
+   "slug": "ide"
+  },
+  {
+   "doc": "docs/product/image-generation.md",
+   "lead": "Nova makes pictures. When her owner asks for one in chat, she makes it herself \u2014 in the turn, with her `generate_image` tool \u2014 and hands it over in the thread, the way she places a call or sends a text. The picture is no",
+   "name": "Making pictures \u2014 her image door",
+   "slug": "image-generation"
+  },
+  {
+   "doc": "docs/product/link.md",
+   "lead": "The one connection between phone Nova and her computer face was",
+   "name": "The one connection \u2014 removed in vc73, restored in vc102",
+   "slug": "link"
+  },
+  {
+   "doc": "docs/product/models-and-picker.md",
+   "lead": "The model picker lives in Settings \u203a **Providers API** (the surface's name of record, the owner's order, 2026-11-22 05:24 EST \u2014 it replaces \"Provider & model\" wherever the owner sees it). There is **ONE model system**. T",
+   "name": "Her models and the model picker",
+   "slug": "models-and-picker"
+  },
+  {
+   "doc": "docs/product/monitor.md",
+   "lead": "The Monitor is removed entire in this build. Its machinery (PC",
+   "name": "The Monitor \u2014 REMOVED in vc73",
+   "slug": "monitor"
+  },
+  {
+   "doc": "docs/product/phone-settings.md",
+   "lead": "Phone settings is Nova's `phone_settings` tool: she reads how this phone's settings stand, and she turns a setting on or off when her owner asks. The settings are the seven connectivity kinds \u2014 Wi-Fi, Bluetooth, Airplane",
+   "name": "Phone settings \u2014 her hands, her eyes, and the state read back",
+   "slug": "phone-settings"
+  },
+  {
+   "doc": "docs/product/steps-and-thinking.md",
+   "lead": "Her steps stand in two places, and only two: as the live doing-line under the chat header/logo while she works, and as her internal record of the run. Inside the chat there are no step blocks at all \u2014 while she works the",
+   "name": "Her steps \u2014 the form, as amended",
+   "slug": "steps-and-thinking"
+  },
+  {
+   "doc": "docs/product/themes.md",
+   "lead": "Since vc99, Nova has two complete themes \u2014 her light theme and her dark theme \u2014 set down by her owner on 2026-11-19, value for value. They are the same face in two colourings: identical layouts, dimensions, typography, s",
+   "name": "Themes \u2014 her light theme and her dark theme",
+   "slug": "themes"
+  },
+  {
+   "doc": "docs/product/updates.md",
+   "lead": "What changed in each version, in plain words. Nova carries this",
+   "name": "Nova \u2014 update record",
+   "slug": "updates"
+  },
+  {
+   "doc": "docs/product/voice.md",
+   "lead": "On first open she answers on the one model system, running on her built-in key, before any setup (see the sections, router.md). A chat he speaks into is still a chat: dictating into the chat, talking through a chat \u2014 all",
+   "name": "Her voice \u2014 dictation and spoken replies",
+   "slug": "voice"
+  },
+  {
+   "doc": "docs/product/wallet.md",
+   "lead": "Settings \u203a Wallet carries four sign-in doors: Stripe, Link, Shop Pay and PayPal (PayPal joined in vc92, mirroring the three shipped doors \u2014 its own state, sign-in and vault slot).",
+   "name": "Wallet",
+   "slug": "wallet"
+  }
+ ],
+ "payloadSha": "69331eb3310445df321d16f6464b6f6191f862dc17adf52774b5e26f219137b7",
+ "payloadVersion": "v8",
+ "toolCount": 681,
+ "tools": [
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "[",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-ar",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "aarch64-linux-android-clang",
+   "needed": [],
+   "size": 201,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "aarch64-linux-android-clang++",
+   "needed": [],
+   "size": 205,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "aarch64-linux-android-cpp",
+   "needed": [],
+   "size": 197,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "aarch64-linux-android-g++",
+   "needed": [],
+   "size": 197,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "aarch64-linux-android-gcc",
+   "needed": [],
+   "size": 197,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-ld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-nm",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 133016,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-objdump",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 826816,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-ranlib",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-readelf",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 1734360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aarch64-linux-android-strip",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "addpart",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 23672,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "addr2line",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 81328,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "am",
+   "needed": [],
+   "size": 1423,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "amdgpu-arch",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 40104,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "analyze-build",
+   "needed": [],
+   "size": 584,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ar",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "aserver",
+   "needed": [
+    "libandroid-shmem.so",
+    "libasound.so",
+    "libc.so"
+   ],
+   "size": 26200,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ash",
+   "needed": [
+    "libbusybox.so.1.38.0",
+    "libc.so"
+   ],
+   "size": 4320,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "attr",
+   "needed": [
+    "libattr.so",
+    "libc.so"
+   ],
+   "size": 8520,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "awk",
+   "needed": [
+    "libandroid-support.so",
+    "libreadline.so.8",
+    "libmpfr.so",
+    "libgmp.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 1022944,
+   "support": [
+    "usr/libexec/awk",
+    "usr/share/awk"
+   ]
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "b2sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "base32",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "base64",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "basename",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "basenc",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bash",
+   "needed": [
+    "libandroid-support.so",
+    "libreadline.so.8",
+    "libiconv.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 880416,
+   "support": [
+    "usr/lib/bash",
+    "usr/share/bash-completion"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bits",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 34440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "blkpr",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 30648,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "blockdev",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 83384,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bugpoint",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 362072,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bunzip2",
+   "needed": [
+    "libbz2.so.1.0",
+    "libc.so"
+   ],
+   "size": 28648,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "busybox",
+   "needed": [
+    "libbusybox.so.1.38.0",
+    "libc.so"
+   ],
+   "size": 4320,
+   "support": [
+    "usr/libexec/busybox"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bzcat",
+   "needed": [
+    "libbz2.so.1.0",
+    "libc.so"
+   ],
+   "size": 28648,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "bzcmp",
+   "needed": [],
+   "size": 2197,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "bzdiff",
+   "needed": [],
+   "size": 2197,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "bzgrep",
+   "needed": [],
+   "size": 2085,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bzip2",
+   "needed": [
+    "libbz2.so.1.0",
+    "libc.so"
+   ],
+   "size": 28648,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "bzip2recover",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 10880,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "bzless",
+   "needed": [],
+   "size": 1290,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "bzmore",
+   "needed": [],
+   "size": 1290,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "c++",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "c++filt",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 21176,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "cal",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 63104,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "cat",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "cc",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "chacl",
+   "needed": [
+    "libacl.so",
+    "libc.so"
+   ],
+   "size": 11416,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "chcon",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "chcpu",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 57960,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "chgrp",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "chmod",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "choom",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 54800,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "chown",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "chroot",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "chrt",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 65000,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "chsh",
+   "needed": [],
+   "size": 985,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "cksum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": [
+    "usr/lib/clang",
+    "usr/share/clang",
+    "usr/share/clang-doc"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang++",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang++-21",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-21",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": [
+    "usr/lib/clang",
+    "usr/share/clang",
+    "usr/share/clang-doc"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-apply-replacements",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 110488,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-change-namespace",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 264960,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-check",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 57016,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-cl",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-cpp",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-doc",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 1186168,
+   "support": [
+    "usr/share/clang-doc"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-extdef-mapping",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 39064,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-format",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 101696,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-include-cleaner",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 415464,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-include-fixer",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so",
+    "libm.so"
+   ],
+   "size": 170688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-installapi",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 163760,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-linker-wrapper",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 212696,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-move",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 221552,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-nvlink-wrapper",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 114720,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-offload-bundler",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 62856,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-offload-packager",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 49808,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-query",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 176000,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-refactor",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 97544,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-reorder-fields",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 106328,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-repl",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 68624,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-scan-deps",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 191680,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-sycl-linker",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 78992,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-tblgen",
+   "needed": [
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 1947792,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clang-tidy",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so",
+    "libm.so"
+   ],
+   "size": 13288680,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clangd",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so",
+    "libm.so"
+   ],
+   "size": 18662672,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "clear",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 7872,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "cmd",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 6792,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "cmp",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 50736,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "col",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 29424,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "colcrt",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 10472,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "colrm",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 24936,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "column",
+   "needed": [
+    "libsmartcols.so",
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 64528,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "comm",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "coresched",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 28136,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "coreutils",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "cp",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "cpp",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "csplit",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ctrlaltdel",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 53688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "curl",
+   "needed": [
+    "libcurl.so",
+    "libz.so.1",
+    "libc.so"
+   ],
+   "size": 312088,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "curl-config",
+   "needed": [],
+   "size": 6760,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "cut",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "dalvikvm",
+   "needed": [],
+   "size": 483,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dash",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 117040,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "date",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-cleanup-sockets",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 8712,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-daemon",
+   "needed": [
+    "libdbus-1.so",
+    "libexpat.so.1",
+    "libc.so"
+   ],
+   "size": 192792,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-launch",
+   "needed": [
+    "libdbus-1.so",
+    "libX11.so",
+    "libc.so"
+   ],
+   "size": 24408,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-monitor",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 19048,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-run-session",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 10400,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-send",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 21664,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-test-tool",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 17168,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-update-activation-environment",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 10176,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dbus-uuidgen",
+   "needed": [
+    "libdbus-1.so",
+    "libc.so"
+   ],
+   "size": 6416,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "dd",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "delpart",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 23496,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "df",
+   "needed": [],
+   "size": 116,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "diagtool",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 867608,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dialog",
+   "needed": [
+    "libandroid-support.so",
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 209352,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "diff",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 210336,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "diff3",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 55960,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "dir",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "dircolors",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "dirname",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dlltool",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dmesg",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 77336,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dsymutil",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 315680,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "du",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "dwp",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 52152,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "echo",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "egrep",
+   "needed": [],
+   "size": 135,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "enosys",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 49376,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "env",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "exch",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 6640,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "expand",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "expr",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "factor",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fadvise",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 25056,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fallocate",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 30680,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "false",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "fgrep",
+   "needed": [],
+   "size": 135,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "filecap",
+   "needed": [
+    "libcap-ng.so",
+    "libc.so"
+   ],
+   "size": 9496,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fincore",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 36896,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "find",
+   "needed": [
+    "libandroid-support.so",
+    "libm.so",
+    "libc.so"
+   ],
+   "size": 354568,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "find-all-symbols",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 220360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "flock",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 31800,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "fmt",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "fold",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "free",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 16560,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fsck.cramfs",
+   "needed": [
+    "libz.so.1",
+    "libc.so"
+   ],
+   "size": 37920,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fsck.minix",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 119224,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fsfreeze",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 9288,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "fuser",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 28776,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "g++",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/awk",
+   "interp": "",
+   "kind": "alias",
+   "name": "gawk",
+   "needed": [
+    "libandroid-support.so",
+    "libreadline.so.8",
+    "libmpfr.so",
+    "libgmp.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 1022944,
+   "support": [
+    "usr/libexec/awk",
+    "usr/share/awk"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "gcc",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 121040,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "gdbm_dump",
+   "needed": [
+    "libgdbm.so",
+    "libc.so"
+   ],
+   "size": 22760,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "gdbm_load",
+   "needed": [
+    "libgdbm.so",
+    "libc.so"
+   ],
+   "size": 26392,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "gdbmtool",
+   "needed": [
+    "libgdbm.so",
+    "libreadline.so.8",
+    "libc.so"
+   ],
+   "size": 130232,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "getfacl",
+   "needed": [
+    "libacl.so",
+    "libc.so"
+   ],
+   "size": 19952,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "getfattr",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 18800,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "getopt",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 29384,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "getprop",
+   "needed": [],
+   "size": 121,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "git",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "git-clang-format",
+   "needed": [],
+   "size": 28352,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/perl",
+   "kind": "script",
+   "name": "git-cvsserver",
+   "needed": [],
+   "size": 163339,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "git-receive-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "git-shell",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 2037208,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "git-upload-archive",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "git-upload-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "grep",
+   "needed": [
+    "libandroid-support.so",
+    "libpcre2-8.so",
+    "libc.so"
+   ],
+   "size": 247648,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "groups",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "gunzip",
+   "needed": [],
+   "size": 2299,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "gzexe",
+   "needed": [],
+   "size": 6589,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "gzip",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 87600,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "hardlink",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 51552,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "head",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "hexdump",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 51120,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "hmaptool",
+   "needed": [],
+   "size": 10024,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "hugetop",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 18152,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "hwclock",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 97488,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "id",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "install",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "intercept-build",
+   "needed": [],
+   "size": 590,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ionice",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 27152,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "irqtop",
+   "needed": [
+    "libsmartcols.so",
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 56096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "isosize",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 25368,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "join",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "kill",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "killall",
+   "needed": [
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 21080,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "ld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "ld.lld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "ld64.lld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ldattach",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 31288,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "less",
+   "needed": [
+    "libncursesw.so.6",
+    "libpcre2-8.so",
+    "libc.so"
+   ],
+   "size": 268448,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "link",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "linux32",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 86264,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "linux64",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 86264,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llc",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 188144,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "lld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "lld-link",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lli",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 193192,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-addr2line",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 81328,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ar",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-as",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 27888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-bcanalyzer",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 24192,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-bitcode-strip",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-c-test",
+   "needed": [
+    "libLLVM.so",
+    "libc.so"
+   ],
+   "size": 104816,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cat",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 26432,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cfi-verify",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 105000,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cgdata",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 32688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-config",
+   "needed": [
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 666080,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cov",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 429736,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ctxprof-util",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 24128,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cvtres",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 25840,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cxxdump",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 55896,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cxxfilt",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 21176,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-cxxmap",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 27600,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-debuginfo-analyzer",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 183048,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-debuginfod",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 84776,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-debuginfod-find",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 48856,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-diff",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 63680,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-dis",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 40032,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-dlltool",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-dwarfdump",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 196576,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-dwarfutil",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 285392,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-dwp",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 52152,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-exegesis",
+   "needed": [
+    "libc.so",
+    "libdl.so",
+    "libm.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libc++_shared.so"
+   ],
+   "size": 55681608,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-extract",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71008,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-gsymutil",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 70992,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ifs",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 58888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-install-name-tool",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-jitlink",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 332800,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-lib",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-libtool-darwin",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 83072,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-link",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 64464,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-lipo",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 69864,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-lto",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 135792,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-lto2",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 128256,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-mc",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 98144,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-mca",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 255408,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ml",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 54360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ml64",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 54360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-modextract",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 23680,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-mt",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 21928,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-nm",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 133016,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-objcopy",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-objdump",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 826816,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-opt-report",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 43712,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-otool",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 826816,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-pdbutil",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 811288,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-profdata",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 418576,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-profgen",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 368400,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-ranlib",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-rc",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 192480,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-readelf",
+   "interp": "",
+   "kind": "alias",
+   "name": "llvm-readelf",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 1734360,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-readelf",
+   "interp": "",
+   "kind": "alias",
+   "name": "llvm-readobj",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 1734360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-readtapi",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 116072,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-reduce",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 307272,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-remarkutil",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so",
+    "libm.so"
+   ],
+   "size": 164784,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-rtdyld",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 111256,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-sim",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 21928,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-size",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 62232,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-split",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 36712,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-stress",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 58920,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-strings",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 26320,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-strip",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-symbolizer",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 81328,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-tblgen",
+   "needed": [
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 3980584,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-tli-checker",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 33976,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-undname",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 28928,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-windres",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 192480,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "llvm-xray",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so",
+    "libm.so"
+   ],
+   "size": 425896,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "ln",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "logcat",
+   "needed": [],
+   "size": 120,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "login",
+   "needed": [],
+   "size": 2782,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "logname",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "look",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 10424,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "losetup",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 115160,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "ls",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lsclocks",
+   "needed": [
+    "libsmartcols.so",
+    "libandroid-glob.so",
+    "libc.so"
+   ],
+   "size": 43672,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lscpu",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 152856,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lsfd",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 204240,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lsipc",
+   "needed": [
+    "libsmartcols.so",
+    "libandroid-posix-semaphore.so",
+    "libc.so"
+   ],
+   "size": 94112,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lsirq",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 41816,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lsns",
+   "needed": [
+    "libsmartcols.so",
+    "libmount.so",
+    "libc.so"
+   ],
+   "size": 84024,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lzcat",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzcmp",
+   "needed": [],
+   "size": 7839,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzdiff",
+   "needed": [],
+   "size": 7839,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzegrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzfgrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzgrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzless",
+   "needed": [],
+   "size": 2461,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lzma",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lzmadec",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 11344,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "lzmainfo",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 12016,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "lzmore",
+   "needed": [],
+   "size": 2295,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "make",
+   "needed": [
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 236152,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "mcookie",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 32712,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "md5sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "mkdir",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "mkfifo",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "mkfs",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 9216,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "mkfs.bfs",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 31936,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "mkfs.cramfs",
+   "needed": [
+    "libz.so.1",
+    "libc.so"
+   ],
+   "size": 40896,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "mkfs.minix",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 109696,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "mknod",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "mktemp",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "modularize",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 266376,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "more",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 48768,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "mv",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "namei",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 29664,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "ncursesw6-config",
+   "needed": [],
+   "size": 9850,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "netcap",
+   "needed": [
+    "libcap-ng.so",
+    "libc.so"
+   ],
+   "size": 44960,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "nice",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "nl",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "nm",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 133016,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "node",
+   "needed": [
+    "libz.so.1",
+    "libcares.so",
+    "libsqlite3.so",
+    "libffi.so",
+    "libcrypto.so.3",
+    "libssl.so.3",
+    "libicui18n.so.79",
+    "libicuuc.so.79",
+    "libc.so",
+    "libm.so",
+    "libdl.so",
+    "libc++_shared.so"
+   ],
+   "size": 51010000,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "nohup",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "nproc",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "nsenter",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 80112,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "numfmt",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "nvptx-arch",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 40104,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "objcopy",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "objdump",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 826816,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "od",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "offload-arch",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 40104,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "opt",
+   "needed": [
+    "libc.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 284872,
+   "support": [
+    "usr/share/opt-viewer"
+   ]
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "pa-info",
+   "needed": [],
+   "size": 2380,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pacat",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 37688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pacmd",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libc.so"
+   ],
+   "size": 11664,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pactl",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 72336,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pamon",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 37688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "paplay",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 37688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "parec",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 37688,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "parecord",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libsndfile.so",
+    "libc.so"
+   ],
+   "size": 37688,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "paste",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pasuspender",
+   "needed": [
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libc.so"
+   ],
+   "size": 12128,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "pathchk",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "pcre2-config",
+   "needed": [],
+   "size": 2651,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "peekfd",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 10408,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pgrep",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 31936,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pidof",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 12512,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "ping",
+   "needed": [],
+   "size": 118,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "ping6",
+   "needed": [],
+   "size": 119,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pipesz",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 57720,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "pkg",
+   "needed": [],
+   "size": 13689,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pkill",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 31936,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "pm",
+   "needed": [],
+   "size": 116,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pmap",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 22912,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pp-trace",
+   "needed": [
+    "libc.so",
+    "libclang-cpp.so",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 65464,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "pr",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "printenv",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "printf",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "prlimit",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 64184,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "prtstat",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 12104,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ps",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 138552,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pscap",
+   "needed": [
+    "libcap-ng.so",
+    "libc.so"
+   ],
+   "size": 14832,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pslog",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 7440,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pstree",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 23688,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "ptx",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pulseaudio",
+   "needed": [
+    "libpulsecore-17.0.so",
+    "libpulsecommon-17.0.so",
+    "libpulse.so",
+    "libltdl.so",
+    "libdbus-1.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 72224,
+   "support": [
+    "usr/lib/pulseaudio"
+   ]
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "pwd",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "pwdx",
+   "needed": [
+    "libandroid-support.so",
+    "libc.so"
+   ],
+   "size": 8912,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/python3.14",
+   "kind": "script",
+   "name": "py3clean",
+   "needed": [],
+   "size": 7281,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/python3.14",
+   "kind": "script",
+   "name": "py3compile",
+   "needed": [],
+   "size": 13470,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/python3.14",
+   "kind": "script",
+   "name": "pydoc",
+   "needed": [],
+   "size": 106,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/python3.14",
+   "kind": "script",
+   "name": "pydoc3",
+   "needed": [],
+   "size": 106,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/python3.14",
+   "kind": "script",
+   "name": "pydoc3.14",
+   "needed": [],
+   "size": 106,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "python",
+   "needed": [
+    "libandroid-support.so",
+    "libpython3.14.so",
+    "libc.so"
+   ],
+   "size": 4632,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "python-config",
+   "needed": [],
+   "size": 3783,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "python3",
+   "needed": [
+    "libandroid-support.so",
+    "libpython3.14.so",
+    "libc.so"
+   ],
+   "size": 4632,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "python3-config",
+   "needed": [],
+   "size": 3783,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "python3.14",
+   "needed": [
+    "libandroid-support.so",
+    "libpython3.14.so",
+    "libc.so"
+   ],
+   "size": 4632,
+   "support": [
+    "usr/lib/python3.14"
+   ]
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "python3.14-config",
+   "needed": [],
+   "size": 3783,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ranlib",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 71440,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-readelf",
+   "interp": "",
+   "kind": "alias",
+   "name": "readelf",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 1734360,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "readlink",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "readprofile",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 30256,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "readtapi",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 116072,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "realpath",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "reduce-chunk-list",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 18496,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "rename",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 38304,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "renice",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 10088,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "reset",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 17760,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "resizepart",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 73656,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "rev",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 9168,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "rm",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "rmdir",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "rtcwake",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 44824,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "run-clang-tidy",
+   "needed": [],
+   "size": 19722,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "runcon",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sancov",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 108768,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sanstats",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 21296,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "scalar",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 2095808,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env perl",
+   "kind": "script",
+   "name": "scan-build",
+   "needed": [],
+   "size": 57327,
+   "support": [
+    "usr/share/scan-build"
+   ]
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python3",
+   "kind": "script",
+   "name": "scan-build-py",
+   "needed": [],
+   "size": 578,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/env python",
+   "kind": "script",
+   "name": "scan-view",
+   "needed": [],
+   "size": 4718,
+   "support": [
+    "usr/share/scan-view"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "script",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 70328,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "scriptlive",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 53696,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "scriptreplay",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 40312,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sdiff",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 56384,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sed",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 206128,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "seq",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setarch",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 86264,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setfacl",
+   "needed": [
+    "libacl.so",
+    "libc.so"
+   ],
+   "size": 32360,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setfattr",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 18152,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setpgid",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 8584,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setpriv",
+   "needed": [
+    "libcap-ng.so",
+    "libc.so"
+   ],
+   "size": 93976,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setsid",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 8920,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "setterm",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 39400,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "settings",
+   "needed": [],
+   "size": 122,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sh",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 117040,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sha1sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sha224sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sha256sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sha384sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sha512sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "shred",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "shuf",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "size",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 62232,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sleep",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sort",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "split",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "split-file",
+   "needed": [
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 268224,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "stat",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "stdbuf",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "strings",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 26320,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "strip",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 209368,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "stty",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "su",
+   "needed": [],
+   "size": 563,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sum",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "sync",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "sysctl",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-glob.so",
+    "libc.so"
+   ],
+   "size": 19592,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tac",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tail",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "tar",
+   "needed": [
+    "libandroid-glob.so",
+    "libacl.so",
+    "libandroid-selinux.so",
+    "libiconv.so",
+    "libc.so"
+   ],
+   "size": 467080,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "taskset",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 61208,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tee",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-am",
+   "needed": [],
+   "size": 4573,
+   "support": [
+    "usr/libexec/termux-am"
+   ]
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "termux-am-socket",
+   "needed": [
+    "libc++_shared.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "size": 37264,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-apps-info-app-version-name",
+   "needed": [],
+   "size": 48094,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-apps-info-app-version-name.bash",
+   "needed": [],
+   "size": 48094,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-apps-info-app-version-name.sh",
+   "needed": [],
+   "size": 42693,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-apps-info-env-variable",
+   "needed": [],
+   "size": 38244,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-apps-info-env-variable.bash",
+   "needed": [],
+   "size": 38244,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-apps-info-env-variable.sh",
+   "needed": [],
+   "size": 33214,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-backup",
+   "needed": [],
+   "size": 3865,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-change-repo",
+   "needed": [],
+   "size": 6226,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-exec-ld-preload-lib",
+   "needed": [],
+   "size": 6146,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-exec-system-linker-exec",
+   "needed": [],
+   "size": 8538,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-fix-shebang",
+   "needed": [],
+   "size": 433,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-info",
+   "needed": [],
+   "size": 4518,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-open",
+   "needed": [],
+   "size": 1338,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-open-url",
+   "needed": [],
+   "size": 350,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-reload-settings",
+   "needed": [],
+   "size": 469,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-reset",
+   "needed": [],
+   "size": 1825,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-restore",
+   "needed": [],
+   "size": 3421,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-scoped-env-variable",
+   "needed": [],
+   "size": 35838,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-scoped-env-variable.bash",
+   "needed": [],
+   "size": 35838,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-scoped-env-variable.sh",
+   "needed": [],
+   "size": 31284,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-setup-package-manager",
+   "needed": [],
+   "size": 858,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "termux-setup-storage",
+   "needed": [],
+   "size": 935,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-wake-lock",
+   "needed": [],
+   "size": 398,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "termux-wake-unlock",
+   "needed": [],
+   "size": 395,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "test",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "timeout",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "tload",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 12600,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "top",
+   "needed": [],
+   "size": 117,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "touch",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tr",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "true",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "truncate",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "tset",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 17760,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tsort",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "tty",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "uclampset",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 61992,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "ul",
+   "needed": [
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 14408,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "uname",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "uname26",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 86264,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "uncompress",
+   "needed": [],
+   "size": 2299,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "unexpand",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "uniq",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "unlink",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "unlzma",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "unshare",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 85064,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "unxz",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "unzstd",
+   "needed": [
+    "libzstd.so.1",
+    "libz.so.1",
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 170944,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "uptime",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 9792,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "vdir",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "verify-uselistorder",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 42592,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "vmstat",
+   "needed": [
+    "libandroid-support.so",
+    "libproc2.so",
+    "libc.so"
+   ],
+   "size": 25056,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "waitpid",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 27696,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/aarch64-linux-android-ld",
+   "interp": "",
+   "kind": "alias",
+   "name": "wasm-ld",
+   "needed": [
+    "libc.so",
+    "libz.so.1",
+    "libzstd.so.1",
+    "libLLVM.so",
+    "libc++_shared.so"
+   ],
+   "size": 5871888,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "watch",
+   "needed": [
+    "libandroid-support.so",
+    "libncursesw.so.6",
+    "libc.so"
+   ],
+   "size": 37264,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "wc",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "wcurl",
+   "needed": [],
+   "size": 12957,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "wdctl",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 68704,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "whereis",
+   "needed": [
+    "libc.so"
+   ],
+   "size": 41960,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "whoami",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "windres",
+   "needed": [
+    "libLLVM.so",
+    "libc.so",
+    "libc++_shared.so"
+   ],
+   "size": 192480,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "xargs",
+   "needed": [
+    "libandroid-support.so",
+    "libc.so"
+   ],
+   "size": 72712,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "xdg-open",
+   "needed": [],
+   "size": 1338,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-add",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-am",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-annotate",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-apply",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-archive",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-backfill",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-bisect",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-blame",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-branch",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-bugreport",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-bundle",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-cat-file",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-check-attr",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-check-ignore",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-check-mailmap",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-check-ref-format",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-checkout",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-checkout--worker",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-checkout-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-cherry",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-cherry-pick",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-clean",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-clone",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-column",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-commit",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-commit-graph",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-commit-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-config",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-count-objects",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-credential",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-credential-cache",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-credential-cache--daemon",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-credential-store",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-describe",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diagnose",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diff",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diff-files",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diff-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diff-pairs",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-diff-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-difftool",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fast-export",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fast-import",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fetch",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fetch-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fmt-merge-msg",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-for-each-ref",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-for-each-repo",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-format-patch",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-format-rev",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fsck",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fsck-objects",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-fsmonitor--daemon",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-gc",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-get-tar-commit-id",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-grep",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-hash-object",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-help",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-history",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-hook",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-index-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-init",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-init-db",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-interpret-trailers",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-last-modified",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-log",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-ls-files",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-ls-remote",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-ls-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-mailinfo",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-mailsplit",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-maintenance",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-base",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-file",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-ours",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-recursive",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-subtree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-merge-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-mktag",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-mktree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-multi-pack-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-mv",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-name-rev",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-notes",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-pack-objects",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-pack-redundant",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-pack-refs",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-patch-id",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-prune",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-prune-packed",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-pull",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-push",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-range-diff",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-read-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-rebase",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-receive-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-reflog",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-refs",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-remote",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-remote-ext",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-remote-fd",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-repack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-replace",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-replay",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-repo",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-rerere",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-reset",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-restore",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-rev-list",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-rev-parse",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-revert",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-rm",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-send-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git-shell",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-shell",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 2037208,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-shortlog",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-show",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-show-branch",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-show-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-show-ref",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-sparse-checkout",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-stage",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-stash",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-status",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-stripspace",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-submodule--helper",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-switch",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-symbolic-ref",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-tag",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-unpack-file",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-unpack-objects",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-update-index",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-update-ref",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-update-server-info",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-upload-archive",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-upload-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-url-parse",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-var",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-verify-commit",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-verify-pack",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-verify-tag",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-version",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-whatchanged",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-worktree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/git",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/git-write-tree",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 3614432,
+   "support": [
+    "usr/libexec/git-core",
+    "usr/share/git-core"
+   ]
+  },
+  {
+   "canonical": "usr/bin/scalar",
+   "interp": "",
+   "kind": "alias",
+   "name": "xec/git-core/scalar",
+   "needed": [
+    "libdl.so",
+    "libpcre2-8.so",
+    "libz.so.1",
+    "libiconv.so",
+    "libcrypto.so.3",
+    "libc.so"
+   ],
+   "size": 2095808,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "xml2-config",
+   "needed": [],
+   "size": 1483,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "xz",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "xzcat",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 77448,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzcmp",
+   "needed": [],
+   "size": 7839,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "xzdec",
+   "needed": [
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 11312,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzdiff",
+   "needed": [],
+   "size": 7839,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzegrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzfgrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzgrep",
+   "needed": [],
+   "size": 10490,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzless",
+   "needed": [],
+   "size": 2461,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "xzmore",
+   "needed": [],
+   "size": 2295,
+   "support": []
+  },
+  {
+   "canonical": "usr/bin/[",
+   "interp": "",
+   "kind": "alias",
+   "name": "yes",
+   "needed": [
+    "libandroid-support.so",
+    "libandroid-selinux.so",
+    "libgmp.so",
+    "libcrypto.so.3",
+    "libiconv.so",
+    "libc.so",
+    "libdl.so"
+   ],
+   "size": 1361096,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zcat",
+   "needed": [],
+   "size": 1937,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zcmp",
+   "needed": [],
+   "size": 1642,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zdiff",
+   "needed": [],
+   "size": 6465,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zegrep",
+   "needed": [],
+   "size": 62,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zfgrep",
+   "needed": [],
+   "size": 62,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zforce",
+   "needed": [],
+   "size": 2037,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zgrep",
+   "needed": [],
+   "size": 8185,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "zmore",
+   "needed": [],
+   "size": 1801,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/bash",
+   "kind": "script",
+   "name": "znew",
+   "needed": [],
+   "size": 4316,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "zramctl",
+   "needed": [
+    "libsmartcols.so",
+    "libc.so"
+   ],
+   "size": 118072,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "zstd",
+   "needed": [
+    "libzstd.so.1",
+    "libz.so.1",
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 170944,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "zstdcat",
+   "needed": [
+    "libzstd.so.1",
+    "libz.so.1",
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 170944,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "zstdgrep",
+   "needed": [],
+   "size": 3900,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "interp": "/data/data/com.termux/files/usr/bin/sh",
+   "kind": "script",
+   "name": "zstdless",
+   "needed": [],
+   "size": 228,
+   "support": []
+  },
+  {
+   "canonical": "",
+   "kind": "elf",
+   "name": "zstdmt",
+   "needed": [
+    "libzstd.so.1",
+    "libz.so.1",
+    "liblzma.so.5",
+    "libc.so"
+   ],
+   "size": 170944,
+   "support": []
+  }
+ ]
+}

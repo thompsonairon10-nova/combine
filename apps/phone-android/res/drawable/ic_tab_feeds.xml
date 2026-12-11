@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- vc74 (charter item 4): Feeds glyph — a newspaper sheet
+         with a headline block and text lines, drawn in the
+         ic_tab_* line style (1.8 stroke, transparent fill,
+         round caps/joins). -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,4h13v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2z"/>
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8,7.5h7M8,11h7M8,14.5h7M8,18h4"/>
+</vector>

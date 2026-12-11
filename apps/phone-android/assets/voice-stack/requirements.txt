@@ -1,0 +1,4 @@
+# Nova's local hearing runtime. Speaking is ElevenLabs-only;
+# its bridge uses Python's standard library and needs no TTS package.
+faster-whisper==1.0.3
+ctranslate2==4.4.0

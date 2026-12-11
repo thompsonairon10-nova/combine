@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nova launcher icon background: solid black (#000000), per the
+     user-approved Bold icon design (transparent N on black). -->
+<resources>
+    <color name="ic_launcher_background">#000000</color>
+</resources>

@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Nova notify mark (vc89 Change 13): his logo as a notification
+         silhouette — a bold capital N inside a tilted orbit ring, with
+         the 4-point star at the ring's top-right. Notification small
+         icons render as alpha silhouettes, so every path is plain
+         white (#FFFFFF) on transparent; the system tints the alpha. -->
+    <!-- Orbit ring: a tilted ellipse (rx 10.6, ry 4.6, -18 degrees)
+         drawn as two elliptical arcs, stroked, not filled. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.1"
+        android:pathData="M1.92,15.27 A10.6,4.6 -18 1,1 22.08,8.73 A10.6,4.6 -18 1,1 1.92,15.27 Z"/>
+    <!-- The N: left stem, diagonal, right stem (three filled paths). -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7.8,7.2 h2.2 v9.6 h-2.2 Z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10,7.2 h1.9 L14,14.9 v1.9 h-1.9 L10,9.1 Z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,7.2 h2.2 v9.6 h-2.2 Z"/>
+    <!-- The 4-point star at the ring's top-right. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20.5,1.6 L21.1,3.2 L22.7,3.8 L21.1,4.4 L20.5,6 L19.9,4.4 L18.3,3.8 L19.9,3.2 Z"/>
+</vector>

@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.nova.agent"
+    android:versionCode="264"
+    android:versionName="15.5.171">
+
+    <!-- Android 11+ package visibility: without this, PackageManager hides
+         other apps from Nova and getLaunchIntentForPackage() returns null
+         for installed apps, which v10 mis-reported as "not installed".
+         Declaring the MAIN+LAUNCHER intent makes apps with a launcher
+         activity visible to PackageManager queries — that declaration is
+         what the v10.1 openApp fix depends on. The VIEW https intent is
+         declared for browser/VIEW intent resolution; no bridge code path
+         consumes it yet — it is kept per the hotfix spec so https handlers
+         stay visible if link-opening lands. Non-launcher packages stay
+         hidden from the MAIN+LAUNCHER query.
+         QUERY_ALL_PACKAGES is deliberately NOT requested. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- vc102 (v15.5.15): package visibility for the
+             Tailscale app — NovaLink's installed check reads
+             com.tailscale.ipn through PackageManager; without
+             this declaration Android 11+ hides the package and
+             the check would read "not installed" on a phone
+             that has it. QUERY_ALL_PACKAGES stays deliberately
+             NOT requested (see the note above). -->
+        <package android:name="com.tailscale.ipn" />
+    </queries>
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- SMS inbox read and live incoming-message capture. READ_SMS
+         serves the explicit inbox query; RECEIVE_SMS feeds the
+         account-sealed inbound monitor receiver below.
+         READ_CALL_LOG is deliberately NOT declared: it was removed
+         on purpose in v11.5 and vc86 builds no call-log leg
+         (call_phone is place/answer/end only) — census G7. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- vc86 (W3): media reads for the device_files photos leg
+         (MediaStore images). READ_MEDIA_IMAGES is the Android 13+
+         (API 33+) runtime grant; READ_MEDIA_VISUAL_USER_SELECTED
+         is the Android 14+ partial-access grant read alongside it.
+         On API 26–32 the same leg rides READ_EXTERNAL_STORAGE,
+         capped at maxSdkVersion 32. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- linuxaccess (2026-11-22): all-files access — the broad
+         storage door her terminal and the device_files shared
+         roots stand behind on Android 11+. This is a DECLARATION,
+         not a runtime permission: the grant itself is the owner's
+         one tap on the system's All files access screen, which
+         NovaReach opens from inside the app at the moment a job
+         needs the reach (Settings.ACTION_MANAGE_APP_ALL_FILES_
+         ACCESS_PERMISSION), and the state is read back through
+         Environment.isExternalStorageManager(). Without this
+         declaration that screen cannot list her at all — before
+         this build the door did not exist in any form (RC-2). -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- v11.5: READ_CALL_LOG removed — no shipped feature
+         consumes it (nothing reads the call log). CAMERA was
+         removed here too, at a time when no shipped feature
+         consumed it (the flashlight uses
+         CameraManager.setTorchMode, which needs no CAMERA
+         permission, and photo attach uses the system chooser).
+         READ_SMS was removed here too when SMS was send-only;
+         vc86 re-declares it above.
+         vc102 (v15.5.15): CAMERA RETURNS — a shipped feature
+         now consumes it: the PC link's QR pairing scan
+         (NovaLink pairing; the camera is opened only for the
+         scan, in the foreground, after the runtime grant is
+         asked at scan time). READ_CALL_LOG stays removed. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- vc66 (F10, owner order 2026-11-17): Nova's own location
+         read (NovaLocation, framework LocationManager) — foreground,
+         runtime-granted only. No background-location permission is
+         declared: she knows where the phone is when she is running,
+         she does not track it in the background. (Both permissions
+         were already declared and already in
+         MainActivity.ALL_PERMISSIONS before F10; this comment
+         records the F10 audit, no declaration changed.) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Kept for NovaBridge.installApk (the live install door for
+         APKs Nova handles). The v13.4.10 emergency builder that
+         also used it was removed in vc73 (owner order
+         2026-11-18). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- v11 (SCHED-01): scheduled reminders that fire while Nova is
+         closed. SCHEDULE_EXACT_ALARM is grantable by the user in
+         Settings; without it Nova falls back to inexact alarms.
+         RECEIVE_BOOT_COMPLETED lets the reminder receiver re-register
+         alarms after a reboot. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- v11 Scope B (full phone control): state reads for phoneState()
+         (Bluetooth/Wi-Fi/network state), answering/ending calls from
+         chat, and setting alarms/timers in the Clock app. The actual
+         connectivity toggles are flipped by Nova's hands and eyes in
+         Quick Settings / Settings — Android gives no app a silent
+         Wi-Fi/Bluetooth switch at targetSdk 35 — so no toggle
+         permission is (or can be) declared here. BLUETOOTH_CONNECT is
+         the Android 12+ runtime permission for reading adapter state;
+         plain BLUETOOTH covers Android 11 and below. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <!-- Panel fix: TelephonyManager.isDataEnabled() and getCallState()
+         return nothing without READ_PHONE_STATE — mobile-data state was
+         unreadable and call answers unverifiable without it. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- v11 Scope B addendum (user-approved, same build): real on-device
+         phone calendar — NovaBridge reads events via
+         CalendarContract.Instances and writes/deletes events directly
+         via CalendarContract.Events (the insertCalendarEvent intent
+         remains the no-permission fallback). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- WRITE_SECURE_SETTINGS is signature-privileged: it is
+         NOT granted at install and Nova can never grant it to
+         herself from inside the app. Declared here so the grant
+         (her rooted-permission road — NovaSecureSettings; the
+         walkthrough is the chat door "show me the grant") has
+         somewhere to land. vc206: the direct route's self-restart
+         leg that once stood beside this declaration is REMOVED
+         with the helper whole; the declaration and the rooted
+         road stand untouched. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- v12 (leg 14, background life): NovaWorkService, the FOREGROUND
+         service that runs the page's queued work while the app is
+         closed. FOREGROUND_SERVICE is the base grant every FGS needs
+         at targetSdk 35; FOREGROUND_SERVICE_SPECIAL_USE matches the
+         service's declared specialUse type (Nova's queued work is
+         general user-requested work, not a dataSync workload, so
+         dataSync is deliberately NOT declared). Both are normal
+         (install-time) permissions. The service is always
+         user-visible via its persistent notification.
+         USE_EXACT_ALARM is deliberately NOT requested for the leg-14
+         catch-up wakes: it is auto-granted only to alarm-clock /
+         calendar-core apps; Nova rides the user-grantable
+         SCHEDULE_EXACT_ALARM declared above and reports inexact
+         wakes honestly when the grant is absent. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- vc225 (build 34, bundle RUNTIME.md §Android): the live-voice
+         leg's microphone foreground service (NovaLiveService) declares
+         the microphone FGS type; FOREGROUND_SERVICE_MICROPHONE is its
+         matching normal (install-time) permission. The service starts
+         ONLY from the owner's user-started live session — never on
+         boot, never silently — and stops the moment the session ends.
+         RECORD_AUDIO above is the runtime grant the mic road already
+         asks for at the session's start. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+         display's MediaProjection foreground service
+         (NovaLiveDisplayService) declares the mediaProjection
+         FGS type; FOREGROUND_SERVICE_MEDIA_PROJECTION is its
+         matching normal (install-time) permission. The
+         capture itself needs Android's per-session consent
+         dialog every time — this permission grants nothing
+         on its own, and the service starts only after the
+         owner's tap on the live display card AND the system
+         grant that follows it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- CALL AUDIO LANE (BUILD 90, 2026-11-27): the
+         reconnect wake lock — a PARTIAL_WAKE_LOCK the call
+         service holds ONLY through a network drop's
+         reconnect wait (acquired at the drop, released at
+         the return or the call's end, hard-capped per drop
+         by the acquire timeout). Never held across a
+         healthy connected call. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- v12.6 (Lane E, zip adoption): Health Connect, one read
+         permission per data type (HealthBridge, spec §7.1 of the
+         drop). Runtime grants are per-type inside Health Connect
+         itself; a denied type reads back "not shared" and is
+         never estimated. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+
+    <!-- vc102 (v15.5.15): the camera itself, for the pairing
+         scan — required="false" so camera-less devices still
+         install (pairing's paste/photo rescues stand there). -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <application
+        android:label="Nova"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:extractNativeLibs="false">
+        <!-- NATIVE REBUILD: the launcher face is now the Kotlin
+             NovaMainActivity (drawn natively by Android). The shipped
+             MainActivity keeps its OAuth-redirect filter and stays in
+             the build as a no-face redirect trampoline (vc69 T9: its
+             historical WebView body is removed — it parses the
+             redirect, hands it to the native face's bridge host, or
+             bounces to NovaMainActivity, and finishes); it is not
+             the launcher and renders nothing. -->
+        <!-- Defect-fix lane, Track 4 §3 step 4 (2026-11-22): keyboard / size /
+             orientation config changes are handled in place (onConfigurationChanged
+             re-applies insets + chat-host bound) instead of destroying the face and
+             its composer draft. uiMode is deliberately EXCLUDED: the system-theme
+             leg in onResume is written around recreation, and draft survival
+             (NovaComposerDraft) makes that recreation non-destructive. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <!-- v12.6 (Lane E, zip adoption): OAuth custom-scheme
+                 redirect (OAuthRedirect). The Settings › Wallet
+                 sign-in doors return here after their system-
+                 browser sign-in. Redirect URI:
+                 com.nova.agent:/oauth2redirect.
+                 (vc94 Order 12: the Google sign-in leg that also
+                 returned here is removed with the Google
+                 connector; the Wallet doors are this filter's
+                 remaining consumers.)
+                 vc69 T9: exported stays true BECAUSE this BROWSABLE
+                 filter must receive the browser redirect; the
+                 activity itself is a no-face trampoline (gateEntry
+                 -> postbox or bounce -> finish), so the exported
+                 door opens no surface. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.nova.agent" android:path="/oauth2redirect" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".NovaPowersPaneActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.nova.agent" android:path="/powers" />
+            </intent-filter>
+        </activity>
+        <!-- Owner order 2026-12-10: old layout taken out. The
+             NovaMainActivity name now aliases to the Powers face,
+             so every internal door that named the old face opens
+             the new UI. Chat machinery underneath stands. -->
+        <activity-alias
+            android:name=".NovaMainActivity"
+            android:targetActivity=".NovaPowersPaneActivity"
+            android:exported="false" />
+        <!-- Combine 165: old layout OUT whole — no settings
+             activity entry, no door to old screens. Settings
+             live in the new face, wired to her real store. -->
+        <service
+            android:name=".NovaAccessibilityService"
+            android:label="Nova hands and eyes"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/nova_accessibility_service" />
+        </service>
+
+        <!-- v11 Scope B (full phone control): reads/manages the
+             notification shade (list, dismiss, inline reply) once the
+             user grants Nova "Notification access". Expected in the
+             pre-delivery REA audit; not a surprise. -->
+        <service
+            android:name=".NovaNotificationListener"
+            android:label="Nova notification reader"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Incoming SMS monitor. The protected broadcast permission
+             ensures only Android's telephony stack can deliver here. -->
+        <receiver
+            android:name=".NovaSmsReceiver"
+            android:permission="android.permission.BROADCAST_SMS"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v12 (leg 14, background life): the foreground service for
+             queued work while Nova is closed. specialUse type with
+             the required subtype property stating the use case in
+             plain words: general user-queued background work that no
+             narrower FGS type covers. Not exported; started only by
+             Nova herself (bridge / catch-up receiver nudge). -->
+        <service
+            android:name=".NovaWorkService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-queued background work requested in Nova's chat — scheduled jobs, watches and catch-up work that must continue while the app is closed, always under a persistent user-visible notification naming the current job." />
+        </service>
+
+        <!-- vc225 (build 34, bundle RUNTIME.md §Android + §Live
+             voice): NovaLiveService, the user-started microphone
+             foreground service for a live voice session. Microphone
+             FGS type; not exported; started only by the owner's
+             tap (phone icon → live session) and stopped by hang-up
+             or the notification's stop action — never on boot,
+             never silently. The persistent notification names the
+             live session and carries the stop action. -->
+        <service
+            android:name=".NovaLiveService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+             display's projection service. mediaProjection FGS
+             type; not exported; started ONLY by NovaMainActivity
+             after the owner taps Start sharing on the live
+             display card and Android's own consent dialog
+             returns his grant — never on boot, never silently,
+             and it stops the moment the session ends (Stop
+             sharing, revoke, or Nova's Stop). Its persistent
+             notification names the sharing and carries the
+             stop action. -->
+        <service
+            android:name=".NovaLiveDisplayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- v11 (SCHED-01): reminder alarms + post-reboot rescheduling.
+             v12 (leg 14 / organ 3): the same receiver also carries the
+             catch-up clock's ACTION_WAKE alarms (no new receiver —
+             extended, not duplicated). Expected in the pre-delivery
+             REA audit; not a surprise. -->
+        <receiver
+            android:name=".NovaReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- vc76 (SCHEDULER build): scheduled-task alarms +
+             post-reboot re-registration and missed-run recording.
+             Its own receiver (not the reminder receiver's):
+             reminders and jobs are different systems with
+             different stores, and each keeps its own truth. The
+             alarm PendingIntents carry the grant, so the
+             receiver stays non-exported. -->
+        <receiver
+            android:name=".NovaCronReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- PRESENCE (build 65 freeze, 2026-11-23): the quiet
+             check-in's single alarm + post-reboot re-arm. Its
+             own receiver (not the cron receiver's): presence
+             keeps its own state and its own one-shot alarm.
+             The alarm PendingIntent carries the grant, so the
+             receiver stays non-exported. -->
+        <receiver
+            android:name=".NovaPresenceReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.nova.agent.PRESENCE_CHECK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- AUTOMATION ENGINE (restored 2026-11-29): the
+             engine's single alarm + post-reboot re-arm,
+             modelled on the presence receiver whole. Its own
+             receiver (not the cron receiver's, not the
+             presence receiver's): the alarm carries no
+             automation and runs nothing — it only wakes the
+             engine's evaluator at the next due time trigger.
+             The alarm PendingIntent carries the grant, so
+             the receiver stays non-exported. -->
+        <receiver
+            android:name=".NovaAutomationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.nova.agent.AUTOMATION_CHECK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- BUILD 94 (2026-11-28): the rollback auto-save's
+             single alarm + post-reboot re-arm, modelled on
+             the presence receiver whole. Its own receiver:
+             the auto-save keeps its own rule (the interval
+             in settings) and its own one-shot alarm. The
+             alarm PendingIntent carries the grant, so the
+             receiver stays non-exported. -->
+        <receiver
+            android:name=".NovaRollbackReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.nova.agent.ROLLBACK_AUTOSAVE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- vc102 (v15.5.15): the PC link's watch receiver —
+             NovaLink's ~30-minute inexact AlarmManager chain
+             lands here and is handed to NovaWorkService
+             (ACTION_LINK_CHECK), which runs the connection
+             check on a worker thread. No intent-filter: the
+             only sender is Nova's own PendingIntent, so the
+             receiver stays non-exported. -->
+        <receiver
+            android:name=".NovaLinkReceiver"
+            android:exported="false" />
+
+        <!-- vc206: the direct route's boot receiver stood
+             here — REMOVED with the helper whole (B1). -->
+
+        <!-- vc77 (marketplace & blueprints): blueprint alarms for
+             scheduled skills. Alarms are registered by NovaSkillShelf
+             through AlarmManager on the same posture as reminders;
+             when one fires this receiver records the due blueprint in
+             her store, posts the notification on the reminders
+             channel, and re-registers the next occurrence. On
+             BOOT_COMPLETED it re-registers every enabled blueprint,
+             because Android clears all alarms at reboot. Not
+             exported: the only senders are Nova's own PendingIntents
+             and the system's boot broadcast. -->
+        <receiver
+            android:name=".NovaBlueprintReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- vc60 (G11): the inline-reply door for Nova's chat
+             notifications — the Reply action's PendingIntent
+             carries the grant, so the receiver stays
+             non-exported (the standard direct-reply posture). -->
+        <receiver
+            android:name=".NovaChatReplyReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name=".NovaFileProvider"
+            android:authorities="com.nova.agent.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- vc206: the direct route's binder-delivery
+             provider stood here — REMOVED with the helper
+             whole (B1). -->
+
+        <!-- v11.6 (default assistant, user order 2026-11-12): makes
+             Nova ELIGIBLE for RoleManager.ROLE_ASSISTANT. The grant
+             itself is the system dialog's alone — Nova can never
+             grant herself the role. The session service brings Nova's
+             chat forward on invocation; the recognition service is
+             framework-required and honestly errors (no speech engine).
+             ASSIST FACE (owner order 2026-11-21): the session also
+             RECEIVES the assist payload on invocation — the open
+             app's screen structure/text and, where the system offers
+             it under the owner's "Use screen and app data" switch,
+             its screenshot — and hands it to NovaAssistIntake, which
+             lands it in her chat through the unified send path. No
+             declaration changed: the three services below already
+             satisfy the framework's contract for the role. -->
+        <service
+            android:name=".NovaVoiceInteractionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/voice_interaction_service" />
+        </service>
+
+        <service
+            android:name=".NovaVoiceSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <service
+            android:name=".NovaRecognitionService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nova adaptive launcher icon (F-X, 2026-11-16): the black
+     background LAYER is the icon's own canvas (coordinator's
+     F-X ruling — the launcher is not an in-app surface); the
+     foreground is the owner's CLEARED logo (background removed,
+     glow preserved; project/assets/nova-logo.png, SHA-256
+     7da94205c460ddc25d78e3885791ab6cbab7ad67e11f1691e8349077e74224eb)
+     centre-square resampled to ~84 of 108 adaptive units,
+     centred, on transparency — so the home-screen icon reads
+     as the original mark on black. In-app surfaces never use
+     a tile behind the logo. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
