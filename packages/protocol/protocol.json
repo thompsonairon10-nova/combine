@@ -24,6 +24,13 @@
     "input": "POST /term/input {line} -> runs in the one PC Powers session; exit/quit refused (local-only)",
     "session": "single PC Powers REPL session; PC window and phone pane mirror the same stream"
   },
+  "settings": "GET /api/settings (same-origin) -> {model, provider, progressWindow, mcp{name,url,protocol,enabled}, voice|null, keys:'Harlem'} — mirrors NovaPhone settings sources (config.json, PROACTIVE-PREFERENCES.md window, mcp-connection file); voice is phone-prefs-only until the phone publishes it to brain sync.",
+  "phoneSteps": {
+    "about": "Right panel shows live steps from BOTH sides: PC task/progress/tool events (SSE /api/events) and NovaPhone native steps published here",
+    "publish": "POST /api/phone-steps {text, kind?} header x-nova-term-token -> rebroadcast as SSE event {type:'phone-step', source:'phone', text, at} to every web session; right panel renders it as a Phone step",
+    "read": "GET /api/phone-steps -> {steps:[...]} (last 50, for late joiners)",
+    "nativeHook": "NovaPhone publishes from its chat step rendering (NovaMainActivity/NovaCards live steps) via the paired term token; PC steps need no publisher (server-originated)."
+  },
   "brainSync": {
     "pc": "~/.nova-cli/",
     "phone": "/sdcard/Nova/brain/",

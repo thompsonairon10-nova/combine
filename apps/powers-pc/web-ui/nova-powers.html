@@ -1500,9 +1500,9 @@
         <div class="panel-page" data-panel-page="settings" hidden>
           <div class="panel-scroll plain-scroll">
             <div class="plain-row"><span class="plain-label">Model</span><span class="plain-value" id="settingsModel">GLM 5.3 Flash &middot; Medium</span></div>
-            <div class="plain-row"><span class="plain-label">Voice</span><span class="plain-value">Settling</span></div>
-            <div class="plain-row"><span class="plain-label">Progress updates</span><span class="plain-value">06:30&ndash;21:30</span></div>
-            <div class="plain-row"><span class="plain-label">Connections / MCP</span><span class="plain-value">Offline</span></div>
+            <div class="plain-row"><span class="plain-label">Voice</span><span class="plain-value" id="settingsVoice">Settling</span></div>
+            <div class="plain-row"><span class="plain-label">Progress updates</span><span class="plain-value" id="settingsProgress">06:30&ndash;21:30</span></div>
+            <div class="plain-row"><span class="plain-label">Connections / MCP</span><span class="plain-value" id="settingsMcp">Offline</span></div>
             <div class="plain-row"><span class="plain-label">Keys + signing</span><span class="plain-value">Harlem</span></div>
           </div>
         </div>
@@ -1512,21 +1512,9 @@
         <div class="panel-scroll" style="margin-top:0">
           <h2 class="live-title stagger" style="--i:0">LIVE STEPS</h2>
           <div id="stepsList" aria-live="polite"></div>
-          <div class="diff-card stagger" style="--i:3"><p class="box-label">DIFF</p><div class="diff-nums"><span class="add">+2</span> <span class="del">&minus;3</span></div>
-            <div class="diff-line add">+ matching banner icons</div>
-            <div class="diff-line add">+ model picker, plain</div>
-            <div class="diff-line del">&minus; side-panel tabs</div>
-            <div class="diff-line del">&minus; spinners</div>
-            <div class="diff-line del">&minus; bubbles</div></div>
-          <div class="auto-box stagger" style="--i:4"><p class="box-label">AUTOMATION</p>
-            <div class="auto-row"><span class="row-label" style="flex:1">Bots</span><span class="badge">PINNED</span></div>
-            <div class="auto-row"><span style="flex:1">Scheduled work</span></div>
-            <div class="auto-row"><span style="flex:1">Watchers</span></div></div>
-          <div class="flow-controls stagger" style="--i:5">
-            <button type="button" class="flow-btn" id="flowPause">Pause</button>
-            <button type="button" class="flow-btn" id="flowNext">Next</button>
-            <button type="button" class="flow-btn" id="flowReplay">Replay</button>
-          </div>
+          <!-- Mockup demo removed (owner): no fake diff/automation/flow
+               controls. This panel shows LIVE steps only — PC SSE
+               events + phone steps (/api/phone-steps). -->
         </div>
       </aside>
 
@@ -1663,6 +1651,11 @@
           novaEs.addEventListener("task", function (ev) {
             try {
               var d = JSON.parse(ev.data);
+              if (d.type === "phone-step") {
+                if (typeof addEventStep === "function") addEventStep("Phone", "phone", d.text, d.text);
+                document.querySelectorAll("[data-step-words]").forEach(function (el) { el.textContent = "Phone · " + d.text; });
+                return;
+              }
               var msg = d.message || (d.tool ? ((d.status === "started" ? "Running " : "Tool returned: ") + d.tool) : "");
               if (msg) {
                 document.querySelectorAll("[data-step-words]").forEach(function (el) { el.textContent = msg; });
@@ -1919,6 +1912,24 @@
         var modelLevel = document.getElementById("modelLevel");
         var modelDot = document.getElementById("modelDot");
         var settingsModel = document.getElementById("settingsModel");
+        /* Settings live values — same sources NovaPhone reads:
+           model/provider + progress window + MCP connection from
+           Powers (/api/settings); voice stays phone-side until
+           the phone publishes it to brain sync (null = keep). */
+        (async function loadSettings() {
+          try {
+            var r = await fetch("/api/settings");
+            if (!r.ok) return;
+            var d = await r.json();
+            if (d.model) { settingsModel.textContent = d.model; if (modelName) modelName.textContent = d.model; }
+            var prog = document.getElementById("settingsProgress");
+            if (prog && d.progressWindow) prog.textContent = d.progressWindow;
+            var mcpEl = document.getElementById("settingsMcp");
+            if (mcpEl && d.mcp) mcpEl.textContent = d.mcp.enabled ? ((d.mcp.name || "MCP") + " · " + (d.mcp.url || "")) : "Offline";
+            var voiceEl = document.getElementById("settingsVoice");
+            if (voiceEl && d.voice) voiceEl.textContent = d.voice;
+          } catch (e) { /* preview values stand */ }
+        })();
         function closeModelPicker() {
           if (!modelList) return;
           modelList.hidden = true;
@@ -2281,35 +2292,14 @@
           clearTimeout(flowTimer);
           if (!flowPaused && !reduced) flowTimer = setTimeout(flowStep, 3000);
         }
-        var pauseBtn = document.getElementById("flowPause");
-        pauseBtn.addEventListener("click", function () {
-          flowPaused = !flowPaused;
-          pauseBtn.textContent = flowPaused ? "Play" : "Pause";
-          addEventStep(flowPaused ? "Pausing" : "Playing", "clock", flowPaused ? "Steps paused standing" : "Steps playing again", "Live steps hold or move on Harlem\u2019s word \u2014 Next and Replay stand beside Pause.");
-          if (flowPaused) clearTimeout(flowTimer); else scheduleFlow();
-        });
-        function replaySteps() {
-          clearTimeout(flowTimer);
-          carouselTimers.forEach(clearInterval);
-          carouselTimers = [];
-          stepsList.textContent = "";
-          deedAt = -1; flowDone = false;
-          flowPaused = false; pauseBtn.textContent = "Pause"; flowStep();
-        }
-        document.getElementById("flowNext").addEventListener("click", function () {
-          clearTimeout(flowTimer);
-          if (flowDone) replaySteps(); else flowStep();
-        });
-        document.getElementById("flowReplay").addEventListener("click", replaySteps);
-        /* Everything stands in the panel at once \u2014 every deed its
-           step, live one open, the rest folded plain. Replay
-           replays them one at a time. */
-        DEEDS.forEach(function (deed) { addStep(deed); });
+        /* Mockup demo removed (owner): Pause/Next/Replay playback
+           controls and the DEEDS auto-scene are gone. flowStep/
+           scheduleFlow remain defined but are never called. */
+        /* Mockup demo removed (owner): the fake DEEDS scene no
+           longer renders or auto-plays. The right panel starts
+           empty and fills from live events only (PC + phone). */
         var stepsScroll = rightPanel.querySelector(".panel-scroll");
         if (stepsScroll) stepsScroll.scrollTop = 0;
-        deedAt = DEEDS.length - 1;
-        flowDone = true;
-        addNova("Made real, Harlem. Top-left opens everything, the top-right corner opens my live steps, tap the chat to close \u2014 model picker and the tiny >_ sit plain on the chat bar, no bubble. Everything gets its step in the right panel, no checks.");
 
         /* ---------- Terminal: the CLI's face in the app ----------
            Preview until the PC bridge is wired — commands that would
@@ -2373,6 +2363,16 @@
 
         /* ---------- Terminal wire: real PC Powers session (:17656) ---------- */
         var termToken = null, termSince = 0, termPollTimer = null;
+        /* Term-sync host: page origin normally; inside the phone
+           app's file:// pane the bridge sets __NOVA_PC_HOST__,
+           else ask once and remember (same Wi-Fi PC address). */
+        function novaTermHost() {
+          if (window.__NOVA_PC_HOST__) return window.__NOVA_PC_HOST__;
+          if (location.hostname) return location.hostname;
+          var saved = localStorage.getItem("novaPcHost");
+          if (!saved) { saved = prompt("PC address for the Powers terminal (same Wi-Fi):", "192.168.4.60") || ""; if (saved) localStorage.setItem("novaPcHost", saved); }
+          return saved;
+        }
         async function termEnsureToken() {
           if (termToken) return termToken;
           var r = await fetch("/api/term-token");
@@ -2384,7 +2384,8 @@
         async function termPollOnce() {
           try {
             var tk = await termEnsureToken();
-            var r = await fetch("http://" + location.hostname + ":17656/term/state?since=" + termSince, { headers: { "x-nova-term-token": tk } });
+            var th = novaTermHost(); if (!th) return;
+            var r = await fetch("http://" + th + ":17656/term/state?since=" + termSince, { headers: { "x-nova-term-token": tk } });
             if (!r.ok) return;
             var d = await r.json();
             termSince = d.total;
@@ -2398,7 +2399,8 @@
         function termSendReal(text) {
           termEnsureToken().then(function (tk) {
             if (!termPollTimer) termPollTimer = setInterval(termPollOnce, 1500);
-            return fetch("http://" + location.hostname + ":17656/term/input", { method: "POST", headers: { "content-type": "application/json", "x-nova-term-token": tk }, body: JSON.stringify({ line: text }) });
+            var th2 = novaTermHost(); if (!th2) throw new Error("no term host");
+            return fetch("http://" + th2 + ":17656/term/input", { method: "POST", headers: { "content-type": "application/json", "x-nova-term-token": tk }, body: JSON.stringify({ line: text }) });
           }).then(function (r) { return r.json(); }).then(function (d) {
             if (!d.ok) termPrint("[bridge] " + (d.error || "unavailable"), "gold");
             termPollOnce();
