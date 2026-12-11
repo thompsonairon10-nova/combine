@@ -2,8 +2,8 @@
 <!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="265"
-    android:versionName="15.5.172">
+    android:versionCode="266"
+    android:versionName="15.5.173">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
