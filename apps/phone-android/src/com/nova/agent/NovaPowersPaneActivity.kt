@@ -127,16 +127,12 @@ class NovaPowersPaneActivity : Activity() {
             NovaBridgeHost.init(this)
         } catch (e: Exception) { }
         setContentView(view)
-        // Wiring step 1: shell loads the PC Powers web address —
-        // saved LAN host first when changed/paired, else the
-        // public funnel default, else the bundled exact layout
-        // (same nova-powers.html the PC serves) so the face
-        // stands honest offline and pairing can happen.
-        val startUrl = when {
-            pcHost.isNotEmpty() -> "http://$pcHost:17660/"
-            PUBLIC_FUNNEL_URL.isNotEmpty() -> PUBLIC_FUNNEL_URL
-            else -> "file:///android_asset/nova-powers.html"
-        }
+        // 172 (Harlem screenshot): bundled Harlem face IS the
+        // face. Loading http://<pcHost>:17660/ let an old PC
+        // seat override it (invented Chats/Phone/Settings panel).
+        // PC still serves same exact face and /api rewrites to
+        // PC above; page itself always loads bundled asset.
+        val startUrl = "file:///android_asset/nova-powers.html"
         view.loadUrl(startUrl)
     }
 
