@@ -77,5 +77,7 @@ combined integration copy; keep its phone/PC copies synced from them.)
 
 ## Framework everything UI — READMEs
 Per-area step-by-step how everything was built: [docs/readmes/README.md](docs/readmes/README.md)
-Previews in `previews/`, CLI in `apps/powers-cli/`, phone source in `apps/phone-android/`.
+Previews in `previews/`, phone source in `apps/phone-android/`. The PC
+CLI/MCP/UI stack is the canonical `Nova-Powers-CLI` repo (god-mode-aligned);
+this repo's PC side is only `apps/powers-pc/` (server + terminal-sync).
 Excluded named plain: keys/pass/tokens (pair code redacted), linux-payload.zip, signed APKs.
