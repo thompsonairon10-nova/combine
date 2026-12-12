@@ -84,7 +84,11 @@ computer (heavy execution, detailed store) resume each other's work
 over NovaLink/MCP instead of starting over. Owner law: one source each, always
 push — every component keeps exactly one canonical copy in its repo,
 duplicates are removed, and verified changes are committed and pushed
-before being called done.
+before being called done. Obsidian: each machine keeps one shared Nova
+vault (links named like the repos — `nova`, `Nova-Powers-CLI`, `combine` —
+plus the brain store by symlink/junction; canonical setup script in
+`Nova-Powers-CLI/autostart/macos/setup-obsidian-vault.sh`). Free app, git
+is the sync, the vault itself is local-only and never committed.
 (Canonical sources remain
 the separate `nova` and `Nova-Powers-CLI` repos — this repo is the
 combined integration copy; keep its phone/PC copies synced from them.)
