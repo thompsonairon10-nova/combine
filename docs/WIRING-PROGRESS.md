@@ -13,7 +13,7 @@ Each step recorded here immediately on completion with verdict + evidence.
 
 ## Step 2 — PC Powers web server :17660 serves nova-powers.html exact layout
 - Verdict: DONE
-- Evidence: apps/powers-pc/server/nova-powers-server.mjs serves web-ui/nova-powers.html at / and /nova-powers.html; live curl MD5 a715eadf96aa2b8ad6149ae91100f644 == file MD5, cmp exact match; /api/health ok.
+- Evidence: apps/powers-pc/server/nova-powers-server.mjs serves the single-source phone asset nova-powers.html at / and /nova-powers.html; live curl MD5 a715eadf96aa2b8ad6149ae91100f644 == file MD5, cmp exact match; /api/health ok.
 - Timestamp: 2026-12-10 21:05 EST
 
 ## Step 3 — Chat session POST /api/chat real Powers brain/tools

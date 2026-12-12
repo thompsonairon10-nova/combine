@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = process.env.NOVA_POWERS_HTML
-  || join(HERE, '..', 'web-ui', 'nova-powers.html');
+  || join(HERE, '..', '..', 'phone-android', 'assets', 'nova-powers.html');
 const PORT = Number(process.env.NOVA_POWERS_PORT || 17660);
 export const LINK_HOME = process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli');
 
