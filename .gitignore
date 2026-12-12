@@ -13,3 +13,6 @@ build/
 *.bak
 *.pass
 *.idsig
+__pycache__/
+*.pyc
+*.class

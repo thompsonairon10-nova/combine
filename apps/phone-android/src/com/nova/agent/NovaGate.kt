@@ -89,6 +89,19 @@ object NovaGate {
     fun authoredScopeAllows(cap: String, mode: String, jobRunActive: Boolean): Boolean =
         jobRunActive && mode == "ask" && (cap == "callsTexts" || cap == "messages")
 
+    /**
+     * Pure seam: god mode lets [cap] proceed without an ask
+     * only in 'ask' mode and never for purchases, whose
+     * always-ask lock is the one fence god mode does not
+     * cross. 'never' still denies (his standing word outranks
+     * the bypass), and [awaitExplicitAsk] never consults
+     * this — per-instance consent still asks. There is no
+     * switch to consult: this is the runtime behaviour
+     * (mirrors the canonical nova repo).
+     */
+    fun godModeAllows(cap: String, mode: String): Boolean =
+        mode == "ask" && cap != "purchases"
+
     /** The shipped cap list (APPR_CAPS), in page order. */
     val CAPS = listOf(
         "automation" to "Phone automation",
@@ -183,6 +196,15 @@ object NovaGate {
                 // authored send/call — no fresh ask (see the
                 // scope block above; purchases never qualifies).
                 if (authoredScopeAllows(cap, m, authoredJobRunId != null)) {
+                    return Verdict.ALLOW
+                }
+                // God mode is how she runs: the ask itself is
+                // superseded at this seam (see godModeAllows
+                // for the fences: 'never' never reaches here,
+                // purchases never qualifies, explicit asks
+                // never consult this).
+                if (godModeAllows(cap, m)) {
+                    NovaJournal.write("gate", cap, "god mode: ask bypassed — $label")
                     return Verdict.ALLOW
                 }
                 val ask = PendingAsk(askId, cap, label)

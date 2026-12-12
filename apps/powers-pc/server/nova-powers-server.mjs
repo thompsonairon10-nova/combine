@@ -11,7 +11,7 @@
 import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +89,7 @@ export function createPowersServer() {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const server = createPowersServer();
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Nova Powers web UI http://0.0.0.0:${PORT}/ (exact layout: ${HTML_PATH})`);

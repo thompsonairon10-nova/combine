@@ -64,8 +64,16 @@ See `apps/powers-pc/web-ui/SETTINGS.md`.
 
 ## Status
 
-Scaffolded 2026-12-10. Phone chat side untouched by design.
-Not yet pushed — push after `gh auth login` (see git remote).
+Scaffolded 2026-12-10, pushed and iterated on GitHub (builds 171+).
+Phone chat side untouched by design.
+
+**God mode is always on here, both sides, no toggle:** phone-side
+`NovaGate` bypasses ASK-mode approvals in the real runtime path
+(purchases always-ask, Never-mode caps, and explicit per-instance
+consent asks still stand); the PC server executes the owner's session
+directly with no approval gate of its own. (Canonical sources remain
+the separate `nova` and `Nova-Powers-CLI` repos — this repo is the
+combined integration copy; keep its phone/PC copies synced from them.)
 
 ## Framework everything UI — READMEs
 Per-area step-by-step how everything was built: [docs/readmes/README.md](docs/readmes/README.md)
