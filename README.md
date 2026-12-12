@@ -74,7 +74,14 @@ consent asks still stand); the PC server executes the owner's session
 directly with no approval gate of its own. Remote reach is automatic on
 the PC side (remote_discover/remote_connect in canonical Powers):
 Tailscale peers, ADB devices, local services and configured MCP endpoints
-are discovered and probed before claiming anything unreachable. Owner law: one source each, always
+are discovered and probed before claiming anything unreachable. Persistent execution: conversation is not the lifetime of a project —
+project state (task / workstate / acceptance / evidence / learned
+solutions / checkpoints) persists in `.nova` workspaces, completion is
+reported by verified state (IN_PROGRESS → IMPLEMENTED → VERIFYING →
+PARTIALLY_VERIFIED → BLOCKED → COMPLETE; COMPLETE only when acceptance
+checks passed), and phone (conversation, compact memory, approvals) +
+computer (heavy execution, detailed store) resume each other's work
+over NovaLink/MCP instead of starting over. Owner law: one source each, always
 push — every component keeps exactly one canonical copy in its repo,
 duplicates are removed, and verified changes are committed and pushed
 before being called done.
