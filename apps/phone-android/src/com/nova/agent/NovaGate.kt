@@ -102,6 +102,20 @@ object NovaGate {
     fun godModeAllows(cap: String, mode: String): Boolean =
         mode == "ask" && cap != "purchases"
 
+    /** Verified completion states (owner architecture, mirrors canonical
+     *  Powers): IMPLEMENTED is not done — COMPLETE only when verification
+     *  covers the last mutating work and no steps remain. Pure. */
+    enum class CompletionState { IN_PROGRESS, IMPLEMENTED, VERIFYING, PARTIALLY_VERIFIED, BLOCKED, COMPLETE }
+
+    fun completionState(actionsRun: Int, lastMutatingAction: Int, lastVerifiedAction: Int, blocked: Boolean = false, remainingSteps: Int = 0): CompletionState = when {
+        blocked -> CompletionState.BLOCKED
+        actionsRun == 0 -> CompletionState.COMPLETE
+        lastMutatingAction > 0 && lastVerifiedAction >= lastMutatingAction ->
+            if (remainingSteps > 0) CompletionState.PARTIALLY_VERIFIED else CompletionState.COMPLETE
+        lastMutatingAction > 0 -> CompletionState.IMPLEMENTED
+        else -> CompletionState.IN_PROGRESS
+    }
+
     /** The shipped cap list (APPR_CAPS), in page order. */
     val CAPS = listOf(
         "automation" to "Phone automation",
