@@ -16,3 +16,5 @@ build/
 __pycache__/
 *.pyc
 *.class
+# Local secrets written by `elevenlabs onboard`
+/.env
