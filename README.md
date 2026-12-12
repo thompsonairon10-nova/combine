@@ -74,7 +74,10 @@ consent asks still stand); the PC server executes the owner's session
 directly with no approval gate of its own. Remote reach is automatic on
 the PC side (remote_discover/remote_connect in canonical Powers):
 Tailscale peers, ADB devices, local services and configured MCP endpoints
-are discovered and probed before claiming anything unreachable.
+are discovered and probed before claiming anything unreachable. Owner law: one source each, always
+push — every component keeps exactly one canonical copy in its repo,
+duplicates are removed, and verified changes are committed and pushed
+before being called done.
 (Canonical sources remain
 the separate `nova` and `Nova-Powers-CLI` repos — this repo is the
 combined integration copy; keep its phone/PC copies synced from them.)
