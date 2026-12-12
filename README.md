@@ -71,7 +71,11 @@ Phone chat side untouched by design.
 `NovaGate` bypasses ASK-mode approvals in the real runtime path
 (purchases always-ask, Never-mode caps, and explicit per-instance
 consent asks still stand); the PC server executes the owner's session
-directly with no approval gate of its own. (Canonical sources remain
+directly with no approval gate of its own. Remote reach is automatic on
+the PC side (remote_discover/remote_connect in canonical Powers):
+Tailscale peers, ADB devices, local services and configured MCP endpoints
+are discovered and probed before claiming anything unreachable.
+(Canonical sources remain
 the separate `nova` and `Nova-Powers-CLI` repos — this repo is the
 combined integration copy; keep its phone/PC copies synced from them.)
 
