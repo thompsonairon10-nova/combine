@@ -88,7 +88,8 @@ export function createPowersServer() {
       if (!name || name.includes('/') || name.includes('..')) return sendJson(res, 400, { error: 'Bad preview name.' });
       const file = join(homedir(), 'Desktop', name);
       if (!existsSync(file)) return sendJson(res, 404, { error: 'Preview not found.' });
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      const ctype = name.endsWith('.png') ? 'image/png' : name.endsWith('.jpg') || name.endsWith('.jpeg') ? 'image/jpeg' : name.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream';
+      res.writeHead(200, { 'content-type': ctype, 'cache-control': 'no-store' });
       return res.end(readFileSync(file));
     }
     for (const r of routes) {
