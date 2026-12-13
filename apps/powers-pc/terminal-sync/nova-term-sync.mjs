@@ -13,12 +13,12 @@
 // Every endpoint requires header x-nova-term-token.
 import http from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 
-const STORE = process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli');
+const STORE = process.env.NOVA_STORE || join(homedir(), '.nova-cli');
 const TOKEN_FILE = join(STORE, 'term-token.txt');
 
 function loadOrCreateToken() {
@@ -73,6 +73,39 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
     { id: 'powers', label: 'Powers', kind: 'mirror' },
     ...[...shellSessions.values()].map(x => ({ id: x.id, label: x.label, kind: 'shell' })),
   ];
+  // Powers tabs (owner 2026-12-13): + New spawns a REAL
+  // nova-powers CLI session on this Mac — exactly like a new
+  // terminal window running nova-powers — with its own mirror
+  // file (NOVA_TERMINAL_MIRROR_FILE) and stdin. Panel output =
+  // that session's mirror tail; input = a line to its stdin.
+  const powersTabs = new Map();
+  let powersSeq = 1;
+  const CLI_PATH = join(homedir(), 'Nova-Powers-CLI', 'nova-powers.mjs');
+  const CLI_CWD = join(homedir(), 'Nova-Powers-CLI');
+  function spawnPowersTab(sess) {
+    const child = spawn(process.execPath, [CLI_PATH], {
+      cwd: CLI_CWD,
+      env: { ...process.env, NOVA_TERMINAL_MIRROR_FILE: sess.mirrorFile },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    sess.child = child;
+    child.stdout.on('data', () => {});
+    child.stderr.on('data', () => {});
+    child.on('error', () => { sess.dead = true; });
+    child.on('exit', () => { sess.dead = true; });
+  }
+  function powersTabState(sess, since) {
+    let lines = [];
+    try { lines = readFileSync(sess.mirrorFile, 'utf8').split('\n'); } catch { return { total: 0, lines: [] }; }
+    const total = lines.length;
+    if (since > 0 && since >= total) return { total, lines: [] };
+    const from = since === 0 ? Math.max(0, total - 200) : since;
+    return { total, lines: lines.slice(from) };
+  }
+  const allSessions = () => [
+    ...sessionList(),
+    ...[...powersTabs.values()].map(x => ({ id: x.id, label: x.label, kind: 'powers-tab' })),
+  ];
   let queue = Promise.resolve();
   const enqueue = (line) => {
     const task = queue.then(() => runLine(line), () => runLine(line));
@@ -87,24 +120,36 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     if (req.headers['x-nova-term-token'] !== token) return send(res, 403, { error: 'Bad term token.' });
     if (req.method === 'GET' && url.pathname === '/term/sessions') {
-      return send(res, 200, { sessions: sessionList() });
+      return send(res, 200, { sessions: allSessions() });
     }
     if (req.method === 'POST' && url.pathname === '/term/sessions') {
       let rawB = '';
       for await (const part of req) { rawB += part; if (rawB.length > 4096) break; }
-      let label = '';
-      try { label = String(JSON.parse(rawB).label || '').trim(); } catch {}
-      shellSeq++;
-      const sess = { id: 'sh-' + randomBytes(4).toString('hex'), label: label || `Shell ${shellSeq}`, cwd: homedir(), lines: [], total: 0 };
-      shellSessions.set(sess.id, sess);
-      pushShell(sess, `zsh session on this Mac — cwd ${sess.cwd}`);
-      return send(res, 200, { id: sess.id, label: sess.label, sessions: sessionList() });
+      let label = ''; let kind = '';
+      try { const parsedB = JSON.parse(rawB); label = String(parsedB.label || '').trim(); kind = String(parsedB.kind || '').trim(); } catch {}
+      if (kind === 'shell') {
+        shellSeq++;
+        const sess = { id: 'sh-' + randomBytes(4).toString('hex'), label: label || `Shell ${shellSeq}`, cwd: homedir(), lines: [], total: 0 };
+        shellSessions.set(sess.id, sess);
+        pushShell(sess, `zsh session on this Mac — cwd ${sess.cwd}`);
+        return send(res, 200, { id: sess.id, label: sess.label, sessions: allSessions() });
+      }
+      powersSeq++;
+      const id = 'ps-' + randomBytes(4).toString('hex');
+      mkdirSync(join(STORE, 'term-sessions'), { recursive: true });
+      const sess = { id, label: label || `Powers ${powersSeq + 1}`, kind: 'powers-tab', mirrorFile: join(STORE, 'term-sessions', id + '.log'), child: null, dead: false };
+      writeFileSync(sess.mirrorFile, '');
+      powersTabs.set(id, sess);
+      spawnPowersTab(sess);
+      return send(res, 200, { id: sess.id, label: sess.label, sessions: allSessions() });
     }
     if (req.method === 'GET' && url.pathname === '/term/state') {
       const since = Math.max(0, Number(url.searchParams.get('since') || 0) || 0);
       const sid = String(url.searchParams.get('session') || 'powers');
       const sh = sid === 'powers' ? null : shellSessions.get(sid);
-      if (sid !== 'powers' && !sh) return send(res, 404, { error: 'Unknown session.' });
+      const pt = sid === 'powers' ? null : powersTabs.get(sid);
+      if (sid !== 'powers' && !sh && !pt) return send(res, 404, { error: 'Unknown session.' });
+      if (pt) return send(res, 200, powersTabState(pt, since));
       if (!sh) return send(res, 200, termLinesSince(since));
       const start = Math.max(0, sh.total - sh.lines.length);
       const from = Math.max(0, since - start);
@@ -124,8 +169,12 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
       if (line === 'exit' || line === 'quit') return send(res, 400, { error: 'Exit is local-only; the synced session stays up.' });
       try {
         const sh = sessId === 'powers' ? null : shellSessions.get(sessId);
-        if (sessId !== 'powers' && !sh) return send(res, 404, { error: 'Unknown session.' });
-        if (sh) await runShell(sh, line); else await enqueue(line);
+        const pt = sessId === 'powers' ? null : powersTabs.get(sessId);
+        if (sessId !== 'powers' && !sh && !pt) return send(res, 404, { error: 'Unknown session.' });
+        if (pt) {
+          if (pt.dead || !pt.child) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
+          pt.child.stdin.write(line + '\n');
+        } else if (sh) await runShell(sh, line); else await enqueue(line);
         return send(res, 200, { ok: true });
       } catch (e) {
         return send(res, 500, { error: String(e?.message || e) });
