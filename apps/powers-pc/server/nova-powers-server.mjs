@@ -327,39 +327,36 @@ export function termPush(text) {
     if (termBuffer.length > 600) termBuffer.shift();
   }
 }
+let mirrorCache = { mtimeMs: 0, size: 0, lines: [] };
 export function termLinesSince(since) {
-  const start = Math.max(0, termTotal - termBuffer.length);
-  const from = Math.max(0, since - start);
-  return { total: termTotal, lines: termBuffer.slice(from) };
+  // Mirror wiring (owner 2026-12-13): the phone panel mirrors
+  // the Mac Powers terminal itself — serve the tail of the
+  // session's own output feed (terminal-mirror.log, written by
+  // every Powers process). since=0 -> last 200 lines.
+  try {
+    const p = join(LINK_HOME, 'terminal-mirror.log');
+    const st = statSync(p);
+    if (st.mtimeMs !== mirrorCache.mtimeMs || st.size !== mirrorCache.size) {
+      mirrorCache = { mtimeMs: st.mtimeMs, size: st.size, lines: readFileSync(p, 'utf8').split('\n') };
+    }
+  } catch { return { total: 0, lines: [] }; }
+  const all = mirrorCache.lines;
+  const total = all.length;
+  if (since > 0 && since >= total) return { total, lines: [] };
+  const from = since === 0 ? Math.max(0, total - 200) : since;
+  return { total, lines: all.slice(from) };
 }
 let termCwd = homedir();
 export async function runTermLine(line) {
-  termPush(`$ ${line}`);
-  emitStep('', { category: 'terminal', message: `PC terminal — ${line.split(/\s+/)[0]}`, detail: 'Same PC Powers session, term-sync :17656.' });
-  if (/^(nova-powers|powers)(\s|$)/.test(line.trim())) {
-    // nova-powers command: start Powers session, auto-paired via baked code
-    ensurePairing();
-    emitStep('', { category: 'terminal', message: 'nova-powers', detail: 'Powers session started in PC terminal, auto-paired via baked code.' });
-    termPush('⚕ Nova Powers — session live, auto-paired via baked code. Chat :17660 · terminal :17656 · steps right panel.');
-    termPush('cwd ' + termCwd);
-    return;
-  }
-  const cd = line.match(/^cd\s+(.+)$/);
-  if (cd) {
-    const target = cd[1].trim().replace(/^~(?=\/|$)/, homedir());
-    const dest = target.startsWith('/') ? target : join(termCwd, target);
-    try { if (statSync(dest).isDirectory()) { termCwd = dest; termPush(termCwd); return; } } catch {}
-    termPush(`cd: no such directory: ${target}`); return;
-  }
-  await new Promise((resolve) => {
-    execFile('/bin/bash', ['-lc', line], { cwd: termCwd, timeout: 120000, maxBuffer: 1048576 },
-      (e, stdout, stderr) => {
-        const out = ((stdout || '') + (stderr || '')).replace(/\n$/, '');
-        if (out) termPush(out);
-        if (e && e.code !== undefined && e.code !== 0) termPush(`[exit ${e.code}]`);
-        resolve();
-      });
-  });
+  // Mirror wiring (owner 2026-12-13): a line typed on the phone
+  // enters the SAME Sister session the Mac Powers terminal
+  // drives, via the phone-intake worker. Her answer prints in
+  // the Mac terminal, lands in terminal-mirror.log, and
+  // termLinesSince serves it straight back to the panel.
+  const id = 'phone-' + randomBytes(6).toString('hex');
+  mkdirSync(join(LINK_HOME, 'stream-intake'), { recursive: true });
+  writeFileSync(join(LINK_HOME, 'stream-intake', id + '.json'), JSON.stringify({ id, road: 'tunnel', text: line }));
+  termPush(`❯ ${line}`);
 }
 export async function startTermSync() {
   return startNovaTermSync({ runLine: runTermLine, termLinesSince });
