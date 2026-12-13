@@ -12,7 +12,7 @@
 // first start if absent, mirroring the pair-code pattern).
 // Every endpoint requires header x-nova-term-token.
 import http from 'node:http';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
 import { execFile, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -142,6 +142,19 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
       powersTabs.set(id, sess);
       spawnPowersTab(sess);
       return send(res, 200, { id: sess.id, label: sess.label, sessions: allSessions() });
+    }
+    if (req.method === 'DELETE' && url.pathname.startsWith('/term/sessions/')) {
+      const sid = decodeURIComponent(url.pathname.slice('/term/sessions/'.length));
+      if (sid === 'powers') return send(res, 400, { error: 'Powers tab is pinned — it is your Mac terminal itself.' });
+      const pt = powersTabs.get(sid);
+      if (pt) {
+        try { pt.child?.kill('SIGTERM'); } catch {}
+        try { unlinkSync(pt.mirrorFile); } catch {}
+        powersTabs.delete(sid);
+        return send(res, 200, { ok: true, sessions: allSessions() });
+      }
+      if (shellSessions.delete(sid)) return send(res, 200, { ok: true, sessions: allSessions() });
+      return send(res, 404, { error: 'Unknown session.' });
     }
     if (req.method === 'GET' && url.pathname === '/term/state') {
       const since = Math.max(0, Number(url.searchParams.get('since') || 0) || 0);

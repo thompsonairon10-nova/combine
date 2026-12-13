@@ -79,6 +79,18 @@ export function createPowersServer() {
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(res, 200, { ok: true, service: 'nova-powers', port: PORT, preview: isPublicRequest(req) });
     }
+    // Interactive previews (owner law 2026-12-13: BOTH ways — a
+    // PC link and a phone link, because the computer URL does
+    // not open in the phone browser): serve ~/Desktop preview
+    // HTMLs read-only on this port (tailnet-reachable).
+    if (req.method === 'GET' && url.pathname.startsWith('/preview/')) {
+      const name = decodeURIComponent(url.pathname.slice('/preview/'.length));
+      if (!name || name.includes('/') || name.includes('..')) return sendJson(res, 400, { error: 'Bad preview name.' });
+      const file = join(homedir(), 'Desktop', name);
+      if (!existsSync(file)) return sendJson(res, 404, { error: 'Preview not found.' });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(readFileSync(file));
+    }
     for (const r of routes) {
       if (r.method === req.method && r.path === url.pathname) {
         try { return await r.handler(req, res, url); }
