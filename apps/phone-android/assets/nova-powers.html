@@ -311,31 +311,64 @@ body.right-open #chatSteps{display:none}
 
 /* Hermes-form terminal, Harlem colors (owner screenshots) */
 #termSheet{height:100dvh;width:min(100vw,720px);background:linear-gradient(180deg,#04141a,#01090b 40%);font-family:ui-monospace,Menlo,Consolas,monospace}
-.shellHead{display:flex;align-items:center;gap:16px;padding:16px 18px;background:linear-gradient(90deg,#07332b,#0a2e3d);border-bottom:1px solid rgba(216,180,90,.55);color:var(--ink)}
-.shellHead .burger{font-size:22px;color:var(--cyan)} .shellHead h2{flex:1;font-size:20px;font-weight:600;letter-spacing:.02em}
-.shellHead .circ{width:46px;height:46px;border-radius:50%;background:#eef7f5;color:#07332b;display:grid;place-items:center;font-size:19px}
 #termOut{padding:14px 16px;font-size:14px;line-height:1.6;color:#e8f2ee}
 #termOut .u-line{display:block;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:8px 2px;margin:14px 0;color:var(--ink)}
 #termOut .u-line b{color:var(--gold)}
 #termOut .think{display:block;font-style:italic;color:var(--mut);border-bottom:1px solid rgba(216,180,90,.35);padding:6px 2px;margin:10px 0}
 #termOut .agent{display:block;color:var(--gold);font-weight:700;margin:14px 0 4px}
+/* Style H terminal rendering (owner 2026-12-14, only what she gave):
+   user is the ONLY bubble — hard green #00ff00 on #111 with #2e2e2e
+   border, her exact vars; Nova flat yellow; thinking/tools flat
+   collapsible rows. Layout, keys, composer untouched. */
+#termOut .u-line{display:inline-block;max-width:85%;background:#111;border:1px solid #2e2e2e;border-radius:14px 14px 14px 4px;padding:9px 13px;color:#00ff00;line-height:1.6;margin:10px 0;white-space:pre-wrap}
+#termOut .u-line b{color:#00ff00}
+#termOut .hers{display:block;color:#fef08a;margin:8px 0 2px;white-space:pre-wrap}
+#termOut .hers b.hname{color:var(--gold);font-weight:700}
+#termOut .tgroup{margin:4px 0}
+#termOut .thead{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer;user-select:none;font-size:12px;color:#a3a3a3}
+#termOut .thead .chev{color:#666}
+#termOut .tbody{display:none;margin:0 0 8px 26px;color:#a3a3a3;font-size:12px;white-space:pre-wrap}
+#termOut .tgroup.open .tbody{display:block}
+#termOut .tline{padding:1px 0}
 .qcard{border:1px solid var(--gold);border-radius:8px;padding:14px 16px;margin:14px 0;background:rgba(216,180,90,.05);white-space:normal}
 .qcard .qhead{color:var(--gold);font-weight:700;margin:-24px 0 8px;background:#02181a;display:inline-block;padding:0 8px}
 .qcard .qq{color:var(--gold);margin:10px 0 6px}.qcard .opt{display:block;width:100%;text-align:left;padding:5px 10px;color:#e8e3c8;font-family:inherit}
 .qcard .opt.sel{color:var(--gold);font-weight:700}.qcard .opt.done{color:var(--green)}
 .qhint{font-style:italic;color:#cbbd7a;padding:8px 2px}
-.promptStatus{border-top:1px solid rgba(216,180,90,.4);padding:8px 16px;color:#cbbd7a;font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
-.promptStatus b{color:var(--gold)} .promptStatus .ctx{color:var(--green)}
-.keyRow{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:10px;background:#0a0f1c}
-.keyRow button{background:#232838;color:#dfe6f2;border-radius:10px;padding:13px 2px;font-family:inherit;font-size:13px}
-.keyRow button.on{background:var(--gold);color:#02181a;font-weight:700}
-.termNav{display:grid;grid-template-columns:1fr 1fr 1fr;background:#eef2f5;color:#334;padding:8px 0 calc(8px + env(safe-area-inset-bottom));text-align:center;font-family:ui-sans-system,system-ui,sans-serif}
-.termNav button{color:#445;font-size:13px}.termNav button b{display:block;font-size:21px}
-.termNav button.act{color:#0a5c8a}.termNav button.act b{background:#cfe6f7;border-radius:999px;width:64px;margin:0 auto}
 .msg.me{max-width:100%;width:100%;text-align:left;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:9px 2px;font-family:ui-monospace,Menlo,Consolas,monospace}
 .msg.nova{font-family:ui-monospace,Menlo,Consolas,monospace}
 .msg.nova .who{color:var(--gold);font-size:14px;letter-spacing:0;text-transform:none}
-</style></head>
+</style><style id="styleh-sheet">
+#termSheet, #termSheet *{box-sizing:border-box;margin:0;padding:0}#termSheet{
+  --bg:#000;--panel:#0a0a0a;--panel2:#111;--line:#1f1f1f;--line2:#2e2e2e;
+  --txt:#e6e6e6;--dim:#a3a3a3;--faint:#666;
+  --acc:#f97316;--grn:#4ade80;--red:#f87171;--blu:#60a5fa;
+  --warn:#f5a742;/* OpenCode default theme token */
+  --diff-add:#4ade80;--diff-del:#f87171;--diff-ctx:#a3a3a3;
+  --pur:#c084fc
+}#termSheet, #termSheet{background:var(--bg);color:var(--txt);min-height:100%}#termSheet{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;-webkit-font-smoothing:antialiased}#termSheet a{color:inherit;text-decoration:none}#termSheet .app{max-width:920px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:14px}#termSheet /* Header like OC | title */
+.hdr{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 2px 12px;border-bottom:1px solid var(--line)}#termSheet .hdr .l{font-weight:700}#termSheet .hdr .l small{color:var(--faint);font-weight:400}#termSheet .hdr .r{color:var(--faint);font-size:11.5px;display:flex;gap:14px;flex-wrap:wrap}#termSheet /* Thinking - hidden by default like session.thinking: hide */
+.thinknav{position:sticky;top:0;z-index:20;background:transparent;border:none;border-bottom:1px solid var(--line);margin:12px 0 14px;display:none}body.show-think #termSheet .thinknav{display:block}#termSheet .thinknav-head{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;user-select:none;font-size:12px}#termSheet .thinknav-head .ic{color:var(--warn);font-size:15px}#termSheet .thinknav-head b{color:var(--warn);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:11px}#termSheet .thinknav-head .plan{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#termSheet .thinknav-head .chev{margin-left:auto;color:var(--faint);transition:.2s}#termSheet .thinknav.closed .chev{transform:rotate(-90deg)}#termSheet .thinknav-body{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:12px;flex-wrap:wrap}#termSheet .thinknav.closed .thinknav-body{display:none}#termSheet .tstep{border:none;background:transparent;padding:2px 0;font-size:11px;color:var(--dim);display:flex;gap:7px;align-items:center}#termSheet .tstep .n{color:var(--warn);font-weight:700}#termSheet .tstep.done .n{color:var(--grn)}#termSheet .log{flex:1;padding:6px 2px 10px}#termSheet .msg{margin-bottom:18px}#termSheet .who{color:var(--faint);font-size:11px;margin-bottom:6px}#termSheet .userbubble{display:inline-block;background:var(--panel2);border:1px solid var(--line2);border-radius:14px 14px 14px 4px;padding:9px 13px;color:#00ff00;line-height:1.6;max-width:85%}#termSheet .msg .who .u{color:#00ff00}#termSheet .msg .who .n{color:#facc15}#termSheet .body{color:#fef08a;line-height:1.7;white-space:pre-wrap}#termSheet /* Steps - per-tool display types per OpenCode */
+.step{border:none;background:transparent;margin:0 0 10px}#termSheet .step-head{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer;user-select:none;font-size:12px;color:var(--dim)}#termSheet .step-head:hover{background:transparent}#termSheet .step-head .chev{color:var(--faint);transition:.2s;font-size:10px}#termSheet .step.closed .chev{transform:rotate(-90deg)}#termSheet .rel-ic{flex-shrink:0;font-size:17px;line-height:1;background:none;border:none;border-radius:0;padding:0}#termSheet .rel-read{color:var(--blu)}#termSheet .rel-write{color:var(--grn)}#termSheet .rel-cmd{color:var(--warn)}#termSheet .rel-search{color:var(--pur)}#termSheet .rel-web{color:#22d3ee}#termSheet .step-head .ic{color:var(--grn);font-weight:700}#termSheet .step-head .ic.run{color:var(--warn)}#termSheet .step-head .name{color:var(--txt);font-weight:700}#termSheet .step-head .arg{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#termSheet .step-head .time{margin-left:auto;color:var(--faint);font-size:11px;flex-shrink:0}#termSheet .step-body{border-top:1px solid var(--line);padding:10px 0 10px 27px}#termSheet .step.closed .step-body{display:none}#termSheet .step-body pre{font:12px/1.7 "JetBrains Mono",monospace;color:var(--faint);white-space:pre-wrap;word-break:break-word}#termSheet .add{color:var(--diff-add)}#termSheet .del{color:var(--diff-del)}#termSheet .ctx{color:var(--diff-ctx)}#termSheet .hl{color:var(--blu)}#termSheet .warn{color:var(--warn)}#termSheet .diffstat{color:var(--faint);font-size:11px;margin-bottom:6px}#termSheet /* Inline one-line rows for Read/Grep/Glob (like OpenCode) */
+.step-inline{border:none;background:transparent;margin:0 0 8px;padding:7px 0;display:flex;gap:9px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer}#termSheet .step-inline:hover{background:transparent}#termSheet .step-inline .rel-ic{font-size:14px}#termSheet .step-inline .name{color:var(--txt);font-weight:700}#termSheet .step-inline .arg{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#termSheet .step-inline .time{margin-left:auto;color:var(--faint);font-size:11px;flex-shrink:0}#termSheet .step-inline-detail{display:none;border:none;border-top:1px solid var(--line);background:transparent;padding:8px 0 8px 27px;margin:-8px 0 10px;font-size:12px;color:var(--faint);line-height:1.7;white-space:pre-wrap}#termSheet .step-inline-detail.open{display:block}#termSheet .spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}#termSheet .stopbtn{background:none;border:1px solid var(--red);color:var(--red);font:inherit;font-size:11px;padding:3px 10px;cursor:pointer;border-radius:3px}#termSheet .stopbtn:hover{background:var(--red);color:#000}#termSheet .stopbtn[hidden]{display:none}#termSheet .agentbtn{background:none;border:1px solid var(--line2);color:var(--dim);font:inherit;font-size:11px;padding:2px 8px;cursor:pointer;border-radius:3px}#termSheet .agentbtn.on{color:#00ff00;border-color:#00ff00}#termSheet .legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 4px;font-size:11px;color:var(--faint)}#termSheet .legend span{display:flex;gap:6px;align-items:center}#termSheet .composer{position:sticky;bottom:0;background:var(--bg);padding-top:10px}#termSheet .box{border:1px solid var(--line2);background:var(--panel);padding:11px 12px}#termSheet .box:focus-within{border-color:#555}#termSheet textarea{width:100%;background:transparent;border:0;resize:none;color:var(--txt);font:13px "JetBrains Mono",monospace;outline:0;min-height:20px}#termSheet textarea::placeholder{color:var(--faint)}#termSheet .boxmeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--faint)}#termSheet kbd{border:1px solid var(--line2);border-radius:3px;padding:0 4px;color:var(--dim);font-family:inherit;font-size:10px}#termSheet .status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 2px 12px;font-size:11px;color:var(--faint);border-top:1px solid var(--line);margin-top:10px}#termSheet .status .ok{color:var(--grn)}#termSheet .status button{background:none;border:1px solid var(--line2);color:var(--dim);font:inherit;font-size:11px;padding:3px 8px;cursor:pointer}#termSheet .status button:hover{color:var(--txt);border-color:var(--faint)}#termSheet .nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#termSheet .nav a{border:1px solid var(--line);padding:5px 9px;font-size:11px;color:var(--faint)}#termSheet .nav a:hover{color:var(--txt);border-color:var(--faint)}#termSheet /* Model picker - flat, #termSheet no bubbles */
+.modelbar{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}#termSheet .modelbtn{background:none;border:none;color:var(--acc);font:inherit;font-size:12px;cursor:pointer;padding:2px 0}#termSheet .modelbtn:hover{text-decoration:underline}#termSheet .pickerwrap{position:relative;flex:1;min-width:280px}#termSheet .picker{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#050505;border:1px solid var(--line2);max-height:320px;overflow:auto;z-index:50}#termSheet .picker.open{display:block}#termSheet .picker input{width:100%;background:#050505;border:none;border-bottom:1px solid var(--line);color:var(--txt);font:inherit;font-size:12px;padding:10px;outline:none}#termSheet .prow{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--line)}#termSheet .prow:hover{background:var(--panel2)}#termSheet .prow .mid{color:var(--txt);font-size:12px}#termSheet .prow .mname{color:var(--faint);font-size:11px}#termSheet .variants{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}#termSheet .variants button{background:none;border:1px solid var(--line2);color:var(--dim);font:inherit;font-size:10px;padding:2px 7px;cursor:pointer;text-transform:lowercase}#termSheet .variants button.on{color:var(--grn);border-color:var(--grn)}#termSheet .pcount{color:var(--faint);font-size:11px}#termSheet .why{margin:2px 0 10px;font-size:12px;color:#fef08a;line-height:1.6}#termSheet .why b{color:#facc15;font-weight:600}
+#termSheet .app{height:100%;min-height:0}
+#termSheet #termOut{overflow-y:auto;min-height:0}
+#termSheet .thinknav{display:none}
+body.show-think #termSheet .thinknav{display:block}
+#termSheet .tabbtn{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;font-size:12px;margin-right:6px}
+#termSheet .tabbtn.on{border-color:var(--warn);color:var(--warn)}
+#termSheet .plain{color:var(--dim);font-size:12px;line-height:1.6;white-space:pre-wrap}
+#termSheet .tline{color:var(--faint);font-size:12px;line-height:1.6;white-space:pre-wrap}
+#termSheet .tn{color:var(--faint);font-size:11px}
+#termSheet .step-meta{color:var(--faint);font-size:11px;margin-bottom:4px}
+#sheetPicker{border:1px solid var(--line2);background:var(--panel);border-radius:10px;padding:10px;margin-top:8px;max-height:300px;overflow:auto}
+#sheetPicker input{width:100%;background:var(--panel2);border:1px solid var(--line2);color:var(--txt);border-radius:8px;padding:8px;margin-bottom:8px}
+#sheetPicker button{background:none;border:none;color:var(--txt);cursor:pointer;font:inherit;font-size:12px;padding:4px 8px;text-align:left}
+#sheetPicker .prow2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+</style>
+</head>
 <body>
 <div class="app">
  <aside class="panel" id="leftPanel" aria-label="Nova side panel">
@@ -415,13 +448,32 @@ body.right-open #chatSteps{display:none}
 <div class="scrim" id="scrim"></div>
 
 <section id="termSheet" aria-label="Terminal">
- <div class="shellHead"><button class="burger" id="termMenu" aria-label="Panel">☰</button><h2>Shell 1</h2><button class="circ" id="termImg" aria-label="Attach">▣</button><button class="circ" id="termClose" aria-label="Close terminal">⌨</button><button id="termExit" aria-label="Exit terminal" style="background:var(--red);color:#fff;border-radius:999px;padding:10px 16px;font-weight:700">Exit</button></div>
- <div id="termOut"></div>
- <div class="qhint" id="qHint" hidden>↑/↓ to select, Enter to lock, Tab next question</div>
- <form class="termIn" id="termForm"><span>? ❯</span><input id="termInput" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command" placeholder="nova-powers"/></form>
- <div class="promptStatus" id="promptStatus"><b id="psModel">Nova</b><span class="ctx" id="psRoad">terminal</span><span id="psTime"></span><span id="psPath"></span></div>
- <div class="keyRow" id="keyRow"></div>
- <nav class="termNav"><button id="navHome"><b>⌂</b>Home</button><button class="act" id="navTerm"><b>&gt;_</b>Terminal</button><button id="navSettings"><b>⚙</b>Settings</button></nav>
+ <div class="app">
+  <div class="hdr"><div class="l">Nova Powers</div><div class="r"><span id="termTabs"></span><button type="button" id="termNewTab">+ New</button><button type="button" id="termClose" aria-label="Close terminal">×</button></div></div>
+  <div class="thinknav" id="tnav">
+   <div class="thinknav-head" id="tnavHead"><span class="ic">💭</span><b>Thinking</b><span class="plan" id="thinkPlan"></span><span class="chev">▾</span></div>
+   <div class="thinknav-body" id="tnavBody"></div>
+  </div>
+  <div class="legend">
+   <span><span class="rel-ic rel-read">📖</span> read/grep (inline)</span>
+   <span><span class="rel-ic rel-write">✏️</span> edit/write (diff block)</span>
+   <span><span class="rel-ic rel-cmd">⌨️</span> shell (block)</span>
+   <span><span class="rel-ic rel-search">🔍</span> search</span>
+   <span><span class="rel-ic rel-web">🌐</span> web</span>
+  </div>
+  <div class="log" id="termOut"></div>
+  <div class="qhint" id="qHint" hidden>↑/↓ to select, Enter to lock, Tab next question</div>
+  <form class="box" id="termForm">
+   <textarea id="termInput" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command" placeholder="nova-powers"></textarea>
+   <div class="boxmeta"><span><kbd>enter</kbd> send · <kbd>shift+enter</kbd> newline · <kbd>tab</kbd> agent · <kbd>esc</kbd> stop</span><span><button type="button" id="sheetModelBtn" class="agentbtn">🤖 model</button> agent: <button type="button" id="agentPlan" class="agentbtn">plan</button> <button type="button" id="agentBuild" class="agentbtn on">build</button> <button type="button" id="sheetStopBtn" class="stopbtn" hidden>■ stop (esc)</button></span></div>
+   <div id="sheetPicker" hidden></div>
+  </form>
+  <div class="status">
+   <span><kbd>tab</kbd> agent plan/build · <kbd>esc</kbd> interrupt</span>
+   <span id="connState">○ connecting</span>
+   <button type="button" id="thinkToggle">💭 thinking: hide</button>
+  </div>
+ </div>
 </section>
 
 <script>
@@ -624,24 +676,76 @@ startPhoneChat();
 
 const termOut=$("#termOut");let termBooted=false;
 function tprint(html){termOut.innerHTML+=html+"\n";termOut.scrollTop=termOut.scrollHeight;}
+/* Style H line rendering for live mirror output: hers flat yellow,
+   yours the only bubble, thinking/tools folded into flat collapsible
+   rows (click header expands). Same classifier family as the phone
+   terminal; nothing else on the page changes. */
+let tgKind=null,tgEl=null,tgBody=null,tgHead=null,tgCount=0,thinkN=0;
+function tgReset(){tgKind=null;tgEl=null;tgBody=null;tgHead=null;tgCount=0;}
+function toolHeadOf(s){
+ const icons=[["\ud83d\udcd6","rel-read"],["\ud83d\udcc4","rel-read"],["\ud83d\udd0d","rel-search"],["\u270f\ufe0f","rel-write"],["\ud83d\udee0\ufe0f","rel-write"],["\u2328\ufe0f","rel-cmd"],["\ud83d\udcbb","rel-cmd"],["\ud83d\udd27","rel-cmd"],["\ud83c\udf10","rel-web"]];
+ let ic="\ud83d\udd27",cls="rel-cmd";
+ for(const pair of icons){if(s.indexOf(pair[0])===0){ic=pair[0];cls=pair[1];break}}
+ const rest=s.slice(ic.length).trim();
+ const words=rest.split(/\s+/);
+ const name=words[0]||"tool";
+ const arg=words.slice(1).join(" ").slice(0,110);
+ return {ic:ic,cls:cls,name:name,arg:arg};}
+function toolGroup(s){
+ if(tgEl&&tgKind==="tools"&&termOut.contains(tgEl)){tgCount++;tgEl.dataset.n=String(tgCount);const tn=tgHead.querySelector(".tn");if(tn)tn.textContent=" ("+tgCount+")";return tgBody;}
+ tgReset();tgKind="tools";tgCount=1;
+ const h=toolHeadOf(s);
+ tgEl=document.createElement("div");tgEl.className="step closed";
+ tgHead=document.createElement("div");tgHead.className="step-head";
+ tgHead.innerHTML='<span class="chev">\u25b8</span><span class="rel-ic '+h.cls+'">'+h.ic+'</span><span class="name"></span>'+(h.arg?'<span class="arg"></span>':'')+'<span class="tn"></span>';
+ tgHead.querySelector(".name").textContent=h.name;
+ if(h.arg)tgHead.querySelector(".arg").textContent=h.arg;
+ tgBody=document.createElement("div");tgBody.className="step-body";
+ const myEl=tgEl,myHead=tgHead;
+ tgHead.addEventListener("click",()=>{const closed=myEl.classList.toggle("closed");const c=myHead.querySelector(".chev");if(c)c.textContent=closed?"\u25b8":"\u25be";});
+ tgEl.appendChild(tgHead);tgEl.appendChild(tgBody);termOut.appendChild(tgEl);
+ tgEl.dataset.n="1";
+ return tgBody;}
+function thinkStep(s){
+ const host=document.getElementById("tnavBody");if(!host)return;
+ const prev=host.querySelector(".tstep:not(.done)");if(prev){prev.classList.add("done");const nn=prev.querySelector(".n");if(nn)nn.textContent="\u2713";}
+ thinkN++;
+ const d=document.createElement("span");d.className="tstep";d.innerHTML='<span class="n">'+thinkN+'</span>';
+ d.appendChild(document.createTextNode(" "+s.slice(0,110)));
+ host.appendChild(d);
+ while(host.children.length>30)host.removeChild(host.firstChild);
+ const pl=document.getElementById("thinkPlan");if(pl)pl.textContent=s.slice(0,60);}
+function tesc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function tmd(s){return tesc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");}
+function tline(raw){
+ const clean=String(raw).replace(/\x1b\[[0-9;]*m/g,"");
+ const s=clean.trim();if(!s)return;
+ let m;
+ if((m=s.match(/^(Sister \u203a|Nova >)\s*(.*)$/))){const d=document.createElement("div");d.className="msg";const w=document.createElement("div");w.className="who";w.innerHTML='<span class="n">nova</span>';d.appendChild(w);const b=document.createElement("div");b.className="body";b.innerHTML=tmd(m[2]);d.appendChild(b);termOut.appendChild(d);}
+ else if((m=s.match(/^Phone \u203a\s*(.*)$/))){const d=document.createElement("div");d.className="msg";const w=document.createElement("div");w.className="who";w.innerHTML='<span class="u">you</span>';d.appendChild(w);const b=document.createElement("div");b.className="userbubble";b.textContent=m[1];d.appendChild(b);termOut.appendChild(d);}
+ else if(s.indexOf("\u2234")===0||s.indexOf("Thought for")===0){thinkStep(s);}
+ else if(s.indexOf("[")===0||s.indexOf("\ud83d\udcbb")===0||s.indexOf("\u23bf")===0||s.indexOf("\u2b22")===0||s.indexOf("\u00b6")===0||s.indexOf("\u2713")===0||s.indexOf("\u2717")===0||s.indexOf("\u26a1")===0||s.indexOf("\u2014 !")===0||s.indexOf("\u2014 \u25c6")===0||s.indexOf("<function")>=0||s.indexOf("<parameter")>=0||(s.indexOf("ctx")>=0&&s.indexOf("t/s")>=0)||s.indexOf("[object Object]")>=0||/^[\u2500-]+$/.test(s)||/^at\s.*\(.*\)$/.test(s)||s.indexOf("Traceback")===0||s.indexOf("ModuleNotFoundError")>=0||s.indexOf("Cannot find module")>=0||s.indexOf("Sister \u2014 Nova Powers was restarted")>=0){
+  const b=toolGroup(s);const d=document.createElement("div");d.className="tline";d.textContent=s;b.appendChild(d);}
+ else{const d=document.createElement("div");d.className="plain";d.textContent=s;termOut.appendChild(d);}
+ termOut.scrollTop=termOut.scrollHeight;}
 function openTerm(){body.classList.add("term-open");body.classList.remove("left-open","right-open");
  if(!termBooted){termBooted=true;
   tprint(termRoadLabel());}
- psUpdate();setTimeout(()=>$("#termInput").focus(),350);}
+ termTabsRefresh();if(!termPollTimer)termPollTimer=setInterval(termPollOnce,1500);termPollOnce();setTimeout(()=>$("#termInput").focus(),350);}
 $("#termBtn").addEventListener("click",openTerm);
 $("#termClose").addEventListener("click",()=>body.classList.remove("term-open"));
 $("#termForm").addEventListener("submit",e=>{e.preventDefault();
  const raw=$("#termInput").value.trim();$("#termInput").value="";if(!raw)return;
  termHist.push(raw);termHistI=termHist.length;
- tprint('<span class="u-line"><b>❯</b> '+raw.replace(/</g,"&lt;")+"</span>");
+ tprint('<div class="msg"><div class="who"><span class="u">you</span></div><div class="userbubble">'+raw.replace(/</g,"&lt;")+'</div></div>');
  const cmd=raw.split(/\s+/)[0].toLowerCase();
  if(cmd==="nova-powers"||cmd==="powers"){novaPowersCmd();}
- else if(cmd==="clear"){termOut.innerHTML="";}
+ else if(cmd==="clear"){termOut.innerHTML="";const tb=$("#tnavBody");if(tb)tb.innerHTML="";thinkN=0;tgReset();}
  else if(cmd==="exit"){body.classList.remove("term-open");}
  else{addStep("terminal","Running terminal command — "+cmd,pcHost
    ?"Paired — PC terminal first: sent to the PC Powers session over term-sync :17656; output stands in the terminal sheet."
    :"Not paired — her Linux terminal: running inside NovaPhone's Linux on this phone (NovaLinux.submitTermCommand); output stands in the terminal sheet.");
-  termSendReal(raw);}});
+  termSendReal(sheetPlan?('[PLAN ONLY \u2014 read-only, make no changes] '+raw):raw);}});
 /* left panel actions: real doors only */
 
 // NovaPhone exact settings: rows above are NovaSettings.CATEGORIES
@@ -659,34 +763,17 @@ function loadPhoneSettings(){
 }
 
 /* Hermes-form terminal + nova-powers command (owner) */
-const termStart=Date.now();let termHist=[],termHistI=-1,ctrlOn=false,altOn=false;
-function psUpdate(){const m=$("#modelName");$("#psModel").textContent=(m&&m.textContent)||"Nova";
- $("#psRoad").textContent=pcHost?("paired PC · "+pcHost):"her Linux · not paired";
- $("#psTime").textContent=Math.max(0,Math.round((Date.now()-termStart)/1000))+"s";
- $("#psPath").textContent=pcHost?("term-sync :17656"):("NovaPhone Linux");}
-setInterval(()=>{if(body.classList.contains("term-open"))psUpdate();},1000);
-const KEYS=["ESC","TAB","CTRL","ALT","-","|","/","⌫","↑","↓","←","→","HOME","END","PGUP","PGDN","↵"];
-$("#keyRow").innerHTML=KEYS.map(k=>'<button type="button" data-k="'+k+'">'+k+"</button>").join("");
-function termInsert(t){const i=$("#termInput");const s=i.selectionStart||i.value.length;
- i.value=i.value.slice(0,s)+t+i.value.slice(i.selectionEnd||s);i.focus();i.selectionStart=i.selectionEnd=s+t.length;}
-$("#keyRow").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;const i=$("#termInput");
- if(k==="CTRL"||k==="ALT"){if(k==="CTRL")ctrlOn=!ctrlOn;else altOn=!altOn;b.classList.toggle("on");i.focus();return;}
- if(k==="ESC"){i.value="";body.classList.remove("term-open");return;}
- if(k==="TAB"){qNext()||termInsert("\t");return;}
- if(k==="-"||k==="|"||k==="/"){termInsert(k);return;}
- if(k==="⌫"){const s=i.selectionStart||i.value.length;if(s>0){i.value=i.value.slice(0,s-1)+i.value.slice(s);i.selectionStart=i.selectionEnd=s-1;}i.focus();return;}
- if(k==="↑"||k==="↓"){if(qMove(k==="↑"?-1:1))return;
-   if(termHist.length){termHistI=Math.max(0,Math.min(termHist.length-1,termHistI+(k==="↑"?-1:1)));i.value=termHist[termHistI]||"";}i.focus();return;}
- if(k==="←"||k==="→"){const s=(i.selectionStart||0)+(k==="←"?-1:1);i.focus();i.selectionStart=i.selectionEnd=Math.max(0,Math.min(i.value.length,s));return;}
- if(k==="HOME"){i.focus();i.selectionStart=i.selectionEnd=0;return;}
- if(k==="END"){i.focus();i.selectionStart=i.selectionEnd=i.value.length;return;}
- if(k==="PGUP"){termOut.scrollTop-=termOut.clientHeight;return;}
- if(k==="PGDN"){termOut.scrollTop+=termOut.clientHeight;return;}
- if(k==="↵"){if(qLock())return;$("#termForm").requestSubmit();return;}});
-$("#termExit").addEventListener("click",()=>body.classList.remove("term-open"));
-$("#navHome").addEventListener("click",()=>{body.classList.remove("term-open");closeAll();});
-$("#navSettings").addEventListener("click",()=>{body.classList.remove("term-open");body.classList.add("left-open");$("#novaSettingsBtn").click();});
-$("#termMenu").addEventListener("click",()=>{body.classList.remove("term-open");body.classList.add("left-open");});
+let termHist=[],termHistI=-1,sheetPlan=false;
+
+$("#termInput").addEventListener("keydown",e=>{const i=$("#termInput");
+ if(e.key==="Escape"){e.preventDefault();sheetStop();return;}
+ if(e.key==="Tab"){e.preventDefault();if(qState&&qState.done==null&&qNext())return;sheetSetPlan(!sheetPlan);return;}
+ if(e.key==="ArrowUp"||e.key==="ArrowDown"){if(qMove(e.key==="ArrowUp"?-1:1))return;if(termHist.length){termHistI=Math.max(0,Math.min(termHist.length-1,termHistI+(e.key==="ArrowUp"?-1:1)));i.value=termHist[termHistI]||"";}return;}
+ if(e.key==="Enter"&&!e.shiftKey){if(qLock()){e.preventDefault();return;}e.preventDefault();$("#termForm").requestSubmit();}});
+
+
+
+
 /* needs-input question card: real options from her real message */
 let qState=null;
 function qParse(text){const lines=String(text||"").split("\n");const opts=[];
@@ -724,7 +811,7 @@ async function novaPowersCmd(){
  tprint('<span class="agent">⚕ Nova Powers</span>starting — auto-paired via baked code…');
  try{await pairPc(true);}catch(e){}
  try{await novaSession();}catch(e){}
- psUpdate();
+ 
  tprint(bridgeOnline?'<span class="gold">Powers session live</span> — paired PC terminal first, steps in right panel.'
    :'<span class="gold">Powers face live</span> — PC not answering yet; her Linux terminal carries it, auto re-link stands.');
  addStep("verifying","Nova Powers started",bridgeOnline?"Paired session live.":"Face live, Linux road, auto re-link on.");}
@@ -895,16 +982,33 @@ async function novaRealReply(text){
   body:JSON.stringify({sessionId:sid,text:text,images:[],roundLimit:10})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"Powers unavailable");
  if(!d.answer)throw new Error("Empty reply");setBridge(true);return d.answer;}
+let sheetSession="powers",sheetModelsCache=null,sheetLastLineAt=0;
+function sheetSetPlan(on){sheetPlan=on;const pp=$("#agentPlan"),bb=$("#agentBuild");if(pp)pp.classList.toggle("on",on);if(bb)bb.classList.toggle("on",!on);}
+function sheetStop(){termSendReal("/stop");}
+async function termTabsRefresh(){try{const tk=await termEnsureToken();const base="http://"+pcHost+":17656";const r=await fetch(base+"/term/sessions",{headers:{"x-nova-term-token":tk}});if(!r.ok)return;const d=await r.json();const host=$("#termTabs");if(!host)return;host.innerHTML="";(d.sessions||[]).forEach(s2=>{const b=document.createElement("button");b.type="button";b.className="tabbtn"+(s2.id===sheetSession?" on":"");b.textContent=s2.label||s2.id;b.onclick=()=>switchSheetSession(s2.id);host.appendChild(b);if(s2.id!=="powers"){const x=document.createElement("button");x.type="button";x.className="tabbtn";x.textContent="\u00d7";x.title="Delete session";x.onclick=async()=>{try{await fetch(base+"/term/sessions/"+encodeURIComponent(s2.id),{method:"DELETE",headers:{"x-nova-term-token":tk}})}catch(e){}if(sheetSession===s2.id)switchSheetSession("powers");termTabsRefresh()};host.appendChild(x)}})}catch(e){}}
+function switchSheetSession(id){sheetSession=id;termSince=0;termOut.innerHTML="";const tb=$("#tnavBody");if(tb)tb.innerHTML="";thinkN=0;tgReset();termTabsRefresh();termPollOnce();}
+$("#termNewTab").addEventListener("click",async()=>{try{const tk=await termEnsureToken();const r=await fetch("http://"+pcHost+":17656/term/sessions",{method:"POST",headers:{"content-type":"application/json","x-nova-term-token":tk},body:JSON.stringify({label:""})});const d=await r.json();await termTabsRefresh();if(d&&d.id)switchSheetSession(d.id)}catch(e){}});
+$("#agentPlan").addEventListener("click",()=>sheetSetPlan(true));
+$("#agentBuild").addEventListener("click",()=>sheetSetPlan(false));
+$("#sheetStopBtn").addEventListener("click",()=>sheetStop());
+$("#tnavHead").addEventListener("click",()=>{const tn=$("#tnav");if(tn)tn.classList.toggle("closed");});
+$("#thinkToggle").addEventListener("click",e=>{const on=document.body.classList.toggle("show-think");e.currentTarget.textContent=on?"\ud83d\udcad thinking: show":"\ud83d\udcad thinking: hide";});
+$("#termInput").addEventListener("keydown",e=>{if(e.code==="Space"&&!e.target.value){e.preventDefault();sheetOpenPicker();}});
+async function sheetOpenPicker(){const host=$("#sheetPicker");if(!host)return;if(!host.hidden){host.hidden=true;return;}host.hidden=false;host.innerHTML="<div class=\"dim\">Loading models\u2026</div>";try{if(!sheetModelsCache){const r=await fetch("http://"+(location.hostname||"127.0.0.1")+":17660/api/models");sheetModelsCache=await r.json();}renderSheetPicker("")}catch(e){host.innerHTML="<div class=\"dim\">Models unavailable right now.</div>"}}
+function renderSheetPicker(q){const host=$("#sheetPicker");const d=sheetModelsCache||{models:[],selected:""};const list=(d.models||[]).filter(m=>!q||m.id.toLowerCase().indexOf(q.toLowerCase())>=0).slice(0,120);host.innerHTML="";const inp=document.createElement("input");inp.placeholder="Type \u2014 filters all models";inp.value=q;inp.addEventListener("input",()=>renderSheetPicker(inp.value));host.appendChild(inp);inp.focus();const cnt=document.createElement("div");cnt.className="dim";cnt.textContent=list.length+"/"+(d.models||[]).length+" models";host.appendChild(cnt);for(const m of list){const row=document.createElement("div");row.className="prow2";const b=document.createElement("button");b.type="button";b.textContent=m.id+(m.id===d.selected?" \u2605":"");b.onclick=()=>{termSendReal("/openrouter "+m.id);host.hidden=true;};row.appendChild(b);for(const lv of ["low","medium","high"]){const lb=document.createElement("button");lb.type="button";lb.textContent=lv;lb.onclick=async()=>{termSendReal("/openrouter "+m.id);await new Promise(r=>setTimeout(r,300));termSendReal("/level "+lv);host.hidden=true;};row.appendChild(lb);}host.appendChild(row);}const loc=document.createElement("button");loc.type="button";loc.textContent="On-device local model";loc.onclick=()=>{termSendReal("/local");host.hidden=true;};host.appendChild(loc);}
+$("#sheetModelBtn").addEventListener("click",()=>sheetOpenPicker());
 let termToken=null,termSince=0,termPollTimer=null;
 async function termEnsureToken(){if(termToken)return termToken;
  const r=await apiFetch("/api/term-token");const d=await r.json();
  if(!r.ok)throw new Error(d.error||"no token");termToken=d.token;return termToken;}
 async function termPollOnce(){try{const tk=await termEnsureToken();
- const r=await fetch("http://"+pcHost+":17656/term/state?since="+termSince,{headers:{"x-nova-term-token":tk}});
- if(!r.ok)return;const d=await r.json();termSince=d.total;
+ const r=await fetch("http://"+pcHost+":17656/term/state?since="+termSince+"&session="+encodeURIComponent(sheetSession),{headers:{"x-nova-term-token":tk}});
+ if(!r.ok){const cs0=$("#connState");if(cs0)cs0.textContent="\u25cb reconnecting";return;}const d=await r.json();if(d.total<termSince){termSince=0;return;}termSince=d.total;const cs=$("#connState");if(cs)cs.textContent="\u25cf connected";
+ if((d.lines||[]).length){sheetLastLineAt=Date.now();const sb=$("#sheetStopBtn");if(sb)sb.hidden=false;}
+ else if(sheetLastLineAt&&Date.now()-sheetLastLineAt>4000){const sb=$("#sheetStopBtn");if(sb)sb.hidden=true;}
  (d.lines||[]).forEach(l=>{if(!l||l.indexOf("? ")===0)return;
-  l.split("\n").forEach(p=>{if(p.trim())tprint(p.replace(/</g,"&lt;"));});});
-}catch(e){}}
+   l.split("\n").forEach(p=>{if(p.trim())tline(p);});});
+}catch(e){const cs2=$("#connState");if(cs2)cs2.textContent="\u25cb reconnecting";}}
 function termRoadLabel(){
  if(pcHost)return '<span class="gold">Nova terminal</span> <span class="dim">— paired: PC terminal first, term-sync '+pcHost+':17656</span>';
  let st=null;try{st=window.NovaPhoneTerm?JSON.parse(NovaPhoneTerm.state()):null;}catch(e){}
@@ -926,7 +1030,7 @@ function phoneTermSend(text){
   const tail=d.tail||"";
   if(tail&&tail!==phoneTermTail){
    const fresh=tail.startsWith(phoneTermTail)?tail.slice(phoneTermTail.length):tail;
-   fresh.split("\n").forEach(p=>{if(p.trim())tprint(p.replace(/</g,"&lt;"));});
+    fresh.split("\n").forEach(p=>{if(p.trim())tline(p);});
    phoneTermTail=tail;}
   if(d.state!=="RUNNING"){clearInterval(phoneTermPoll);phoneTermPoll=null;
    const exit=(d.exitCode===undefined||d.exitCode===null)?d.state:("exit "+d.exitCode);
@@ -939,7 +1043,7 @@ function termSendReal(text){if(!pcHost){phoneTermSend(text);return;}
  termEnsureToken().then(tk=>{
  if(!termPollTimer)termPollTimer=setInterval(termPollOnce,1500);
  return fetch("http://"+pcHost+":17656/term/input",{method:"POST",
-  headers:{"content-type":"application/json","x-nova-term-token":tk},body:JSON.stringify({line:text})});
+  headers:{"content-type":"application/json","x-nova-term-token":tk},body:JSON.stringify({line:text,session:sheetSession})});
 }).then(r=>r.json()).then(d=>{if(!d.ok)tprint('<span class="gold">[bridge] '+String(d.error||"unavailable").replace(/</g,"&lt;")+"</span>");termPollOnce();})
 .catch(()=>{termFallbackLinux(text);});}
 function termFallbackLinux(text){
