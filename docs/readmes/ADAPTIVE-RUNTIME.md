@@ -47,3 +47,18 @@ To roll back, revert the specific runtime commit in each repository after
 preserving unrelated local changes. Recompile the phone source and run the
 recovery fixture in the canonical Nova toolchain. Device testing is still
 needed before any release.
+
+## Follow-up verification
+
+The synchronized Android recovery source also normalizes a path that
+already includes the shell working directory and leaves killed-shell
+walls out of the failure streak. The canonical Nova host fixture passed
+58 checks against freshly compiled production classes.
+
+Powers now selects bounded execution budgets, limits parallel reads under
+resource pressure, scopes context summaries to their conversation and
+records job checkpoints. Interrupted jobs are surfaced for reconciliation
+before any uncertain action is replayed. See the canonical Powers
+`ADAPTIVE-RUNTIME.md` for tests and limits.
+
+No phone installation, live connection test or pairing change was made.

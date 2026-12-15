@@ -169,7 +169,7 @@ object NovaLoopRecovery {
         val p = path.trim()
         if (p.startsWith("/")) return p
         val base = cwd.trim().trimEnd('/')
-        return if (base.isEmpty() || base == ".") p else "$base/$p"
+        return if (base.isEmpty() || base == "." || p == base || p.startsWith("$base/")) p else "$base/$p"
     }
 
     /**
@@ -550,6 +550,9 @@ object NovaLoopRecovery {
             val shellFailure = resolved == "shell" &&
                 (resultText.trimStart().startsWith("Shell command failed") ||
                     resultText.trimStart().startsWith("Shell command was killed"))
+            // A killed shell is a wall in its own right. Do not let
+            // its diagnostic tail count as a failed retry.
+            if (resultText.trimStart().startsWith("Shell command was killed")) return Decision.Continue
             if (!shellFailure && NovaTurnWall.kindFor(resultText) != null) return Decision.Continue
             if (!shellFailure && NovaLoopHarness.isRefusal(resultText)) return Decision.Continue
             val target = targetKeyOf(resolved, argsJson)
