@@ -77,6 +77,13 @@ object NovaCabinetHome {
 
     const val INDEX_FILE: String = "cabinet-index.json"
 
+    // Brain-parse cache (owner 2026-12-15): the synced brain
+    // file parses once per (mtime, length); index rebuilds
+    // reuse it until the file actually changes. Wiring intact.
+    private var brainCacheMtime: Long = -1L
+    private var brainCacheLen: Long = -1L
+    private var brainCacheNodes: List<Node>? = null
+
     data class Node(
         val id: String,
         val section: String,
@@ -400,6 +407,64 @@ object NovaCabinetHome {
             }
         } catch (e: Exception) {
         }
+        // Brain-sync learnings (owner 2026-12-14, build 212): Mac-synced
+        // facts + experience tail from /sdcard/Nova/brain/memory.json
+        // render here read-only (l2 prefix "brain:"), alongside her
+        // phone-distilled notes. Additive only; absent file = no-op.
+        try {
+            val brainFile = File("/sdcard/Nova/brain/memory.json")
+            if (brainFile.isFile) {
+              val bm = brainFile.lastModified()
+              val bl = brainFile.length()
+              val cachedBrain = brainCacheNodes
+              if (cachedBrain != null && brainCacheMtime == bm && brainCacheLen == bl) {
+                  out.addAll(cachedBrain)
+              } else {
+                val brainNodes = mutableListOf<Node>()
+                val root = JSONObject(brainFile.readText(Charsets.UTF_8))
+                val factsObj = root.optJSONObject("facts")
+                if (factsObj != null) {
+                    val factNodes = mutableListOf<Node>()
+                    val keys = factsObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val rec = factsObj.optJSONObject(k) ?: continue
+                        val created = try { java.time.Instant.parse(rec.optString("ts", "")).toEpochMilli() } catch (e: Exception) { 0L }
+                        val v = rec.opt("value")
+                        val l1 = (if (v is String) v else v?.toString() ?: "").replace('\n', ' ').take(160)
+                        factNodes.add(Node(id = "brain-fact-" + k.hashCode(), section = "knowledge",
+                            l0 = k, l1 = l1, l2 = "brain:memory.json#fact:" + k,
+                            hand = HAND_HERS, created = created, changed = created,
+                            links = emptyList(), pinned = false))
+                    }
+                    factNodes.sortByDescending { it.created }
+                    brainNodes.addAll(factNodes.take(100))
+                }
+                val expArr = root.optJSONArray("experience")
+                if (expArr != null) {
+                    for (i in maxOf(0, expArr.length() - 100) until expArr.length()) {
+                        val rec = expArr.optJSONObject(i) ?: continue
+                        val created = try { java.time.Instant.parse(rec.optString("ts", "")).toEpochMilli() } catch (e: Exception) { 0L }
+                        val task = rec.optString("task", "").replace('\n', ' ')
+                        val outcome = rec.optString("outcome", "")
+                        val lesson = rec.optString("lesson", "").replace('\n', ' ').take(160)
+                        brainNodes.add(Node(id = "brain-exp-" + i + "-" + task.hashCode(),
+                            section = "knowledge",
+                            l0 = (if (outcome == "verified") "✓ " else "✗ ") + task.take(80),
+                            l1 = lesson.ifEmpty { rec.optString("evidence", "").replace('\n', ' ').take(160) },
+                            l2 = "brain:memory.json#experience:" + i,
+                            hand = HAND_HERS, created = created, changed = created,
+                            links = emptyList(), pinned = false))
+                    }
+                }
+                brainCacheNodes = brainNodes
+                brainCacheMtime = bm
+                brainCacheLen = bl
+                out.addAll(brainNodes)
+              }
+            }
+        } catch (e: Exception) {
+        }
         return out
     }
 
@@ -462,8 +527,9 @@ object NovaCabinetHome {
         val arr = JSONArray()
         for (n in nodes) arr.put(nodeToJson(n))
         return JSONObject()
-            .put("version", 1)
+            .put("version", 2)
             .put("builtAt", System.currentTimeMillis())
+            .put("sourceFp", sourceFingerprint(storeDir))
             .put("creator", CREATOR)
             .put("counts", counts)
             .put("nodes", arr)
@@ -488,6 +554,68 @@ object NovaCabinetHome {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** Saved-list freshness (owner 2026-12-15, hardened): the
+     *  persisted index stands until a source actually changes,
+     *  compared by a source fingerprint — store path+mtime+len,
+     *  brain mtime+len, and every vault file's sorted relative
+     *  path + mtime + len. A plain mtime check on the vault
+     *  root missed edits and additions inside existing
+     *  subdirectories, same-timestamp or backdated changes, and
+     *  store-path switches; the fingerprint catches all of
+     *  them. The cabinet index file itself is excluded from
+     *  the walk so persisting never self-invalidates. An index
+     *  saved without a fingerprint (pre-fix) counts as stale
+     *  and rebuilds once. */
+    private fun sourceFingerprint(storeDir: File): String {
+        val sb = StringBuilder()
+        try {
+            val storeF = NovaStore.currentFile()
+            sb.append("store:").append(storeF?.absolutePath ?: "")
+                .append('|').append(storeF?.lastModified() ?: -1L)
+                .append('|').append(storeF?.length() ?: -1L).append('\n')
+        } catch (_: Exception) { sb.append("store:err\n") }
+        try {
+            val bf = File("/sdcard/Nova/brain/memory.json")
+            sb.append("brain:")
+                .append(if (bf.isFile) bf.lastModified().toString() + "|" + bf.length()
+                        else "absent")
+                .append('\n')
+        } catch (_: Exception) { sb.append("brain:err\n") }
+        try {
+            val vd = NovaMemoryVault.rootDir(storeDir)
+            val idxAbs = try { indexFile(storeDir).absolutePath } catch (_: Exception) { null }
+            if (vd.isDirectory) {
+                val entries = mutableListOf<String>()
+                vd.walkTopDown().forEach { f ->
+                    if (f.isFile && f.absolutePath != idxAbs) {
+                        entries.add(f.relativeTo(vd).path + "|" +
+                            f.lastModified() + "|" + f.length())
+                    }
+                }
+                entries.sort()
+                for (e in entries) sb.append("vault:").append(e).append('\n')
+            }
+        } catch (_: Exception) { sb.append("vault:err\n") }
+        return sb.toString()
+    }
+
+    private fun indexStale(storeDir: File, saved: JSONObject): Boolean {
+        val fp = saved.optString("sourceFp", "")
+        if (fp.isEmpty()) return true
+        return fp != sourceFingerprint(storeDir)
+    }
+
+    /** The saved index when fresh, else one rebuild + persist
+     *  (the save-once list: callers read this instead of
+     *  rebuilding on every open). Fail-open to a fresh build. */
+    fun freshIndex(storeDir: File, root: JSONObject): JSONObject {
+        val saved = loadIndex(storeDir)
+        if (saved != null && !indexStale(storeDir, saved)) return saved
+        val built = buildIndex(storeDir, root)
+        persistIndex(storeDir, built)
+        return built
     }
 
     // ---------- lookup: scan-then-open ----------
@@ -526,10 +654,33 @@ object NovaCabinetHome {
                     if (f.isFile) f.readText(Charsets.UTF_8) else null
                 }
                 l2.startsWith("store:") -> openStoreAddress(root, storeDir, l2.removePrefix("store:"))
+                l2.startsWith("brain:") -> openBrainAddress(l2)
                 else -> null
             }
         } catch (e: Exception) {
             null
+        }
+    }
+
+    private fun openBrainAddress(l2: String): String? {
+        val spec = l2.removePrefix("brain:")
+        if (!spec.startsWith("memory.json#")) return null
+        val root = JSONObject(File("/sdcard/Nova/brain/memory.json").readText(Charsets.UTF_8))
+        val frag = spec.removePrefix("memory.json#")
+        return when {
+            frag.startsWith("fact:") -> {
+                val rec = root.optJSONObject("facts")?.optJSONObject(frag.removePrefix("fact:")) ?: return null
+                val v = rec.opt("value")
+                val body = if (v is String) v else v?.toString() ?: ""
+                listOf(body, rec.optString("evidence", ""), rec.optString("ts", "")).filter { it.isNotEmpty() }.joinToString("\n")
+            }
+            frag.startsWith("experience:") -> {
+                val i = frag.removePrefix("experience:").toIntOrNull() ?: return null
+                val rec = root.optJSONArray("experience")?.optJSONObject(i) ?: return null
+                listOf(rec.optString("task", ""), rec.optString("outcome", ""), rec.optString("lesson", ""), rec.optString("evidence", ""), rec.optString("what", ""))
+                    .filter { it.isNotEmpty() }.joinToString("\n")
+            }
+            else -> null
         }
     }
 
@@ -1205,7 +1356,7 @@ object NovaCabinetHome {
                 NovaLawsRegistry.seedIfEmpty(root, now)
                 NovaLawsRegistry.tick(root, now)
                 NovaLawsRegistry.renderLawNotes(storeDir, root)
-                persistIndex(storeDir, buildIndex(storeDir, root))
+                freshIndex(storeDir, root)
             }
             NovaStore.saveSoon()
         } catch (e: Exception) {

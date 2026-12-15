@@ -408,6 +408,24 @@ object NovaBookPage {
         }
         val hasNumber = number.isNotEmpty()
 
+        // The record's stored address drives Email the same
+        // way (design §4.2): the address acted on is the
+        // record's first stored email, read from the store,
+        // never re-typed — the book send operation's own
+        // primary-email rule (NovaBookTool).
+        val emails = record.optJSONArray("emails")
+        var email = ""
+        if (emails != null) {
+            for (i in 0 until emails.length()) {
+                val e = emails.optString(i, "").trim()
+                if (e.isNotEmpty()) {
+                    email = e
+                    break
+                }
+            }
+        }
+        val hasEmail = email.isNotEmpty()
+
         val actions = LinearLayout(act)
         actions.orientation = LinearLayout.HORIZONTAL
         actions.setPadding(0, NovaUi.dp(act, 8), 0, NovaUi.dp(act, 4))
@@ -444,18 +462,78 @@ object NovaBookPage {
 
         val emailBtn = NovaScreens.styledButton(act)
         emailBtn.text = "Email"
-        emailBtn.setOnClickListener {
-            // The send itself is the gated book `send`
-            // operation in chat (design §4.2): this door
-            // switches to chat and posts the record card
-            // there — it sends nothing itself.
-            act.show("chat")
-            val chatId = NovaChat.activeChat().optString("id", "")
-            NovaBookDoor.postCard(chatId, "record", customerId)
-        }
+        emailBtn.isEnabled = hasEmail
         val emailLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         emailLp.leftMargin = NovaUi.dp(act, 8)
         actions.addView(emailBtn, emailLp)
+
+        if (!hasEmail) {
+            // Disabled with the reason on its own line —
+            // never a guessed address, never a silent
+            // no-op, and no send is attempted (the
+            // no-number line's own form).
+            NovaScreens.mutedText(act, inner, "No email address on this record")
+        } else {
+            // Email reveals its compose row in place (the
+            // Message row's own form — this app carries no
+            // separate mail compose surface): the record's
+            // address stands prefilled on the To line, his
+            // subject and words go in the fields, and Send
+            // email runs the real send seam
+            // (NovaMail.sendMessage — caps, the messages
+            // gate and the verified from-address inside it,
+            // never bypassed) off the UI thread, filing the
+            // landed send on the record exactly as the book
+            // `send` operation does (NovaBook.fileEmailOut).
+            // A refusal files nothing and its own words are
+            // the result told in the thread.
+            emailBtn.setOnClickListener {
+                if (inner.findViewWithTag<View>("bookEmailRow") != null) return@setOnClickListener
+                val row = LinearLayout(act)
+                row.orientation = LinearLayout.VERTICAL
+                row.tag = "bookEmailRow"
+                NovaScreens.mutedText(act, row, "To: $email")
+                val subjectInput = NovaScreens.styledInput(act)
+                subjectInput.hint = "Subject"
+                subjectInput.setTextColor(act.theme.text)
+                subjectInput.setHintTextColor(act.theme.muted)
+                row.addView(subjectInput)
+                val bodyInput = NovaScreens.styledInput(act)
+                bodyInput.hint = "Email to $name"
+                bodyInput.setTextColor(act.theme.text)
+                bodyInput.setHintTextColor(act.theme.muted)
+                row.addView(bodyInput)
+                NovaScreens.secondaryButton(act, row, "Send email") {
+                    val subject = subjectInput.text.toString().trim()
+                    val body = bodyInput.text.toString().trim()
+                    if (subject.isEmpty()) {
+                        NovaChat.surfaceNote("Email not sent — no subject was given.")
+                        return@secondaryButton
+                    }
+                    if (body.isEmpty()) {
+                        NovaChat.surfaceNote("Email not sent — no text was given; there is nothing to send.")
+                        return@secondaryButton
+                    }
+                    runPhoneLeg {
+                        when (val r = NovaMail.sendMessage(email, subject, body)) {
+                            is NovaMail.SendMessageResult.Refused -> r.text
+                            is NovaMail.SendMessageResult.Ok -> {
+                                val fresh = findCustomer(customerId) ?: record
+                                NovaBook.fileEmailOut(fresh, subject, r.messageId, r.threadId, null)
+                                val idPhrase = if (r.messageId.isNotEmpty()) {
+                                    " AgentMail named it message ${r.messageId}."
+                                } else {
+                                    ""
+                                }
+                                "Email sent to $name at $email — subject \"$subject\".$idPhrase It is filed on the record as an email_out entry."
+                            }
+                        }
+                    }
+                }
+                val insertAt = inner.indexOfChild(actions) + 1
+                inner.addView(row, insertAt)
+            }
+        }
 
         if (!hasNumber) {
             // Disabled with the reason on its own line —

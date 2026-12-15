@@ -7,7 +7,7 @@ license: MIT
 platforms: [android]
 metadata:
   nova:
-    tags: [Website, "Landing Page", "Hero Section", "Web Page", "Build A Site"]
+    tags: [[Website, Landing Page, Hero Section, Web Page, Build A Site]
     category: nova
     related_skills: []
 ---

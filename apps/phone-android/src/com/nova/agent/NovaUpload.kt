@@ -352,7 +352,7 @@ object NovaUpload {
      *  2026-12-01 09:54 EST): a holding folder in her
      *  Linux home beside the work copy, where picked
      *  source lands for the workshop. */
-    fun sourceIntakeDir(act: NovaMainActivity): File =
+    fun sourceIntakeDir(act: android.app.Activity): File =
         File(NovaLinux.homeDir(act), "nova-source-intake")
 
     /**
@@ -363,7 +363,7 @@ object NovaUpload {
      * filed to its home, and named on the status. One
      * pick's refusal never takes the others down.
      */
-    fun onPicked(act: NovaMainActivity, uris: List<Uri>) {
+    fun onPicked(act: android.app.Activity, uris: List<Uri>) {
         if (running) return
         running = true
         Thread {
@@ -408,11 +408,11 @@ object NovaUpload {
             }
             statusText = lines.joinToString("\n")
             running = false
-            act.runOnUiThread { act.show("setpage", "datacontrols") }
+            act.runOnUiThread { (act as? NovaMainActivity)?.show("setpage", "datacontrols") }
         }.start()
     }
 
-    private fun queryPickedName(act: NovaMainActivity, uri: Uri): String? {
+    private fun queryPickedName(act: android.app.Activity, uri: Uri): String? {
         return try {
             act.contentResolver.query(uri, null, null, null, null)?.use { c ->
                 val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -425,7 +425,7 @@ object NovaUpload {
 
     /** File one held pick to its home; returns its one
      *  plain status line. */
-    private fun fileOne(act: NovaMainActivity, held: File, name: String): String {
+    private fun fileOne(act: android.app.Activity, held: File, name: String): String {
         val v = NovaUploadCore.classify(held, name)
         return when (v.home) {
             NovaUploadCore.Home.REFUSED -> {
@@ -490,7 +490,7 @@ object NovaUpload {
      * Android cannot read is a broken file: plain line,
      * nothing installed.
      */
-    private fun installPicked(act: NovaMainActivity, held: File, name: String): String {
+    private fun installPicked(act: android.app.Activity, held: File, name: String): String {
         val pi = try {
             act.packageManager.getPackageArchiveInfo(held.absolutePath, 0)
         } catch (e: Exception) {
@@ -521,7 +521,7 @@ object NovaUpload {
      * filed to skipped.
      */
     private fun fileVaultNotes(
-        act: NovaMainActivity, held: File, name: String, v: NovaUploadCore.Verdict
+        act: android.app.Activity, held: File, name: String, v: NovaUploadCore.Verdict
     ): Pair<Int, Int> {
         val storeDir = File(act.filesDir, NovaStore.STORE_DIR)
         val bodies: List<Pair<String, String>>

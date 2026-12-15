@@ -76,7 +76,7 @@ object NovaCabinetPage {
             return
         }
         val root = NovaStore.store()
-        val index = NovaCabinetHome.buildIndex(storeDir, root)
+        val index = NovaCabinetHome.freshIndex(storeDir, root) // saved list (owner 2026-12-15): rebuild only when sources changed
         val nodes = NovaCabinetHome.nodesOf(index)
 
         NovaScreens.bodyText(

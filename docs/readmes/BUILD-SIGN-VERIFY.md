@@ -1,4 +1,11 @@
 # Build / sign / verify — how it was done
+
+## Current source sync
+
+The phone project under `apps/phone-android/` was synchronized from the local Nova v15.5.222 (vc314) source. The source-only terminal-history checks run with `python3 apps/phone-android/tests/test_phone_terminal_history_contract.py`. Kotlin compilation was checked using the Nova toolchain with temporary output. No APK was installed or signed for this sync. Device rendering and reconnection remain unverified.
+
+## Earlier build records
+
 1. Builds 157-171, versionCode follows freeze/delivery order (vc250→vc264), never lane number.
 2. Manifest law: `.NovaPowersPaneActivity` FIRST, `.NovaMainActivity` activity-alias AFTER it.
    Alias-first was the 158/159 Samsung install refusal; fixed 160, verified every build since.

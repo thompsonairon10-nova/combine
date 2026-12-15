@@ -1,7 +1,7 @@
 {
  "library": "Nova skills — her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
- "count": 132,
- "bundled": 132,
+ "count": 130,
+ "bundled": 130,
  "optional": 0,
  "absentFromRepo": [],
  "skills": [
@@ -58,15 +58,6 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/creative/anatomy"
-  },
-  {
-   "name": "app-building",
-   "catalogueName": null,
-   "description": "Plan, implement, inspect, and package small Android or web apps with Nova's available tools.",
-   "family": "Software Development",
-   "catalogueTier": "bundled",
-   "repoTier": "bundled",
-   "repoPath": "skills/software-development/app-building"
   },
   {
    "name": "archify",
@@ -778,15 +769,6 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/productivity/pdf"
-  },
-  {
-   "name": "phone-agent",
-   "catalogueName": null,
-   "description": "Control Android apps through visible, verified phone actions.",
-   "family": "Nova",
-   "catalogueTier": "bundled",
-   "repoTier": "bundled",
-   "repoPath": "skills/nova/phone-agent"
   },
   {
    "name": "pixel-art",

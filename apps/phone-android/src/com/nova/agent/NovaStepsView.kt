@@ -2516,7 +2516,8 @@ object NovaStepsView {
             }
             "TERMINAL" -> {
                 val cmd = detail.lineSequence()
-                    .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+                    .firstOrNull { it.isNotBlank() }?.trim()
+                    ?: target.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: ""
                 val tok = cmd.split(Regex("\\s+")).firstOrNull()
                     ?.substringAfterLast('/') ?: ""
                 if (tok.isNotEmpty()) "Running terminal $tok command"

@@ -169,7 +169,7 @@ object NovaStepEngine {
      *  and nothing is inferred from the tool's name. */
     private fun argTargetOf(argsJson: String): String {
         val a = try { JSONObject(argsJson) } catch (e: Exception) { return "" }
-        for (k in listOf("path", "url", "query", "title")) {
+        for (k in listOf("path", "url", "query", "title", "command")) { // spec clone §4.2: command stamped last, blanks-only (owner-ordered 2026-12-15)
             val raw = try { a.opt(k) } catch (e: Exception) { null }
             if (raw is String && raw.isNotBlank()) return raw.trim()
         }

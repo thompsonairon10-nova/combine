@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
+<!-- Nova Combine 15.5.221 (vc313): baked OpenCode pairing too (opencode-origin + opencode-token session slots, minted fresh per build) alongside the vc312 baked Powers pairing; installs auto-pair both links. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="268"
-    android:versionName="15.5.175">
+    android:versionCode="314"
+    android:versionName="15.5.222">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -262,8 +262,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Owner order 2026-12-12: old layout back whole,
+             terminal kept. NovaMainActivity (the nova repo's
+             native face) is the launcher again, entry exactly
+             as the nova repo declares it; the Powers pane
+             stands as the terminal door (Hermes full page,
+             opened from the model bar's >_ button) and keeps
+             its /powers deep link. Nothing taken out: chat
+             websocket phone side, exact-clone settings/panel
+             and wired subtabs from 182 all stand. -->
         <activity
-            android:name=".NovaPowersPaneActivity"
+            android:name=".NovaMainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
@@ -277,6 +286,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".NovaPowersPaneActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -284,17 +300,6 @@
                 <data android:scheme="com.nova.agent" android:path="/powers" />
             </intent-filter>
         </activity>
-        <!-- Owner order 2026-12-10: old layout taken out. The
-             NovaMainActivity name now aliases to the Powers face,
-             so every internal door that named the old face opens
-             the new UI. Chat machinery underneath stands. -->
-        <activity-alias
-            android:name=".NovaMainActivity"
-            android:targetActivity=".NovaPowersPaneActivity"
-            android:exported="false" />
-        <!-- Combine 165: old layout OUT whole — no settings
-             activity entry, no door to old screens. Settings
-             live in the new face, wired to her real store. -->
         <service
             android:name=".NovaAccessibilityService"
             android:label="Nova hands and eyes"
@@ -536,7 +541,8 @@
 
         <service
             android:name=".NovaRecognitionService"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_SPEECH_SERVICE">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>

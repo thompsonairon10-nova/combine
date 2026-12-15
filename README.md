@@ -3,6 +3,15 @@
 One repo, two deployables, one shared link. This repo was empty
 on GitHub and is used for this combined project.
 
+## Terminal history fix
+
+The phone source is synchronized with the local Nova v15.5.222 (vc314)
+project. The terminal-history fix preserves each tab's visible history
+and cursor and rejects stale poll responses. Run
+`python3 apps/phone-android/tests/test_phone_terminal_history_contract.py`
+for the source checks. See [the terminal README](apps/phone-android/TERMINAL-PANE.md)
+and [build verification notes](docs/readmes/BUILD-SIGN-VERIFY.md).
+
 ## Layout
 
 ```

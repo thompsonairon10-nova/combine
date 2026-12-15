@@ -664,7 +664,7 @@ object NovaNotify {
         val contentPI = PendingIntent.getActivity(appCtx, CARD_WAITING_ID, open, contentFlags)
         val body = "$label is waiting for your choice in the chat."
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(appCtx, CHANNEL_ID) else Notification.Builder(appCtx)
-        b.setContentTitle("A card is waiting in Nova")
+        b.setContentTitle("Nova is waiting on you")
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setSmallIcon(notifySmallIcon(appCtx))

@@ -389,8 +389,18 @@ object NovaLocation {
      * never asks. Safe on any thread, including the device
      * profile's provisioning-path callers.
      */
-    fun readLastKnown(ctx: Context, nowMs: Long = System.currentTimeMillis()): Reading =
-        classify(hasPermission(ctx), if (hasPermission(ctx)) lastKnownFix(ctx) else null, nowMs)
+    fun readLastKnown(ctx: Context, nowMs: Long = System.currentTimeMillis()): Reading {
+        if (!hasPermission(ctx)) return classify(false, null, nowMs)
+        val system = lastKnownFix(ctx)
+        val stored = storedFix(ctx)
+        val best = when {
+            system == null -> stored
+            stored == null -> system
+            stored.fixTimeMs > system.fixTimeMs -> stored
+            else -> system
+        }
+        return classify(true, best, nowMs)
+    }
 
     /** The profile object for NovaDeviceProfile (Java interop). */
     @JvmStatic
@@ -490,5 +500,56 @@ object NovaLocation {
         try { lm.removeUpdates(listener) } catch (e: Exception) { }
         try { looperRef.get()?.quitSafely() } catch (e: Exception) { }
         return ref.get()?.let { toFix(it) }
+    }
+
+    // --- Always-track (owner order 2026-12-13): continuous updates
+    // so her ambient fix never goes stale while she is alive;
+    // every fix persists (prefs) and readLastKnown prefers the
+    // freshest of system last-known vs stored. Idempotent. ---
+    private val trackingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun storedFix(ctx: Context): Fix? {
+        return try {
+            val p = ctx.getSharedPreferences("nova_location", Context.MODE_PRIVATE)
+            val lat = p.getString("lat", null)?.toDoubleOrNull() ?: return null
+            val lng = p.getString("lng", null)?.toDoubleOrNull() ?: return null
+            Fix(lat, lng, p.getString("acc", null)?.toFloatOrNull(),
+                p.getLong("ts", 0L), p.getString("provider", "") ?: "")
+        } catch (e: Exception) { null }
+    }
+
+    private fun storeFix(ctx: Context, fix: Fix) {
+        try {
+            ctx.getSharedPreferences("nova_location", Context.MODE_PRIVATE).edit()
+                .putString("lat", fix.lat.toString())
+                .putString("lng", fix.lng.toString())
+                .putString("acc", fix.accuracyM?.toString())
+                .putLong("ts", fix.fixTimeMs)
+                .putString("provider", fix.provider)
+                .apply()
+        } catch (e: Exception) { }
+    }
+
+    /** Start continuous ambient tracking (idempotent). Safe to
+     *  call from service/activity starts; no-ops without the grant. */
+    @JvmStatic
+    fun startTracking(ctx: Context) {
+        if (!hasPermission(ctx)) return
+        if (!trackingStarted.compareAndSet(false, true)) return
+        try {
+            val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+            val listener = object : LocationListener {
+                override fun onLocationChanged(loc: Location) { storeFix(ctx, toFix(loc)) }
+                override fun onProviderDisabled(p: String) { }
+                override fun onProviderEnabled(p: String) { }
+                override fun onStatusChanged(p: String?, status: Int, extras: Bundle?) { }
+            }
+            val providers = mutableListOf(LocationManager.NETWORK_PROVIDER)
+            if (hasFinePermission(ctx)) providers.add(LocationManager.GPS_PROVIDER)
+            for (p in providers) {
+                try { lm.requestLocationUpdates(p, 60_000L, 25f, listener, Looper.getMainLooper()) } catch (e: Exception) { }
+            }
+            lastKnownFix(ctx)?.let { storeFix(ctx, it) }
+        } catch (e: Exception) { }
     }
 }

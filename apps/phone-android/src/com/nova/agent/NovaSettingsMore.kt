@@ -642,12 +642,12 @@ object NovaSettingsMore {
                 refresh()
             }
         } else {
-            NovaScreens.bodyText(act, inner, "Log out now?")
+            NovaScreens.bodyText(act, inner, "Log out now? This account starts fresh — chats on this phone and session history on the PC are cleared. Standing memory and skills stay.")
             NovaScreens.dangerButton(act, inner, "Yes, log out") {
                 logoutArmed = false
                 // The account system's real sign-out door —
                 // the one her page and the panel use.
-                act.returnToAccountGate()
+                act.returnToAccountGate(true)
             }
             NovaScreens.secondaryButton(act, inner, "Cancel") {
                 logoutArmed = false

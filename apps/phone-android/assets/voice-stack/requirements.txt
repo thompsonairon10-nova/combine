@@ -1,4 +1,10 @@
-# Nova's local hearing runtime. Speaking is ElevenLabs-only;
-# its bridge uses Python's standard library and needs no TTS package.
+# Nova talk-back stack — pinned installs (self-drive build).
+# Hearing: faster-whisper (the pinned Whisper record's class).
+# Speaking: Chatterbox (MIT) — Nano is the on-device form the
+# stack installs for talk-back; Kokoro is the fallback.
 faster-whisper==1.0.3
 ctranslate2==4.4.0
+chatterbox-tts==0.1.2
+kokoro==0.9.4
+soundfile==0.12.1
+numpy==1.26.4

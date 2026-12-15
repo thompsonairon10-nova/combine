@@ -122,7 +122,12 @@ object NovaUserIconLogic {
      *  name gives the plain greeting, never a guessed one. */
     fun greetingFor(accountName: String): String {
         val n = accountName.trim()
-        return if (n.isNotEmpty()) "What can I help with, $n?" else "What can I help with?"
+        val part = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+            in 0..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            else -> "Good evening"
+        }
+        return if (n.isNotEmpty()) "$part, $n — what can I help with?" else "$part — what can I help with?"
     }
 
     val INK_LIGHT: Int get() = NovaTheme.iconInkLight

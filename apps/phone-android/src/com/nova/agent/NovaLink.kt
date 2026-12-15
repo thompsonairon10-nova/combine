@@ -870,6 +870,28 @@ object NovaLink {
         }
     }
 
+    /** Bake-seed (owner 2026-12-14): when this build carries a
+     *  baked pairing (pair-host + link-secret slots), store it
+     *  exactly like a scanned code — only when the stored
+     *  pairing differs, so relaunches are no-ops and a stale
+     *  secret self-heals. Values are reassembled in memory
+     *  only and never logged. */
+    fun seedBakedPairing(ctx: Context) {
+        try {
+            val host = NovaBakedKeys.keyFor("pair-host")
+            val secret = NovaBakedKeys.keyFor("link-secret")
+            if (host.isEmpty() || secret.length < 16) return
+            val seeded = try { NovaStore.isLoaded() && NovaStore.settings().optBoolean("linkBakeSeeded", false) } catch (e: Exception) { false }
+            if (seeded) return
+            val stored = try { NovaVault.plainKey(VAULT_SLOT) } catch (e: Exception) { "" }
+            if (endpointHost() == host && stored == secret) return
+            val code = NovaBakedKeys.bakedPairCode()
+            if (code.isNotEmpty()) pairFromCode(ctx, code)
+        } catch (e: Exception) {
+            // Fail closed: no seed, no pairing change.
+        }
+    }
+
     /** Paired means the pairing flag is set — it is only ever
      *  set by [pairFromCode], after the secret has landed in
      *  the vault (fail-closed). */
@@ -945,6 +967,7 @@ object NovaLink {
             s.put("linkHost", parsed.host)
             s.put("linkPort", parsed.port)
             s.put("linkVerified", false)
+            s.put("linkBakeSeeded", true)
             NovaStore.saveNow()
         } catch (e: Exception) {
             return ParseResult(
@@ -1204,6 +1227,19 @@ object NovaLink {
         finish(true, result)
     }
 
+    /** Reply to a PC-originated job (owner order 2026-12-13):
+     *  tap/swipe/type/shot results ride back over the held
+     *  session so Powers is never left waiting on silence. */
+    private fun sendLinkResult(jobId: String, ok: Boolean, kind: String, text: String, imageBase64: String? = null) {
+        if (jobId.isEmpty()) return
+        try {
+            val frame = org.json.JSONObject()
+                .put("type", "result").put("id", jobId).put("ok", ok).put("kind", kind).put("text", text)
+            if (!imageBase64.isNullOrEmpty()) frame.put("imageBase64", imageBase64)
+            heldSession?.sendTextFrame(frame.toString())
+        } catch (e: Exception) { }
+    }
+
     /**
      * One post-hello frame from the PC. Envelope jobs are the PC link's
      * work road: a phone-task becomes a queued machine turn in chat
@@ -1217,6 +1253,7 @@ object NovaLink {
         if (root.optString("type", "") != "envelope") return
         val job = root.optJSONObject("job") ?: return
         val kind = job.optString("kind", "")
+        val jobId = job.optString("id", "")
         when (kind) {
             "phone-task" -> {
                 val task = job.optString("text", "").trim()
@@ -1235,14 +1272,38 @@ object NovaLink {
                 val x = job.optInt("x", -1); val y = job.optInt("y", -1)
                 val ok = svc != null && x >= 0 && y >= 0 && svc.tap(x, y)
                 NovaJournal.logAction("PC link tap " + (if (ok) "done" else "failed (accessibility unavailable or tap refused)") + " at $x,$y", if (ok) "done" else "failed")
+                sendLinkResult(jobId, ok, "phone-tap", if (ok) "tapped $x,$y" else "accessibility unavailable or tap refused")
             }
             "phone-swipe" -> {
                 val svc = NovaAccessibilityService.getInstance()
                 val ok = svc != null && svc.swipe(job.optInt("x1", 0), job.optInt("y1", 0), job.optInt("x2", 0), job.optInt("y2", 0), 300)
                 NovaJournal.logAction("PC link swipe " + (if (ok) "done" else "failed (accessibility unavailable or swipe refused)"), if (ok) "done" else "failed")
+                sendLinkResult(jobId, ok, "phone-swipe", if (ok) "swiped" else "accessibility unavailable or swipe refused")
+            }
+            "phone-type" -> {
+                val svc = NovaAccessibilityService.getInstance()
+                val txt = job.optString("text", "")
+                val r = if (svc != null) svc.setText("", txt) else "accessibility unavailable — enable Nova in Accessibility settings"
+                val ok = svc != null && !r.startsWith("BLOCKED")
+                NovaJournal.logAction("PC link type: $r", if (ok) "done" else "failed")
+                sendLinkResult(jobId, ok, "phone-type", r)
+            }
+            "phone-shot" -> {
+                val svc = NovaAccessibilityService.getInstance()
+                if (svc == null) {
+                    NovaJournal.logAction("PC link shot failed (accessibility unavailable)", "failed")
+                    sendLinkResult(jobId, false, "phone-shot", "accessibility unavailable — enable Nova in Accessibility settings")
+                } else {
+                    svc.screenshot { b64 ->
+                        val ok = !b64.isNullOrEmpty()
+                        NovaJournal.logAction("PC link shot " + (if (ok) "done" else "failed"), if (ok) "done" else "failed")
+                        sendLinkResult(jobId, ok, "phone-shot", if (ok) "captured" else "capture failed", b64)
+                    }
+                }
             }
             else -> {
                 NovaJournal.logAction("PC link job received (kind=$kind) — recorded, not executed in this build", "done")
+                sendLinkResult(jobId, false, kind, "not executed in this build")
             }
         }
     }
@@ -1297,6 +1358,8 @@ object NovaLink {
     /** App-open door: keep the watch armed, and re-check when
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
+        seedBakedPairing(ctx)
+        NovaOpenCodeLink.seedBakedOpenCode(ctx)
         armWatch(ctx)
         try {
             var lastMs = 0L

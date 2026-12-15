@@ -963,13 +963,13 @@ object NovaLoginUi {
      *  NovaUi.logoTile is the helper this file can reach with
      *  no new dependency: NovaLogin already builds on NovaUi
      *  throughout and never references NovaScreens. */
-    private fun lockDisc(act: NovaMainActivity): View {
+    private fun lockDisc(act: android.app.Activity): View {
         return NovaUi.logoTile(act, 64, 0)
     }
 
     /** A v14 gate input: #1C1C1E field, hairline stroke,
      *  radius 16, 12dp padding, theme ink on the theme ground. */
-    private fun lockInput(act: NovaMainActivity, hint: String): EditText {
+    private fun lockInput(act: android.app.Activity, hint: String): EditText {
         val e = EditText(act)
         e.hint = hint
         e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
@@ -987,7 +987,7 @@ object NovaLoginUi {
      *  FIX-E (G2-N2): max length 6 — v14's maxlength="6" and
      *  the machinery's own cap (NovaLoginLogic.validPinFormat
      *  accepts 4..6 digits), not an invented number. */
-    private fun lockPinInput(act: NovaMainActivity): EditText {
+    private fun lockPinInput(act: android.app.Activity): EditText {
         val e = lockInput(act, "PIN")
         e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
         e.gravity = Gravity.CENTER
@@ -1010,7 +1010,7 @@ object NovaLoginUi {
      *  this pairing can never invert again (dark ink on the
      *  light dark-mode fill, white on the charcoal light-
      *  mode fill — both >14:1, see NovaTheme's header). */
-    private fun lockPrimary(act: NovaMainActivity, label: String, onClick: () -> Unit): Button {
+    private fun lockPrimary(act: android.app.Activity, label: String, onClick: () -> Unit): Button {
         val b = Button(act)
         b.text = label
         b.isAllCaps = false
@@ -1022,7 +1022,7 @@ object NovaLoginUi {
     }
 
     /** The v14 alt pill (.btn.alt): #3A3A3F, light ink. */
-    private fun lockAlt(act: NovaMainActivity, label: String, onClick: () -> Unit): Button {
+    private fun lockAlt(act: android.app.Activity, label: String, onClick: () -> Unit): Button {
         val b = Button(act)
         b.text = label
         b.isAllCaps = false
@@ -1033,7 +1033,7 @@ object NovaLoginUi {
         return b
     }
 
-    fun show(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    fun show(act: android.app.Activity, onSignedIn: () -> Unit) {
         if (NovaAccounts.vaultUnavailable) {
             renderVaultDown(act, onSignedIn)
             return
@@ -1048,7 +1048,7 @@ object NovaLoginUi {
 
 
 
-    private fun shell(act: NovaMainActivity): Pair<ScrollView, LinearLayout> {
+    private fun shell(act: android.app.Activity): Pair<ScrollView, LinearLayout> {
         // DP-23: the gate ground is v14's lock-screen black in
         // every mode. The shell no longer carries the logo mark
         // + name header (the F-W header form): each gate surface
@@ -1103,7 +1103,7 @@ object NovaLoginUi {
                 NovaInsets.bottomPadding(sysBottom, imeBottom, basePad)
             )
         }
-        padGate(act.sysTopInsetPx(), act.sysBottomInsetPx(), act.imeBottomPx())
+        padGate((act as? NovaMainActivity)?.sysTopInsetPx() ?: 0, (act as? NovaMainActivity)?.sysBottomInsetPx() ?: 0, (act as? NovaMainActivity)?.imeBottomPx() ?: 0)
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
@@ -1127,7 +1127,7 @@ object NovaLoginUi {
         return scroll to inner
     }
 
-    private fun honestyLine(act: NovaMainActivity, inner: LinearLayout) {
+    private fun honestyLine(act: android.app.Activity, inner: LinearLayout) {
         val tv = NovaUi.text(
             act,
             "Accounts live on this phone only, in Nova's encrypted vault. " +
@@ -1139,7 +1139,7 @@ object NovaLoginUi {
         inner.addView(tv)
     }
 
-    private fun avatarView(act: NovaMainActivity, acct: JSONObject, sizeDp: Int): View {
+    private fun avatarView(act: android.app.Activity, acct: JSONObject, sizeDp: Int): View {
         // Appearance build: when he has set a photo icon it
         // stands here too — the picker tile is the account,
         // and the account is what his messages wear (one
@@ -1167,7 +1167,7 @@ object NovaLoginUi {
         v.startAnimation(anim)
     }
 
-    private fun render(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun render(act: android.app.Activity, onSignedIn: () -> Unit) {
         // A pending creation icon belongs to the create form
         // alone; any other mode rendering drops it.
         if (mode != "create") pendingIcon = null
@@ -1179,7 +1179,7 @@ object NovaLoginUi {
         }
     }
 
-    private fun renderVaultDown(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun renderVaultDown(act: android.app.Activity, onSignedIn: () -> Unit) {
         val (scroll, inner) = shell(act)
         val msg = NovaUi.text(
             act,
@@ -1200,7 +1200,7 @@ object NovaLoginUi {
         act.setContentView(scroll)
     }
 
-    private fun renderPicker(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun renderPicker(act: android.app.Activity, onSignedIn: () -> Unit) {
         val (scroll, inner) = shell(act)
         // DP-23: the picker keeps its machinery and takes the
         // lock form's head (disc + 22sp/700 title) and rows
@@ -1281,7 +1281,7 @@ object NovaLoginUi {
      * The code's value appears ONLY in the outgoing email
      * — never on this surface, never in a log.
      */
-    private fun renderCodeSignIn(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun renderCodeSignIn(act: android.app.Activity, onSignedIn: () -> Unit) {
         val (scroll, inner) = shell(act)
         inner.addView(lockDisc(act))
         val head = NovaUi.text(act, "Sign in with a code", 22f, LOCK_TEXT, bold = true)
@@ -1457,7 +1457,7 @@ object NovaLoginUi {
         act.setContentView(scroll)
     }
 
-    private fun renderSignIn(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun renderSignIn(act: android.app.Activity, onSignedIn: () -> Unit) {
         val acct = NovaAccounts.accounts().firstOrNull { it.optString("id") == targetId }
         if (acct == null) {
             mode = "picker"
@@ -1550,7 +1550,7 @@ object NovaLoginUi {
         act.setContentView(scroll)
     }
 
-    private fun renderCreate(act: NovaMainActivity, onSignedIn: () -> Unit) {
+    private fun renderCreate(act: android.app.Activity, onSignedIn: () -> Unit) {
         val (scroll, inner) = shell(act)
         val first = NovaAccounts.accounts().isEmpty()
         // DP-23: same lock-form head as the picker (disc +
@@ -1588,7 +1588,18 @@ object NovaLoginUi {
         )
         avatarBox.addView(preview, avatarFill)
         avatarBox.addView(photoView, avatarFill)
-        avatarBox.setOnClickListener { act.startAvatarIconPick() }
+        avatarBox.setOnClickListener {
+            val main = act as? NovaMainActivity
+            if (main != null) main.startAvatarIconPick() else try {
+                act.startActivityForResult(
+                    android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        .setType("image/*")
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        .putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true),
+                    NovaMainActivity.AVATAR_PICK_REQUEST)
+            } catch (e: Exception) { }
+        }
         inner.addView(avatarBox, LinearLayout.LayoutParams(NovaUi.dp(act, 64), NovaUi.dp(act, 64)))
         val avatarCaption = NovaUi.text(act, "", 12.5f, LOCK_MUTED)
         avatarCaption.gravity = Gravity.CENTER

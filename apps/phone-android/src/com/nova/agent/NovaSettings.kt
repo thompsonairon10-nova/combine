@@ -79,7 +79,8 @@ object NovaSettings {
 
     val CATEGORIES: List<Category> = listOf(
         Category("permissions", "Permissions", "What she asks before she acts", "ic_step_shield", "🛡"),
-        Category("blockers", "Blockers", "See blocker events; they stay out of chat", "ic_step_shield", "▣"),
+        // (owner, 2026-12-13: the Blockers tab is removed from
+        // the Settings index; blocker logging itself stands.)
         Category("wallet", "Wallet", "Stripe, Link and Shop Pay", "ic_step_package", "▦"),
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
@@ -102,15 +103,8 @@ object NovaSettings {
         // shelf leaves Voice and Avatar entire
         // (NovaSettingsVoices carries the page).
         Category("voices", "Voices", "Her ElevenLabs voices — hear one, pick one", "ic_line_mic", "🎙"),
-        // BUILD 94 (owner, 2026-11-28): the Logs tab — his
-        // journal, watchdog log and snapshot logs in their
-        // own tab. It stands where Memory/Rollback stood;
-        // those two rows are OUT of this list by his word
-        // (the Cabinet loses nothing — its home and its
-        // routes stand untouched), and the Email row is out
-        // too: AgentMail's section lives on the Connectors
-        // page now (NovaSettingsMore.connectorsPage).
-        Category("logs", "Logs", "Her journal, watchdog log and snapshot logs", "ic_step_file", "▤"),
+        // (owner, 2026-12-13: the Logs tab is removed from the
+        // Settings index, BUILD 94 order superseded.)
         // vc92 Lane H (P-17, 2026-11-19, owner "fix everything"): the remaining
         // categories of the owner's 2026-11-16 Settings spec join the index,
         // each with a REAL page in NovaSettingsMore (no dead category).
@@ -151,9 +145,6 @@ object NovaSettings {
         "apikeys" to "keys",
         "memories" to "memory",
         "restore" to "rollback",
-        // BUILD 94: the old Logs & snapshots route lands on
-        // the Logs tab it became.
-        "archive" to "logs"
     )
 
     fun resolveKey(key: String): String = ALIASES[key.trim().lowercase()] ?: key.trim().lowercase()
@@ -162,7 +153,6 @@ object NovaSettings {
      *  setpage branch reads this; unknown keys read "Settings"). */
     fun pageTitle(key: String): String = when (resolveKey(key)) {
         "permissions" -> "Permissions"
-        "blockers" -> "Blockers"
         "knowledge" -> "Knowledge"
         "wallet" -> "Wallet"
         "credentials" -> "Secure credentials"
@@ -179,9 +169,6 @@ object NovaSettings {
         "cabinet" -> "Cabinet"
         "engineworkshop" -> "Engine Workshop"
         "checkins" -> "Check-ins"
-        // BUILD 94: the Logs tab's title (the old "archive"
-        // key resolves here through the alias above).
-        "logs" -> "Logs"
         "connectors" -> "Connectors"
         "devices" -> "Devices"
         "link" -> "Connection"
@@ -418,10 +405,6 @@ object NovaSettings {
             parts.add("1 LOCKED")
             parts.joinToString(" · ") to NovaScreens.PillTone.INFO
         }
-        "blockers" -> {
-            val count = NovaBlockerLog.entries().size
-            "$count ON FILE" to if (count > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
-        }
         "wallet" -> {
             val n = NovaSettingsWallet.keySavedCount()
             "$n OF 4 KEYS SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
@@ -530,7 +513,6 @@ object NovaSettings {
     fun page(act: NovaMainActivity, inner: LinearLayout, key: String, refresh: () -> Unit) {
         when (resolveKey(key)) {
             "permissions" -> permissionsPage(act, inner, refresh)
-            "blockers" -> blockersPage(act, inner, refresh)
             "notifications" -> notificationsPage(act, inner, refresh)
             "appearance" -> NovaSettingsLook.appearancePage(act, inner, refresh)
             "wallet" -> NovaSettingsWallet.walletPage(act, inner, refresh)
@@ -556,12 +538,6 @@ object NovaSettings {
             "knowledge" -> NovaCabinetPage.cabinetPage(act, inner, "knowledge", refresh)
             "rollback" -> NovaCabinetPage.cabinetPage(act, inner, "rollback", refresh)
             "checkins" -> NovaSettingsMemory.checkinsPage(act, inner, refresh)
-            // BUILD 94: the Logs tab — the journal and the
-            // snapshot logs (NovaScreens.archivePage's body,
-            // unchanged) plus the watchdog log section, in
-            // one tab of their own. The old "archive" key
-            // resolves here through the alias.
-            "logs" -> logsPage(act, inner, refresh)
             "connectors" -> NovaSettingsMore.connectorsPage(act, inner, refresh)
             "devices" -> NovaSettingsMore.devicesPage(act, inner, refresh)
             "link" -> NovaSettingsLink.linkPage(act, inner, refresh)

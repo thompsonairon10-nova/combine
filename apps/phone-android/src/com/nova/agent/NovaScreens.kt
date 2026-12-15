@@ -1020,8 +1020,8 @@ object NovaScreens {
     fun v14Card(act: NovaMainActivity, parent: LinearLayout): LinearLayout {
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
-        card.background = NovaUi.flatCard(act, NovaTheme.Radius.MEDIUM)
-        val pad = NovaUi.dp(act, NovaTheme.Spacing.LG)
+        card.background = NovaUi.premiumCard(act) // owner 2026-12-13: AAA premium card surface
+        val pad = NovaUi.dp(act, 16) // skill grid: card padding 16dp (app-ui-layout-design)
         card.setPadding(pad, pad, pad, pad)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1313,6 +1313,41 @@ object NovaScreens {
 
         // ---- SIDE CHATS ----
         panelCaption(act, inner, "SIDE CHATS")
+        // Main-chat doors (owner 2026-12-14): the main/active chat
+        // gets the same clear/delete rights as every side chat.
+        val mainChatId = NovaPanelLogic.mainChatId(NovaChat.chats())
+        if (mainChatId.isNotEmpty()) {
+            secondaryButton(act, inner, "Clear main chat") {
+                val d = android.app.AlertDialog.Builder(act)
+                    .setTitle("Clear main chat?")
+                    .setMessage("Every message in the main chat is emptied — the chat stays. Her long-term memories are a separate system and are not touched.")
+                    .setPositiveButton("Clear main chat") { _, _ ->
+                        if (NovaChat.clearMessages(mainChatId)) {
+                            NovaLink.sendPcJob("[ctrl] session-clear $mainChatId", mainChatId) { }
+                            NovaJournal.logAction("Main chat messages cleared from the panel", "done")
+                            act.show("chats")
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+                paintDialog(act, d, android.app.AlertDialog.BUTTON_POSITIVE)
+            }
+            secondaryButton(act, inner, "Delete main chat") {
+                val d = android.app.AlertDialog.Builder(act)
+                    .setTitle("Delete main chat?")
+                    .setMessage("The main chat and all its messages will be removed. A fresh main chat starts next time you open Chat.")
+                    .setPositiveButton("Delete") { _, _ ->
+                        if (NovaChat.deleteChat(mainChatId)) {
+                            NovaLink.sendPcJob("[ctrl] session-delete $mainChatId", mainChatId) { }
+                            NovaJournal.logAction("Main chat deleted from the panel", "done")
+                            act.show("chats")
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+                paintDialog(act, d, android.app.AlertDialog.BUTTON_POSITIVE)
+            }
+        }
         val side = NovaPanelLogic.sideChats(NovaChat.chats())
         if (side.isEmpty()) {
             val emptyHint = NovaUi.text(act, "Will appear here if you start one.", 16f, drawerMuted(act))
@@ -1661,6 +1696,13 @@ object NovaScreens {
         if (timeLabel.isNotEmpty()) {
             r.addView(NovaUi.text(act, timeLabel, 12f, drawerMuted(act)))
         }
+        // Visible delete door (owner 2026-12-14): the long-press
+        // menu keeps its Delete item; this row-end button is the
+        // same confirm, one tap away.
+        val delBtn = NovaUi.text(act, "Delete", 13f, drawerInk(act), bold = true)
+        delBtn.setPadding(NovaUi.dp(act, 10), NovaUi.dp(act, 6), NovaUi.dp(act, 2), NovaUi.dp(act, 6))
+        delBtn.contentDescription = "Delete chat"
+        r.addView(delBtn)
         r.setOnClickListener {
             NovaChat.switchChat(id)
             panelTab = "chat"
@@ -1670,6 +1712,22 @@ object NovaScreens {
             act.lastTabScreen = "chat"
             act.show("chat")
         }
+        val confirmDelete: () -> Unit = {
+            val deleteDialog = android.app.AlertDialog.Builder(act)
+                .setTitle("Delete this chat?")
+                .setMessage("“${c.optString("title", "Chat")}” and its messages will be removed from this phone; a removal note is also sent to the PC when linked.")
+                .setPositiveButton("Delete") { _, _ ->
+                    if (NovaChat.deleteChat(id)) {
+                        NovaLink.sendPcJob("[ctrl] session-delete $id", id) { }
+                        NovaJournal.logAction("Chat deleted from the panel: ${c.optString("title", "")}", "done")
+                        act.show("chats")
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            paintDialog(act, deleteDialog, android.app.AlertDialog.BUTTON_POSITIVE)
+        }
+        delBtn.setOnClickListener { confirmDelete() }
         r.setOnLongClickListener {
             val listDialog = android.app.AlertDialog.Builder(act)
                 .setTitle(c.optString("title", "Chat").ifEmpty { "Chat" })
@@ -1695,6 +1753,7 @@ object NovaScreens {
                                 .setMessage("Every message in “${c.optString("title", "Chat")}” is emptied — the chat itself and its title stay. Her long-term memories are a separate system and are not touched.")
                                 .setPositiveButton("Clear messages") { _, _ ->
                                     if (NovaChat.clearMessages(id)) {
+                                        NovaLink.sendPcJob("[ctrl] session-clear $id", id) { }
                                         NovaJournal.logAction("Chat messages cleared from the panel: ${c.optString("title", "")}", "done")
                                         act.show("chats")
                                     }
@@ -1719,20 +1778,7 @@ object NovaScreens {
                                 .show()
                             paintDialog(act, compactDialog)
                         }
-                        3 -> {
-                            val deleteDialog = android.app.AlertDialog.Builder(act)
-                                .setTitle("Delete this chat?")
-                                .setMessage("“${c.optString("title", "Chat")}” and its messages will be removed from this phone.")
-                                .setPositiveButton("Delete") { _, _ ->
-                                    if (NovaChat.deleteChat(id)) {
-                                        NovaJournal.logAction("Chat deleted from the panel: ${c.optString("title", "")}", "done")
-                                        act.show("chats")
-                                    }
-                                }
-                                .setNegativeButton("Cancel", null)
-                                .show()
-                            paintDialog(act, deleteDialog, android.app.AlertDialog.BUTTON_POSITIVE)
-                        }
+                        3 -> confirmDelete()
                     }
                 }
                 .show()

@@ -521,16 +521,8 @@ object NovaChatExport {
             closeOpenMenu()
             NovaScreens.shareCurrentChat(act)
         }
-        // vc213 §ICONS (owner orders 2026-12-01 10:01-10:02
-        // EST: "The icons group and message needs to go
-        // inside the shared icon" + "With the speaker."):
-        // the Group row — the header's Group tab, moved
-        // inside this menu; its tap is the tab's own toggle
-        // (the group sheet opens/closes exactly as before).
-        menuRow(act, card, "ic_tab_chat_filled", "👥", "Group") {
-            closeOpenMenu()
-            act.toggleGroupPanelDoor()
-        }
+        // Owner order 2026-12-13: Group Room removed — its menu
+        // row is out with the header button and door wiring.
         // BUILD 31 §PC-MESSAGE-OUT (owner, 2026-12-02
         // 21:10 EST: "Delete the pc message"): the Message
         // row that stood here — the PC message

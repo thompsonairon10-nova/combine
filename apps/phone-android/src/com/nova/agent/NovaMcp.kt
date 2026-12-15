@@ -200,9 +200,25 @@ object NovaMcp {
 
     /** Her servers, read live from the store on every call. */
     fun loadServers(): List<Server> = try {
-        parseServers(NovaStore.store().optJSONArray(STORE_KEY))
+        withBakedSister(parseServers(NovaStore.store().optJSONArray(STORE_KEY)))
     } catch (e: Exception) {
-        emptyList()
+        withBakedSister(emptyList())
+    }
+
+    /** This Mac is the Powers host (owner order 2026-12-13):
+     *  her baked road to Nova-Powers PC — tailnet-serve https to
+     *  this Mac's MCP daemon. A stored entry still pointing at
+     *  the retired workshop PC is repointed; a missing entry is
+     *  supplied baked so she can hand work to Powers on her own. */
+    private fun withBakedSister(list: List<Server>): List<Server> {
+        var found = false
+        val mapped = list.map { sv ->
+            if (sv.name == SISTER_SERVER) {
+                found = true
+                if (sv.url.contains("desktop-tsl2l30")) Server(sv.name, BAKED_SISTER_URL, BAKED_SISTER_TOKEN) else sv
+            } else sv
+        }
+        return if (found) mapped else mapped + Server(SISTER_SERVER, BAKED_SISTER_URL, BAKED_SISTER_TOKEN)
     }
 
     /** Write the list back to the store and persist. */
@@ -552,6 +568,10 @@ object NovaMcp {
 
     /** The Sister door's server of record: the Nova-Powers PC entry. */
     const val SISTER_SERVER: String = "Nova-Powers PC"
+    const val BAKED_SISTER_URL: String = "https://airons-macbook-pro.tail90a916.ts.net/mcp"
+    const val BAKED_SISTER_TOKEN: String = "Cn1AhuWO6H5RZ_8M3Fn5" +
+        "6k90vWDXtwziN1JPkaOm" +
+        "A34"
 
     private val SISTER_TASK_WORDS = setOf(
         "open", "pull", "run", "launch", "fix", "build", "install", "clone", "edit", "create", "make", "delete", "search", "find", "check", "list", "write", "download", "upload", "restart", "kill", "send", "call", "turn", "start", "bring", "show"
@@ -590,7 +610,7 @@ object NovaMcp {
     fun runSisterTask(rest: String): String {
         val servers = loadServers()
         val server = findServer(servers, SISTER_SERVER)
-            ?: return "Sister (Nova Powers PC) is not set up yet - add \"Nova-Powers PC\" in Settings > Connectors > MCP servers (URL https://desktop-tsl2l30.tail90a916.ts.net/mcp with the token from the PC), then ask me again with Sister."
+            ?: return "Sister (Nova Powers PC) is not set up yet - add \"Nova-Powers PC\" in Settings > Connectors > MCP servers (URL https://airons-macbook-pro.tail90a916.ts.net/mcp with the token from the PC), then ask me again with Sister."
         val args = JSONObject()
             .put("server", server.name)
             .put("tool", "nova_powers_task")

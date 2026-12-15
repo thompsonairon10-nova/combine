@@ -268,7 +268,6 @@ object NovaHtmlCard {
 
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
-        card.background = NovaUi.flatCard(act, 16)
         card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val cardLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         cardLp.topMargin = NovaUi.dp(act, 8)

@@ -106,7 +106,6 @@ object NovaLiveDisplayCard {
 
         val wrap = LinearLayout(act)
         wrap.orientation = LinearLayout.VERTICAL
-        wrap.background = NovaUi.flatCard(act, 16)
         wrap.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 10), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, 6)

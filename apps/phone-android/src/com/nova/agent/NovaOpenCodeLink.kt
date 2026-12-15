@@ -268,6 +268,7 @@ object NovaOpenCodeLink {
      *  NOT recorded here — it lives in the vault only. */
     fun recordPairing(root: JSONObject, parsed: PairingParse) {
         root.put("paired", true)
+        root.put("bakeSeeded", true)
         root.put("origin", parsed.origin)
         root.put("road", parsed.road?.label ?: "")
         root.put("verified", false)
@@ -986,6 +987,37 @@ object NovaOpenCodeLink {
             NovaJournal.write("opencode-link", stage, line)
         } catch (e: Exception) {
             // The journal must never take the product down.
+        }
+    }
+
+    /** Bake-seed (owner 2026-12-14): a build carrying baked
+     *  OpenCode slots (origin + session token, minted fresh
+     *  at build time — pairing codes burn in five minutes
+     *  and cannot be baked) stores them exactly like a
+     *  redeemed pairing, only when the standing pairing
+     *  differs. The token is reassembled in memory only
+     *  and never logged. Seat/steering switches are the
+     *  owner's own and stay untouched. */
+    fun seedBakedOpenCode(ctx: Context) {
+        try {
+            val origin = NovaBakedKeys.keyFor("opencode-origin").trim()
+            val token = NovaBakedKeys.keyFor("opencode-token").trim()
+            if (origin.isEmpty() || token.length < 8 || token.any { it.isWhitespace() }) return
+            if (originOk(origin) != null) return
+            try {
+                if (!NovaStore.isLoaded()) NovaStore.init(ctx)
+            } catch (e: Exception) {
+                // Fail closed below on the store doors.
+            }
+            val root = ocRoot()
+            if (root.optBoolean("bakeSeeded", false)) return
+            val stored = try { VaultTokenVault.read() } catch (e: Exception) { "" }
+            if (isPaired(root) && originOf(root) == origin && stored == token) return
+            if (!VaultTokenVault.store(token)) return
+            recordPairing(root, PairingParse(true, origin, "", roadOf(origin), ""))
+            saveOc()
+        } catch (e: Exception) {
+            // Fail closed: no seed, no pairing change.
         }
     }
 

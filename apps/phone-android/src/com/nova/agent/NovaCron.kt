@@ -173,6 +173,25 @@ object NovaCron {
         NovaJournal.logAction("Scheduled job deleted: ${job.optString("name")}", "done")
     }
 
+    /** Confirm a job (the schedule card's Confirm tap): the
+     *  acknowledgement lands ON the stored job — confirmed +
+     *  confirmedTs, persisted — so the card re-renders
+     *  confirmed and the tap is never a note-only claim. The
+     *  job itself is untouched: same schedule, same alarm,
+     *  same enabled state. A missing job confirms nothing
+     *  and returns false; confirming twice is the same
+     *  write. */
+    fun confirmJob(id: String): Boolean {
+        if (id.isEmpty()) return false
+        val job = jobById(id) ?: return false
+        job.put("confirmed", true)
+        job.put("confirmedTs", System.currentTimeMillis())
+        NovaStore.saveNow()
+        NovaJournal.write("cron", "job-confirmed", "Scheduled job confirmed: “${job.optString("name")}”.")
+        NovaJournal.logAction("Scheduled job confirmed: ${job.optString("name")}", "done")
+        return true
+    }
+
     // ---------- hooks ----------
 
     fun createHook(parsed: JSONObject, rawText: String): JSONObject {

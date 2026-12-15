@@ -1,4 +1,7 @@
 # Terminal (Hermes form) — how it was built
+
+For the current phone terminal history behavior and source checks, see [the terminal pane README](../../apps/phone-android/TERMINAL-PANE.md). The notes below describe the earlier interface.
+
 1. Harlem's Hermes screenshots = form spec: Shell 1 header, monospace transcript, gold-ruled
    user line, thinking line, agent name, needs-input question card (numbered options/checks,
    select/Enter/Tab hint), prompt status (model/road/time/path), extra key row

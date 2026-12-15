@@ -44,13 +44,6 @@
    "source": "skills/creative/anatomy"
   },
   {
-   "name": "app-building",
-   "family": "Software Development",
-   "tier": "bundled",
-   "blurb": "Plan, implement, inspect, and package small Android or web apps with Nova's available tools.",
-   "source": "skills/software-development/app-building"
-  },
-  {
    "name": "archify",
    "family": "Creative",
    "tier": "bundled",

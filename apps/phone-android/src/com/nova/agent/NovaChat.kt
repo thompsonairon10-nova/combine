@@ -2807,6 +2807,23 @@ object NovaChat {
         return true
     }
 
+    /**
+     * Fresh-account wipe (owner 2026-12-14): every chat, every
+     * draft and the active pointer go; the next activeChat()
+     * mints one clean main chat. The account registry and
+     * settings are untouched — conversation data only.
+     */
+    fun freshResetChats() {
+        val arr = chats()
+        while (arr.length() > 0) arr.remove(0)
+        val store = NovaStore.store()
+        store.remove("activeChatId")
+        try { store.remove(NovaComposerDraft.STORE_KEY) } catch (e: Exception) { }
+        bumpHistoryEpoch()
+        NovaStore.saveNow()
+        onTranscriptChanged?.invoke()
+    }
+
     /** One excerpt line for the compact brief: whitespace
      *  collapsed, cut at [limit] with an ellipsis. Pure. */
     fun briefExcerpt(text: String, limit: Int): String {
@@ -3312,7 +3329,7 @@ object NovaChat {
     fun messageStampText(ts: Long): String {
         if (ts <= 0L) return ""
         return try {
-            java.text.SimpleDateFormat("MMM d · h:mm a", java.util.Locale.US).format(java.util.Date(ts))
+            java.text.SimpleDateFormat("MMM d, yyyy · h:mm a", java.util.Locale.US).format(java.util.Date(ts))
         } catch (e: Exception) {
             ""
         }
@@ -4483,6 +4500,59 @@ object NovaChat {
         return true
     }
 
+    /** Confirm an open reminder (the schedule card's Confirm
+     *  tap): the acknowledgement lands ON the one reminders[]
+     *  record — confirmed + confirmedTs, persisted — so the
+     *  card re-renders confirmed and the tap is never a
+     *  note-only claim. The reminder itself is untouched:
+     *  same status, same alarm, same wake. A terminal or
+     *  missing record confirms nothing and returns false;
+     *  confirming twice is the same write. */
+    fun confirmReminderById(id: String): Boolean {
+        if (id.isEmpty()) return false
+        val rems = NovaStore.store().optJSONArray("reminders") ?: return false
+        for (i in 0 until rems.length()) {
+            val o = rems.optJSONObject(i) ?: continue
+            if (o.optString("id") != id || o.optString("type") != "reminder") continue
+            val st = o.optString("status")
+            if (st == "cancelled" || st == "done" || st == "fired" || st == "delivered-in-app") return false
+            o.put("confirmed", true)
+            o.put("confirmedTs", System.currentTimeMillis())
+            NovaStore.saveNow()
+            NovaJournal.logAction("Reminder confirmed from the schedule card ($id)", "done")
+            return true
+        }
+        return false
+    }
+
+    /** Dismiss a secure-entry card (the registry card's
+     *  Dismiss tap): the dismissal lands ON the host
+     *  message's card payload — dismissed + dismissedTs,
+     *  persisted — so the renderer stands the card down for
+     *  good and a re-render never resurrects it. The message
+     *  and its payload stay in the record (nothing is taken
+     *  out); only the live entry face closes. False when no
+     *  such secure card stands in the active thread. No
+     *  entered value is read, carried, or logged here. */
+    fun dismissSecureCard(messageId: String): Boolean {
+        if (messageId.isEmpty()) return false
+        val msgs = messages()
+        for (i in 0 until msgs.length()) {
+            val m = msgs.optJSONObject(i) ?: continue
+            if (m.optString("id") != messageId) continue
+            val card = m.optJSONObject("card") ?: return false
+            if (card.optString("kind") != "secure") return false
+            val payload = card.optJSONObject("payload")
+                ?: JSONObject().also { card.put("payload", it) }
+            payload.put("dismissed", true)
+            payload.put("dismissedTs", System.currentTimeMillis())
+            NovaStore.saveNow()
+            NovaJournal.logAction("Secure entry card dismissed by the owner; nothing was saved", "done")
+            return true
+        }
+        return false
+    }
+
     /**
      * vc83 item 3: create one PLANNED reminder (the due-date
      * planner's output) QUIETLY — the record and the alarms,
@@ -5033,7 +5103,11 @@ object NovaChat {
                     trimmedText.startsWith("/powers:", ignoreCase = true) -> "/powers"
                 else -> ""
             }
-            if (command.isNotEmpty() || (NovaLink.isConnected() && !trimmedText.startsWith("/"))) {
+            // Owner order 2026-12-13: paired regular chat stays
+            // Nova's own road below; only explicit /sister and
+            // /powers commands take the shared-PC road here. The
+            // plain-word Sister door below handles "Sister ...".
+            if (command.isNotEmpty()) {
                 val request = if (command.isNotEmpty()) {
                     trimmedText.substring(command.length).trimStart(' ', ':').trim()
                 } else trimmedText
@@ -5092,20 +5166,18 @@ object NovaChat {
                 surfaceNote("Sister is already working. Stop that request before sending another.")
                 return
             }
-            val run = SisterRun(activeChat().optString("id", ""))
-            val worker = Thread {
-                val out = try { NovaMcp.runSisterTask(sisterRest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
-                val deliver = {
-                    if (!run.stopped) appendMessage("nova", "Sister (Nova Powers PC):\n$out", chatId = run.chatId)
-                    if (sisterRun === run) sisterRun = null
-                    try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+            // Owner order 2026-12-13: "Sister ..." goes to Powers
+            // in the Mac terminal via the shared-PC road (NovaLink
+            // intake -> Sister worker, steps mirrored in the
+            // terminal panel); regular chat stays Nova's own road
+            // above. (The old MCP door pointed at a retired PC.)
+            val chatId = activeChat().optString("id", "")
+            appendMessage("user", "Sister $sisterRest", null, chatId)
+            NovaLink.sendPcJob(sisterRest, chatId) { result ->
+                if (!result.ok) {
+                    appendMessage("note", "Could not send this to Sister (Nova Powers PC): ${result.reason}", null, chatId)
                 }
-                if (act != null) act.runOnUiThread { deliver() } else deliver()
             }
-            run.worker = worker
-            sisterRun = run
-            worker.start()
-            try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
             return
         }
         // vc104 Scope B: "/term" — chat's door into the SAME

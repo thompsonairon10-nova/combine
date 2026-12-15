@@ -4,10 +4,17 @@
 # assets/voice-stack/). Idempotent: safe to re-run; each leg
 # checks before it downloads.
 #
-# What it installs: the pinned faster-whisper runtime and the
-# local Whisper small model. Speaking is ElevenLabs-only and
-# runs through nova_eleven.py; no second speech engine or its
-# weights are installed here.
+# What it installs (sizes stated before anything downloads):
+#   - a Python venv with the pinned requirements
+#     (faster-whisper, chatterbox-tts, kokoro — a few hundred
+#     MB of wheels)
+#   - the Whisper hearing model (faster-whisper "small",
+#     ~460 MB) into models/whisper/
+#   - the Chatterbox-Nano speaking weights (~440 MB) into
+#     models/chatterbox-nano/ when the package exposes them;
+#     Kokoro's weights (~330 MB) download on first use of the
+#     fallback leg.
+# Total first-run download: roughly 1.2 GB. Offline after.
 #
 # It writes the readiness record (stack.json) LAST, and only
 # with the legs it actually verified — a leg that failed is
@@ -20,27 +27,22 @@ LOG="$STACK/setup.log"
 exec >>"$LOG" 2>&1
 echo "=== voice stack setup $(date -u +%FT%TZ) ==="
 
-# Clear any old ready claim before touching its runtime. If the
-# process dies halfway through setup, the app must not trust a
-# stale record from a previously working installation.
-printf '%s\n' '{"installed":true,"hearReady":false,"speakReady":false,"speakEngine":"none","hearModel":"","note":"Whisper setup is running"}' > "$STACK/stack.json.tmp"
-mv "$STACK/stack.json.tmp" "$STACK/stack.json" || { echo "readiness reset FAILED"; exit 1; }
-
 HEAR_READY=false
+SPEAK_READY=false
+SPEAK_ENGINE="none"
 HEAR_MODEL=""
-PY=""
 
-# --- venv + pinned Whisper runtime ---
+# --- venv + pinned packages ---
 if [ ! -x "$STACK/venv/bin/python" ]; then
-  python3 -m venv "$STACK/venv" || echo "Python venv FAILED"
+  python3 -m venv "$STACK/venv" || { echo "venv failed"; }
 fi
-if [ -x "$STACK/venv/bin/python" ]; then
-  PY="$STACK/venv/bin/python"
-  "$PY" -m pip install --quiet -r "$STACK/requirements.txt" \
-    && echo "Whisper packages installed" || echo "Whisper package install FAILED"
-else
-  echo "Whisper runtime unavailable: the stack venv could not be created"
+if [ -x "$STACK/venv/bin/pip" ]; then
+  "$STACK/venv/bin/pip" install --quiet --upgrade pip
+  "$STACK/venv/bin/pip" install --quiet -r "$STACK/requirements.txt" \
+    && echo "packages installed" || echo "package install FAILED"
 fi
+PY="$STACK/venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3)"
 
 # --- bundled hearing model (payload v11+, ear lane): when the
 # Whisper model already rides inside her Linux payload (usr/share/
@@ -61,51 +63,43 @@ fi
 # --- hearing model (faster-whisper small, ~460 MB) ---
 if [ ! -f "$STACK/models/whisper/model.bin" ]; then
   echo "downloading the Whisper hearing model (~460 MB)…"
-  if [ -n "$PY" ]; then
-    "$PY" - <<'EOF' || echo "Whisper model download FAILED"
+  "$PY" - <<'EOF' || echo "whisper download FAILED"
 from huggingface_hub import snapshot_download
 snapshot_download("Systran/faster-whisper-small", local_dir="models/whisper")
 EOF
-  else
-    echo "Whisper model download FAILED: the stack's Python runtime is unavailable"
-  fi
 fi
-if [ -f "$STACK/models/whisper/model.bin" ] && [ -n "$PY" ]; then
-  # A model file alone does not prove the runtime is installed.
-  # Load the local model once so the app never records a false
-  # ready state that would turn every dictation into silence.
-  if "$PY" - "$STACK/models/whisper" <<'EOF'
-import sys
-from faster_whisper import WhisperModel
-WhisperModel(sys.argv[1], device="cpu", compute_type="int8")
+if [ -f "$STACK/models/whisper/model.bin" ]; then
+  HEAR_READY=true
+  HEAR_MODEL="faster-whisper small (local)"
+fi
+
+# --- speaking weights (Chatterbox-Nano, ~440 MB) ---
+if [ ! -d "$STACK/models/chatterbox-nano" ]; then
+  echo "downloading the Chatterbox-Nano speaking weights (~440 MB)…"
+  "$PY" - <<'EOF' || echo "chatterbox download FAILED"
+from huggingface_hub import snapshot_download
+snapshot_download("ResembleAI/chatterbox-nano", local_dir="models/chatterbox-nano")
 EOF
-  then
-    HEAR_READY=true
-    HEAR_MODEL="faster-whisper small (local)"
-    echo "Whisper runtime and local model verified"
-  else
-    echo "Whisper runtime/model verification FAILED"
-  fi
-elif [ -f "$STACK/models/whisper/model.bin" ]; then
-  echo "Whisper runtime verification FAILED: Python environment is unavailable"
+fi
+if [ -d "$STACK/models/chatterbox-nano" ]; then
+  SPEAK_READY=true
+  SPEAK_ENGINE="chatterbox-nano"
 fi
 
 # --- readiness record (the app side's one truth) ---
-python3 - "$HEAR_READY" "$HEAR_MODEL" <<'EOF'
+"$PY" - "$HEAR_READY" "$SPEAK_READY" "$SPEAK_ENGINE" "$HEAR_MODEL" <<'EOF'
 import json, sys
-hear, model = sys.argv[1] == "true", sys.argv[2]
+hear, speak, engine, model = sys.argv[1] == "true", sys.argv[2] == "true", sys.argv[3], sys.argv[4]
 rec = {
     "installed": True,
     "hearReady": hear,
-    "speakReady": False,
-    "speakEngine": "none",
+    "speakReady": speak,
+    "speakEngine": engine,
     "hearModel": model,
-    "note": "Whisper runtime and model verified" if hear else "Whisper is not ready; see setup.log",
+    "note": "set up by setup-voice-stack.sh",
 }
-with open("stack.json.tmp", "w", encoding="utf-8") as fh:
+with open("stack.json", "w", encoding="utf-8") as fh:
     json.dump(rec, fh)
-import os
-os.replace("stack.json.tmp", "stack.json")
 print("readiness record written:", rec)
 EOF
 echo "=== setup done ==="

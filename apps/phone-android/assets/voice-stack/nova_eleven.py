@@ -115,13 +115,7 @@ def main() -> int:
         job = None
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump({"files": files, "error": error}, fh)
-    # Exit zero once the result manifest has been written. The
-    # Linux term runner treats a non-zero exit as a failed job and
-    # Nova then cannot read the manifest's useful API error (for
-    # example an expired key or a voice plan restriction). The
-    # manifest carries the synthesis outcome; the process exit
-    # carries only whether this bridge completed its reporting.
-    return 0
+    return 0 if files and not error else 1
 
 
 if __name__ == "__main__":

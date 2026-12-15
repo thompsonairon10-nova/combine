@@ -179,7 +179,6 @@ object NovaPendingCard {
     private fun buildCard(act: NovaMainActivity, root: FrameLayout): LinearLayout {
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
-        card.background = NovaUi.flatCard(act, 18)
         card.setPadding(NovaUi.dp(act, 14), 0, NovaUi.dp(act, 14), 0)
         // The card consumes its own taps (the openPanel /
         // open-menu idiom) — nothing falls through its bounds

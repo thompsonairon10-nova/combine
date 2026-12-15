@@ -920,7 +920,13 @@ object NovaDeliver {
         if (turn.linuxRoot != null && turn.shellBefore != null && turn.shellAfter != null) {
             val d = delta(turn.shellBefore, turn.shellAfter)
             for (c in d.candidates) {
-                deliverFile(File(turn.linuxRoot, c.path), c.path.substringAfterLast('/'))
+                // Owner routing law (2026-12-14): built apps stay on
+                // the phone; every other shell-produced file stays
+                // off phone storage (it lives on the Mac / Obsidian).
+                val nm = c.path.substringAfterLast('/').lowercase()
+                if (nm.endsWith(".apk") || nm.endsWith(".aab")) {
+                    deliverFile(File(turn.linuxRoot, c.path), c.path.substringAfterLast('/'))
+                }
             }
         }
 

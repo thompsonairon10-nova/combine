@@ -281,24 +281,24 @@ object NovaRestoreAll {
 
     // Keep undo data outside filesDir because restore intentionally
     // replaces whole data roots and may receive unfamiliar root names.
-    private fun safetyDir(act: NovaMainActivity) = File(act.noBackupFilesDir, "restore-safety")
+    private fun safetyDir(act: android.app.Activity) = File(act.noBackupFilesDir, "restore-safety")
 
-    private fun latestSafety(act: NovaMainActivity): File? = try {
+    private fun latestSafety(act: android.app.Activity): File? = try {
         safetyDir(act).listFiles { file -> file.isFile && file.name.startsWith("before-restore-") && file.name.endsWith(".zip") }
             ?.maxByOrNull { it.lastModified() }
     } catch (_: Exception) { null }
 
-    fun hasVerifiedSafetyArchive(act: NovaMainActivity): Boolean =
+    fun hasVerifiedSafetyArchive(act: android.app.Activity): Boolean =
         latestSafety(act)?.let { NovaRestoreAllCore.inspect(it).valid } == true
 
-    fun latestSafetyLine(act: NovaMainActivity): String {
+    fun latestSafetyLine(act: android.app.Activity): String {
         val file = latestSafety(act) ?: return "No verified restore safety archive is available yet."
         val insp = NovaRestoreAllCore.inspect(file)
         return if (insp.valid) "Last safety archive: ${file.name} · ${file.length()} bytes · ${insp.dataEntries.size} data files."
         else "The last safety archive could not be verified and cannot be used: ${insp.reason}"
     }
 
-    fun armUndoLastRestore(act: NovaMainActivity): Boolean {
+    fun armUndoLastRestore(act: android.app.Activity): Boolean {
         val file = latestSafety(act) ?: run {
             statusLine = "Undo unavailable: no safety archive exists."
             return false
@@ -331,7 +331,7 @@ object NovaRestoreAll {
      * verdict on the status line. A refused pick is deleted
      * from holding — it never touches the data.
      */
-    fun onPicked(act: NovaMainActivity, uri: Uri) {
+    fun onPicked(act: android.app.Activity, uri: Uri) {
         Thread {
             val name = queryPickedName(act, uri) ?: "picked-export.zip"
             try {
@@ -362,7 +362,7 @@ object NovaRestoreAll {
                 pendingInspection = null
                 statusLine = "Not restored: $name could not be read (${e.message ?: "unknown error"}) — nothing was changed."
             }
-            act.runOnUiThread { act.show("setpage", "datacontrols") }
+            act.runOnUiThread { (act as? NovaMainActivity)?.show("setpage", "datacontrols") }
         }.start()
     }
 
@@ -378,7 +378,7 @@ object NovaRestoreAll {
      * (outside every replaced root). Returns false when
      * the file fails the floor — nothing is armed.
      */
-    fun armFromHeld(act: NovaMainActivity, held: File, name: String): Boolean {
+    fun armFromHeld(act: android.app.Activity, held: File, name: String): Boolean {
         val insp = NovaRestoreAllCore.inspect(held)
         if (!insp.valid) return false
         return try {
@@ -398,7 +398,7 @@ object NovaRestoreAll {
         }
     }
 
-    private fun queryPickedName(act: NovaMainActivity, uri: Uri): String? {
+    private fun queryPickedName(act: android.app.Activity, uri: Uri): String? {
         return try {
             act.contentResolver.query(uri, null, null, null, null)?.use { c ->
                 val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -417,7 +417,7 @@ object NovaRestoreAll {
      * background thread; refuses to start over a running
      * turn or export (a live writer would race the replace).
      */
-    fun runRestore(act: NovaMainActivity, refresh: () -> Unit) {
+    fun runRestore(act: android.app.Activity, refresh: () -> Unit) {
         val zip = pendingZip
         val insp = pendingInspection
         val name = pendingName
@@ -545,7 +545,7 @@ object NovaRestoreAll {
         }.start()
     }
 
-    private fun createFullSafetyArchive(act: NovaMainActivity, rootsToReplace: Set<String>): File {
+    private fun createFullSafetyArchive(act: android.app.Activity, rootsToReplace: Set<String>): File {
         val sources = collectAllCurrentData(act.filesDir, rootsToReplace)
         val dir = safetyDir(act)
         if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("could not create restore-safety folder")

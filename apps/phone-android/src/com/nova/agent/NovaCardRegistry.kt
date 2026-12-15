@@ -49,12 +49,17 @@ import java.net.URLEncoder
  *  6. schedule — the live reminder/job record
  *     (NovaChat.openReminders / NovaCron.jobById); the
  *     payload snapshot is shown only when the record is
- *     gone, and says so.
+ *     gone, and says so. Confirm writes the acknowledgement
+ *     onto that record (NovaChat.confirmReminderById /
+ *     NovaCron.confirmJob) — never a note-only claim.
  *  7. secure — the masked field + NovaVault.storeKey road
  *     (NovaChatDoors.secureTabCard when a live capture is
  *     open, else the payload-driven field below). The
  *     secret goes ONLY to the vault slot — never to the
  *     transcript, never to any log ([submitSecure]).
+ *     Dismiss closes the card for good: the secure tab's
+ *     own road plus the persisted payload dismissal
+ *     (NovaChat.dismissSecureCard).
  *  8. approval — NovaGate.pending + NovaCards.askCard
  *     (NovaGate.answer on tap); a closed ask renders
  *     read-only.
@@ -732,7 +737,12 @@ object NovaCardRegistry {
             "preview" -> previewCard(act, payload, message)
             "live" -> liveCard(act, payload)
             "schedule" -> scheduleCard(act, payload)
-            "secure" -> secureCard(act, payload)
+            // A dismissed secure card stands down for good:
+            // the dismissal is persisted on the payload
+            // (NovaChat.dismissSecureCard), so no re-render
+            // resurrects the entry face.
+            "secure" -> if (payload.optBoolean("dismissed", false)) return null
+                else secureCard(act, payload, message.optString("id", ""))
             "approval" -> approvalCard(act, payload)
             "map" -> mapCard(act, payload)
             "product" -> productCard(act, payload)
@@ -871,19 +881,42 @@ object NovaCardRegistry {
         titleRow(act, card, "Set — confirm it")
         val record = scheduleRecord(payload)
         for (line in scheduleLines(payload, record)) noteRow(act, card, line)
-        if (record != null) {
+        if (record != null && record.optBoolean("confirmed", false)) {
+            // The acknowledgement already stands on the live
+            // record (NovaChat.confirmReminderById /
+            // NovaCron.confirmJob) — the card says so and
+            // offers no second tap.
+            noteRow(act, card, "Confirmed.")
+        } else if (record != null) {
             val row = LinearLayout(act)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(act, 8), 0, 0)
             row.addView(
                 NovaUi.button(act, "Confirm", primary = true) {
-                    val name = record.optString("name", record.optString("text", ""))
-                    val whenText = if (record.has("fireAt")) {
-                        NovaCronMath.formatTime(record.optLong("fireAt", 0L))
+                    // The tap writes the acknowledgement onto
+                    // the owning store's record first — the
+                    // reminder (NovaChat) or the job
+                    // (NovaCron), resolved in scheduleRecord's
+                    // own order — and the note tells only what
+                    // the write did. A record that vanished
+                    // since the render confirms nothing and
+                    // the card says so.
+                    val reminderId = payload.optString("reminderId", "")
+                    val jobId = payload.optString("jobId", "")
+                    val confirmed = (reminderId.isNotEmpty() && NovaChat.confirmReminderById(reminderId)) ||
+                        (jobId.isNotEmpty() && NovaCron.confirmJob(jobId))
+                    if (confirmed) {
+                        val name = record.optString("name", record.optString("text", ""))
+                        val whenText = if (record.has("fireAt")) {
+                            NovaCronMath.formatTime(record.optLong("fireAt", 0L))
+                        } else {
+                            record.optString("scheduleText", "")
+                        }
+                        NovaChat.surfaceNote("Confirmed — “$name” at $whenText.")
                     } else {
-                        record.optString("scheduleText", "")
+                        NovaChat.surfaceNote("That record is gone — nothing was confirmed.")
                     }
-                    NovaChat.surfaceNote("Confirmed — “$name” at $whenText.")
+                    NovaChat.onTranscriptChanged?.invoke()
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
@@ -892,7 +925,7 @@ object NovaCardRegistry {
         return card
     }
 
-    private fun secureCard(act: NovaMainActivity, payload: JSONObject): View {
+    private fun secureCard(act: NovaMainActivity, payload: JSONObject, messageId: String): View {
         // The live capture's own card is the first road —
         // the standing secure-tab machinery, unchanged.
         val tab = try {
@@ -937,7 +970,31 @@ object NovaCardRegistry {
         val dismissLp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         dismissLp.leftMargin = NovaUi.dp(act, 8)
         row.addView(
-            NovaUi.button(act, "Dismiss", primary = false) { field.setText("") },
+            NovaUi.button(act, "Dismiss", primary = false) {
+                // Dismiss dismisses: the field clears, any
+                // live capture dies unsaved by the secure
+                // tab's own road (NovaChatDoors
+                // .secureTabDismiss, the NovaCards Dismiss),
+                // and the dismissal persists on this card's
+                // payload (NovaChat.dismissSecureCard) so
+                // the card itself goes and no re-render
+                // brings the entry face back. The note is
+                // the tab road's own when a capture stood;
+                // otherwise the same words post here.
+                field.setText("")
+                val hadCapture = try {
+                    NovaChatDoors.secureTab() != null
+                } catch (e: Exception) {
+                    false
+                }
+                NovaChatDoors.secureTabDismiss()
+                NovaChat.dismissSecureCard(messageId)
+                card.visibility = View.GONE
+                if (!hadCapture) {
+                    NovaChat.surfaceNote("Secure entry closed — nothing was saved.")
+                }
+                NovaChat.onTranscriptChanged?.invoke()
+            },
             dismissLp
         )
         card.addView(row)

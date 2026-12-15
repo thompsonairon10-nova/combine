@@ -401,7 +401,7 @@ object NovaExportAll {
         return out
     }
 
-    fun runExport(act: NovaMainActivity, onStatus: () -> Unit) {
+    fun runExport(act: android.app.Activity, onStatus: () -> Unit) {
         if (running) return
         running = true
         statusLine = "Exporting everything — gathering what she holds…"
@@ -542,7 +542,7 @@ object NovaExportAll {
      * shape on the chat-save road; it is a different leg and
      * is named in the vc212 freeze report, not changed here.)
      */
-    private fun publishZipToDownloads(act: NovaMainActivity, src: File, name: String): String {
+    private fun publishZipToDownloads(act: android.app.Activity, src: File, name: String): String {
         if (Build.VERSION.SDK_INT >= 29) {
             val cr = act.contentResolver
             val cv = ContentValues()

@@ -389,6 +389,9 @@ public class NovaWorkService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Always-track location (owner order 2026-12-13): ambient
+        // fixes keep flowing while this service lives.
+        try { NovaLocation.startTracking(this); } catch (Exception ignored) { }
         ensureChannel(this);
     }
 

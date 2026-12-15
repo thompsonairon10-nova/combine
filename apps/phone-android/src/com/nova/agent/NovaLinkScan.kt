@@ -99,7 +99,7 @@ object NovaLinkScan {
      * for it and returns — the answer comes back through
      * [onPermissionResult]. With it, the scan overlay opens.
      */
-    fun start(act: NovaMainActivity) {
+    fun start(act: android.app.Activity) {
         val granted = try {
             act.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         } catch (e: Exception) {
@@ -119,7 +119,7 @@ object NovaLinkScan {
     /** NovaMainActivity's permission-result branch lands
      *  here: granted opens the scan; refused names the
      *  rescues in her voice, in chat. */
-    fun onPermissionResult(act: NovaMainActivity, granted: Boolean) {
+    fun onPermissionResult(act: android.app.Activity, granted: Boolean) {
         if (granted) {
             openOverlay(act)
         } else {
@@ -129,10 +129,11 @@ object NovaLinkScan {
 
     // ---------- the overlay ----------
 
-    private fun openOverlay(act: NovaMainActivity) {
+    private fun openOverlay(act: android.app.Activity) {
         if (overlay != null) return
         val root = try {
-            act.faceRoot()
+            (act as? NovaMainActivity)?.faceRoot()
+                ?: (act.window.decorView as android.widget.FrameLayout)
         } catch (e: Exception) {
             NovaChat.surfaceNote("I could not open the scanner just now — the pairing code can be pasted, or read from a photo, on the Connection page in Settings instead.")
             return
@@ -260,7 +261,7 @@ object NovaLinkScan {
     // ---------- Camera2 ----------
 
     @Suppress("DEPRECATION")
-    private fun startCamera(act: NovaMainActivity) {
+    private fun startCamera(act: android.app.Activity) {
         if (!scanning || cameraDevice != null) return
         val thread = HandlerThread("nova-link-scan")
         thread.start()
@@ -372,7 +373,7 @@ object NovaLinkScan {
 
     /** A scan failure that is not the owner's Cancel: close
      *  everything and say what happened, with the rescues. */
-    private fun failScan(act: NovaMainActivity, what: String) {
+    private fun failScan(act: android.app.Activity, what: String) {
         val wasScanning = scanning
         act.runOnUiThread { closeOverlay() }
         if (wasScanning) {
@@ -401,7 +402,7 @@ object NovaLinkScan {
 
     // ---------- frame decode (camera thread) ----------
 
-    private fun onFrame(act: NovaMainActivity, reader: ImageReader) {
+    private fun onFrame(act: android.app.Activity, reader: ImageReader) {
         val image = try {
             reader.acquireLatestImage()
         } catch (e: Exception) {
@@ -456,7 +457,7 @@ object NovaLinkScan {
     /** Pick a photo of the pairing code from the phone's
      *  pictures; the result returns through
      *  [handlePhotoResult] (request code 9024). */
-    fun startPhotoPick(act: NovaMainActivity) {
+    fun startPhotoPick(act: android.app.Activity) {
         try {
             val intent = Intent(Intent.ACTION_PICK)
             intent.type = "image/*"
@@ -471,7 +472,7 @@ object NovaLinkScan {
      *  through the same door a live scan uses. A photo with
      *  no readable code is named as such, with the paste
      *  rescue standing. */
-    fun handlePhotoResult(act: NovaMainActivity, data: Intent?) {
+    fun handlePhotoResult(act: android.app.Activity, data: Intent?) {
         val uri: Uri = data?.data ?: return
         Thread {
             val text = try {
@@ -492,7 +493,7 @@ object NovaLinkScan {
     /** Load the photo downsampled to at most 2048px on a
      *  side and try to read a code from it. Null when the
      *  photo cannot be loaded or holds no readable code. */
-    private fun decodePhoto(act: NovaMainActivity, uri: Uri): String? {
+    private fun decodePhoto(act: android.app.Activity, uri: Uri): String? {
         val resolver = act.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { stream ->
@@ -570,7 +571,7 @@ object NovaLinkScan {
     /** The one sink for a decoded code, from a live scan or
      *  a photo alike: pair from the code, say the outcome in
      *  her voice, and on success check the new connection. */
-    private fun finishPair(act: NovaMainActivity, decoded: String) {
+    private fun finishPair(act: android.app.Activity, decoded: String) {
         val result = NovaLink.pairFromCode(act, decoded)
         if (result.ok) {
             NovaChat.surfaceNote("Paired with your computer — the code scanned clean. I am checking the connection now.")

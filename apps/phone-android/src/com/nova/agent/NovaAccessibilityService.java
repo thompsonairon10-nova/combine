@@ -401,6 +401,28 @@ public class NovaAccessibilityService extends AccessibilityService {
         return out.toString();
     }
 
+    /** Screen capture for PC-link phone-shot jobs (owner order
+     *  2026-12-13): pixels as JPEG base64 via the accessibility
+     *  screenshot API (API 30+); null when unavailable/failed.
+     *  Callback lands on the main thread. */
+    public void screenshot(java.util.function.Consumer<String> done) {
+        if (android.os.Build.VERSION.SDK_INT < 30) { done.accept(null); return; }
+        try {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+                @Override public void onSuccess(ScreenshotResult result) {
+                    try {
+                        android.graphics.Bitmap bmp = android.graphics.Bitmap.wrapHardwareBuffer(result.getHardwareBuffer(), result.getColorSpace());
+                        android.graphics.Bitmap copy = bmp.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        copy.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out);
+                        done.accept(android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+                    } catch (Exception e) { done.accept(null); }
+                }
+                @Override public void onFailure(int errorCode) { done.accept(null); }
+            });
+        } catch (Exception e) { done.accept(null); }
+    }
+
     public String readScreen() {
         AccessibilityNodeInfo root = rootOrNull();
         if (root == null) return "BLOCKED: No active window to read. Make sure Nova hands and eyes is enabled.";
