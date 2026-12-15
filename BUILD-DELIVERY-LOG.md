@@ -106,3 +106,9 @@ credentials, private keys and pairing data out of this log.
 - An initial build was stopped before completion to include the final source changes. The subsequent build succeeded. A mirror-path setup attempt also failed and was corrected before the successful tests.
 - Signed APK vc322 (15.5.230) was copied to phone Downloads and its SHA-256 matched. SHA-256 5bd71f2f8bbe3f106b9f170b660685d91882b1453f7f19be47757050830efa23
 - Installation and live phone rendering were not tested. MCP connections and pairing were untouched.
+
+### YouTube Powerful 10 integration — 2026-12-15
+
+- Imported the Powers skill and its source notes from local Powers commit 250a5bb. Added a Nova skill, its index entry, and short runtime guidance for multi-step work in both agents.
+- Refreshed the Combine Graphify graph and document index with text fallbacks. The skill preserves the existing permission boundaries. The source notes include direct video and search links, with historical view counts.
+- The Power-10 index and runtime-reference tests and JavaScript syntax check passed. Android compilation and a phone build were not run for this source-only change. The GitHub branch was unchanged.

@@ -875,7 +875,8 @@ object NovaSkillShelf {
             catalogue(ctx).size, library(ctx).size,
             activeCount, stagedCount, bps.length(),
             items, dueCount()
-        )
+        ) + "\nFor multi-step work, use the bundled youtube-powerful-10 skill as guidance. " +
+            "Focus on the current objective, preserve checkpoints and verify results within the owner's permissions.\n"
     }
 
     /** One-line version for the local fallback brain's context:
