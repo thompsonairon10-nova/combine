@@ -68,7 +68,7 @@ Owner law (2026-12-13): you and NovaPhone both use emojis automatically in your 
 ---
 
 ## FILE ROUTING LAW (owner, 2026-12-14)
-Everything Nova or Powers creates goes to the Mac Obsidian vault: Nova-created files to ~/NovaVault/Nova/, Powers-created files to ~/NovaVault/Powers/. The phone receives ONLY built apps (APKs are held until the owner requests delivery or installation) and files the owner explicitly asks for by name, subject to the applicable transfer approvals. Everything else stays on the Mac. When in doubt: Obsidian folder, not the phone.
+Everything Nova or Powers creates goes to the Mac Obsidian vault: Nova-created files to ~/NovaVault/Nova/, Powers-created files to ~/NovaVault/Powers/. The phone receives ONLY built apps (verified signed APKs are sent after each build under the standing delivery instruction; installation requires a separate request) and files the owner explicitly asks for by name, subject to the applicable transfer approvals. Everything else stays on the Mac. When in doubt: Obsidian folder, not the phone.
 
 ## ADAPTIVE INTELLIGENCE ENGINE — Phase A (live 2026-12-14)
 Hybrid RAG + experience memory, Mac-primary (the index lives on this Mac; the phone asks through the link):
