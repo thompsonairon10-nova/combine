@@ -112,3 +112,12 @@ credentials, private keys and pairing data out of this log.
 - Imported the Powers skill and its source notes from local Powers commit 250a5bb. Added a Nova skill, its index entry, and short runtime guidance for multi-step work in both agents.
 - Refreshed the Combine Graphify graph and document index with text fallbacks. The skill preserves the existing permission boundaries. The source notes include direct video and search links, with historical view counts.
 - The Power-10 index and runtime-reference tests and JavaScript syntax check passed. Android compilation and a phone build were not run for this source-only change. The GitHub branch was unchanged.
+
+
+### YouTube Powerful 10 across all repositories — 2026-12-15
+
+- The Powers skill and source notes are available in Nova, Powers and Combine. Nova has a bundled, indexed skill. Both agents receive brief guidance to use it for multi-step work within their existing permissions.
+- Refreshed Graphify and the searchable document indexes with text fallbacks in all three repositories.
+- Focused Power-10 tests passed in all three repositories. Powers JavaScript syntax check passed. Android compilation, build gates, APK integrity, v3 signature and signer comparison with vc317 passed.
+- Signed APK vc323 (15.5.231) was copied to phone Downloads and its SHA-256 matched. SHA-256 0e5234e3ac141264b9aeaa9bba5fe68b2e9ecf91bc65a2e670132767d2895b7a
+- Installation and live agent behavior were not tested. MCP connections and pairing were untouched.

@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4a0b3e16`
+- Built from commit: `90b18d2f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -5376,7 +5376,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `.tickChrome` be split into smaller, more focused modules?**
   _Cohesion score 0.04406779661016949 - nodes in this community are weakly interconnected._
 - **Why does `Performance Notes` connect `Pretext Creative Demos` to `NovaSelfMaintain`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Should `.dp` be split into smaller, more focused modules?**
   _Cohesion score 0.02142690179985975 - nodes in this community are weakly interconnected._
 - **Should `file` be split into smaller, more focused modules?**
