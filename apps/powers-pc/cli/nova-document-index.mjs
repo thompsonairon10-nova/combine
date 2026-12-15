@@ -1,10 +1,18 @@
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve, relative, isAbsolute, basename } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = existsSync(resolve(here, 'generated/document-index.json')) ? here : resolve(here, '../../..');
+let catalog = {};
+let compiledDocument = () => null;
+try {
+  const module = await import(pathToFileURL(resolve(root, 'generated/document-catalog.mjs')).href);
+  catalog = module.documentHashes || {};
+  compiledDocument = module.compiledDocument || compiledDocument;
+}
+catch { /* The original text remains available if the catalog is absent. */ }
 let cached;
 function index() {
   if (!cached) {
@@ -27,9 +35,9 @@ export function readIndexedDocument(file) {
   if (existsSync(absolute)) {
     const raw = readFileSync(absolute);
     const hash = createHash('sha256').update(raw).digest('hex');
-    if (entry?.embedded && hash === entry.sha256) return entry.text;
+    if (entry?.embedded && hash === (catalog[rel] || entry.sha256)) return compiledDocument(rel) ?? entry.text;
     return raw.toString('utf8');
   }
-  if (entry?.embedded) return entry.text;
+  if (entry?.embedded) return compiledDocument(rel) ?? entry.text;
   throw new Error('Document text is unavailable.');
 }

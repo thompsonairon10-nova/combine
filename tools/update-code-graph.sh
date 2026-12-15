@@ -10,6 +10,9 @@ else
   exit 1
 fi
 python3 tools/link-skill-tools.py
+if [ -f generated/document-index.json ]; then
+  python3 tools/graph-documents.py
+fi
 graphify_bin="$(command -v graphify || printf '%s' "$HOME/.local/bin/graphify")"
 graphify_python="$(head -n 1 "$graphify_bin")"
 graphify_python="${graphify_python#\#!}"

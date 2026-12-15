@@ -60,6 +60,11 @@ object NovaLiveDisplayFrames {
 
     fun latestAt(): Long = latestAt
 
+    /** Copy while holding the slot lock; the caller owns the returned bitmap. */
+    fun copyLatest(): Bitmap? = synchronized(this) {
+        try { latest?.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Exception) { null }
+    }
+
     fun clear() {
         val old: Bitmap?
         synchronized(this) {
@@ -268,6 +273,7 @@ class NovaLiveDisplayService : Service() {
                 return
             }
             NovaLiveDisplayFrames.publish(held, System.currentTimeMillis())
+            NovaPhonePcShare.offer()
             NovaLiveDisplay.onFrame(System.currentTimeMillis())
         } catch (e: Exception) {
             // A bad frame is dropped, never fatal: the
@@ -332,6 +338,7 @@ class NovaLiveDisplayService : Service() {
         projection = null
         try { readerThread?.quitSafely() } catch (e: Exception) { }
         readerThread = null
+        NovaPhonePcShare.stop()
         NovaLiveDisplayFrames.clear()
         try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
     }

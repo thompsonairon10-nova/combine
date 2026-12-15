@@ -12,7 +12,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { runSisterRequest } from '../nova-powers.mjs';
+import { runSisterRequest, recoverBackgroundJobs } from '../nova-powers.mjs';
 
 const HOME_CLI = path.join(homedir(), '.nova-cli');
 const CLI_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -297,7 +297,12 @@ function scanIntake() {
   }
 }
 
-if (fs.existsSync(new URL('./nova-terminal/nova-pc-display.mjs', import.meta.url))) { import('./nova-terminal/nova-pc-display.mjs').catch(error => console.error(`[PC display] ${error.message}`)); }
+const displayModule = fs.existsSync(new URL('../nova-pc-display.mjs', import.meta.url))
+  ? '../nova-pc-display.mjs' : './nova-terminal/nova-pc-display.mjs';
+if (fs.existsSync(new URL(displayModule, import.meta.url))) {
+  import(displayModule).catch(() => console.error('[PC display] Could not start the configured display service.'));
+}
+void recoverBackgroundJobs().catch(() => {});
 console.log('[Sister-Worker] Live intake worker watching stream-intake/ for Nova jobs...');
 setInterval(scanIntake, 400);
 scanIntake();

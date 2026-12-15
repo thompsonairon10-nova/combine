@@ -57,9 +57,12 @@ with zipfile.ZipFile(out / "document-text.zip", "w", compression=zipfile.ZIP_DEF
         entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
         entry.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(entry, raw)
-# Android ships its own repository's index and original Markdown fallback.
-assets = root / "project/assets"
-if assets.is_dir():
-    (assets / "document-index.json").write_text(data, encoding="utf-8")
-    (assets / "document-text.zip").write_bytes((out / "document-text.zip").read_bytes())
+# Package the same fallback in each Android source tree present.
+for assets in (root / "project/assets", root / "apps/phone-android/assets"):
+    if assets.is_dir():
+        (assets / "document-index.json").write_text(data, encoding="utf-8")
+        (assets / "document-text.zip").write_bytes((out / "document-text.zip").read_bytes())
 print(f"Indexed {len(records)} documents; {len(fallback)} text fallbacks embedded.")
+
+# Keep the generated code catalog synchronized with the text index.
+subprocess.run([__import__("sys").executable, str(root / "tools/compile-document-catalog.py")], check=True)

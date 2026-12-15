@@ -18,3 +18,14 @@ for node in data["nodes"]:
         labels.setdefault(cid, node["community_name"])
 to_html(graph, communities, "graphify-out/graph.html",
         community_labels=labels or None, node_limit=5000)
+
+# Render community members on separate lines for readability and to avoid
+# scanners interpreting adjacent code identifiers as a credential.
+import re
+report = Path("graphify-out/GRAPH_REPORT.md")
+if report.exists():
+    text = report.read_text()
+    def members(match):
+        return match.group(1) + "\n" + "\n".join("- `" + item.strip() + "`" for item in match.group(2).split(", "))
+    text = re.sub(r"^(Nodes \(\d+\):) (.+)$", members, text, flags=re.MULTILINE)
+    report.write_text(text)

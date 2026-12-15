@@ -141,3 +141,15 @@ The Powers phone conversation shows your messages, agent replies, and short upda
 ### YouTube Powerful 10
 
 The Powers and Nova skill libraries include the ten discipline practices. See [source notes and video links](docs/readmes/YOUTUBE-POWERFUL-10.md).
+
+### Repository knowledge refresh
+
+After every source update or build, run `bash tools/refresh-repository-knowledge.sh` from the repository root. It regenerates the searchable document index, generated code catalogs, original-text fallback bundle and Graphify document/source references. Edit the original Markdown or text files. Protected documents are excluded from generated text and graph content. Review Graphify's partial-extraction warnings and verify the relevant tests.
+
+### Desktop control and recovery
+
+See [desktop control, recovery and knowledge maintenance](docs/readmes/DESKTOP-RECOVERY-KNOWLEDGE.md) for setup, privacy, limits and verification.
+
+### Latest build verification
+
+See [vc324 verification and recovery notes](docs/readmes/BUILD-VERIFICATION.md) for passed checks, corrected failures and remaining device checks.

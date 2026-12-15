@@ -13097,6 +13097,11 @@ open class NovaMainActivity : Activity() {
         }
     }
 
+    /** Stage a frame only after the owner explicitly selects Use frame. */
+    fun stageLiveCameraFrame(bitmap: android.graphics.Bitmap) {
+        stageCameraBitmap(bitmap, "camera-frame.jpg")
+    }
+
     /** A camera result (CAMERA_REQUEST): the MediaStore capture
      *  lands in the ordinary receipt; a cancelled capture deletes
      *  its pending entry and says nothing (he just backed out);
@@ -13165,6 +13170,10 @@ open class NovaMainActivity : Activity() {
             NovaChat.surfaceNote("The camera didn't hand back a photo.")
             return
         }
+        stageCameraBitmap(bmp, name)
+    }
+
+    private fun stageCameraBitmap(bmp: android.graphics.Bitmap, name: String) {
         attachLoading = true
         attachChip.text = "Loading photo…"
         attachRow.visibility = View.VISIBLE

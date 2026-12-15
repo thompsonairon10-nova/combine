@@ -37,8 +37,10 @@ object NovaDocumentIndex {
         if (assetPath == "document-index.json" || assetPath == "document-text.zip") return null
         val original = try { ctx.assets.open(assetPath).use { it.readBytes() } } catch (_: Exception) { return null }
         val doc = entry(ctx, "project/assets/$assetPath")
-        if (doc != null && doc.optBoolean("embedded") && doc.optString("sha256") == sha256(original))
-            return doc.optString("text")
+            ?: entry(ctx, "apps/phone-android/assets/$assetPath")
+        val expected = doc?.let { NovaGeneratedDocumentCatalog.hashFor(it.optString("path")) ?: it.optString("sha256") }
+        if (doc != null && doc.optBoolean("embedded") && expected == sha256(original))
+            return NovaGeneratedDocumentCatalog.textFor(doc.optString("path")) ?: doc.optString("text")
         return original.toString(Charsets.UTF_8)
     }
 
@@ -46,7 +48,7 @@ object NovaDocumentIndex {
     fun read(ctx: Context, path: String): String? {
         if (path.startsWith("/") || path.split('/').contains("..")) return null
         val doc = entry(ctx, path)
-        if (doc?.optBoolean("embedded") == true && doc.has("text")) return doc.optString("text")
+        if (doc?.optBoolean("embedded") == true && doc.has("text")) return NovaGeneratedDocumentCatalog.textFor(doc.optString("path")) ?: doc.optString("text")
         return try {
             ZipInputStream(ctx.assets.open("document-text.zip")).use { zip ->
                 var item = zip.nextEntry

@@ -21,6 +21,11 @@ import { SisterForge } from './nova-forge.mjs';
 import { adversarialSwarm, evolveTool, callEvolvedTool, startOmegaDaemon } from './nova-omega.mjs';
 import { SisterPhoneDebug } from './nova-phone-debug.mjs';
 import { SisterComputer } from './nova-computer.mjs';
+import { macDesktop } from './nova-macos-desktop.mjs';
+import { desktopLease } from './nova-desktop-control.mjs';
+import { observePreferences, preferenceBlock } from './nova-preferences.mjs';
+import { isRecoveryRead, safeCheckpointTask, saveBackground, readBackground, listBackground,
+  processAlive, canAutoRecover, claimRecovery, releaseRecovery } from './nova-background-checkpoint.mjs';
 import { SisterBrowser } from './nova-browser.mjs';
 import { NovaProcesses } from './nova-process-manager.mjs';
 import { NovaDebugger } from './nova-debugger.mjs';
@@ -1755,9 +1760,14 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'computer') {
     const action = String(act.action || 'exec').toLowerCase();
     const a = act.args && typeof act.args === 'object' ? act.args : {};
-    if (!['ps', 'processes', 'status', 'screenshot', 'shot'].includes(action) && act.approved !== true && act.confirm !== true) {
+    if (!['ps','processes','status','screenshot','shot','windows','disk','volumes','profile','machine','sessions'].includes(action) && desktopLease().takenOver)
+      return { ok:false, error:'The owner has taken over the computer display. Wait for Return to Powers before controlling the desktop.' };
+
+    if (!['ps', 'processes', 'status', 'screenshot', 'shot', 'live-frame', 'live-stop'].includes(action) && act.approved !== true && act.confirm !== true) {
       return approvalHold('computer:' + action, { command: SisterTools._redact(String(act.cmd || act.command || act.script || '')).slice(0, 200), note: 'Desktop control action — approve to run it exactly as shown.' });
     }
+    if (process.platform === 'darwin' && ['status','windows','focus','keys','type','click','screenshot','shot','scroll'].includes(action))
+      return await macDesktop(action, { ...a, ...act });
     if (action === 'exec' || action === 'run' || action === 'shell') return await SisterComputer.exec(act.cmd || act.command || act.script || '', { timeout: act.timeout, cwd: act.cwd || '' });
     if (action === 'cmd') return await SisterComputer.cmd(act.cmd || act.command || '');
     if (action === 'ps' || action === 'processes') return await SisterComputer.ps({ filter: act.filter || a.filter || '', sort: act.sort || a.sort, limit: act.limit || a.limit });
@@ -2426,7 +2436,8 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'background_jobs') return { ok: true, jobs: listBackgroundJobs() };
   if (act.tool === 'background_result') {
-    const j = bgJobs.get(String(act.id || act.jobId || ''));
+    const id = String(act.id || act.jobId || '');
+    const j = bgJobs.get(id) || readBackground(id);
     if (!j) return { ok: false, error: 'Unknown background job id. Use background_jobs to list.' };
     return { ok: true, id: j.id, status: j.status, task: j.task, startedAt: j.startedAt, result: j.result, error: j.error };
   }
@@ -2652,42 +2663,74 @@ async function runAsJob(input, fn, { requestId = '', signal } = {}) {
 // cannot spawn). Steps log prefixed [bg <id>]; finish/fail notify
 // in the terminal immediately.
 const bgJobs = new Map();
-function listBackgroundJobs() {
-  return [...bgJobs.values()].map(j => ({ id: j.id, status: j.status, task: j.task, startedAt: j.startedAt, lastTool: j.lastTool || '' }));
+function checkpointBackground(job) {
+  const task = safeCheckpointTask(job.task);
+  const record = { id:job.id, ownerPid:process.pid, task, status:job.status,
+    startedAt:job.startedAt, updatedAt:new Date().toISOString(),
+    localOnly:job.localOnly === true, readOnly:job.readOnly === true,
+    phase:job.phase || 'queued', lastTool:job.lastTool || '',
+    recoveryAttempts:job.recoveryAttempts || 0 };
+  if (job.status === 'done') record.result = SisterTools._redact(String(job.result || '')).slice(0,12000);
+  if (job.status === 'failed') record.error = SisterTools._redact(String(job.error || '')).slice(0,500);
+  try { saveBackground(record); } catch { job.checkpointUnavailable = true; }
 }
-function startBackgroundTask(task, { localOnly } = {}) {
-  const running = [...bgJobs.values()].filter(j => j.status === 'running');
-  if (running.length >= 4) return { ok: false, error: `Background limit reached (4 running: ${running.map(j => j.id).join(', ')}). Wait for one to finish or check background_jobs.` };
-  const id = `bg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  const job = { id, task, status: 'running', startedAt: new Date().toISOString(), result: null, error: null, lastTool: '', controller: new AbortController() };
-  bgJobs.set(id, job);
-  while (bgJobs.size > 20) {
-    const oldestDone = [...bgJobs.values()].find(j => j.status !== 'running');
-    if (!oldestDone) break;
-    bgJobs.delete(oldestDone.id);
-  }
-  console.log(`\n${ELECTRIC}⚡${R} ${DIM_BLUE}[bg ${id}] started: ${String(task).slice(0, 120)}${R}`);
-  (async () => {
+function listBackgroundJobs() {
+  const records = new Map(listBackground().map(j=>[j.id,j]));
+  for (const j of bgJobs.values()) records.set(j.id,j);
+  return [...records.values()].map(j=>({id:j.id,status:j.status,startedAt:j.startedAt,
+    lastTool:j.lastTool || '',phase:j.phase || '',recoveryAttempts:j.recoveryAttempts || 0}));
+}
+function launchBackground(job, { localOnly, recovery = false } = {}) {
+  job.status='running'; job.controller=new AbortController();
+  job.phase=recovery?'recovering':'queued';
+  bgJobs.set(job.id,job);checkpointBackground(job);
+  (async()=>{
     try {
-      const out = await runSisterRequestInner(task, {
-        messages: [{ role: 'system', content: SYSTEM_PROMPT + '\n\nYou are a BACKGROUND sub-agent. Complete only your assigned task and return a concise, concrete result. The owner is chatting with the main agent meanwhile; do not address them directly. Use tools if needed; never claim work you did not do.' }],
-        localOnly, allowTools: true, signal: job.controller.signal, workerDepth: 1, recordHistory: false,
-        onAction: async act => {
-          job.lastTool = String(act.tool || '');
-          console.log(`  ${ELECTRIC}⚡${R} ${DIM_BLUE}[bg ${id}] ${toolIcon(act.tool)} ${act.tool}${R}`);
+      const context = recovery
+        ? 'Resume this read-only task from its saved checkpoint. Recheck current state. No writes, commands or side effects are permitted during recovery.'
+        : '';
+      const out=await runSisterRequestInner(job.task,{
+        context, localOnly, allowTools:true, signal:job.controller.signal,
+        workerDepth:1, recordHistory:false, readOnlyRecovery:recovery,
+        onAction:async act=>{
+          job.lastTool=String(act.tool || '');
+          job.readOnly=job.readOnly && isRecoveryRead(job.lastTool);
+          job.phase='before-tool';checkpointBackground(job);
         },
-        onStep: async () => {},
+        onToolResult:async (act,out)=>{
+          job.phase=out?.ok===false?'tool-failed':'tool-returned';checkpointBackground(job);
+        },
+        onStep:async()=>{}
       });
-      job.status = 'done';
-      job.result = String(out || '').slice(0, 12000);
-      console.log(`\n${GR}✓${R} ${ELECTRIC}⚡${R} Background job ${B}${id}${R} finished — fetch with background_result.\n  ${DIM_BLUE}${String(out || '').replace(/\s+/g, ' ').trim().slice(0, 300)}${R}`);
-    } catch (e) {
-      job.status = 'failed';
-      job.error = e?.message || String(e);
-      console.log(`\n${RD}✗${R} ${ELECTRIC}⚡${R} Background job ${B}${id}${R} failed: ${job.error}${R}`);
-    }
+      job.status='done';job.phase='finished';job.result=String(out || '').slice(0,12000);
+    } catch(e) {
+      job.status='failed';job.phase='failed';job.error=String(e?.message || e);
+    } finally { checkpointBackground(job); if (recovery) releaseRecovery(job.id); }
   })();
-  return { ok: true, id, status: 'running', task, msg: `Background job ${id} started. Keep talking — use background_jobs to list, background_result to fetch. You will be notified here when it finishes.` };
+}
+function startBackgroundTask(task,{localOnly}={}) {
+  const running=[...bgJobs.values()].filter(j=>j.status==='running');
+  if(running.length>=4) return {ok:false,error:'Four background jobs are already running.'};
+  const id=`bg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;
+  const job={id,task,status:'running',startedAt:new Date().toISOString(),lastTool:'',
+    localOnly:localOnly===true,readOnly:true,recoveryAttempts:0};
+  launchBackground(job,{localOnly});
+  return {ok:true,id,status:'running',checkpointAvailable:!job.checkpointUnavailable};
+}
+/** Recover only explicitly local, read-only jobs. Never replay side effects. */
+export async function recoverBackgroundJobs() {
+  const recovered=[];
+  for(const r of listBackground()) {
+    if(r.status!=='running' || processAlive(r.ownerPid)) continue;
+    if(canAutoRecover(r) && [...bgJobs.values()].filter(j=>j.status==='running').length<4) {
+      if (!claimRecovery(r.id)) continue;
+      const job={...r,status:'running',recoveryAttempts:(r.recoveryAttempts || 0)+1};
+      launchBackground(job,{localOnly:true,recovery:true});recovered.push(r.id);
+    } else {
+      try { saveBackground({...r,status:'blocked',phase:'review-required'}); } catch {}
+    }
+  }
+  return recovered;
 }
 
 export async function resumeInterruptedJobs() {
@@ -2832,7 +2875,7 @@ const TOOL_DEFS = [
 
 async function runSisterRequestInner(input, opts = {}) {
   syncTerminalModelSelection();
-  const { messages, context = '', onAction = async () => {}, onToolResult = async () => {}, onConversation = () => {}, onStep = async () => {}, localOnly = undefined, model = '', level = '', allowTools = true, signal: suppliedSignal, _job = null, workerDepth = 0, recordHistory = true, steerInbox = null, onSteer = null } = opts;
+  const { messages, context = '', onAction = async () => {}, onToolResult = async () => {}, onConversation = () => {}, onStep = async () => {}, localOnly = undefined, model = '', level = '', allowTools = true, signal: suppliedSignal, _job = null, workerDepth = 0, recordHistory = true, readOnlyRecovery = false, steerInbox = null, onSteer = null } = opts;
   const signal = suppliedSignal || _job?.controller?.signal;
   const throwIfAborted = () => { if (signal?.aborted) throw signal.reason || new DOMException('Request cancelled.', 'AbortError'); };
   const conversation = messages || [
@@ -2845,6 +2888,10 @@ async function runSisterRequestInner(input, opts = {}) {
       conversation[0].content += `\n\n[GOVERNING DOCS — authoritative runtime excerpts]\n${gov}`;
     }
   } catch {}
+  if (recordHistory && workerDepth === 0 && typeof input === 'string') {
+    try { observePreferences(input); } catch { /* A memory write must not block a turn. */ }
+  }
+  try { if (conversation[0]?.role === 'system') conversation[0].content += preferenceBlock(); } catch {}
   onConversation(conversation);
   conversation.push({ role: 'user', content: input });
   try { SisterMind.ensureSession?.('nova-powers'); } catch {}
@@ -3033,6 +3080,8 @@ async function runSisterRequestInner(input, opts = {}) {
     const parallelReadTools = new Set(['read_file', 'list_skills', 'load_skill', 'list_dir', 'search_files', 'verify_syntax', 'audit_code']);
     const outputLimit = localMode ? 6000 : 8000;
     const execOne = async act => {
+      if (readOnlyRecovery && !isRecoveryRead(act.tool))
+        return { act, out:{ok:false,error:'Recovery permits read-only inspection only.'} };
       const recoveryGate = checkRecoveryAttempt(recovery, act);
       if (!recoveryGate.allowed) {
         pendingRecoveryNotes.push(recoveryGate.message);
@@ -4307,6 +4356,7 @@ In-chat commands:
     if (gov?.loaded?.length) console.log(`${CY}${B}Governing docs${R}\nLoaded: ${gov.loaded.join(', ')} (${gov.chars} chars)\n`);
     SisterMind.journal?.({ kind: 'boot', surface: 'terminal-cli', governingLoaded: gov?.loaded || [], sessionId: mind.sessionId || '' });
   } catch {}
+  recoverBackgroundJobs().catch(() => {});
   resumeInterruptedJobs().then(ids => { if (ids?.length) console.log(`${CY}Saved job(s) require reconciliation: ${ids.join(', ')}${R}`); }).catch(() => {});
 
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.env.NOVA_POWERS_TERMINAL_ECHO === 'off' ? false : undefined, prompt: normalPromptStr() });

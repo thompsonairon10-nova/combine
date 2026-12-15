@@ -66,7 +66,7 @@ object NovaSettingsLink {
         NovaSettingsOpenCode.section(act, inner, refresh)
         tailscaleDoor(act, inner, refresh)
         if (NovaLink.paired()) {
-            NovaScreens.secondaryButton(act, inner, "View computer screen") {
+            NovaScreens.secondaryButton(act, inner, "View / control computer") {
                 openPcDisplay(act)
             }
         }

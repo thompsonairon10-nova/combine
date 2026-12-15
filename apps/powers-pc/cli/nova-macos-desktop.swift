@@ -1,0 +1,107 @@
+import Foundation
+import AppKit
+import ApplicationServices
+
+func reply(_ value: [String: Any]) {
+    if let data = try? JSONSerialization.data(withJSONObject: value),
+       let text = String(data: data, encoding: .utf8) { print(text) }
+}
+func fail(_ message: String) -> Never {
+    reply(["ok": false, "error": message])
+    exit(1)
+}
+let args = Array(CommandLine.arguments.dropFirst())
+guard let action = args.first else { fail("Missing desktop action.") }
+func trusted() {
+    if !AXIsProcessTrusted() {
+        fail("Accessibility permission is required for desktop control. Grant it in macOS Settings for the process running Powers.")
+    }
+}
+func postKey(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
+    guard let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
+          let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) else { fail("Could not create keyboard event.") }
+    down.flags = flags; up.flags = flags
+    down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap)
+}
+let codes: [String: CGKeyCode] = [
+    "a":0,"s":1,"d":2,"f":3,"h":4,"g":5,"z":6,"x":7,"c":8,"v":9,"b":11,
+    "q":12,"w":13,"e":14,"r":15,"y":16,"t":17,"1":18,"2":19,"3":20,"4":21,
+    "6":22,"5":23,"9":25,"7":26,"8":28,"0":29,"o":31,"u":32,"i":34,"p":35,
+    "return":36,"enter":36,"l":37,"j":38,"k":40,"n":45,"m":46,"tab":48,
+    "space":49,"delete":51,"backspace":51,"escape":53,"esc":53,
+    "left":123,"right":124,"down":125,"up":126
+]
+switch action {
+case "status":
+    reply(["ok": true, "platform": "macos", "accessibility": AXIsProcessTrusted()])
+case "screen-info":
+    let bounds = CGDisplayBounds(CGMainDisplayID())
+    reply(["ok": true, "left": bounds.minX, "top": bounds.minY, "width": bounds.width, "height": bounds.height])
+case "scroll":
+    trusted()
+    guard args.count == 2, let amount = Int32(args[1]), abs(Int64(amount)) <= 20 else { fail("Scroll requires -20 to 20 lines.") }
+    guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: amount, wheel2: 0, wheel3: 0) else { fail("Could not create scroll event.") }
+    event.post(tap: .cghidEventTap); reply(["ok": true])
+case "windows":
+    let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+    reply(["ok": true, "apps": apps.compactMap { app -> [String: Any]? in
+        guard let name = app.localizedName else { return nil }
+        return ["name": name, "pid": Int(app.processIdentifier), "bundle": app.bundleIdentifier ?? ""]
+    }])
+case "focus":
+    trusted()
+    guard args.count == 2 else { fail("Focus requires an application name or bundle identifier.") }
+    let name = args[1].lowercased()
+    let matches = NSWorkspace.shared.runningApplications.filter {
+        ($0.localizedName ?? "").lowercased() == name || ($0.bundleIdentifier ?? "").lowercased() == name
+    }
+    guard matches.count == 1, let app = matches.first else { fail("Application name must identify one running app.") }
+    guard app.activate(options: []) else { fail("Application activation failed.") }
+    reply(["ok": true, "name": app.localizedName ?? name])
+case "click":
+    trusted()
+    guard args.count == 5, let x = Double(args[1]), let y = Double(args[2]),
+          x.isFinite, y.isFinite, abs(x) < 100000, abs(y) < 100000 else { fail("Click requires valid coordinates, button and count.") }
+    let right = args[3] == "right"
+    let count = args[4] == "2" ? 2 : 1
+    let point = CGPoint(x: x, y: y)
+    for i in 1...count {
+        for type in [right ? CGEventType.rightMouseDown : .leftMouseDown, right ? .rightMouseUp : .leftMouseUp] {
+            guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: right ? .right : .left) else { fail("Could not create mouse event.") }
+            event.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+            event.post(tap: .cghidEventTap)
+        }
+        if i < count { usleep(60000) }
+    }
+    reply(["ok": true])
+case "keys":
+    trusted()
+    guard args.count == 2 else { fail("Keys requires a sequence such as cmd+shift+a.") }
+    let parts = args[1].lowercased().split(separator: "+").map(String.init)
+    guard let key = parts.last, let code = codes[key] else { fail("Unsupported key.") }
+    var flags: CGEventFlags = []
+    for modifier in parts.dropLast() {
+        switch modifier {
+        case "cmd", "command": flags.insert(.maskCommand)
+        case "ctrl", "control": flags.insert(.maskControl)
+        case "alt", "option": flags.insert(.maskAlternate)
+        case "shift": flags.insert(.maskShift)
+        default: fail("Unsupported modifier.")
+        }
+    }
+    postKey(code, flags); reply(["ok": true])
+case "type":
+    trusted()
+    guard args.count == 2, args[1].utf16.count <= 4000 else { fail("Text must be at most 4000 UTF-16 units.") }
+    // Send complete Unicode scalars so surrogate pairs stay together.
+    for scalar in args[1].unicodeScalars {
+        let chars = Array(String(scalar).utf16)
+        for down in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { fail("Could not create text event.") }
+            chars.withUnsafeBufferPointer { event.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress!) }
+            event.post(tap: .cghidEventTap)
+        }
+    }
+    reply(["ok": true])
+default: fail("Unsupported desktop action.")
+}

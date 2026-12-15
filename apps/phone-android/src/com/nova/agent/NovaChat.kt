@@ -6705,7 +6705,8 @@ object NovaChat {
             } catch (e: Exception) {
                 ""
             }
-            val system = NovaContext.systemPrompt(actx) + REACTION_PROMPT + OPTIONS_PROMPT +
+            val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
+            val system = NovaContext.systemPrompt(actx) + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
                 rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + showBlock + inHandBlock

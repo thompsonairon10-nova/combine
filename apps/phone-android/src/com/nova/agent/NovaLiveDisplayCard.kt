@@ -186,6 +186,50 @@ object NovaLiveDisplayCard {
             wrap.addView(NovaUi.text(act, "Live display — closed. Ask me to open it again and it comes back.", 12.5f, t.muted))
         }
 
+        val pcShareState = NovaUi.text(act, NovaPhonePcShare.status, 12f, t.muted)
+        wrap.addView(pcShareState)
+        val pcShareStart = NovaScreens.styledButton(act)
+        pcShareStart.text = "Share screen with paired computer"
+        val pcShareStop = NovaScreens.styledButton(act)
+        pcShareStop.text = "Stop sharing with computer"
+        wrap.addView(pcShareStart); wrap.addView(pcShareStop)
+        pcShareStart.setOnClickListener {
+            NovaPhonePcShare.start()
+            pcShareState.text = NovaPhonePcShare.status
+        }
+        pcShareStop.setOnClickListener {
+            NovaPhonePcShare.stop()
+            pcShareState.text = NovaPhonePcShare.status
+        }
+
+        // Camera preview is independent of screen sharing and requires an explicit start.
+        val cameraTitle = NovaUi.text(act, "Camera preview", 13f, NovaTheme.chatInk(), bold = true)
+        wrap.addView(cameraTitle)
+        val cameraState = NovaUi.text(act, "Camera off. No frames are shared automatically.", 12f, t.muted)
+        wrap.addView(cameraState)
+        val camera = NovaLiveCameraView(act) { cameraState.text = it }
+        camera.visibility = View.GONE
+        wrap.addView(camera, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(act, 200)))
+        val cameraStart = NovaScreens.styledButton(act)
+        cameraStart.text = "Start camera preview"
+        val cameraStop = NovaScreens.styledButton(act)
+        cameraStop.text = "Stop camera preview"
+        val cameraFrame = NovaScreens.styledButton(act)
+        cameraFrame.text = "Use camera frame"
+        wrap.addView(cameraStart); wrap.addView(cameraStop); wrap.addView(cameraFrame)
+        cameraStart.setOnClickListener { camera.visibility = View.VISIBLE; camera.start() }
+        cameraStop.setOnClickListener {
+            camera.stop(); camera.visibility = View.GONE
+            cameraState.text = "Camera off. No frames are shared automatically."
+        }
+        cameraFrame.setOnClickListener {
+            val frame = camera.frame()
+            if (frame != null) {
+                act.stageLiveCameraFrame(frame)
+                cameraState.text = "Frame attached to the composer. Tap Send to include it."
+            } else cameraState.text = "Start the camera preview and wait for a frame first."
+        }
+
         // Live refresh while the card stands in the
         // thread: state words, the run line, the held
         // frame, and which controls stand. Detach stops
@@ -199,6 +243,7 @@ object NovaLiveDisplayCard {
             override fun run() {
                 val mm = NovaLiveDisplay.machine
                 stateLine.text = mm.stateLabel()
+                pcShareState.text = NovaPhonePcShare.status
                 val lv = try { NovaAutoRun.liveViewJson() } catch (e: Exception) { null }
                 runLine.text = when {
                     lv != null && lv.optBoolean("active") ->
