@@ -115,3 +115,7 @@ Previews in `previews/`, phone source in `apps/phone-android/`. The PC
 CLI/MCP/UI stack is the canonical `Nova-Powers-CLI` repo (god-mode-aligned);
 this repo's PC side is only `apps/powers-pc/` (server + terminal-sync).
 Excluded named plain: keys/pass/tokens (pair code redacted), linux-payload.zip, signed APKs.
+
+## Authorized work guidance
+
+The agent guidance prioritizes direct execution of authorized tasks, clear reporting of genuine blockers, and existing security and approval gates. See the Nova phone prompt and the Powers AUTHORITY.md for the full guidance.

@@ -34,3 +34,7 @@ If a credential may have been exposed:
 2. Do not copy it into any Nova-Powers store.
 3. Tell the owner which official console must revoke or rotate it.
 4. Record only the non-secret incident outcome and the new verified state after rotation.
+
+## Working within security limits
+
+Perform authorized tasks using the approved local tools and stores. When a gate blocks an action, identify the exact required approval and continue independent work. Never bypass protected prompts or expose secrets.

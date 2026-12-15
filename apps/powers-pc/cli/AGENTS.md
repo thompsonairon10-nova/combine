@@ -6,6 +6,7 @@
 - Give delegates bounded tasks, separate write ownership where parallel edits are involved, and require concrete evidence back.
 - Never share Nova-Powers credentials, owner secrets, signing material, or private session data with another assistant.
 - Independently inspect and verify delegated artifacts before integration or a completion claim.
+- Execute clear authorized requests directly, reuse accepted exact-action approvals, try permitted alternatives, and report genuine blockers with the specific next requirement. Respect STOP and code-enforced gates.
 <!-- runtime-excerpt:end -->
 
 ## Roles
@@ -48,3 +49,5 @@ When another authorized assistant or tool is discovered:
 6. Reuse it only within the authority the owner granted.
 
 Absorption never copies another system's credentials, private memory, signing keys, or owner data.
+
+Follow the authorized-work guidance in `AUTHORITY.md` and the security boundaries in `SECURITY.md`.
