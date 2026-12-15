@@ -51,3 +51,26 @@ credentials, private keys and pairing data out of this log.
   local signed APK.
 - No installation was attempted. No pairing or MCP settings were changed.
   Installation requires a separate request and the device approval flow.
+
+## 2026-12-15 — Nova vc317 terminal picker and bubble
+
+### Passed
+- Found vc316 installed on the phone. The Powers Terminal showed raw
+  `[object Object]` plan entries and the model picker sent selections through
+  the task intake as ordinary prompts.
+- Corrected plan text handling and routed default-tab model selections through
+  validated local control state. The Mac CLI and intake worker read revisions
+  before the next request. Independent tabs do not follow the default selection.
+- Added mirror-only step markers for direct Mac CLI tool calls. The existing
+  phone bubble displays the current tool action and clears on completion.
+- Powers tests passed 23/23. Isolated model-selection integration passed.
+- Signed vc317 (15.5.225) passed build gates, ZIP integrity and Android v3
+  signature verification. The signer matches vc316.
+- Phone Downloads received `Nova-vc317-signed.apk`; its SHA-256 matched
+  `7b02a7463fda3b2304a9c07e8c11a7cef4dca77c04bb0f5a605454acea63e425`.
+
+### Remaining
+- The APK was delivered, and installation was not attempted. The running Mac
+  Powers terminal and intake worker must load the updated source. Their live
+  behavior has not been tested. Existing historical output remains unchanged.
+- No MCP pairing or connection settings were changed.

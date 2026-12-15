@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { writeTerminalModelSelection } from '../nova-terminal-model.mjs';
 /**
  * SISTER LIVE INTAKE WORKER
  * Watches stream-intake/ for jobs sent from Nova on the phone over port 17655,
@@ -235,7 +236,13 @@ async function processJobFile(filePath, fileName) {
     const parts = promptText.split(/\s+/);
     const cmd = parts[1] || '';
     let msg;
-    if (cmd === 'session-delete' || cmd === 'session-clear') msg = macSessionDelete(parts[2] || '');
+    if (cmd === 'model') {
+      try {
+        const chosen = writeTerminalModelSelection(HOME_CLI, parts[2] || '', parts.slice(3).join(' '));
+        msg = 'Powers model selected: ' + chosen.provider + (chosen.model ? ' / ' + chosen.model : '');
+        console.log(msg);
+      } catch { msg = 'Powers model selection failed.'; }
+    } else if (cmd === 'session-delete' || cmd === 'session-clear') msg = macSessionDelete(parts[2] || '');
     else if (cmd === 'account-reset') msg = macAccountReset();
     else msg = `Unknown control command: ${cmd}`;
     steps.push(appendStep(jobId, 'done', msg));
@@ -251,8 +258,6 @@ async function processJobFile(filePath, fileName) {
     // on the configured OpenRouter model (cfg.ModelOR, Muse Ember) —
     // never the local llama model, whose file the owner removed.
     const finalAnswer = await runSisterRequest(promptText, {
-      localOnly: false,
-      orModel: cfg.ModelOR || 'meta/muse-ember',
       context: 'This task arrived from Nova on the phone over the authenticated live link. This PC is her computer/server/Linux desk: use the full PC toolkit to do the real work here - shell/commands, files, browser automation, app building, PC control, memory, and phone-link actions as needed. The one hard rule: signing keys, certificates, keystores, pairing secrets and config credentials stay on this PC and must never be copied into a result, the phone, or the link outbox.',
       onAction: async act => {
         steps.push(appendStep(jobId, 'step', `Sister running ${act.tool}...`));

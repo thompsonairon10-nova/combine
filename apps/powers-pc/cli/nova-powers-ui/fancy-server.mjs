@@ -1,3 +1,4 @@
+import { readTerminalModelSelection } from '../nova-terminal-model.mjs';
 import http from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, mkdirSync, writeFileSync, statSync, existsSync, openSync } from 'node:fs';
@@ -202,7 +203,8 @@ async function runFancyRequest(req, res) {
     const configPath = join(process.env.USERPROFILE || homedir(), '.nova-cli', 'config.json');
     let config = {}; try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch {}
     const base = String(config.ApiBase || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
-    const selected = String(config.ModelOR || 'z-ai/glm-5.3-flash');
+    const selection = readTerminalModelSelection(join(homedir(), '.nova-cli'));
+    const selected = String(selection?.provider === 'openrouter' ? selection.model : (config.ModelOR || 'z-ai/glm-5.3-flash'));
     const models = [];
     if (config.ApiKey) {
       try {

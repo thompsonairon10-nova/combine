@@ -63,3 +63,16 @@ before resuming work. The earlier starting commit was `aa78d5d`.
 `nova-rag.mjs`, the controller, job-state, runtime-policy and retrieval
 tests under `tests/`, and this README. Existing recovery tests remain
 in the repository.
+
+## Mac terminal mirror model selection
+
+The default phone Powers tab sends model selections through the existing
+control intake. Powers stores the validated selection locally and the Mac
+terminal and intake worker read new revisions before their next request.
+Independent Powers tabs keep their own selection. Plan steps are formatted
+from text fields, with an explicit unavailable label for malformed steps.
+
+The running Powers terminal and intake worker must load the updated source
+before this behavior takes effect. Existing mirrored history remains intact.
+
+Direct Mac CLI tool calls also write short start and finish markers to the terminal mirror. The phone uses these markers for its live step bubble. Tool arguments are excluded.

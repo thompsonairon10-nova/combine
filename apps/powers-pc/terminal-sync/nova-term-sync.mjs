@@ -85,7 +85,7 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
   function spawnPowersTab(sess) {
     const child = spawn(process.execPath, [CLI_PATH], {
       cwd: CLI_CWD,
-      env: { ...process.env, NOVA_TERMINAL_MIRROR_FILE: sess.mirrorFile },
+      env: { ...process.env, NOVA_TERMINAL_MIRROR_FILE: sess.mirrorFile, NOVA_TERMINAL_MODEL_FOLLOW: '0' },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     sess.child = child;

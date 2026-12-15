@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
 import { SisterPhoneWorkshop } from './nova-phone-workshop.mjs';
 import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
@@ -45,6 +46,16 @@ import { NOVA_LOGO_ART_LINES, NOVA_LOGO_WIDTH } from './nova-logo-art.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const STORE = join(homedir(), '.nova-cli');
+
+// Feed the phone's existing step bubble from the interactive Mac terminal.
+// Keep tool arguments out of these markers.
+function mirrorTerminalStep(tool = '') {
+  if (process.env.NOVA_TERMINAL_MIRROR === '0') return;
+  const name = String(tool).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 80);
+  const line = name ? '[step:step] Sister running ' + name + '...\n' : '[step:done] Tool finished.\n';
+  try { appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'), line, 'utf8'); } catch {}
+}
+
 
 // Terminal mirror (owner order): tee console output to
 // ~/.nova-cli/terminal-mirror.log in EVERY process loading this
@@ -358,8 +369,7 @@ export function planFlowLine(plan) {
   const done = steps.filter(s => s.done).length;
   const current = steps.find(s => !s.done);
   const parts = steps.map((s, i) => {
-    const rawTxt = typeof s?.text === 'string' ? s.text : (s?.title || s?.label || s?.step || '');
-    const txt = String(rawTxt || '').slice(0, 56);
+    const txt = planStepText(s, i).slice(0, 56);
     return `${s.done ? '☑' : (current && s.id === current.id ? '▶' : '○')} ${i + 1}. ${txt}${s.done ? ' ✓' : ''}`;
   });
   const line = `${done}/${steps.length} done · ${steps.length - done} remaining — ${parts.join('  ·  ')}`;
@@ -538,7 +548,7 @@ try {
   if (savedPlan && typeof savedPlan === 'object') {
     sessionPlan.goal = String(savedPlan.goal || '');
     sessionPlan.steps = Array.isArray(savedPlan.steps)
-      ? savedPlan.steps.filter(s => s && s.text).map((s, i) => ({ id: i + 1, text: String(s.text), done: !!s.done }))
+      ? savedPlan.steps.filter(Boolean).map((s, i) => ({ id: i + 1, text: planStepText(s, i), done: !!s.done }))
       : [];
   }
 } catch {}
@@ -2346,7 +2356,8 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (action === 'get' || action === 'show') return { ok: true, plan: sessionPlan };
     if (action === 'clear') { sessionPlan.goal=''; sessionPlan.steps=[]; persistPlan(); return { ok: true, msg: 'Plan cleared.', plan: sessionPlan }; }
     if (action === 'add') {
-      const text = String(act.step || act.text || act.item || '').trim();
+      const value = act.step || act.text || act.item;
+      const text = value ? planStepText(value) : '';
       if (!text) return { ok: false, error: 'Missing step text.' };
       sessionPlan.steps.push({ id: sessionPlan.steps.length + 1, text, done: false });
       persistPlan();
@@ -2360,7 +2371,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     }
     sessionPlan.goal = String(act.goal || act.title || sessionPlan.goal || '').trim();
     const steps = Array.isArray(act.steps) ? act.steps : [];
-    if (steps.length) sessionPlan.steps = steps.map((s,i)=>({ id:i+1, text:String(s?.text||s).trim(), done: !!s?.done })).filter(s=>s.text);
+    if (steps.length) sessionPlan.steps = steps.map((s,i)=>({ id:i+1, text:planStepText(s,i), done: !!s?.done })).filter(s=>s.text);
     persistPlan();
     return { ok: true, msg: 'Plan updated.', plan: sessionPlan };
   }
@@ -2805,6 +2816,7 @@ const TOOL_DEFS = [
 ].map(([n, d]) => _mkTool(n, d));
 
 async function runSisterRequestInner(input, opts = {}) {
+  syncTerminalModelSelection();
   const { messages, context = '', onAction = async () => {}, onToolResult = async () => {}, onConversation = () => {}, onStep = async () => {}, localOnly = undefined, model = '', level = '', allowTools = true, signal: suppliedSignal, _job = null, workerDepth = 0, recordHistory = true, steerInbox = null, onSteer = null } = opts;
   const signal = suppliedSignal || _job?.controller?.signal;
   const throwIfAborted = () => { if (signal?.aborted) throw signal.reason || new DOMException('Request cancelled.', 'AbortError'); };
@@ -3329,6 +3341,15 @@ async function handleEngineCommand(input) {
   printResult('Engine', res);
 }
 
+let terminalModelRevision = '';
+function syncTerminalModelSelection() {
+  if (process.env.NOVA_TERMINAL_MODEL_FOLLOW === '0') return;
+  const selected = readTerminalModelSelection(STORE);
+  if (!selected || selected.revision === terminalModelRevision) return;
+  terminalModelRevision = selected.revision;
+  saveSessionSelection({ provider: selected.provider, model: selected.model, persist: false });
+}
+
 function saveSessionSelection({ provider, model, persist = false } = {}) {
   const activeProvider = provider || providerStatus().provider;
   if (provider === 'local') { session.localOnly = true; session.provider = 'local'; }
@@ -3495,6 +3516,7 @@ async function runSlashTool(act, opts = {}) {
 }
 
 export async function handleInput(input, rl = null, opts = {}) {
+  syncTerminalModelSelection();
   const lower = input.toLowerCase().trim();
 
   // "live" pulls up the Gemini-Live-style voice loop — deterministic, no LLM round-trip.
@@ -4068,6 +4090,7 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
       },
       onAction: async act => {
         liveThinkClearLine();
+        mirrorTerminalStep(act.tool);
         stepTimers.set(act.tool, Date.now());
         if (thoughtStartedAt && !thoughtDoneAt) thoughtDoneAt = Date.now();
         const a = argSummary(act);
@@ -4122,6 +4145,7 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
           }
           const flow = planFlowLine(sessionPlan);
           if (flow) console.log(`  ${D}${flow}${R}`);
+          mirrorTerminalStep();
         }
       },
       onToolResult: async (act, out) => {

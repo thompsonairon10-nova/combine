@@ -2413,15 +2413,24 @@ open class NovaMainActivity : Activity() {
                     labels.addAll(listOf("meta/muse-ember — Nova's model ★", "openrouter/free — free Router pick", "z-ai/glm-5.3-flash — fast OpenRouter", "stepfun/step-3.5-flash:free — free flash"))
                     cmds.addAll(listOf("/openrouter meta/muse-ember", "/openrouter openrouter/free", "/openrouter z-ai/glm-5.3-flash", "/openrouter stepfun/step-3.5-flash:free"))
                 }
-                labels.add("On-device local model")
+                labels.add("Mac local model")
                 cmds.add("/local")
                 val d = android.app.AlertDialog.Builder(this)
                     .setTitle("Change model (Powers session) — all OpenRouter models")
                     .setItems(labels.toTypedArray()) { dialog, which ->
                         val cmd = cmds.getOrNull(which) ?: return@setItems
-                        appendPcTerm("⛭ model → ${labels[which]}\n")
+                        val session = pcTermSessionId
+                        val label = labels[which]
+                        val routed = if (session == "powers") {
+                            if (cmd == "/local") "[ctrl] model local"
+                            else "[ctrl] model openrouter " + cmd.removePrefix("/openrouter ")
+                        } else cmd
                         Thread {
-                            NovaPcTerminal.termSend(this, cmd, pcTermSessionId)
+                            val sent = NovaPcTerminal.termSend(this, routed, session)
+                            runOnUiThread {
+                                appendPcTerm(if (sent) "⛭ model requested → $label\n"
+                                    else "[model selection not sent — Powers terminal is unreachable]\n")
+                            }
                         }.apply { isDaemon = true }.start()
                         dialog.dismiss()
                     }
