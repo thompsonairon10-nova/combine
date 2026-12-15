@@ -617,19 +617,11 @@ object NovaLoopRecovery {
                 }
                 return Decision.Continue
             }
-            // A failure. Progress within a failure is real:
-            // the footprint moved (the edit partially landed,
-            // the build's world changed), or — the state
-            // unmeasurable — the failure's identity moved
-            // (a different obstacle than the last attempt
-            // met). Either resets the streak: she is
-            // converging, not circling.
+            // A changed diagnostic alone does not prove progress. A
+            // measured state change can establish progress even when the
+            // operation failed. Without a measurement, retain the streak.
             val identity = failureIdentityOf(resultText)
-            val progressed = if (stateMeasured) {
-                postState != preState
-            } else {
-                st.lastFailureIdentity.isNotEmpty() && identity != st.lastFailureIdentity
-            }
+            val progressed = stateMeasured && postState != preState
             if (progressed) {
                 st.count = 0
                 st.lastFailureIdentity = identity

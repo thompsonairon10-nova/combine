@@ -8,3 +8,5 @@ Excluded from this repo, named plain: signing keys/pass files, baked pair code v
 `NOVA1-REDACTED-SEE-HARLEM` in repo copies), tokens, linux-payload.zip (868,247,161 bytes, in APK),
 signed APKs. Everything else is here: phone source, face seats, PC server, terminal-sync,
 protocol/brain packages, previews, settings extraction, CLI, docs.
+
+- [Adaptive runtime engineering record](ADAPTIVE-RUNTIME.md)

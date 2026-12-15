@@ -1,5 +1,7 @@
 # combine — Nova Phone ⇄ Nova-Powers, one project
 
+[Adaptive runtime engineering record](docs/readmes/ADAPTIVE-RUNTIME.md)
+
 One repo, two deployables, one shared link. This repo was empty
 on GitHub and is used for this combined project.
 
