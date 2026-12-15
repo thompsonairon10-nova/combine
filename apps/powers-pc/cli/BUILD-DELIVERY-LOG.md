@@ -30,3 +30,24 @@ credentials, private keys and pairing data out of this log.
   the APK in Downloads and compare its SHA-256. If absent or incomplete,
   retry delivery without overwriting unrelated files, then verify the hash.
 - Keep delivery and installation separate. Record the verified result here.
+
+## 2026-12-15 — Nova vc316
+
+### Passed
+- Built `com.nova.agent` version 15.5.224, code 316. Kotlin, Java,
+  D8, signing and post-build gates completed.
+- Android signature verification passed for v3 with the same certificate
+  as vc315. ZIP CRC, embedded manifest and the packaged delivery rule passed.
+- The Powers UI status-probe fix from the Codex handoff was already present
+  in Powers and Combine. Added isolated regression tests for healthy,
+  unhealthy and failed probes in both source trees. All six checks passed.
+- Local APK SHA-256
+  `0b23698c20c8aa41f5093d114a45030ab6eb9a4e55e7dea47b585524b3b621a7`.
+  The signed APK was copied to the computer's Downloads folder.
+
+### Delivery pending
+- ADB reported no unique authorized phone when delivery was attempted.
+  No vc316 transfer or installation was performed. Retry through the existing
+  authorized connection when the phone is reachable and verify the checksum.
+- No pairing or MCP settings were changed. Installation requires a separate
+  request and the device approval flow.
