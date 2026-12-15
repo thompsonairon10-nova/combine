@@ -45,9 +45,9 @@ credentials, private keys and pairing data out of this log.
   `0b23698c20c8aa41f5093d114a45030ab6eb9a4e55e7dea47b585524b3b621a7`.
   The signed APK was copied to the computer's Downloads folder.
 
-### Delivery pending
-- ADB reported no unique authorized phone when delivery was attempted.
-  No vc316 transfer or installation was performed. Retry through the existing
-  authorized connection when the phone is reachable and verify the checksum.
-- No pairing or MCP settings were changed. Installation requires a separate
-  request and the device approval flow.
+### Delivery
+- The first attempt found no authorized phone. A later retry succeeded to
+  `/sdcard/Download/Nova-vc316-signed.apk`. The phone SHA-256 matched the
+  local signed APK.
+- No installation was attempted. No pairing or MCP settings were changed.
+  Installation requires a separate request and the device approval flow.
