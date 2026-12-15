@@ -1056,7 +1056,7 @@ object NovaSkillsStore {
     private fun assetTextOrNull(path: String): String? {
         val ctx = appCtx ?: return null
         return try {
-            ctx.assets.open(path).bufferedReader(Charsets.UTF_8).readText()
+            NovaDocumentIndex.readAsset(ctx, path)
         } catch (e: Exception) {
             null
         }

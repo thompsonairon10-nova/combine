@@ -123,3 +123,17 @@ The agent guidance prioritizes direct execution of authorized tasks, clear repor
 ## Build delivery records
 
 See [BUILD-DELIVERY-LOG.md](BUILD-DELIVERY-LOG.md) for verified results, failures and recovery steps. Signed builds are delivered to the phone after verification. Installation requires a separate request.
+
+## Powers Terminal step details
+
+See [the step details guide](docs/readmes/POWERS-TERMINAL-STEPS.md) for the source, display behavior, limits and tests.
+
+See the [generic wording audit](docs/readmes/GENERIC-WORDING-AUDIT.md) for findings and review locations.
+
+See the [Graphify source guide](GRAPHIFY-SOURCE-GUIDE.md) for the source graph and refresh instructions.
+
+See [compiled documents and text fallback](docs/readmes/COMPILED-DOCUMENTS.md) for the index and refresh instructions.
+
+### Powers conversation
+
+The Powers phone conversation shows your messages, agent replies, and short updates about what is happening and why. The banner bubble remains unchanged. Raw tool output stays out of the conversation. See the Powers Terminal step guide for details.

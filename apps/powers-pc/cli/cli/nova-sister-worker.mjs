@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { writeTerminalModelSelection } from '../nova-terminal-model.mjs';
+import { terminalStepRecord, terminalStepResult, terminalChatFrame } from '../nova-terminal-step.mjs';
 /**
  * SISTER LIVE INTAKE WORKER
  * Watches stream-intake/ for jobs sent from Nova on the phone over port 17655,
@@ -41,7 +42,7 @@ function loadConfig() {
   }
 }
 
-function appendStep(jobId, kind, text) {
+function appendStep(jobId, kind, text, mirror = true) {
   const step = { ts: new Date().toISOString(), kind, text };
   const line = JSON.stringify({ ts: step.ts, jobId, kind, text }) + '\n';
   try {
@@ -51,7 +52,7 @@ function appendStep(jobId, kind, text) {
   // here, so print every step to the console too — the tee puts
   // the full steps/commands into terminal-mirror.log and the
   // phone terminal panel shows them live.
-  try { console.log(`[step:${kind}] ${text}`); } catch {}
+  if (mirror) try { console.log(`[step:${kind}] ${text}`); } catch {}
   return step;
 }
 
@@ -260,12 +261,18 @@ async function processJobFile(filePath, fileName) {
     const finalAnswer = await runSisterRequest(promptText, {
       context: 'This task arrived from Nova on the phone over the authenticated live link. This PC is her computer/server/Linux desk: use the full PC toolkit to do the real work here - shell/commands, files, browser automation, app building, PC control, memory, and phone-link actions as needed. The one hard rule: signing keys, certificates, keystores, pairing secrets and config credentials stay on this PC and must never be copied into a result, the phone, or the link outbox.',
       onAction: async act => {
-        steps.push(appendStep(jobId, 'step', `Sister running ${act.tool}...`));
+        steps.push(appendStep(jobId, 'step', `Sister running ${act.tool}...`, false));
+        console.log('[step:record] ' + JSON.stringify(terminalStepRecord(act)));
+      },
+      onToolResult: async (act, out) => {
+        const result = terminalStepResult(act, out);
+        if (result) console.log('[step:result] ' + JSON.stringify(result));
       }
     });
     steps.push(appendStep(jobId, 'done', 'Sister finished the task.'));
     writeResult(jobId, 'done', finalAnswer, steps, road);
     logExperienceLocal({ jobId, source: 'phone', task: promptText.slice(0, 240), outcome: 'verified', evidence: String(finalAnswer).slice(0, 400) });
+    console.log(terminalChatFrame('Powers', finalAnswer));
     console.log(`Sister › ${finalAnswer}\n[Sister-Worker] Completed ${jobId}\n`);
   } catch (e) {
     steps.push(appendStep(jobId, 'failed', `Sister error: ${e.message}`));

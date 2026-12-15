@@ -1,0 +1,152 @@
+# Skill and tool references
+
+Explicit code-formatted or function-call mentions in skill documents, matched to tool declarations. A mention does not prove a tool is available or was executed.
+
+- [apps/phone-android/assets/skills/autonomous-ai-agents/agent-merge-conflict-arbiter/SKILL.md](../apps/phone-android/assets/skills/autonomous-ai-agents/agent-merge-conflict-arbiter/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/autonomous-ai-agents/dynamic-workflow/SKILL.md](../apps/phone-android/assets/skills/autonomous-ai-agents/dynamic-workflow/SKILL.md) — `messenger`, `shell`, `sms`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/blockchain/hyperliquid/SKILL.md](../apps/phone-android/assets/skills/blockchain/hyperliquid/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/anatomy/SKILL.md](../apps/phone-android/assets/skills/creative/anatomy/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/architecture-diagram/SKILL.md](../apps/phone-android/assets/skills/creative/architecture-diagram/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/ascii-art/SKILL.md](../apps/phone-android/assets/skills/creative/ascii-art/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/auteur/SKILL.md](../apps/phone-android/assets/skills/creative/auteur/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/creative/baoyu-infographic/SKILL.md](../apps/phone-android/assets/skills/creative/baoyu-infographic/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/design-md/SKILL.md](../apps/phone-android/assets/skills/creative/design-md/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/excalidraw/SKILL.md](../apps/phone-android/assets/skills/creative/excalidraw/SKILL.md) — `shell`, `x`
+- [apps/phone-android/assets/skills/creative/humanizer/SKILL.md](../apps/phone-android/assets/skills/creative/humanizer/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/popular-web-designs/SKILL.md](../apps/phone-android/assets/skills/creative/popular-web-designs/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/creative/pretext/SKILL.md](../apps/phone-android/assets/skills/creative/pretext/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/simple-english/SKILL.md](../apps/phone-android/assets/skills/creative/simple-english/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/sketch/SKILL.md](../apps/phone-android/assets/skills/creative/sketch/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/creative/social-media-content-calendar/SKILL.md](../apps/phone-android/assets/skills/creative/social-media-content-calendar/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/creative/system-atlas/SKILL.md](../apps/phone-android/assets/skills/creative/system-atlas/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/devops/sdlc-review/SKILL.md](../apps/phone-android/assets/skills/devops/sdlc-review/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/email/agentmail/SKILL.md](../apps/phone-android/assets/skills/email/agentmail/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/email/customer-outreach/SKILL.md](../apps/phone-android/assets/skills/email/customer-outreach/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
+- [apps/phone-android/assets/skills/email/email-inbox-triage/SKILL.md](../apps/phone-android/assets/skills/email/email-inbox-triage/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
+- [apps/phone-android/assets/skills/finance/3-statement-model/SKILL.md](../apps/phone-android/assets/skills/finance/3-statement-model/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/finance/comps-analysis/SKILL.md](../apps/phone-android/assets/skills/finance/comps-analysis/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/finance/dcf-model/SKILL.md](../apps/phone-android/assets/skills/finance/dcf-model/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/finance/lbo-model/SKILL.md](../apps/phone-android/assets/skills/finance/lbo-model/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/finance/merger-model/SKILL.md](../apps/phone-android/assets/skills/finance/merger-model/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/finance/stocks/SKILL.md](../apps/phone-android/assets/skills/finance/stocks/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/media/youtube-content/SKILL.md](../apps/phone-android/assets/skills/media/youtube-content/SKILL.md) — `shell`, `youtube`
+- [apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md](../apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/nova/accounts-and-mail/SKILL.md](../apps/phone-android/assets/skills/nova/accounts-and-mail/SKILL.md) — `email_draft`
+- [apps/phone-android/assets/skills/nova/intake/SKILL.md](../apps/phone-android/assets/skills/nova/intake/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/nova/phone-agent/SKILL.md](../apps/phone-android/assets/skills/nova/phone-agent/SKILL.md) — `phone_batch`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/nova/source-graph-documents/SKILL.md](../apps/phone-android/assets/skills/nova/source-graph-documents/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/productivity/document-to-action-items/SKILL.md](../apps/phone-android/assets/skills/productivity/document-to-action-items/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/productivity/live-dashboard/SKILL.md](../apps/phone-android/assets/skills/productivity/live-dashboard/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/productivity/maps/SKILL.md](../apps/phone-android/assets/skills/productivity/maps/SKILL.md) — `web_search`
+- [apps/phone-android/assets/skills/productivity/memento-flashcards/SKILL.md](../apps/phone-android/assets/skills/productivity/memento-flashcards/SKILL.md) — `shell`, `youtube`
+- [apps/phone-android/assets/skills/productivity/microsoft-office/SKILL.md](../apps/phone-android/assets/skills/productivity/microsoft-office/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/productivity/pdf/SKILL.md](../apps/phone-android/assets/skills/productivity/pdf/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/productivity/product-price-monitor/SKILL.md](../apps/phone-android/assets/skills/productivity/product-price-monitor/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/productivity/property-listings/SKILL.md](../apps/phone-android/assets/skills/productivity/property-listings/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/arxiv/SKILL.md](../apps/phone-android/assets/skills/research/arxiv/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/research/blogwatcher/SKILL.md](../apps/phone-android/assets/skills/research/blogwatcher/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/research/competitor-news-monitor/SKILL.md](../apps/phone-android/assets/skills/research/competitor-news-monitor/SKILL.md) — `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/darwinian-evolver/SKILL.md](../apps/phone-android/assets/skills/research/darwinian-evolver/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/research/domain-intel/SKILL.md](../apps/phone-android/assets/skills/research/domain-intel/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/grounded-citations/SKILL.md](../apps/phone-android/assets/skills/research/grounded-citations/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/llm-wiki/SKILL.md](../apps/phone-android/assets/skills/research/llm-wiki/SKILL.md) — `web_fetch`
+- [apps/phone-android/assets/skills/research/osint-investigation/SKILL.md](../apps/phone-android/assets/skills/research/osint-investigation/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/qmd/SKILL.md](../apps/phone-android/assets/skills/research/qmd/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/research/research-paper-writing/SKILL.md](../apps/phone-android/assets/skills/research/research-paper-writing/SKILL.md) — `messenger`, `shell`, `sms`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/research/rss-feeds/SKILL.md](../apps/phone-android/assets/skills/research/rss-feeds/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/security/oss-forensics/SKILL.md](../apps/phone-android/assets/skills/security/oss-forensics/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/security/sherlock/SKILL.md](../apps/phone-android/assets/skills/security/sherlock/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/social-media/reddit-reading/SKILL.md](../apps/phone-android/assets/skills/social-media/reddit-reading/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/software-development/app-building/SKILL.md](../apps/phone-android/assets/skills/software-development/app-building/SKILL.md) — `build_app`, `build_project`, `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/software-development/ast-grep/SKILL.md](../apps/phone-android/assets/skills/software-development/ast-grep/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/software-development/code-wiki/SKILL.md](../apps/phone-android/assets/skills/software-development/code-wiki/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/software-development/github/SKILL.md](../apps/phone-android/assets/skills/software-development/github/SKILL.md) — `github`, `shell`
+- [apps/phone-android/assets/skills/software-development/grill-me/SKILL.md](../apps/phone-android/assets/skills/software-development/grill-me/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/software-development/requesting-code-review/SKILL.md](../apps/phone-android/assets/skills/software-development/requesting-code-review/SKILL.md) — `github`
+- [apps/phone-android/assets/skills/software-development/rest-graphql-debug/SKILL.md](../apps/phone-android/assets/skills/software-development/rest-graphql-debug/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/software-development/simplify-code/SKILL.md](../apps/phone-android/assets/skills/software-development/simplify-code/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/software-development/skill-authoring/SKILL.md](../apps/phone-android/assets/skills/software-development/skill-authoring/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/software-development/spike/SKILL.md](../apps/phone-android/assets/skills/software-development/spike/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/software-development/systematic-debugging/SKILL.md](../apps/phone-android/assets/skills/software-development/systematic-debugging/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [apps/phone-android/assets/skills/software-development/test-driven-development/SKILL.md](../apps/phone-android/assets/skills/software-development/test-driven-development/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/web-development/publish-site/SKILL.md](../apps/phone-android/assets/skills/web-development/publish-site/SKILL.md) — `shell`, `web_fetch`
+- [apps/phone-android/assets/skills/web-development/scrollcraft/SKILL.md](../apps/phone-android/assets/skills/web-development/scrollcraft/SKILL.md) — `web_fetch`
+- [apps/powers-pc/cli/skills/agent-merge-conflict-arbiter.md](../apps/powers-pc/cli/skills/agent-merge-conflict-arbiter.md) — `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/antigravity-cli.md](../apps/powers-pc/cli/skills/antigravity-cli.md) — `read_file`
+- [apps/powers-pc/cli/skills/apple-notes.md](../apps/powers-pc/cli/skills/apple-notes.md) — `memory`
+- [apps/powers-pc/cli/skills/architecture-diagram.md](../apps/powers-pc/cli/skills/architecture-diagram.md) — `write_file`
+- [apps/powers-pc/cli/skills/arxiv.md](../apps/powers-pc/cli/skills/arxiv.md) — `grep`
+- [apps/powers-pc/cli/skills/ascii-art.md](../apps/powers-pc/cli/skills/ascii-art.md) — `computer`
+- [apps/powers-pc/cli/skills/ast-grep.md](../apps/powers-pc/cli/skills/ast-grep.md) — `doctor`, `search_files`
+- [apps/powers-pc/cli/skills/auteur.md](../apps/powers-pc/cli/skills/auteur.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/baoyu-article-illustrator.md](../apps/powers-pc/cli/skills/baoyu-article-illustrator.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/baoyu-infographic.md](../apps/powers-pc/cli/skills/baoyu-infographic.md) — `write_file`
+- [apps/powers-pc/cli/skills/bioinformatics.md](../apps/powers-pc/cli/skills/bioinformatics.md) — `read_file`
+- [apps/powers-pc/cli/skills/board-ops.md](../apps/powers-pc/cli/skills/board-ops.md) — `grep`
+- [apps/powers-pc/cli/skills/claude-code.md](../apps/powers-pc/cli/skills/claude-code.md) — `plan`
+- [apps/powers-pc/cli/skills/cloudflare-temporary-deploy.md](../apps/powers-pc/cli/skills/cloudflare-temporary-deploy.md) — `write_file`
+- [apps/powers-pc/cli/skills/code-wiki.md](../apps/powers-pc/cli/skills/code-wiki.md) — `git`, `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/computer-use.md](../apps/powers-pc/cli/skills/computer-use.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/concept-diagrams.md](../apps/powers-pc/cli/skills/concept-diagrams.md) — `write_file`
+- [apps/powers-pc/cli/skills/darwinian-evolver.md](../apps/powers-pc/cli/skills/darwinian-evolver.md) — `git`
+- [apps/powers-pc/cli/skills/design-md.md](../apps/powers-pc/cli/skills/design-md.md) — `write_file`
+- [apps/powers-pc/cli/skills/document-to-action-items.md](../apps/powers-pc/cli/skills/document-to-action-items.md) — `read_file`
+- [apps/powers-pc/cli/skills/dogfood.md](../apps/powers-pc/cli/skills/dogfood.md) — `browser`
+- [apps/powers-pc/cli/skills/dynamic-workflow.md](../apps/powers-pc/cli/skills/dynamic-workflow.md) — `memory`, `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/evaluating-llms-harness.md](../apps/powers-pc/cli/skills/evaluating-llms-harness.md) — `glob`
+- [apps/powers-pc/cli/skills/excalidraw.md](../apps/powers-pc/cli/skills/excalidraw.md) — `write_file`
+- [apps/powers-pc/cli/skills/excel-author.md](../apps/powers-pc/cli/skills/excel-author.md) — `hermes`
+- [apps/powers-pc/cli/skills/gemini-live-bridge.md](../apps/powers-pc/cli/skills/gemini-live-bridge.md) — `list_skills`, `load_skill`, `phone_debug`, `read_file`, `run_command`, `search_web`, `write_file`
+- [apps/powers-pc/cli/skills/grill-me.md](../apps/powers-pc/cli/skills/grill-me.md) — `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/grok.md](../apps/powers-pc/cli/skills/grok.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/grounded-citations.md](../apps/powers-pc/cli/skills/grounded-citations.md) — `verify`
+- [apps/powers-pc/cli/skills/here-now.md](../apps/powers-pc/cli/skills/here-now.md) — `hermes`
+- [apps/powers-pc/cli/skills/hermes-agent-skill-authoring.md](../apps/powers-pc/cli/skills/hermes-agent-skill-authoring.md) — `grep`, `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/hermes-agent.md](../apps/powers-pc/cli/skills/hermes-agent.md) — `hermes`
+- [apps/powers-pc/cli/skills/hermes-s6-container-supervision.md](../apps/powers-pc/cli/skills/hermes-s6-container-supervision.md) — `hermes`
+- [apps/powers-pc/cli/skills/humanizer.md](../apps/powers-pc/cli/skills/humanizer.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/live-dashboard.md](../apps/powers-pc/cli/skills/live-dashboard.md) — `read_file`
+- [apps/powers-pc/cli/skills/llm-wiki.md](../apps/powers-pc/cli/skills/llm-wiki.md) — `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/local-dev.md](../apps/powers-pc/cli/skills/local-dev.md) — `git`, `memory`
+- [apps/powers-pc/cli/skills/manim-video.md](../apps/powers-pc/cli/skills/manim-video.md) — `write_file`
+- [apps/powers-pc/cli/skills/mcp-oauth-remote-gateway.md](../apps/powers-pc/cli/skills/mcp-oauth-remote-gateway.md) — `capabilities`, `search_files`
+- [apps/powers-pc/cli/skills/meeting-action-items.md](../apps/powers-pc/cli/skills/meeting-action-items.md) — `read_file`
+- [apps/powers-pc/cli/skills/microsoft-office.md](../apps/powers-pc/cli/skills/microsoft-office.md) — `hermes`, `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/minecraft-modpack-server.md](../apps/powers-pc/cli/skills/minecraft-modpack-server.md) — `write_file`
+- [apps/powers-pc/cli/skills/modal.md](../apps/powers-pc/cli/skills/modal.md) — `remote`
+- [apps/powers-pc/cli/skills/obsidian-second-brain.md](../apps/powers-pc/cli/skills/obsidian-second-brain.md) — `clone`
+- [apps/powers-pc/cli/skills/obsidian.md](../apps/powers-pc/cli/skills/obsidian.md) — `grep`, `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/opencode.md](../apps/powers-pc/cli/skills/opencode.md) — `opencode`
+- [apps/powers-pc/cli/skills/openhands.md](../apps/powers-pc/cli/skills/openhands.md) — `opencode`
+- [apps/powers-pc/cli/skills/osint-investigation.md](../apps/powers-pc/cli/skills/osint-investigation.md) — `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/oss-forensics.md](../apps/powers-pc/cli/skills/oss-forensics.md) — `git`
+- [apps/powers-pc/cli/skills/pdf.md](../apps/powers-pc/cli/skills/pdf.md) — `hermes`, `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/pinggy-tunnel.md](../apps/powers-pc/cli/skills/pinggy-tunnel.md) — `search_files`
+- [apps/powers-pc/cli/skills/popular-web-designs.md](../apps/powers-pc/cli/skills/popular-web-designs.md) — `write_file`
+- [apps/powers-pc/cli/skills/pptx-author.md](../apps/powers-pc/cli/skills/pptx-author.md) — `hermes`
+- [apps/powers-pc/cli/skills/pre-push-gate.md](../apps/powers-pc/cli/skills/pre-push-gate.md) — `memory`
+- [apps/powers-pc/cli/skills/pretext.md](../apps/powers-pc/cli/skills/pretext.md) — `write_file`
+- [apps/powers-pc/cli/skills/project-structure.md](../apps/powers-pc/cli/skills/project-structure.md) — `git`, `list_tools`, `memory`
+- [apps/powers-pc/cli/skills/publish-site.md](../apps/powers-pc/cli/skills/publish-site.md) — `git`, `search_files`
+- [apps/powers-pc/cli/skills/python-debugpy.md](../apps/powers-pc/cli/skills/python-debugpy.md) — `search_files`
+- [apps/powers-pc/cli/skills/pytorch-fsdp.md](../apps/powers-pc/cli/skills/pytorch-fsdp.md) — `read_file`
+- [apps/powers-pc/cli/skills/qmd.md](../apps/powers-pc/cli/skills/qmd.md) — `write_file`
+- [apps/powers-pc/cli/skills/reddit-reading.md](../apps/powers-pc/cli/skills/reddit-reading.md) — `doctor`
+- [apps/powers-pc/cli/skills/requesting-code-review.md](../apps/powers-pc/cli/skills/requesting-code-review.md) — `github`
+- [apps/powers-pc/cli/skills/research-paper-writing.md](../apps/powers-pc/cli/skills/research-paper-writing.md) — `git`, `memory`, `read_file`, `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/sdlc-review.md](../apps/powers-pc/cli/skills/sdlc-review.md) — `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/security-advisory.md](../apps/powers-pc/cli/skills/security-advisory.md) — `git`, `memory`
+- [apps/powers-pc/cli/skills/shoulder-watch.md](../apps/powers-pc/cli/skills/shoulder-watch.md) — `computer`, `launch_terminal_app`, `shoulder_watch`
+- [apps/powers-pc/cli/skills/simple-english.md](../apps/powers-pc/cli/skills/simple-english.md) — `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/simplify-code.md](../apps/powers-pc/cli/skills/simplify-code.md) — `git`, `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/sketch.md](../apps/powers-pc/cli/skills/sketch.md) — `write_file`
+- [apps/powers-pc/cli/skills/social-media-content-calendar.md](../apps/powers-pc/cli/skills/social-media-content-calendar.md) — `read_file`
+- [apps/powers-pc/cli/skills/source-graph-documents.md](../apps/powers-pc/cli/skills/source-graph-documents.md) — `read_file`, `run_command`
+- [apps/powers-pc/cli/skills/spike.md](../apps/powers-pc/cli/skills/spike.md) — `plan`, `read_file`, `write_file`
+- [apps/powers-pc/cli/skills/stripe-link-cli.md](../apps/powers-pc/cli/skills/stripe-link-cli.md) — `read_file`
+- [apps/powers-pc/cli/skills/subagent-driven-development.md](../apps/powers-pc/cli/skills/subagent-driven-development.md) — `plan`, `read_file`
+- [apps/powers-pc/cli/skills/system-atlas.md](../apps/powers-pc/cli/skills/system-atlas.md) — `search_files`, `write_file`
+- [apps/powers-pc/cli/skills/systematic-debugging.md](../apps/powers-pc/cli/skills/systematic-debugging.md) — `read_file`, `search_files`
+- [apps/powers-pc/cli/skills/testing.md](../apps/powers-pc/cli/skills/testing.md) — `capabilities`, `git`, `memory`
+- [apps/powers-pc/cli/skills/watchers.md](../apps/powers-pc/cli/skills/watchers.md) — `read_file`
+- [apps/powers-pc/cli/skills/wiki-lint.md](../apps/powers-pc/cli/skills/wiki-lint.md) — `git`

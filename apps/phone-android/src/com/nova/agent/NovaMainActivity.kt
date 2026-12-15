@@ -1635,7 +1635,8 @@ open class NovaMainActivity : Activity() {
     private var pcTermInputField: android.widget.EditText? = null
     private var pcTermPill: android.widget.TextView? = null
     private var pcTermStepBubble: android.widget.TextView? = null
-    private var pcTermLiveStepText: String = ""
+    private var pcTermBubbleState = NovaTerminalBubble.State()
+    private val pcTermBubbleSwap = Runnable { updatePcTermStepBubble() }
     // Terminal thoughts cap (owner 2026-12-15): inside the phone
     // terminal, the view holds only the LATEST 2 thought lines
     // total (kind-4 entries below); messages and tool/navigation
@@ -1657,6 +1658,16 @@ open class NovaMainActivity : Activity() {
         var open = false
     }
     private val pcTermModel = mutableListOf<Any>()
+    // Structured step details are expanded on demand. The pill remains a
+    // one-line headline; the inspector lives in the terminal stream.
+    private val pcTermExpandedSteps = mutableSetOf<String>()
+    // Only public action summaries and conversation messages appear in Powers.
+    private val pcTermProgressIds = mutableMapOf<String, MutableSet<String>>()
+    private val pcTermLastFrame = mutableMapOf<String, String>()
+    private val pcTermLastUser = mutableMapOf<String, String>()
+    private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
+
+
     private var pcTermGroupSeq = 0
     private var pcTermStatusShown = false
 
@@ -1747,8 +1758,11 @@ open class NovaMainActivity : Activity() {
         NovaUi.pressClean(clearBtn)
         clearBtn.setOnClickListener {
             pcTermModel.clear()
+            pcTermProgressIds.remove(pcTermSessionId)
+            pcTermLastFrame.remove(pcTermSessionId)
+            pcTermLastUser.remove(pcTermSessionId)
             pcTermOut?.text = ""
-            pcTermLiveStepText = ""
+            pcTermBubbleState = NovaTerminalBubble.finish()
             updatePcTermStepBubble()
             Thread {
                 NovaPcTerminal.termClear(this, pcTermSessionId)
@@ -2012,7 +2026,7 @@ open class NovaMainActivity : Activity() {
         pcTermPolling = false
         pcTermGen++
         pcTermSessionId = id
-        pcTermLiveStepText = ""
+        pcTermBubbleState = NovaTerminalBubble.finish()
         pcTermRestore(id)
         // Only banner a tab that has no saved history; a restored
         // tab already shows its lines — no duplicate banner.
@@ -2206,13 +2220,19 @@ open class NovaMainActivity : Activity() {
 
     private fun updatePcTermStepBubble() {
         val b = pcTermStepBubble ?: return
-        val t = pcTermLiveStepText.trim()
-        if (t.isEmpty()) {
+        b.removeCallbacks(pcTermBubbleSwap)
+        val now = android.os.SystemClock.uptimeMillis()
+        pcTermBubbleState = NovaTerminalBubble.advance(pcTermBubbleState, now)
+        val line = pcTermBubbleState.shown
+        if (line.isEmpty()) {
             if (b.visibility != View.GONE) b.visibility = View.GONE
             if (b.text.isNotEmpty()) b.text = ""
         } else {
-            if (b.text.toString() != t) b.text = t
+            if (b.text.toString() != line) b.text = line
             if (b.visibility != View.VISIBLE) b.visibility = View.VISIBLE
+        }
+        NovaTerminalBubble.waitMs(pcTermBubbleState, now)?.let {
+            b.postDelayed(pcTermBubbleSwap, it.coerceAtLeast(1L))
         }
     }
 
@@ -2224,9 +2244,68 @@ open class NovaMainActivity : Activity() {
         // chatter suppression below still keeps these lines out
         // of the message flow itself.
         when {
-            clean.startsWith("[step:step] Sister running ") -> pcTermLiveStepText = pcTermStepBubbleText(clean)
-            clean.startsWith("[step:done]") -> pcTermLiveStepText = ""
-            clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> pcTermLiveStepText = ""
+            clean.startsWith("[step:record] ") -> {
+                val record = try { org.json.JSONObject(clean.removePrefix("[step:record] ")) } catch (_: Exception) { null }
+                val line = try { record?.let { NovaStepsView.stepLineText(it) }.orEmpty() } catch (_: Exception) { "" }
+                if (line.isNotEmpty()) pcTermBubbleState = NovaTerminalBubble.step(pcTermBubbleState, line)
+                if (pcTermIsConversation() && record != null) {
+                    val id = record.optString("id")
+                    val progress = record.optString("progress")
+                    val seen = pcTermProgressIds.getOrPut(pcTermSessionId) { mutableSetOf() }
+                    if (id.isNotEmpty() && progress.startsWith("I’m ") &&
+                        progress.length <= 180 && !progress.contains('\n') && seen.add(id)) {
+                        pcTermModel.add(Pair(1, "Powers › $progress"))
+                        if (seen.size > 1000) seen.clear()
+                    }
+                }
+            }
+            clean.startsWith("[step:result] ") -> {
+                val result = try { org.json.JSONObject(clean.removePrefix("[step:result] ")) } catch (_: Exception) { null }
+                // Results remain on the Mac. The conversation never paints tool payloads.
+                if (!pcTermIsConversation() && result == null) return
+            }
+            clean.startsWith("[step:step] Sister running ") ->
+                pcTermBubbleState = NovaTerminalBubble.step(pcTermBubbleState, pcTermStepBubbleText(clean))
+            clean.startsWith("[step:done] Tool finished.") -> { /* gap between tools */ }
+            clean.startsWith("[step:done]") || clean.startsWith("[step:failed]") ->
+                pcTermBubbleState = NovaTerminalBubble.finish()
+            clean.startsWith("Sister ›") || clean.startsWith("Nova >") ->
+                pcTermBubbleState = NovaTerminalBubble.finish()
+        }
+        if (pcTermIsConversation()) {
+            if (clean.startsWith("[chat:message] ")) {
+                val frame = try { org.json.JSONObject(clean.removePrefix("[chat:message] ")) } catch (_: Exception) { null }
+                if (frame != null && frame.optString("role") == "assistant") {
+                    val body = frame.optString("text").trim()
+                    val agent = frame.optString("agent").takeIf {
+                        it in setOf("Powers", "Nova", "Antigravity", "Hermes", "OpenCode", "Codex")
+                    } ?: "Powers"
+                    if (body.isNotEmpty()) {
+                        pcTermModel.add(Pair(1, "$agent › $body"))
+                        pcTermLastFrame[pcTermSessionId] = body.lineSequence().first()
+                    }
+                }
+                while (pcTermModel.size > 400) pcTermModel.removeAt(0)
+                return
+            }
+            if (clean.startsWith("Phone ›")) {
+                val body = pcTermStripHeading(clean).trim()
+                if (body.isNotEmpty() && pcTermLastUser.remove(pcTermSessionId) != body)
+                    pcTermModel.add(Pair(2, "You › $body"))
+                return
+            }
+            val speaker = Regex("^(Sister|Nova|Powers|Antigravity|Hermes|OpenCode|Codex)\\s+[›>]\\s+").find(clean)
+            if (speaker != null) {
+                val body = clean.substring(speaker.range.last + 1).trim()
+                if (body.isNotEmpty() && pcTermLastFrame.remove(pcTermSessionId) != body) {
+                    val agent = speaker.groupValues[1].let { if (it == "Sister") "Powers" else it }
+                    pcTermModel.add(Pair(1, "$agent › $body"))
+                }
+                return
+            }
+            // Locally sent messages are already displayed. Ignore mirror echoes,
+            // terminal output, tool results, ANSI fragments and diagnostic lines.
+            return
         }
         if (pcTermIsChatter(clean)) return
         when {
@@ -2302,6 +2381,61 @@ open class NovaMainActivity : Activity() {
         updatePcTermStepBubble()
     }
 
+    private fun pcTermRenderStep(sb: android.text.SpannableStringBuilder, raw: String) {
+        val rec = try { org.json.JSONObject(raw) } catch (_: Exception) { return }
+        val id = rec.optString("id")
+        if (id.isEmpty()) return
+        val expanded = pcTermExpandedSteps.contains(id)
+        val line = try { NovaStepsView.stepLineText(rec) } catch (_: Exception) { "" }
+        val start = sb.length
+        sb.append(if (expanded) "▾ " else "▸ ").append(line.ifEmpty { "Step" })
+        if (rec.optString("state") == "fail") sb.append(" · failed")
+        val end = sb.length
+        sb.setSpan(object : android.text.style.ClickableSpan() {
+            override fun onClick(widget: View) {
+                if (!pcTermExpandedSteps.add(id)) pcTermExpandedSteps.remove(id)
+                renderPcTerm()
+            }
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                ds.color = android.graphics.Color.rgb(192, 180, 254)
+                ds.isUnderlineText = false
+            }
+        }, start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append('\n')
+        if (!expanded) return
+        val details = rec.optJSONObject("details")
+        fun field(label: String, value: String) {
+            if (value.isNotBlank()) sb.append(label).append(": ").append(value).append('\n')
+        }
+        field("Project", details?.optString("project").orEmpty())
+        field("File", details?.optString("path").orEmpty())
+        field("File type", details?.optString("fileType").orEmpty())
+        field("Framework", details?.optString("frameworks").orEmpty())
+        val url = details?.optString("url").orEmpty()
+        if (url.isNotEmpty()) {
+            sb.append("URL: ")
+            val urlStart = sb.length
+            sb.append(url)
+            sb.setSpan(android.text.style.URLSpan(url), urlStart, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append('\n')
+        }
+        val links = rec.optJSONArray("urls")
+        if (links != null) for (i in 0 until links.length()) {
+            val link = links.optString(i)
+            if (!link.startsWith("https://") && !link.startsWith("http://")) continue
+            sb.append("Result URL: ")
+            val linkStart = sb.length
+            sb.append(link)
+            sb.setSpan(android.text.style.URLSpan(link), linkStart, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append('\n')
+        }
+        val proposed = details?.optString("proposed").orEmpty()
+        if (proposed.isNotEmpty()) field("Proposed code (excerpt)", proposed)
+        field("Source (excerpt)", rec.optString("source"))
+        field("Applied diff (excerpt)", rec.optString("diff"))
+        field("Status", rec.optString("state"))
+    }
+
     private fun renderPcTermInner() {
         val out = pcTermOut ?: return
         val sb = android.text.SpannableStringBuilder()
@@ -2325,6 +2459,11 @@ open class NovaMainActivity : Activity() {
                     @Suppress("UNCHECKED_CAST")
                     val (kind, text) = item as Pair<Int, String>
                     when (kind) {
+                        5 -> {
+                            inNovaBubble = false
+                            bubbleKind = 0
+                            pcTermRenderStep(sb, text)
+                        }
                         1 -> {
                             val start = sb.length
                             pcTermMarkdown(sb, text)
@@ -2496,13 +2635,16 @@ open class NovaMainActivity : Activity() {
         // crash of 2026-12-14): fall back to a plain line.
         for (raw in lines) {
             try { pcTermAddLine(raw) } catch (e: Exception) {
-                try { pcTermModel.add(Pair(0, raw)) } catch (_: Exception) {}
+                if (!pcTermIsConversation()) try { pcTermModel.add(Pair(0, raw)) } catch (_: Exception) {}
             }
         }
         renderPcTerm()
     }
 
     private fun appendPcTerm(text: String) {
+        // Connection notices, timestamps and terminal diagnostics belong outside
+        // the Powers conversation. Shell tabs retain their terminal output.
+        if (pcTermIsConversation()) return
         for (part in text.split("\n")) {
             if (part.isNotEmpty()) pcTermModel.add(Pair(3, part))
         }
@@ -2515,11 +2657,24 @@ open class NovaMainActivity : Activity() {
         val line = field.text?.toString()?.trim().orEmpty()
         if (line.isEmpty()) return
         field.text?.clear()
-        appendPcTerm("❯ $line\n")
+        pcTermBubbleState = NovaTerminalBubble.begin(pcTermBubbleState)
+        updatePcTermStepBubble()
+        val session = pcTermSessionId
+        if (pcTermIsConversation()) {
+            pcTermLastFrame.remove(session)
+            pcTermLastUser[session] = line.lineSequence().first()
+            pcTermModel.add(Pair(2, "You › $line"))
+            renderPcTerm()
+        } else appendPcTerm("❯ $line\n")
         Thread {
-            val ok = NovaPcTerminal.termSend(this, line, pcTermSessionId)
+            val ok = NovaPcTerminal.termSend(this, line, session)
             if (!ok) runOnUiThread {
-                appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now (unlinked, or the :17656 session server is off). While linked, commands run from chat too.]\n")
+                pcTermBubbleState = NovaTerminalBubble.finish()
+                updatePcTermStepBubble()
+                if (pcTermSessionId == session && pcTermIsConversation()) {
+                    pcTermModel.add(Pair(1, "Powers › Your message could not be sent because the Mac terminal is unavailable."))
+                    renderPcTerm()
+                } else appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now.]\n")
             }
         }.apply { isDaemon = true }.start()
     }
@@ -2551,7 +2706,7 @@ open class NovaMainActivity : Activity() {
                                 if (total < since) {
                                     pcTermSince = 0
                                     pcTermModel.clear()
-                                    pcTermLiveStepText = ""
+                                    pcTermBubbleState = NovaTerminalBubble.finish()
                                     renderPcTerm()
                                 } else {
                                     val collected = mutableListOf<String>()

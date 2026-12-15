@@ -74,3 +74,35 @@ credentials, private keys and pairing data out of this log.
   Powers terminal and intake worker must load the updated source. Their live
   behavior has not been tested. Existing historical output remains unchanged.
 - No MCP pairing or connection settings were changed.
+
+## 2026-12-15 — vc319 Powers Terminal step details
+
+### Passed
+- Added structured step headlines and expandable project, file, framework, URL, source and edit details. Preview operations remain distinct from applied changes.
+- Nova terminal bubble timing fixture passed in both Android source trees. Powers step-record tests passed in both CLI trees, including protected paths and preview status. JavaScript syntax checks passed.
+- Signed APK vc319 (15.5.227) passed build gates, ZIP integrity, v3 signature verification and signer comparison with vc317. The packaged source includes the updated viewer.
+- SHA-256 27f943d703b44bea35f2e9ec46d5b26ee87d6de9c7e34935db043eaac1cae9a1
+- Phone Downloads received `Nova-vc319-signed.apk` and its SHA-256 matched.
+
+### Remaining and limits
+- Installation was not attempted. The running Powers CLI and intake worker need to load the new source. Live phone rendering and link opening remain unverified.
+- Source and diff excerpts are bounded and filtered. Framework identification is limited to recognized imports. Unknown tools can still fall back to generic wording.
+- A generic-wording audit is documented separately. Existing skill bodies and prompt rules were not rewritten.
+- MCP pairing and connection settings were untouched.
+
+### Graphify source graphs
+- Rebuilt code graphs for Nova, Powers and Combine from their local working trees. Verified the new terminal-step symbols in the relevant graphs.
+- Graphify reported 12 partially parsed source files and 7 files without symbols in Combine. Graphs are useful for navigation, and those files need direct source inspection.
+- Code-only updates leave documentation semantics unchanged. No paid model or MCP pairing changes were used.
+
+
+### Powers conversation and source navigation — 2026-12-15
+
+- The Powers conversation now shows user messages, agent replies, and short public updates describing the action and its immediate purpose. Terminal output, commands, source excerpts, timestamps and diagnostics are excluded from this conversation. The existing banner bubble remains unchanged. Separate shell tabs retain their terminal behavior.
+- Public progress is derived from action kinds and safe file names. It can describe the immediate purpose of a tool action and does not expose private model reasoning. Structured replies preserve multiline text. The running Mac CLI and intake worker must load the updated source.
+- Graphify code graphs were refreshed in all three repositories, with skill-to-tool references added from explicit source mentions. Graphify reported partial extraction for 15 Nova and 12 Combine files, and no symbols for 31 Nova, 9 Powers and 8 Combine code files. Inspect those sources directly when needed.
+- Document indexes and text fallbacks were regenerated. The index provides searchable records and the original text fallback remains available. The generic wording audit and source graph guides are documented separately.
+- Focused Node tests passed 18/18 across Powers and Combine. The Android bubble timing fixture passed. Kotlin compilation, APK build gates, ZIP integrity, v3 signature and signer comparison with vc317 passed.
+- An initial build was stopped before completion to include the final source changes. The subsequent build succeeded. A mirror-path setup attempt also failed and was corrected before the successful tests.
+- Signed APK vc322 (15.5.230) was copied to phone Downloads and its SHA-256 matched. SHA-256 5bd71f2f8bbe3f106b9f170b660685d91882b1453f7f19be47757050830efa23
+- Installation and live phone rendering were not tested. MCP connections and pairing were untouched.

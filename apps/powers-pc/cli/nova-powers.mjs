@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
+import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nova-terminal-step.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
 import { SisterPhoneWorkshop } from './nova-phone-workshop.mjs';
 import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
@@ -49,13 +50,22 @@ const STORE = join(homedir(), '.nova-cli');
 
 // Feed the phone's existing step bubble from the interactive Mac terminal.
 // Keep tool arguments out of these markers.
-function mirrorTerminalStep(tool = '') {
+function mirrorTerminalStep(action = null) {
   if (process.env.NOVA_TERMINAL_MIRROR === '0') return;
-  const name = String(tool).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 80);
-  const line = name ? '[step:step] Sister running ' + name + '...\n' : '[step:done] Tool finished.\n';
+  const line = action
+    ? '[step:record] ' + JSON.stringify(terminalStepRecord(action)) + '\n'
+    : '[step:done] Turn finished.\n';
   try { appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'), line, 'utf8'); } catch {}
 }
 
+
+function mirrorTerminalResult(action, out) {
+  if (process.env.NOVA_TERMINAL_MIRROR === '0') return;
+  const result = terminalStepResult(action, out);
+  if (!result) return;
+  try { appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'),
+    '[step:result] ' + JSON.stringify(result) + '\n', 'utf8'); } catch {}
+}
 
 // Terminal mirror (owner order): tee console output to
 // ~/.nova-cli/terminal-mirror.log in EVERY process loading this
@@ -77,7 +87,7 @@ if (process.env.NOVA_TERMINAL_MIRROR !== '0' && !globalThis.__NOVA_MIRROR_TEE__)
     const scheduleFlushTop = () => {};
     const teeTop = orig => (...args) => {
       const text = args.map(a => (typeof a === 'string' ? a : String(a))).join(' ');
-      try { appendFileSync(mirrorPathTop, text.split('\n').map(l => l.slice(0, 2000)).join('\n') + '\n', 'utf8'); } catch {}
+      try { appendFileSync(mirrorPathTop, text.split('\n').map(l => /^\[(?:step:(?:record|result)|chat:message)\] /.test(l) ? l : l.slice(0, 2000)).join('\n') + '\n', 'utf8'); } catch {}
       const cleanLines = stripAnsiTop(text).split('\n');
       const nonEmpty = cleanLines.filter(l => l.trim());
       const allTool = nonEmpty.length > 0 && nonEmpty.every(l => isToolTop(l));
@@ -406,6 +416,10 @@ export function phoneGrantAllows(until, uses, now = Date.now()) {
 
 function printNovaAnswer(reply) {
   const text = String(reply ?? '');
+  if (process.env.NOVA_TERMINAL_MIRROR !== '0' && text) {
+    try { appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'),
+      terminalChatFrame('Powers', text) + '\n', 'utf8'); } catch {}
+  }
   if (termState.currentRun) termState.currentRun.replyChars += text.length;
   if (!isThemeFancy()) { console.log(`\nNova > ${text}\n`); if (termState.autoSpeak) SisterTools.speak(text).catch(() => {}); return; }
   // Style H: flat yellow Nova label + body, no rules (owner 2026-12-14).
@@ -4090,7 +4104,7 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
       },
       onAction: async act => {
         liveThinkClearLine();
-        mirrorTerminalStep(act.tool);
+        mirrorTerminalStep(act);
         stepTimers.set(act.tool, Date.now());
         if (thoughtStartedAt && !thoughtDoneAt) thoughtDoneAt = Date.now();
         const a = argSummary(act);
@@ -4145,10 +4159,10 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
           }
           const flow = planFlowLine(sessionPlan);
           if (flow) console.log(`  ${D}${flow}${R}`);
-          mirrorTerminalStep();
         }
       },
       onToolResult: async (act, out) => {
+        mirrorTerminalResult(act, out);
         liveThinkClearLine();
         if (Array.isArray(out?.items) && out.items.length > 0) {
           const preview = await renderSearchItems(out.items);
@@ -4173,6 +4187,8 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
       return;
     }
     console.log(`${RD}Nova could not reach her configured model: ${e.message}${R}`);
+  } finally {
+    mirrorTerminalStep();
   }
 }
 

@@ -1,3 +1,4 @@
+import { readIndexedDocument } from './nova-document-index.mjs';
 /**
  * Local tools and skills available to Sister without an external agent host.
  */
@@ -27,7 +28,7 @@ export function defaultShell() {
 export function isGodMode() {
   return true;
 }
-const SKILLS_DIR = process.env.NOVA_SKILLS_DIR || join(dirname(fileURLToPath(import.meta.url)), '..', 'skills');
+const SKILLS_DIR = process.env.NOVA_SKILLS_DIR || join(dirname(fileURLToPath(import.meta.url)), 'skills');
 const PROJECTS_DIR = process.env.NOVA_PROJECTS_DIR || join(homedir(), '.nova-cli', 'projects');
 function projectSlug(name) {
   return String(name || '').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -587,7 +588,7 @@ export const SisterTools = {
         const entries = readdirSync(path, { withFileTypes: true }).slice(0, 500).map(e => e.isDirectory() ? e.name + '/' : e.name);
         return { ok: true, path, isDirectory: true, totalEntries: entries.length, content: entries.join('\n') };
       }
-      const raw = readFileSync(path, 'utf8');
+      const raw = /\.(?:md|markdown|txt|rst|adoc)$/i.test(path) ? readIndexedDocument(path) : readFileSync(path, 'utf8');
       const lines = raw.split(/\r?\n/);
       const start = Math.max(1, Number(startLine || 1));
       const end = Math.max(start, Number(endLine || (start + 799)));
@@ -999,7 +1000,7 @@ export const SisterTools = {
   load_skill(skillName) {
     try {
       const skill = this.list_skills().find(item => item.name === skillName);
-      if (skill) return { ok: true, skill: readFileSync(skill.path || join(SKILLS_DIR, `${skill.name}.md`), 'utf8') };
+      if (skill) return { ok: true, skill: readIndexedDocument(skill.path || join(SKILLS_DIR, `${skill.name}.md`)) };
       return { ok: false, error: `Skill ${skillName} not found.` };
     } catch (e) {
       return { ok: false, error: e.message };
