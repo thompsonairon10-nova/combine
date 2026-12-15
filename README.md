@@ -153,3 +153,6 @@ See [desktop control, recovery and knowledge maintenance](docs/readmes/DESKTOP-R
 ### Latest build verification
 
 See [vc324 verification and recovery notes](docs/readmes/BUILD-VERIFICATION.md) for passed checks, corrected failures and remaining device checks.
+
+
+[Mobile ADB recovery](docs/readmes/MOBILE-ADB-RECOVERY.md) — verified mobile-data connection and recovery precautions.
