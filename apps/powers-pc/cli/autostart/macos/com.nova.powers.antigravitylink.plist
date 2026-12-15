@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nova.powers.antigravitylink</string>
+  <!-- Direct Nova-phone <-> Antigravity link server (cli/nova-antigravity-mcp.mjs,
+       port 17663): exposes agy/agentapi as MCP tools for the Nova phone app's
+       own connector (Settings > Connectors > MCP servers), bearer token from
+       ~/.nova-cli/antigravity-link-token.txt (never in this plist).
+       Revert: launchctl bootout gui/$(id -u)/com.nova.powers.antigravitylink,
+       remove this plist + the installed copy, delete the token file. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin/node</string>
+    <string>/Users/aironthompson/Nova-Powers-CLI/cli/nova-antigravity-mcp.mjs</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/aironthompson/Nova-Powers-CLI</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/Users/aironthompson/.local/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>HOME</key>
+    <string>/Users/aironthompson</string>
+    <key>USER</key>
+    <string>aironthompson</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/aironthompson/.nova-cli/antigravity-link.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/aironthompson/.nova-cli/antigravity-link.log</string>
+</dict>
+</plist>

@@ -1,0 +1,155 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const STORE = path.join(os.homedir(), '.nova-cli', 'self-heal');
+const DEFAULT_SOURCES = new Set(['nova-powers.mjs','nova-powers-ui/fancy-server.mjs','nova-grandmaster.mjs','nova-tools.mjs','nova-search-results.mjs','nova-self-heal.mjs']);
+
+function listSourceFiles() {
+  try {
+    const names = fs.readdirSync(ROOT, { withFileTypes: true })
+      .filter(e => e.isFile() && e.name.endsWith('.mjs'))
+      .map(e => e.name)
+      .sort();
+    if (fs.existsSync(path.join(ROOT, 'nova-powers-ui', 'fancy-server.mjs'))) names.push('nova-powers-ui/fancy-server.mjs');
+    return names;
+  } catch {
+    return [...DEFAULT_SOURCES];
+  }
+}
+const safeFile = name => {
+  const raw = String(name || '').replaceAll('\\', '/');
+  const allowed = new Set(listSourceFiles());
+  if (!raw.endsWith('.mjs') || !allowed.has(raw)) {
+    throw new Error(`Self-repair is limited to Nova-Powers .mjs modules in ${ROOT}.`);
+  }
+  return path.join(ROOT, raw);
+};
+function hash(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
+function syntax(file) {
+  const r = spawnSync(process.execPath, ['--check', file], { encoding:'utf8', timeout:30000, windowsHide:true });
+  if (r.error || r.status === null) {
+    const cause = r.error?.message || (r.signal ? `checker terminated by ${r.signal}` : 'checker did not return an exit status');
+    return { ok:false, unavailable:true, file:path.basename(file), error:`Syntax checker unavailable: ${cause}` };
+  }
+  return r.status === 0 ? { ok:true, file:path.basename(file) } : { ok:false, file:path.basename(file), error:(r.stderr || r.stdout || 'Syntax check failed').trim() };
+}
+function snapshot(file) {
+  fs.mkdirSync(STORE,{recursive:true});
+  const dir=path.join(STORE,`${path.basename(file)}-${new Date().toISOString().replace(/[:.]/g,'-')}`);
+  fs.mkdirSync(dir,{recursive:true});
+  fs.copyFileSync(file,path.join(dir,path.basename(file)));
+  fs.writeFileSync(path.join(dir,'source.sha256'),`${hash(fs.readFileSync(file))}\n`);
+  return dir;
+}
+function snapshotDirs(name) {
+  try { return fs.readdirSync(STORE,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith(`${path.basename(name)}-`)).map(e=>e.name).sort(); } catch { return []; }
+}
+function latestSnapshotHash(name) {
+  const dirs = snapshotDirs(name);
+  if (!dirs.length) return null;
+  try { return fs.readFileSync(path.join(STORE,dirs[dirs.length-1],'source.sha256'),'utf8').trim(); } catch { return null; }
+}
+function pruneSnapshots(keep = 10) {
+  try {
+    const known = listSourceFiles();
+    const byFile = new Map();
+    for (const e of fs.readdirSync(STORE,{withFileTypes:true})) {
+      if (!e.isDirectory()) continue;
+      const name = known.find(n => e.name.startsWith(`${path.basename(n)}-`));
+      if (!name) continue;
+      if (!byFile.has(name)) byFile.set(name, []);
+      byFile.get(name).push(e.name);
+    }
+    for (const dirs of byFile.values()) {
+      dirs.sort();
+      for (const d of dirs.slice(0, Math.max(0, dirs.length - keep))) {
+        try { fs.rmSync(path.join(STORE,d),{recursive:true,force:true}); } catch {}
+      }
+    }
+  } catch {}
+}
+function journal(entry) {
+  fs.mkdirSync(STORE,{recursive:true});
+  fs.appendFileSync(path.join(STORE,'events.jsonl'),JSON.stringify({at:new Date().toISOString(),...entry})+'\n');
+}
+function npmCmd() {
+  return process.platform === 'win32' ? 'npm.cmd' : 'npm';
+}
+
+export const NovaSelfHeal = {
+  async startup() {
+    const findings=[];
+    for(const name of listSourceFiles()){const file=path.join(ROOT,name);if(!fs.existsSync(file))continue;const check=syntax(file);if(!check.ok)findings.push({file:name,error:check.error});}
+    if(findings.some(f=>f.error?.startsWith('Syntax checker unavailable:'))){journal({event:'startup-check-unavailable',findings});return {ok:false,unavailable:true,findings};}
+    if(findings.length){journal({event:'startup-check-failed',findings});return {ok:false,findings};}
+    for(const name of listSourceFiles()){const file=path.join(ROOT,name);if(!fs.existsSync(file))continue;if(latestSnapshotHash(name)!==hash(fs.readFileSync(file)))snapshot(file);}
+    pruneSnapshots();
+    journal({event:'healthy-start',files:listSourceFiles().length});
+    return {ok:true,files:listSourceFiles()};
+  },
+  async inspect(name) {
+    if (!name) {
+      const files = listSourceFiles();
+      const checks = files.map(n => syntax(path.join(ROOT,n)));
+      const ok = checks.every(c => c.ok);
+      journal({event:'inspect-all',ok,count:checks.length});
+      return { ok, files: checks };
+    }
+    const file=safeFile(name), check=syntax(file);
+    journal({event:'inspect',file:path.basename(file),ok:check.ok,error:check.error||null});
+    return check;
+  },
+  async repair(name,target,replacement) {
+    const file=safeFile(name), before=fs.readFileSync(file,'utf8');
+    if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Repair needs an exact source block and replacement text.');
+    const first=before.indexOf(target);
+    if(first<0||before.indexOf(target,first+target.length)>=0)throw new Error('The target must match exactly once; no file changed.');
+    const backup=snapshot(file);
+    const next=before.slice(0,first)+replacement+before.slice(first+target.length);
+    fs.writeFileSync(file,next,'utf8');
+    const check=syntax(file);
+    if(!check.ok){fs.writeFileSync(file,before,'utf8');journal({event:'repair-rolled-back',file:path.basename(file),backup,error:check.error});return {ok:false,rolledBack:true,error:check.error,backup};}
+    journal({event:'repair-verified',file:path.basename(file),backup});
+    return {ok:true,file:path.basename(file),backup,verified:true};
+  },
+  async rollback(name) {
+    const file=safeFile(name);
+    if(!fs.existsSync(STORE))throw new Error('No recovery snapshots exist.');
+    const dirs=fs.readdirSync(STORE,{withFileTypes:true}).filter(x=>x.isDirectory()&&x.name.startsWith(`${path.basename(file)}-`)).map(x=>x.name).sort().reverse();
+    for(const dir of dirs){
+      const candidate=path.join(STORE,dir,path.basename(file));
+      if(!fs.existsSync(candidate))continue;
+      const data=fs.readFileSync(candidate);
+      if(hash(data)!==fs.readFileSync(path.join(STORE,dir,'source.sha256'),'utf8').trim())continue;
+      const check=syntax(candidate);
+      if(check.unavailable)return {ok:false,unavailable:true,error:check.error};
+      if(!check.ok)continue;
+      fs.copyFileSync(candidate,file);
+      journal({event:'rollback-restored',file:path.basename(file),backup:dir});
+      return {ok:true,file:path.basename(file),backup:dir,verified:true};
+    }
+    return {ok:false,error:'No syntax-valid snapshot was available.'};
+  },
+  async rebuild(opts = {}) {
+    const install = opts.install === true;
+    const files = listSourceFiles();
+    const checks = files.map(n => syntax(path.join(ROOT,n)));
+    const syntaxOk = checks.every(c => c.ok);
+    let installResult = null;
+    if (install) {
+      const r = spawnSync(npmCmd(), ['install'], { cwd: ROOT, encoding:'utf8', timeout: 10*60*1000, windowsHide:true, shell: process.platform === 'win32' });
+      installResult = { ok: r.status === 0, status: r.status, output: ((r.stdout||'') + (r.stderr||'')).trim().slice(-4000) };
+    }
+    const result = { ok: syntaxOk && (installResult ? installResult.ok : true), root: ROOT, syntaxOk, filesChecked: checks.length, failures: checks.filter(c=>!c.ok), install: installResult };
+    journal({event:'rebuild', ...result, failures: result.failures });
+    return result;
+  },
+  status() {
+    return { ok:true, root: ROOT, store: STORE, files: listSourceFiles(), note: 'Repairs are source-level (syntax-verified). A running process must be restarted to load repaired code.' };
+  }
+};

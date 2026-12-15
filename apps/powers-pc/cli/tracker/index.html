@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Tracker</title>
+<style>
+:root{--bg:#0b0b0f;--card:#17171f;--red:#ef2b3a;--red2:#ff5a5a;--text:#fff;--muted:#a7a7b3}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:430px;margin:auto;min-height:100vh;background:linear-gradient(180deg,#1a0a0d, #0b0b0f 45%);padding:22px 18px 96px}
+.top{display:flex;justify-content:space-between;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:var(--red);display:grid;place-items:center;font-weight:900;box-shadow:0 0 28px #ef2b3a66}
+.label{color:var(--muted);font-size:13px;margin:28px 0 6px}.balance{font-size:44px;font-weight:900;letter-spacing:-2px;animation:pop .7s ease}
+@keyframes pop{from{transform:translateY(8px);opacity:.4}}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0}.btn{border:0;color:#fff;background:#26262f;padding:14px 6px;border-radius:16px;font-weight:800;cursor:pointer;transition:.2s}.btn:active{transform:scale(.96)}.btn.primary{background:var(--red)}
+.card{background:var(--card);border:1px solid #ffffff14;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0008}
+.bar{height:10px;background:#2a2a33;border-radius:99px;overflow:hidden}.fill{height:100%;width:64%;background:linear-gradient(90deg,var(--red),var(--red2));border-radius:99px;transition:width .6s}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#111118ee;display:flex;padding:10px;border-top:1px solid #fff1}
+.tab{flex:1;border:0;background:none;color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;padding:8px}.tab.on{color:#fff}.tab.on:after{content:"";display:block;width:6px;height:6px;background:var(--red);border-radius:50%;margin:5px auto 0}
+.modal{display:none;position:fixed;inset:0;background:#000a;place-items:center}.modal.open{display:grid}.sheet{background:#1d1d27;width:min(360px,90vw);padding:20px;border-radius:22px}.sheet input{width:100%;padding:13px;border-radius:12px;border:1px solid #444;background:#111;color:#fff}
+.list{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #fff1;color:#ddd}.neg{color:#ff7b7b}.pos{color:#6fe3a5}
+.hidden{display:none}
+</style></head><body><main class="wrap">
+<div class="top"><div class="logo">R</div><div>Red Tracker</div><div>•••</div></div>
+<div class="label">Total balance</div><div class="balance" id="bal">$0.00</div>
+<div class="actions"><button class="btn primary" onclick="openM('add')">Add</button><button class="btn" onclick="openM('pay')">Pay</button><button class="btn" onclick="showTab('details')">Details</button><button class="btn" onclick="showTab('cards')">Cards</button></div>
+<section id="overview"><div class="card"><h3>Access Money</h3><p style="color:var(--muted)">Savings goal progress</p><div class="bar"><div class="fill" id="goal"></div></div><p id="goalText">64% of goal</p></div><div class="card"><h3>Recent activity</h3><div id="tx"></div></div></section>
+<section id="details" class="hidden"><div class="card"><h3>Details</h3><p>Balance, goal and activity update instantly when you use Add or Pay.</p><div class="list"><span>Balance</span><b id="dBal"></b></div><div class="list"><span>Goal</span><b>$75,000</b></div></div></section>
+<section id="cards" class="hidden"><div class="card"><h3>Cards</h3><div class="list"><span>Red Card •• 4242</span><b>Active</b></div><div class="list"><span>Backup Card •• 8810</span><b>Active</b></div></div></section>
+<section id="discover" class="hidden"><div class="card"><h3>Discover</h3><p>Try Add $250, then Pay $100 — watch the balance and goal move.</p></div></section>
+<section id="transfer" class="hidden"><div class="card"><h3>Transfer</h3><p>Use Add or Pay on Overview to move money in this demo tracker.</p></div></section>
+<section id="monitor" class="hidden"><div class="card"><h3>Monitor</h3><p>Every change is listed in Recent activity on Overview.</p></div></section>
+<section id="account" class="hidden"><div class="card"><h3>Account</h3><p>Your personal tracker. No bank connection.</p></div></section>
+</main>
+<nav class="tabs"><button class="tab on" onclick="showTab('overview',this)">Overview</button><button class="tab" onclick="showTab('discover',this)">Discover</button><button class="tab" onclick="showTab('transfer',this)">Transfer</button><button class="tab" onclick="showTab('monitor',this)">Monitor</button><button class="tab" onclick="showTab('account',this)">Account</button></nav>
+<div class="modal" id="m"><div class="sheet"><h3 id="mt">Add money</h3><input id="amt" type="number" value="250" min="1"><div style="display:flex;gap:10px;margin-top:14px"><button class="btn primary" style="flex:1" onclick="apply()">Apply</button><button class="btn" style="flex:1" onclick="closeM()">Cancel</button></div></div></div>
+<script>
+let bal=123376.78,mode='add';const txs=[['Groceries',-84.20],['Paycheck',2450],['Coffee',-6.50]];
+function fmt(){return '$'+bal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function render(){balEl.textContent=fmt();const p=Math.min(100,Math.max(0,bal/75000*100));goal.style.width=p+'%';goalText.textContent=Math.round(p)+'% of goal';dBal.textContent=fmt();tx.innerHTML=txs.map(x=>`<div class="list"><span>${x[0]}</span><b class="${x[1]<0?'neg':'pos'}">${x[1]<0?'-$':'+$'}${Math.abs(x[1]).toFixed(2)}</b></div>`).join('')}
+const balEl=document.getElementById('bal'),goal=document.getElementById('goal'),goalText=document.getElementById('goalText'),dBal=document.getElementById('dBal'),tx=document.getElementById('tx');
+// count-up
+let shown=0;const iv=setInterval(()=>{shown+=bal/60;if(shown>=bal){shown=bal;clearInterval(iv)}balEl.textContent='$'+shown.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})},16);
+function showTab(id,btn){['overview','details','cards','discover','transfer','monitor','account'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));if(btn)btn.classList.add('on');else{const map={details:3,cards:3};}}
+function openM(m){mode=m;mt.textContent=m==='add'?'Add money':'Pay money';mEl.classList.add('open')}const mEl=document.getElementById('m'),mt=document.getElementById('mt');
+function closeM(){mEl.classList.remove('open')}
+function apply(){const v=parseFloat(amt.value)||0;if(mode==='add'){bal+=v;txs.unshift(['Added money',v])}else{bal-=v;txs.unshift(['Payment',-v])}render();closeM()}
+render();
+</script></body></html>

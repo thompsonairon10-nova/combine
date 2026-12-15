@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Root (system) daemon template for the NovaLink stream server (:17655).
+     WARNING: do not install verbatim — injecting NOVA_STREAM_SECRET_HASH below
+     is mandatory (server fail-fast otherwise crash-loops under KeepAlive).
+     Also inject NOVA_STREAM_TOKEN from a 0600 file if /event is needed;
+     the server logs which vars are set (booleans only).
+     Before installing: set NOVA_STREAM_SECRET_HASH below to the secretHash
+     from ~/.nova-cli/pairing.json (sha256 of the link secret; the server
+     refuses to start without a 64-hex hash). Install:
+       sudo cp com.nova.powers.stream.daemon.plist /Library/LaunchDaemons/
+       sudo chown root:wheel /Library/LaunchDaemons/com.nova.powers.stream.daemon.plist
+       sudo chmod 644 /Library/LaunchDaemons/com.nova.powers.stream.daemon.plist
+       sudo launchctl bootstrap system /Library/LaunchDaemons/com.nova.powers.stream.daemon.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nova.powers.stream</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin/node</string>
+    <string>/Users/aironthompson/Nova-Powers-CLI/cli/nova-stream-server.mjs</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/aironthompson/Nova-Powers-CLI</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>HOME</key>
+    <string>/Users/aironthompson</string>
+    <key>USER</key>
+    <string>aironthompson</string>
+    <key>NOVA_LINK_HOME</key>
+    <string>/Users/aironthompson/.nova-cli</string>
+    <key>NOVA_STREAM_SECRET_HASH</key>
+    <string>SET_FROM_PAIRING_JSON_SECRET_HASH</string>
+    <key>NOVA_GOD_MODE</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/aironthompson/.nova-cli/stream-daemon.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/aironthompson/.nova-cli/stream-daemon.log</string>
+</dict>
+</plist>

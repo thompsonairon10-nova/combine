@@ -2,8 +2,8 @@
 <!-- Nova Combine 15.5.221 (vc313): baked OpenCode pairing too (opencode-origin + opencode-token session slots, minted fresh per build) alongside the vc312 baked Powers pairing; installs auto-pair both links. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="314"
-    android:versionName="15.5.222">
+    android:versionCode="315"
+    android:versionName="15.5.223">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null

@@ -1,0 +1,34 @@
+{
+  "name": "nova-terminal",
+  "version": "1.0.0",
+  "description": "Nova-Powers is the PC-side brain/workshop for Nova: a terminal agent + web UI + MCP tool server that runs on the owner's Windows PC, drives the PC (files, commands, browser, apps, repos), talks to Nova phone over Tailscale, and can modify/repair its own source.",
+  "main": "nova-powers.mjs",
+  "scripts": {
+    "test": "node smoke-test.mjs",
+    "check": "node --check nova-powers.mjs && node --check cli/nova-stream-server.mjs && node --check nova-phone-workshop.mjs && node --check nova-lineage-forge.mjs && node --check cli/nova-hermes.mjs && node --check cli/nova-antigravity.mjs && node --check cli/nova-sister-worker.mjs",
+    "start": "node nova-powers.mjs",
+    "start:stream": "node cli/nova-stream-server.mjs",
+    "start:ui": "node nova-powers-ui/fancy-server.mjs",
+    "start:mcp": "node nova-powers-mcp.mjs start"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "engines": { "node": ">=18" },
+  "type": "module",
+  "dependencies": {
+    "@elevenlabs/client": "^1.42.0",
+    "playwright": "^1.65.2",
+    "playwright-core": "^1.65.2",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thompsonairon10-nova/Nova-Powers-CLI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thompsonairon10-nova/Nova-Powers-CLI/issues"
+  },
+  "homepage": "https://github.com/thompsonairon10-nova/Nova-Powers-CLI#readme"
+}

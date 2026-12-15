@@ -1,0 +1,18 @@
+{
+  // OpenCode ↔ Nova-Powers wiring (template — never commit a real token here).
+  // Install: copy to ~/.config/opencode/opencode.json (machine-local, mode 600)
+  // and replace TOKEN_FROM ~/.nova-cli/nova-powers-mcp-token.txt with a real
+  // Bearer token read from that file on the machine. The Powers MCP server
+  // itself is resident via launchd (com.nova.powers.mcp) on 127.0.0.1:17658
+  // and on the tailnet at https://<mac>.ts.net/mcp (Tailscale Serve).
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/muse-ember-1.1-free",
+  "mcp": {
+    "powers": {
+      "type": "remote",
+      "url": "http://127.0.0.1:17658/mcp",
+      "enabled": true,
+      "headers": { "Authorization": "Bearer TOKEN_FROM_.nova-cli/nova-powers-mcp-token.txt" }
+    }
+  }
+}

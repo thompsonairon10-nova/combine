@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nova.powers.mcp</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin/node</string>
+    <string>/Users/aironthompson/Nova-Powers-CLI/nova-powers-mcp.mjs</string>
+    <string>start</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/aironthompson/Nova-Powers-CLI</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>NOVA_GOD_MODE</key>
+    <string>1</string>
+    <key>HOME</key>
+    <string>/Users/aironthompson</string>
+    <key>USER</key>
+    <string>aironthompson</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/aironthompson/.nova-cli/mcp-daemon.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/aironthompson/.nova-cli/mcp-daemon.log</string>
+</dict>
+</plist>

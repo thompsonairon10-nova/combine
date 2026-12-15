@@ -1,5 +1,10 @@
 # combine — Nova Phone ⇄ Nova-Powers, one project
 
+The phone source is at vc315 / 15.5.223. The Powers CLI source snapshot
+is under `apps/powers-pc/cli/`, alongside the existing PC server and
+terminal-sync components. Both sides include the adaptive runtime memory
+skill. See [the runtime record](docs/readmes/ADAPTIVE-RUNTIME.md).
+
 [Adaptive runtime engineering record](docs/readmes/ADAPTIVE-RUNTIME.md)
 
 One repo, two deployables, one shared link. This repo was empty
