@@ -188,6 +188,16 @@ authorized Linux or source workshop tools for functional tests. Nova allows
 three recovery pivots per turn. Genuine failures are reported in plain language
 and detailed evidence remains in the journal. Existing approval gates remain.
 
+## Nova Snaga Python runner
+
+The combined source mirrors Nova's dynamic Python runner under
+`apps/nova-snaga/`. Python tools run only under macOS `sandbox-exec` or Linux
+`bwrap`, with unsupported or unavailable sandbox runtimes failing closed.
+AST and source-pattern checks are diagnostic only. See
+`docs/readmes/NOVA-SNAGA-PYTHON-SANDBOX.md` and run
+`python3 apps/nova-snaga/tests/test_snaga_runtime_sandbox.py` on macOS to test
+the enforced boundary.
+
 ## Search in the phone Powers terminal
 
 The Commands picker uses a phone asset generated from Powers' canonical CLI
