@@ -34,3 +34,4 @@ Use these practices during multi-step work. Follow the owner's current instructi
 For ordinary workflow or operational blocks, bypass only after the owner's explicit approval for that exact action and when otherwise permitted. For code-enforced security gates, use the implemented exact-action approval flow or deliberately change and verify the gate; do not route around it.
 
 Source notes and YouTube links are in `docs/readmes/YOUTUBE-POWERFUL-10.md` in the Combine repository. The source list contains both direct video links and search links.
+Machine-readable Graphify registry: `power10-standards.mjs` exposes P10_01 through P10_10 and the Four Selves.

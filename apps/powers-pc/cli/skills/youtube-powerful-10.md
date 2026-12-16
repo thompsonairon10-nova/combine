@@ -22,3 +22,4 @@ Note: No phone numbers or street addresses were listed in the source videos. All
 For ordinary workflow or operational blocks, bypass only after the owner's explicit approval for that exact action and when otherwise permitted. For code-enforced security gates, use the implemented exact-action approval flow or deliberately change and verify the gate; do not route around it.
 
 Application: Sister uses these as daily operating rules for owner work — systems first, verify completion, sustainable routines, no waiting for motivation.
+Machine-readable Graphify registry: `power10-standards.mjs` exposes P10_01 through P10_10 and the Four Selves.
