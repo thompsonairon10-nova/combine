@@ -36,3 +36,14 @@ export function planStepText(step, index = 0) {
   const text = values.find(v => typeof v === 'string' && v.trim() && v.trim() !== '[object Object]');
   return text ? text.trim() : 'Step ' + (index + 1) + ' (details unavailable)';
 }
+
+// Recognize explicit model switches sent from a Powers terminal tab.
+// Ordinary commands and model-list requests remain local to the CLI.
+export function parseSharedModelCommand(line) {
+  const input = String(line || '').trim();
+  if (/^\/local$/i.test(input)) return validateTerminalModel('local', '');
+  const match = input.match(/^\/(?:openrouter|or|cloud)\s+([^\s]+)$/i);
+  if (!match) return null;
+  const model = /^(auto|easy|recommended|default|free|pick)$/i.test(match[1]) ? 'openrouter/free' : match[1];
+  return validateTerminalModel('openrouter', model);
+}

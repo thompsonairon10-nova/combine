@@ -20,6 +20,17 @@ async function native(action, ...args) {
 }
 export async function macDesktop(action, args = {}) {
   if (process.platform !== 'darwin') return { ok:false, error:'macOS desktop is available on macOS only.' };
+  if (action === 'ps' || action === 'processes') {
+    try {
+      const { stdout } = await exec('/bin/ps', ['-axo', 'pid=,ppid=,comm='], { timeout: 10000, maxBuffer: 4 * 1024 * 1024 });
+      const filter = String(args.filter || '').toLowerCase();
+      const limit = Math.max(1, Math.min(Number(args.limit) || 40, 500));
+      const output = stdout.split('\n').map(s => s.trim()).filter(s => s && (!filter || s.toLowerCase().includes(filter))).slice(0, limit).join('\n');
+      return { ok: true, output };
+    } catch {
+      return { ok: false, error: 'macOS process listing failed.' };
+    }
+  }
   if (action === 'status' || action === 'screen-info' || action === 'windows') return native(action);
   if (action === 'focus') return native('focus', args.title || '');
   if (action === 'keys') return native('keys', args.sequence || args.value || '');

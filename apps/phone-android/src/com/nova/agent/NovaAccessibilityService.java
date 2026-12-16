@@ -106,15 +106,40 @@ public class NovaAccessibilityService extends AccessibilityService {
         return false;
     }
 
+    // A drive may retain this service after Android unbinds it. Keep the
+    // lifetime on the instance so a later connection cannot revive that drive.
+    private volatile boolean serviceActive = false;
+    private final java.util.concurrent.atomic.AtomicLong serviceGeneration =
+            new java.util.concurrent.atomic.AtomicLong();
+    public long getServiceGeneration() { return serviceGeneration.get(); }
+    public boolean isCurrentGeneration(long generation) {
+        return serviceActive && instance == this && serviceGeneration.get() == generation;
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        serviceGeneration.incrementAndGet();
+        serviceActive = true;
+        interruptHalt = false;
         instance = this;
+    }
+
+    private void stopServiceHands() {
+        serviceActive = false;
+        onInterrupt();
+        if (instance == this) instance = null;
+    }
+
+    @Override
+    public boolean onUnbind(android.content.Intent intent) {
+        stopServiceHands();
+        return super.onUnbind(intent);
     }
 
     @Override
     public void onDestroy() {
-        if (instance == this) instance = null;
+        stopServiceHands();
         super.onDestroy();
     }
 
@@ -140,6 +165,7 @@ public class NovaAccessibilityService extends AccessibilityService {
         // latch release below), and the drive loop reads +
         // consumes the same flag at its step boundaries
         // (consumeInterruptHalt) when no gesture is in flight.
+        serviceGeneration.incrementAndGet();
         interruptHalt = true;
         CountDownLatch l = gestureLatch;
         if (l != null) {
@@ -151,6 +177,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     /** The drive loop's boundary read of the interrupt halt:
      *  true once per interrupt — the read consumes the flag. */
     public boolean consumeInterruptHalt() {
+        if (!serviceActive || instance != this) return true;
         boolean h = interruptHalt;
         interruptHalt = false;
         return h;
@@ -168,6 +195,7 @@ public class NovaAccessibilityService extends AccessibilityService {
      * capped) so a silent system can never hang a run.
      */
     private boolean dispatchGestureConfirmed(GestureDescription g, long strokeMs) {
+        if (handsPaused() || interruptHalt) return false;
         final CountDownLatch latch = new CountDownLatch(1);
         gestureOutcome = GESTURE_PENDING;
         gestureLatch = latch;
@@ -195,7 +223,7 @@ public class NovaAccessibilityService extends AccessibilityService {
         long deadline = System.currentTimeMillis() + waitMs;
         try {
             while (System.currentTimeMillis() < deadline) {
-                if (interruptHalt) {
+                if (!serviceActive || interruptHalt) {
                     // An interrupt mid-gesture: the gesture is
                     // treated as cancelled. The halt is consumed
                     // here so the loop's boundary read does not
@@ -247,8 +275,9 @@ public class NovaAccessibilityService extends AccessibilityService {
     // (readScreen, textAtPoint, peek*, screenshot) are NOT
     // gated: her eyes stay open; only her hands stop.
     private boolean handsPaused() {
+        if (!serviceActive || instance != this || interruptHalt) return true;
         try { return NovaLiveDisplay.automationBlocked(); }
-        catch (Throwable t) { return false; }
+        catch (Throwable t) { return true; }
     }
 
     private static final String HANDS_PAUSED_LINE =

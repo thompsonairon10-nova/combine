@@ -26,7 +26,7 @@ test('successful observations and approval holds do not clear failures', () => {
   assert.equal(t.failures, 0);
 });
 
-test('two failed alternative attempts stop the task', () => {
+test('repeated failed alternatives stop after the recovery budget', () => {
   const t = createRecoveryTracker();
   noteAttempt(t, command('one'), fail);
   noteAttempt(t, command('two'), fail);
@@ -44,11 +44,13 @@ test('verification remains available during recovery', () => {
   assert.equal(checkRecoveryAttempt(t, command('three')).allowed, true);
 });
 
-test('repeated rejected methods stop without executing them', () => {
+test('rejected methods allow time to select an alternative', () => {
   const t = createRecoveryTracker();
   noteAttempt(t, command('one'), fail);
   noteAttempt(t, command('two'), fail);
   assert.equal(checkRecoveryAttempt(t, command('three')).allowed, false);
   assert.equal(checkRecoveryAttempt(t, command('four')).allowed, false);
-  assert.ok(t.blocker);
+  assert.equal(t.blocker, '');
+  assert.equal(checkRecoveryAttempt(t, { tool: 'sandbox_test' }).allowed, true);
+  assert.equal(checkRecoveryAttempt(t, { tool: 'read_file' }).allowed, true);
 });

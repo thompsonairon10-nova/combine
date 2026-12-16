@@ -1,3 +1,4 @@
+import { previewSource } from './nova-sandbox.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -104,18 +105,29 @@ export const NovaSelfHeal = {
     journal({event:'inspect',file:path.basename(file),ok:check.ok,error:check.error||null});
     return check;
   },
-  async repair(name,target,replacement) {
+  async preview(name,target,replacement,testSource = '') {
+    const file=safeFile(name), before=fs.readFileSync(file,'utf8');
+    if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Preview needs an exact source block and replacement text.');
+    const first=before.indexOf(target);
+    if(first<0||before.indexOf(target,first+target.length)>=0)throw new Error('The target must match exactly once; no file changed.');
+    const next=before.slice(0,first)+replacement+before.slice(first+target.length);
+    return { ...previewSource(next,testSource), file:path.basename(file), liveChanged:false };
+  },
+  async repair(name,target,replacement,testSource = '') {
     const file=safeFile(name), before=fs.readFileSync(file,'utf8');
     if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Repair needs an exact source block and replacement text.');
     const first=before.indexOf(target);
     if(first<0||before.indexOf(target,first+target.length)>=0)throw new Error('The target must match exactly once; no file changed.');
-    const backup=snapshot(file);
     const next=before.slice(0,first)+replacement+before.slice(first+target.length);
+    const trial=previewSource(next,testSource);
+    if(!trial.ok)return { ok:false, liveChanged:false, stage:trial.stage, error:trial.error };
+    if(fs.readFileSync(file,'utf8')!==before)return { ok:false, liveChanged:false, error:'Source changed during preview; inspect it again.' };
+    const backup=snapshot(file);
     fs.writeFileSync(file,next,'utf8');
     const check=syntax(file);
     if(!check.ok){fs.writeFileSync(file,before,'utf8');journal({event:'repair-rolled-back',file:path.basename(file),backup,error:check.error});return {ok:false,rolledBack:true,error:check.error,backup};}
     journal({event:'repair-verified',file:path.basename(file),backup});
-    return {ok:true,file:path.basename(file),backup,verified:true};
+    return {ok:true,file:path.basename(file),backup,verified:true,checks:trial.checks};
   },
   async rollback(name) {
     const file=safeFile(name);

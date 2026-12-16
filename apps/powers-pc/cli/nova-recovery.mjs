@@ -50,12 +50,14 @@ function methodFor(act = {}) {
   const tool = String(act.tool || 'unknown');
   if (tool === 'verify') return 'verification';
   if (['run_command', 'debug_run', 'repro', 'rerun_last'].includes(tool)) return 'command';
-  if (['read_file', 'read_window', 'grep', 'search_files', 'glob', 'list_dir'].includes(tool)) return 'inspection';
+  if (['read_file', 'read_window', 'grep', 'search_files', 'glob', 'list_dir'].includes(tool)) return 'inspection:' + tool;
+  if (tool === 'sandbox_test') return 'sandbox';
+  if (tool === 'self_heal' && act.action === 'preview') return 'sandbox';
   return tool;
 }
 
 export function recoveryBlockerText(tool, error) {
-  return `BLOCKED after two failures with the initial method and two with an alternative: ${tool} (${String(error || 'failed').slice(0, 300)}). Preserve the current task state and inspect the recorded error before continuing.`;
+  return `I couldn’t complete the task after several attempts. The last attempt using ${tool} failed: ${String(error || 'failed').slice(0, 300)}. The current task state is preserved for review.`;
 }
 
 /** Check before executing. A cosmetic command or argument change does not
@@ -65,15 +67,14 @@ export function checkRecoveryAttempt(tracker, act = {}) {
   if (tracker.blocker) return { allowed: false, message: tracker.blocker };
   // Verification must remain available after a method switch.
   if (act.tool === 'verify' && (tracker.method !== 'verification' || tracker.alternate)) return { allowed: true };
+  if (method.startsWith('inspection:') || method === 'sandbox') return { allowed: true };
   let message = '';
   if (tracker.failures >= 2 && method === tracker.method) {
-    message = 'The initial method failed twice. Inspect the evidence and use a different method before retrying.';
-  } else if (tracker.failures >= 2 && tracker.alternate && method !== tracker.alternate) {
-    message = 'Finish and verify the selected alternative method before switching again.';
+    message = 'Inspect the original error and select a different available method. A temporary sandbox test is available for JavaScript.';
   }
   if (message) {
     tracker.rejected++;
-    if (tracker.rejected >= 2) tracker.blocker = `BLOCKED: recovery could not select an allowed alternative. ${message}`;
+    if (tracker.rejected >= 6) tracker.blocker = 'The recovery attempts reached their limit. Review the recorded error and available methods before continuing.';
     return { allowed: false, message: tracker.blocker || message };
   }
   return { allowed: true };
@@ -102,8 +103,8 @@ export function noteAttempt(tracker, act = {}, result = {}) {
     tracker.blocker = recoveryBlockerText(tool, error);
     return { action: 'block', tool, signature, count: tracker.failures, error, message: tracker.blocker };
   }
-  if (tracker.failures === 2) {
-    return { action: 'switch', tool, signature, count: 2, error,
+  if ([2, 4, 6].includes(tracker.failures)) {
+    return { action: 'switch', tool, signature, count: tracker.failures, error,
       message: `RECOVERY: Two attempts made no verified progress (${error}). Inspect the evidence and switch to a different method. Verify the result. Changing arguments alone does not reset the counter.` };
   }
   return { action: 'continue', tool, signature, count: tracker.failures, error };

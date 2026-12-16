@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFile } from 'node:child_process';
 import { SisterTools } from './nova-tools.mjs';
+import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 
 const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
 const STORE = process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli');
@@ -30,12 +31,7 @@ export function parseMcpTools() {
 }
 
 export function parseNativeTools() {
-  const src = readRepoFile('nova-powers.mjs');
-  const start = src.indexOf('const TOOL_DEFS');
-  const end = src.indexOf('.map(', start);
-  if (start < 0 || end < 0) return [];
-  const block = src.slice(start, end);
-  return unique([...block.matchAll(/^\s*\[\s*'([a-z0-9_]+)'/gm)].map(m => m[1]));
+  return unique(TOOL_CATALOG.map(([name]) => name));
 }
 
 function listSkillNames() {
@@ -66,7 +62,11 @@ const ASSISTANT_DEFS = {
 function candidatePaths(name) {
   const dirs = String(process.env.PATH || '').split(':').filter(Boolean);
   const known = [
+    join(homedir(), '.local', 'bin'),
+    join(homedir(), '.codex', 'packages', 'standalone', 'current', 'bin'),
     join(homedir(), '.opencode', 'bin'),
+    join(homedir(), '.nvm', 'versions', 'node', 'v22.24.0', 'bin'),
+    join(homedir(), '.cargo', 'bin'),
     '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin',
   ];
   return unique([...dirs, ...known].map(d => join(d, name)));

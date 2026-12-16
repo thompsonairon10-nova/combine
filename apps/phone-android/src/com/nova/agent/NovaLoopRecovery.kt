@@ -98,7 +98,7 @@ object NovaLoopRecovery {
     /** THE TURN RECOVERY BUDGET: pivots one turn may spend.
      *  Compile-time; no runtime door. One — the owner's
      *  worked example is the specification (RP-216-L2). */
-    const val MAX_RECOVERY_PIVOTS: Int = 1
+    const val MAX_RECOVERY_PIVOTS: Int = 3 // Allow additional supported approaches before settling.
 
     // ---------- the attempt's object (target) ----------
 
@@ -400,10 +400,10 @@ object NovaLoopRecovery {
      *  mould — BUILD 67: the answer names the class, the
      *  records carry the exactness). */
     fun blockedLine(tool: String, targetKey: String, kind: String): String =
-        "Stopped — I changed approach once and the different method hit the wall too: " +
+        "I couldn’t complete this task after trying different approaches: " +
             "$tool" + (if (targetKey.isNotEmpty()) " on $targetKey" else "") +
-            " kept failing ($kind) without progress, and this turn's recovery is spent, " +
-            "so I stopped rather than circle between methods. The exact failure stands " +
+            " kept failing ($kind) without progress, and the recovery limit was reached. " +
+            "The exact failure stands " +
             "in the steps above and in my tool record. What's done is in the steps above."
 
     /** The funnel door: the refusal when this call's

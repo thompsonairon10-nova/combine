@@ -1,3 +1,4 @@
+import { resolveAdb } from './nova-adb-path.mjs';
 import { readIndexedDocument } from './nova-document-index.mjs';
 /**
  * Local tools and skills available to Sister without an external agent host.
@@ -9,9 +10,38 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { parseDuckDuckGoResults } from './nova-search-results.mjs';
 
-const ADB_PATH = process.platform === 'win32'
-  ? 'C:\\Users\\Watson\\Documents\\Codex\\2026-11-15\\new-chat\\.android-toolchain\\sdk\\platform-tools\\adb.exe'
-  : (process.env.ADB_PATH || (existsSync(join(homedir(), 'platform-tools', 'adb')) ? join(homedir(), 'platform-tools', 'adb') : 'adb'));
+// Root PATH repair: when Sister is launched by the Electron app, a
+// login item, or any non-login shell, the process inherits a truncated
+// PATH that lacks ~/.local/bin (which ~/.zshrc adds for interactive
+// shells). That made installed tools like `codex` and `rg` look missing.
+// Ensure the per-user bin dirs exist on PATH at module load so every
+// tool (doctor, discovery, child processes) sees them. Idempotent.
+export function ensureUserPath() {
+  const sep = process.platform === 'win32' ? ';' : ':';
+  const parts = String(process.env.PATH || '').split(sep).filter(Boolean);
+  const candidates = [
+    join(homedir(), '.local', 'bin'),
+    join(homedir(), '.cargo', 'bin'),
+    join(homedir(), '.codex', 'packages', 'standalone', 'current', 'bin'),
+    join(homedir(), '.opencode', 'bin'),
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
+  ];
+  let changed = false;
+  for (const dir of candidates) {
+    if (parts.includes(dir)) continue;
+    try { if (!existsSync(dir)) continue; } catch {}
+    parts.push(dir);
+    changed = true;
+  }
+  if (changed) {
+    try { process.env.PATH = parts.join(sep); } catch {}
+  }
+  return String(process.env.PATH || '');
+}
+ensureUserPath();
+
+const ADB_PATH = resolveAdb();
 
 // Platform default shell for exec(): PowerShell on Windows, the user's
 // login shell ($SHELL) elsewhere, falling back to /bin/sh.
@@ -271,6 +301,15 @@ export const SisterTools = {
       const s = String(path);
       if (!found.some(f => f.path.toLowerCase() === s.toLowerCase())) found.push({ path: s, via });
     };
+    if (process.platform === 'darwin') {
+      const found = [];
+      const dirs = String(process.env.PATH || '').split(':').filter(Boolean);
+      const candidates = [raw, ...dirs.map(dir => join(dir, raw)), join('/Applications', raw.endsWith('.app') ? raw : raw + '.app'), join(homedir(), 'Applications', raw.endsWith('.app') ? raw : raw + '.app')];
+      for (const path of candidates) {
+        if (existsSync(path) && !found.some(item => item.path === path)) found.push({ path, via: 'macOS path' });
+      }
+      return { ok: found.length > 0, found, searched: ['PATH', '/Applications', '~/Applications'] };
+    }
     const base = raw.replace(/\.[a-z0-9]+$/i, '');
     const exts = String(process.env.PATHEXT || '.EXE;.CMD;.BAT;.PS1;.COM').split(';').map(s => s.trim()).filter(Boolean);
     const candidates = [...new Set([raw, ...exts.map(e => base + e.toLowerCase()), ...exts.map(e => base + e)])];
@@ -355,6 +394,18 @@ export const SisterTools = {
     const target = String(app || '').trim();
     if (!target) return { ok: false, error: 'launch_terminal_app needs an app/command name.' };
     const argList = Array.isArray(args) ? args.map(String) : String(args || '').split(/\s+/).filter(Boolean);
+    if (process.platform === 'darwin') {
+      const quote = value => "'" + String(value).replace(/'/g, "'\\''") + "'";
+      const command = [target, ...argList].map(quote).join(' ');
+      const script = 'on run argv\ntell application "Terminal"\nactivate\ndo script (item 1 of argv)\nend tell\nend run';
+      return await new Promise(resolve => {
+        execFile('/usr/bin/osascript', ['-e', script, command], { timeout: 15000 }, err => {
+          resolve(err ? { ok: false, error: 'macOS Terminal launch failed. Check the macOS Automation permission prompt.', app: target }
+            : { ok: true, app: target, args: argList, note: 'Opened in macOS Terminal.' });
+        });
+      });
+    }
+
     return await new Promise((resolve) => {
       try {
         let settled = false;
@@ -530,9 +581,28 @@ export const SisterTools = {
         resolve({ name, ok: !err, output: String(stdout||stderr||err?.message||'').trim().slice(0, 500) });
       });
     });
-    for (const [name, cmd] of [['node','node -v'],['npm','npm -v'],['git','git --version'],['rg','rg --version']]) {
+    for (const [name, cmd] of [['node','node -v'],['npm','npm -v'],['git','git --version']]) {
       // eslint-disable-next-line no-await-in-loop
       checks.push(await run(name, cmd));
+    }
+    // rg: launching process may lack ~/.local/bin on PATH even though
+    // the user's shell (~/.zshrc) adds it. Fallback to the explicit
+    // per-user install path, same pattern as Python below.
+    {
+      let rgCheck = await run('rg', 'rg --version');
+      if (!rgCheck.ok) {
+        const candidates = [
+          join(homedir(), '.local', 'bin', process.platform === 'win32' ? 'rg.exe' : 'rg'),
+          '/opt/homebrew/bin/rg', '/usr/local/bin/rg',
+          join(homedir(), '.cargo', 'bin', process.platform === 'win32' ? 'rg.exe' : 'rg'),
+        ];
+        for (const p of candidates) {
+          if (!existsSync(p)) continue;
+          const alt = await run('rg', `"${p}" --version`);
+          if (alt.ok) { rgCheck = alt; break; }
+        }
+      }
+      checks.push(rgCheck);
     }
     // Python: PATH may resolve the WindowsApps stub (exit-code lies /
     // opens the Store) ahead of real installs depending on how this
@@ -1315,9 +1385,7 @@ export const SisterTools = {
       }
       break;
     }
-    const adbBin = process.env.ADB_PATH || (process.platform === 'win32'
-      ? 'C:\\Users\\Watson\\Documents\\Codex\\2026-11-15\\new-chat\\.android-toolchain\\sdk\\platform-tools\\adb.exe'
-      : 'adb');
+    const adbBin = resolveAdb();
     let adb = [];
     const ar = await runFile(adbBin, ['devices']);
     if (ar.ok) adb = parseAdbDevices(ar.stdout);
@@ -1384,9 +1452,7 @@ export const SisterTools = {
         return { ok: false, kind: 'url', url: spec, error: String(e?.message || e).slice(0, 200) };
       }
     }
-    const adbBin = process.env.ADB_PATH || (process.platform === 'win32'
-      ? 'C:\\Users\\Watson\\Documents\\Codex\\2026-11-15\\new-chat\\.android-toolchain\\sdk\\platform-tools\\adb.exe'
-      : 'adb');
+    const adbBin = resolveAdb();
     if (/^emulator-\d+$/.test(spec) || (opts.kind === 'adb' && spec.includes(':'))) {
       if (spec.includes(':')) await runFile(adbBin, ['connect', spec]);
       const r = await runFile(adbBin, ['devices']);

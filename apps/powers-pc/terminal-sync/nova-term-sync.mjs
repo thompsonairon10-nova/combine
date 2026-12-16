@@ -17,6 +17,7 @@ import { execFile, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { randomBytes } from 'node:crypto';
+import { parseSharedModelCommand, writeTerminalModelSelection } from '../cli/nova-terminal-model.mjs';
 
 const STORE = process.env.NOVA_STORE || join(homedir(), '.nova-cli');
 const TOKEN_FILE = join(STORE, 'term-token.txt');
@@ -85,7 +86,7 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
   function spawnPowersTab(sess) {
     const child = spawn(process.execPath, [CLI_PATH], {
       cwd: CLI_CWD,
-      env: { ...process.env, NOVA_TERMINAL_MIRROR_FILE: sess.mirrorFile, NOVA_TERMINAL_MODEL_FOLLOW: '0' },
+      env: { ...process.env, NOVA_TERMINAL_MIRROR_FILE: sess.mirrorFile, NOVA_TERMINAL_MODEL_FOLLOW: '1' },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     sess.child = child;
@@ -168,6 +169,27 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
       const from = Math.max(0, since - start);
       return send(res, 200, { total: sh.total, lines: sh.lines.slice(from) });
     }
+    if (req.method === 'POST' && url.pathname === '/term/clear') {
+      // Owner 2026-12-14: clear one session's messages on the PC.
+      // powers mirror -> truncate the mirror log the callback reads;
+      // powers tabs -> truncate their mirror file; shell tabs ->
+      // drop the in-memory ring. Pairing/ledger/connections untouched.
+      let rawC = '';
+      for await (const part of req) { rawC += part; if (rawC.length > 4096) break; }
+      let sessId = 'powers';
+      try { sessId = String(JSON.parse(rawC).session || 'powers'); } catch {}
+      try {
+        if (sessId === 'powers') {
+          try { writeFileSync(join(STORE, 'terminal-mirror.log'), ''); } catch {}
+          return send(res, 200, { ok: true, session: sessId });
+        }
+        const pt = powersTabs.get(sessId);
+        if (pt) { try { writeFileSync(pt.mirrorFile, ''); } catch {} return send(res, 200, { ok: true, session: sessId }); }
+        const sh = shellSessions.get(sessId);
+        if (sh) { sh.lines = []; sh.total = 0; return send(res, 200, { ok: true, session: sessId }); }
+        return send(res, 404, { error: 'Unknown session.' });
+      } catch (e) { return send(res, 500, { error: String(e?.message || e) }); }
+    }
     if (req.method === 'POST' && url.pathname === '/term/input') {
       let raw = '';
       for await (const part of req) {
@@ -186,6 +208,10 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
         if (sessId !== 'powers' && !sh && !pt) return send(res, 404, { error: 'Unknown session.' });
         if (pt) {
           if (pt.dead || !pt.child) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
+          // Phone model picks are shared by every Powers tab and the Mac REPL.
+          // Save before forwarding so the next request cannot restore an older choice.
+          const selected = parseSharedModelCommand(line);
+          if (selected) writeTerminalModelSelection(join(homedir(), '.nova-cli'), selected.provider, selected.model);
           pt.child.stdin.write(line + '\n');
         } else if (sh) await runShell(sh, line); else await enqueue(line);
         return send(res, 200, { ok: true });

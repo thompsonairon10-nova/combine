@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { resolveAdb } from './nova-adb-path.mjs';
 /**
  * SisterPhoneDebug - real ADB debugging hands for PC Nova.
  *
@@ -20,10 +21,7 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
 
-const ADB_PATH = process.env.NOVA_ADB || process.env.ADB_PATH ||
-  (process.platform === 'win32'
-    ? 'C:\\Users\\Watson\\Documents\\Codex\\2026-11-15\\new-chat\\.android-toolchain\\sdk\\platform-tools\\adb.exe'
-    : (existsSync(join(homedir(), 'platform-tools', 'adb')) ? join(homedir(), 'platform-tools', 'adb') : 'adb'));
+const ADB_PATH = resolveAdb();
 
 const DEFAULT_PACKAGE = process.env.NOVA_PHONE_PACKAGE || 'com.nova.agent';
 const MAX_OUTPUT = 60_000;
@@ -31,9 +29,16 @@ const KEY_MATERIAL = /(?:\.jks\b|\.p12\b|\.keystore\b|private[._-]?key|nova-rele
 
 let adbReady = false;
 
-function deviceArgs() {
-  const serial = String(process.env.NOVA_ADB_SERIAL || '').trim();
-  return serial ? ['-s', serial] : [];
+async function targetArgs(args) {
+  if (['start-server', 'devices', 'connect', 'disconnect', 'pair', 'version', 'kill-server'].includes(args[0])) return { ok: true, args };
+  const listing = await new Promise(resolve => execFile(ADB_PATH, ['devices', '-l'],
+    { timeout: 15000, encoding: 'utf8', windowsHide: true },
+    (err, stdout) => resolve({ err, stdout })));
+  if (listing.err) return { ok: false, error: 'ADB device listing failed.' };
+  const devices = String(listing.stdout || '').split(/\r?\n/).slice(1).map(line => line.trim()).filter(Boolean)
+    .map(line => { const [serial, state] = line.split(/\s+/); return { serial, state }; });
+  const selected = selectAdbDevice(devices, process.env.NOVA_ADB_SERIAL);
+  return selected.ok ? { ok: true, args: ['-s', selected.device.serial, ...args] } : selected;
 }
 
 function cap(text) {
@@ -42,11 +47,13 @@ function cap(text) {
   return `${s.slice(0, MAX_OUTPUT)}\n…[truncated ${s.length - MAX_OUTPUT} chars]`;
 }
 
-function adb(args, { timeout = 30_000 } = {}) {
+async function adb(args, { timeout = 30_000 } = {}) {
+  const target = await targetArgs(args);
+  if (!target.ok) return { ...target, output: target.error };
   return new Promise(resolve => {
     execFile(
       ADB_PATH,
-      [...deviceArgs(), ...args],
+      target.args,
       { timeout, maxBuffer: 16 * 1024 * 1024, windowsHide: true, encoding: 'utf8' },
       (err, stdout, stderr) => {
         const output = cap(err ? (stderr || stdout || err.message) : stdout);
@@ -62,11 +69,13 @@ function adb(args, { timeout = 30_000 } = {}) {
 }
 
 /** Binary pull of a screen capture straight to a local PNG file. */
-function adbBinary(args, { timeout = 30_000 } = {}) {
+async function adbBinary(args, { timeout = 30_000 } = {}) {
+  const target = await targetArgs(args);
+  if (!target.ok) return { ok: false, data: null, error: target.error };
   return new Promise(resolve => {
     execFile(
       ADB_PATH,
-      [...deviceArgs(), ...args],
+      target.args,
       { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true, encoding: 'buffer' },
       (err, stdout) => resolve({ ok: !err, data: err ? null : stdout, error: err?.message })
     );
@@ -92,6 +101,21 @@ async function deviceList() {
       return { serial, state, detail: rest.join(' ') };
     });
   return { ok: true, devices, output: res.output };
+}
+
+// ADB authorizes each phone independently. Never choose among multiple
+// devices implicitly or try to authorize or connect one automatically.
+export function selectAdbDevice(devices, requested = '') {
+  const serial = String(requested || '').trim();
+  if (serial) {
+    const device = devices.find(d => d.serial === serial);
+    return device?.state === 'device' ? { ok: true, device } :
+      { ok: false, error: 'The selected ADB device is missing or unauthorized.', devices };
+  }
+  const ready = devices.filter(d => d.state === 'device');
+  if (ready.length === 1) return { ok: true, device: ready[0] };
+  if (ready.length > 1) return { ok: false, error: 'Multiple authorized ADB devices. Set NOVA_ADB_SERIAL to the intended serial.', devices };
+  return { ok: false, error: 'No authorized ADB device. Authorize this computer on the phone first.', devices };
 }
 
 async function pidOf(pkg) {
@@ -122,9 +146,9 @@ export const SisterPhoneDebug = {
   async state(pkg = DEFAULT_PACKAGE) {
     await ensure();
     const list = await deviceList();
-    if (!list.devices.length) {
-      return { ok: false, error: 'No ADB device is attached. Turn on USB debugging and authorize this PC.', devices: [] };
-    }
+    if (!list.ok) return { ok: false, error: 'ADB device listing failed.', output: list.output };
+    const selected = selectAdbDevice(list.devices, process.env.NOVA_ADB_SERIAL);
+    if (!selected.ok) return selected;
     const [model, release, sdk, size, density, pid, version, battery] = await Promise.all([
       adb(['shell', 'getprop', 'ro.product.model']),
       adb(['shell', 'getprop', 'ro.build.version.release']),
@@ -138,12 +162,12 @@ export const SisterPhoneDebug = {
     const level = (battery.output.match(/level:\s*(\d+)/) || [])[1] || '';
     return {
       ok: true,
-      device: { serial: list.devices[0].serial, model: model.output, android: release.output, sdk: sdk.output },
+      device: { serial: selected.device.serial, model: model.output, android: release.output, sdk: sdk.output },
       app: { package: pkg, pid: pid.output.trim() || null, running: Boolean(pid.output.trim()), version },
       screen: { size: size.output, density: density.output },
       battery: level ? `${level}%` : '',
       output: [
-        `${model.output} · Android ${release.output} (API ${sdk.output}) · ${list.devices[0].serial}`,
+        `${model.output} · Android ${release.output} (API ${sdk.output}) · ${selected.device.serial}`,
         `${pkg} · ${pid.output.trim() ? `pid ${pid.output.trim()}` : 'not running'}${version ? ` · ${version}` : ''}`,
         `${size.output} · ${density.output}${level ? ` · battery ${level}%` : ''}`,
       ].join('\n'),

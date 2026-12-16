@@ -2539,95 +2539,124 @@ open class NovaMainActivity : Activity() {
         Thread {
             val fetched = try { NovaPcTerminal.termModelsList(this) } catch (e: Exception) { null }
             runOnUiThread {
-                val labels = mutableListOf<String>()
-                val cmds = mutableListOf<String>()
                 val ids = fetched?.first.orEmpty()
-                val selected = fetched?.second ?: ""
-                if (ids.isNotEmpty()) {
-                    for (id in ids) {
-                        labels.add(id + if (id == selected) " ★" else "")
-                        cmds.add("/openrouter " + id)
-                    }
-                } else {
-                    labels.addAll(listOf("meta/muse-ember — Nova's model ★", "openrouter/free — free Router pick", "z-ai/glm-5.3-flash — fast OpenRouter", "stepfun/step-3.5-flash:free — free flash"))
-                    cmds.addAll(listOf("/openrouter meta/muse-ember", "/openrouter openrouter/free", "/openrouter z-ai/glm-5.3-flash", "/openrouter stepfun/step-3.5-flash:free"))
-                }
+                val selected = fetched?.second.orEmpty()
+                val models = (ids.ifEmpty { listOf(
+                    "meta/muse-ember", "openrouter/free",
+                    "z-ai/glm-5.3-flash", "stepfun/step-3.5-flash:free"
+                ) }).distinct()
+                val labels = models.map { id ->
+                    id + if (id == selected) "  ★  Current" else ""
+                }.toMutableList()
+                val commands = models.map { "/openrouter $it" }.toMutableList()
                 labels.add("Mac local model")
-                cmds.add("/local")
-                val d = android.app.AlertDialog.Builder(this)
-                    .setTitle("Change model (Powers session) — all OpenRouter models")
-                    .setItems(labels.toTypedArray()) { dialog, which ->
-                        val cmd = cmds.getOrNull(which) ?: return@setItems
-                        val session = pcTermSessionId
-                        val label = labels[which]
-                        val routed = if (session == "powers") {
-                            if (cmd == "/local") "[ctrl] model local"
-                            else "[ctrl] model openrouter " + cmd.removePrefix("/openrouter ")
-                        } else cmd
-                        Thread {
-                            val sent = NovaPcTerminal.termSend(this, routed, session)
-                            runOnUiThread {
-                                appendPcTerm(if (sent) "⛭ model requested → $label\n"
-                                    else "[model selection not sent — Powers terminal is unreachable]\n")
-                            }
-                        }.apply { isDaemon = true }.start()
-                        dialog.dismiss()
-                    }
-                    .setNegativeButton("Close", null)
-                    .show()
+                commands.add("/local")
+                showPcTermSearchDialog(
+                    "Powers models",
+                    "Search by any letter or model name",
+                    labels
+                ) { which ->
+                    val cmd = commands.getOrNull(which) ?: return@showPcTermSearchDialog
+                    val session = pcTermSessionId
+                    val label = labels[which]
+                    val routed = if (session == "powers") {
+                        if (cmd == "/local") "[ctrl] model local"
+                        else "[ctrl] model openrouter " + cmd.removePrefix("/openrouter ")
+                    } else cmd
+                    Thread {
+                        val sent = NovaPcTerminal.termSend(this, routed, session)
+                        runOnUiThread {
+                            appendPcTerm(if (sent) "⛭ model requested → $label\n"
+                                else "[model selection not sent — Powers terminal is unreachable]\n")
+                        }
+                    }.apply { isDaemon = true }.start()
+                }
             }
         }.apply { isDaemon = true }.start()
     }
 
     private fun showPcTermCommands() {
-        val items = listOf(
-            "/status — Powers + link status",
-            "/jobs — running and recent jobs",
-            "/busy queue — queue messages while she works",
-            "/queue — show queued messages",
-            "/steer <text> — steer her current step",
-            "/interrupt — interrupt the current run",
-            "/stop — stop the current run",
-            "/clear — clear the PC terminal mirror",
-            "/models — list models",
-            "/model <id> — switch model",
-            "/pick <n> — pick a model by number",
-            "/provider — provider status and switching",
-            "/openrouter [model] — switch to OpenRouter",
-            "/local — use the local model",
-            "/level <low|medium|high> — reasoning level",
-            "/save — save the model choice",
-            "/rag <query> — search memory, Obsidian, skills",
-            "/learn — learn from all agents (status|sync)",
-            "/memory — recall / search / remember",
-            "/route <task> — auto-route: debug→OpenCode, phone→Nova, Antigravity→agy, memory→RAG",
-            "/live — start live voice (Gemini when its key is set)",
-            "/gemini start|stop|status — Gemini Live bridge (manual only)",
-            "/theme — nova|classic|banner|logo",
-            "/banner — show the boot banner",
-            "/logo — show the Nova logo art",
-            "skills — list her skills (typed, no slash)",
-            "phone status — phone link status (typed)",
-            "debug state — debug snapshot (typed)",
-            "pc ps — PC processes (typed)",
-            "browser open <url> — open the browser (typed)",
-            "app create <name> — create an app (typed)",
-            "/antigravity — status|ask|new|send|metadata (agy)",
-            "/opencode — status|ask|new|send|metadata",
-            "/hermes — status|ask|new|send|metadata"
-        )
-        val inserts = listOf("/status", "/jobs", "/busy queue", "/queue", "/steer ", "/interrupt", "/stop", "/clear", "/models", "/model ", "/pick ", "/provider ", "/openrouter ", "/local", "/level ", "/save", "/rag ", "/learn ", "/memory ", "/route ", "/live", "/gemini ", "/theme ", "/banner", "/logo", "skills", "phone status", "debug state", "pc ps", "browser open ", "app create ", "/antigravity ", "/opencode ", "/hermes ")
-        val d = android.app.AlertDialog.Builder(this)
-            .setTitle("All slash commands")
-            .setItems(items.toTypedArray()) { dialog, which ->
-                val ins = inserts.getOrNull(which) ?: return@setItems
-                pcTermInputField?.setText(ins)
-                pcTermInputField?.setSelection(ins.length)
-                pcTermInputField?.requestFocus()
-                dialog.dismiss()
+        Thread {
+            val fetched = try { NovaPcTerminal.termCommandsList(this) } catch (e: Exception) { null }
+            runOnUiThread {
+                val catalog = fetched.orEmpty()
+                val labels = if (catalog.isNotEmpty()) {
+                    catalog.map { "${it.command}  —  ${it.description}" }
+                } else {
+                    listOf(
+                        "/help  —  Show available Powers commands",
+                        "/status  —  Show provider and model status",
+                        "/models  —  Search available models",
+                        "/run  —  Run a command",
+                        "/read  —  Read a file",
+                        "/phone  —  Phone tools",
+                        "/git  —  Git operations",
+                        "/github  —  GitHub tools"
+                    )
+                }
+                val commands = if (catalog.isNotEmpty()) catalog.map { it.command + " " }
+                    else listOf("/help", "/status", "/models", "/run ", "/read ", "/phone ", "/git ", "/github ")
+                showPcTermSearchDialog(
+                    if (catalog.isNotEmpty()) "All Powers commands" else "Common commands — connect to load the full list",
+                    "Search commands or what they do",
+                    labels
+                ) { which ->
+                    val ins = commands.getOrNull(which) ?: return@showPcTermSearchDialog
+                    pcTermInputField?.setText(ins)
+                    pcTermInputField?.setSelection(ins.length)
+                    pcTermInputField?.requestFocus()
+                }
             }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun showPcTermSearchDialog(
+        title: String,
+        hint: String,
+        labels: List<String>,
+        onSelect: (Int) -> Unit
+    ) {
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@NovaMainActivity, 18), NovaUi.dp(this@NovaMainActivity, 8),
+                NovaUi.dp(this@NovaMainActivity, 18), NovaUi.dp(this@NovaMainActivity, 4))
+        }
+        val search = android.widget.EditText(this).apply {
+            this.hint = hint
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setPadding(NovaUi.dp(this@NovaMainActivity, 12), 0, NovaUi.dp(this@NovaMainActivity, 12), 0)
+        }
+        content.addView(search, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 48)))
+        val list = android.widget.ListView(this)
+        content.addView(list, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 420)))
+        var shown = labels.indices.toList()
+        val adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1,
+            shown.map { labels[it] }.toMutableList())
+        list.adapter = adapter
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(content)
             .setNegativeButton("Close", null)
-            .show()
+            .create()
+        list.setOnItemClickListener { _, _, position, _ ->
+            val originalIndex = shown.getOrNull(position) ?: return@setOnItemClickListener
+            onSelect(originalIndex)
+            dialog.dismiss()
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim().orEmpty()
+                shown = labels.indices.filter { query.isEmpty() || labels[it].contains(query, ignoreCase = true) }
+                adapter.clear()
+                adapter.addAll(shown.map { labels[it] })
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        dialog.show()
     }
 
     private fun appendPcTermLines(lines: List<String>) {

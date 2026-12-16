@@ -8769,6 +8769,7 @@ object NovaChat {
             // step), and returns the exit state, exit code and log tail.
             // The vc73 refusal ("Shell tools do not run on this phone") is
             // retired by wiring, not by wording.
+            "sandbox_test" -> NovaSandbox.run(args, appCtx.cacheDir)
             "bash", "shell", "exec", "linuxRunCommand" -> NovaChatDoors.runShellTool(args)
             "build_project" -> NovaChatDoors.buildProjectTool(args)
             "build_app" -> NovaChatDoors.buildAppTool(args)

@@ -66,8 +66,8 @@ provider/model selection only.
 ### God mode (always on, no toggle)
 
 God mode is simply how she runs — there is no env var, config switch or
-UI toggle for it. In the real runtime paths it bypasses the MCP
-`approved:true` gate (full-token callers) and the dangerous-git block, and
+UI toggle for it. In the real runtime paths it leaves the MCP
+`approved:true` gate in force for full-token callers and bypasses the dangerous-git block, and
 shows as `GOD_MODE=on` in `--status` / `godMode:true` in MCP status. It
 does **not** bypass the signing-key transfer block, secret redaction, or
 the read-only MCP token's read-only limit — those fences stay in every mode.
@@ -212,6 +212,13 @@ Read/search: `read_file`, `read_window`, `list_dir`, `glob`, `grep`, `parse_erro
 
 Commands/debug (approval): `run_command`, `debug_run`, `verify`, `rerun_last`,
 `launch_terminal_app`, `install_repo`, `watch_repo`, `set_model`, `auto_learn`, `vault`
+
+The MCP `verify` response is compact evidence for the phone: verdict, exit code,
+timeout/cancel state, duration, working directory, log path, up to eight diagnostic
+locations, and a bounded output tail. Large output is truncated while preserving
+the useful ending; `nova-verification-evidence.mjs` owns this formatting and its
+regression tests are in `tests/verification-evidence.test.mjs`. After changing the
+MCP source, restart the MCP service before relying on the live phone handoff.
 
 File changes (approval): `write_file`, `edit_file`
 

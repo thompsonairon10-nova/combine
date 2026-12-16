@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText } from '../nova-terminal-model.mjs';
+import { parseSharedModelCommand, validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText } from '../nova-terminal-model.mjs';
 
 test('model selection validates input and survives a local read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nova-model-test-'));
@@ -25,4 +25,11 @@ test('plan steps render readable text without object coercion', () => {
   assert.equal(planStepText({ text: 'Build' }), 'Build');
   assert.equal(planStepText({ text: {} }, 2), 'Step 3 (details unavailable)');
   assert.equal(planStepText('[object Object]', 0), 'Step 1 (details unavailable)');
+});
+
+test('explicit phone tab model switches resolve to the shared selection', () => {
+  assert.deepEqual(parseSharedModelCommand('/openrouter z-ai/glm-5.3-flash'), { provider: 'openrouter', model: 'z-ai/glm-5.3-flash' });
+  assert.deepEqual(parseSharedModelCommand('/local'), { provider: 'local', model: '' });
+  assert.deepEqual(parseSharedModelCommand('/or free'), { provider: 'openrouter', model: 'openrouter/free' });
+  for (const line of ['/models', '/openrouter', 'hello', '/openrouter bad;command']) assert.equal(parseSharedModelCommand(line), null);
 });

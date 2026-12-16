@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { verificationEvidence } from './nova-verification-evidence.mjs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,11 +16,8 @@ const READONLY_TOKEN_FILE = path.join(STORE, 'nova-powers-mcp-readonly-token.txt
 const CONNECTION_FILE = path.join(STORE, 'nova-powers-mcp-connection.json');
 const ENABLE_FILE = path.join(STORE, 'nova-powers-mcp-enabled');
 
-// God mode is simply how she runs (owner order): no toggle, env var, or
-// config switch. The full-token caller's approved:true gate is bypassed
-// in the runtime path below; the read-only token stays read-only
-// regardless (enforced before this is consulted). Keep in sync with
-// isGodMode() in nova-tools.mjs.
+// God mode may remain active for local behavior, but MCP tool approvals
+// are enforced for every full-token caller. Read-only tokens stay read-only.
 function isGodMode() {
   return true;
 }
@@ -384,7 +382,7 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       const level = ['low','medium','high'].includes(String(args.level || '').toLowerCase()) ? String(args.level).toLowerCase() : '';
       const localOnly = typeof args.localOnly === 'boolean' ? args.localOnly : undefined;
       const mode = ['workshop','chat','phone_help'].includes(String(args.mode || '').toLowerCase()) ? String(args.mode).toLowerCase() : 'workshop';
-      if (!isGodMode() && args.approved !== true) return approvalError(toolName);
+      if (args.approved !== true) return approvalError(toolName);
       const work = async () => {
       busy = true;
       if (!quiet) process.stdout.write(`[Nova-Powers MCP] Started one authenticated phone request (${mode}).\n`);
@@ -452,7 +450,7 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
     const allowed = new Set(mcpTools().map(t => t.name));
     if (!mapped || !allowed.has(toolName)) return fail(-32602, `Unknown tool: ${toolName || '(empty)'}`);
 
-    if (!isGodMode() && needsApproval(toolName, args) && args.approved !== true) return approvalError(toolName);
+    if (needsApproval(toolName, args) && args.approved !== true) return approvalError(toolName);
 
     const action = { ...args, tool: mapped };
     // normalize a few friendly aliases
@@ -464,7 +462,9 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       const { executeAction, callLLM } = await import(pathToFileURL(entry).href);
       if (typeof executeAction !== 'function') throw new Error('Nova-Powers executeAction export is unavailable.');
       const result = await executeAction(action, typeof callLLM === 'function' ? (items, maxTokens) => callLLM(items, maxTokens, {}) : async () => { throw new Error('No LLM callback available for this direct MCP tool call. Use nova_powers_task for autonomous multi-step work.'); }, undefined);
-      const text = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+      const response = mapped === 'verify' && result && typeof result === 'object' && 'verdict' in result
+        ? verificationEvidence(result) : result;
+      const text = typeof response === 'string' ? response : JSON.stringify(response, null, 2);
       const _resultObj = { isError: !!(result && result.ok === false), content: [{ type: 'text', text: String(text).slice(0, 24000) }] };
       if (wantsStream2) { stopKeepalive(); try { res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: _resultObj })}\n\n`); res.end(); } catch {} return; }
       stopKeepalive();

@@ -15,6 +15,8 @@ import java.net.URL
  * null here, and the caller runs the existing on-device
  * executor unchanged. No fake runtime, ever.
  */
+data class PcTermCommand(val command: String, val description: String)
+
 object NovaPcTerminal {
 
     private fun prefs(ctx: Context) =
@@ -105,6 +107,21 @@ object NovaPcTerminal {
             val enc = java.net.URLEncoder.encode(session, "UTF-8")
             val (code, text) = callTerm(ctx, host, "GET", "http://$host:17656/term/state?since=$since&session=$enc", null) ?: return null
             if (code !in 200..299) null else JSONObject(text)
+        } catch (e: Exception) { null }
+    }
+
+    /** Read the build-time catalog generated from Powers' actual CLI tools. */
+    fun termCommandsList(ctx: Context): List<PcTermCommand>? {
+        return try {
+            val text = ctx.assets.open("powers-terminal-commands.json").bufferedReader().use { it.readText() }
+            val arr = org.json.JSONArray(text)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val command = item.optString("command", "").trim()
+                    if (command.startsWith("/")) add(PcTermCommand(command, item.optString("description", "").trim()))
+                }
+            }.takeIf { it.isNotEmpty() }
         } catch (e: Exception) { null }
     }
 

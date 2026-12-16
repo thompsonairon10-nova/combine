@@ -39,7 +39,7 @@ test('controller switches methods and stops after alternative failures offline',
     const line = r.stdout.split('\n').find(x => x.startsWith('RESULT '));
     assert.ok(line, r.stdout.slice(-1000));
     const result = JSON.parse(line.slice(7));
-    assert.match(result.result, /BLOCKED/);
+    assert.match(result.result, /couldn.t complete the task after several attempts/i);
     assert.equal(result.calls, 4);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

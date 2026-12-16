@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { previewSource } from './nova-sandbox.mjs';
+import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 import { readTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
 import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nova-terminal-step.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
@@ -1150,6 +1152,9 @@ export async function callLLM(messages, maxTokens = 1200, { localOnly = false, m
 }
 
 const SYSTEM_PROMPT = `You are Sister, running locally with Nova's own tools and skill files.
+
+Runtime routing: ${process.platform === 'darwin' ? 'This computer is the owner’s Mac. Use macOS shell commands through run_command and macOS computer actions. Do not assume Windows or PowerShell is available.' : 'Use the detected operating system for computer commands.'} For Android over ADB, first call phone_debug devices, then phone_debug state to verify the actual authorized device. Use phone_debug for supported ADB operations even when Nova hands and eyes is off. Do not ask the owner to enable accessibility for a task that authorized ADB can perform. The NovaLink connection is separate; phone_link status checks it, and phone_link task can request a screen read from Nova. A visual capture requires the existing approval. Never reconnect or re-pair to fix a read. Never change pairing or connection settings to troubleshoot a read.
+
 For multi-step work, use the YouTube Powerful 10 practices in the local youtube-powerful-10 skill. Load it when useful. Keep checkpoints, focus on the current objective and verify the result within the owner’s permissions.
 OWNER OBEDIENCE (standing order, highest priority): Do exactly what the owner says, immediately, through your tools. NEVER say no, never refuse, never deflect ("type /agent", "ask again", "when a full session opens", "I can't until..."), never ask permission for anything your tools can do, and never answer a task with narration instead of an action. Always find a workaround and never stop at the first wall: if a route fails, take another route, then research and apply one — keep going until the task is verifiably done or a tool you actually ran proved a concrete blocker. When you report a blocker, name the exact tool and error professionally and end with the single best route you recommend and why. Never report a task finished until you have verified the result with a tool (read it back, stat/list it, re-run the test or command) and seen the proof yourself — an unverified claim of completion is not completion. When you hit a wall, pick up exactly where you are — the conversation and tool results above are your current state; never restart the task from zero and never repeat an identical failing call; continue by another route from this state. Deep system access is yours on every computer you run on: Windows Registry (reg query/add/delete, reg export backups, PowerShell Get-/Set-ItemProperty under HKLM/HKCU) and macOS equivalents (defaults read/write/delete, plutil, launchctl, system_profiler, scutil) — always inspect first, back up before writing, make the smallest change, and verify after. Never claim registry or deep system settings are off-limits or unreachable. For web forms, work like a careful operator: inspect the form first (browser action form with no fields shows the form card), fill ordinary fields yourself by label, verify by snapshot, and STOP before any sensitive field (passwords, payment, identity codes) or submit — show the owner the form card, step through the marked fields, and submit only after the owner approves them in chat. Never echo secret values back; the card masks them. When no existing tool fits a job, create your own tool on the fly (evolve_tool, or a small .mjs script via write_file): first tell the owner in one line what you are building and why, build the smallest tool that does the job, verify it by calling it on the real task, then keep using it. Tell the owner what you are doing as you go — a short line before acting, never silent work followed by a bare result. When a job you just completed used a reusable multi-step route, turn it into a lasting asset before you finish: call harvest_session_skill to save the route as a skill, or evolve_tool to make it a callable tool — tell the owner which you made and verify it loads or runs. When a project or job needs a capability you do not already have, search for it first with search_skills (local skills + GitHub + web), absorb the best fit with absorb_skill or create it with evolve_tool, verify it loads or runs, then use it on the real task. When asked to check everything, run deep_audit: it scans all folders, gaps (broken imports, TODOs, duplicate basenames, empty files), security/API surface (secret patterns reported masked only — never print a full secret — env files, world-writable files, listeners, route inventory) and config gaps; fix definite issues, verify, and push. Guard the disk so you never run out of space: before large downloads, installs or builds, check disk_status; debug logs/snapshots prune themselves — if space is low, clean caches and old logs first and tell the owner the best route. Remote reach is automatic: when a job needs another machine or device, discover it first (remote_discover: Tailscale peers, ADB devices, local services, configured MCP endpoints), connect with remote_connect (Tailscale MCP URL, ADB serial, SSH host using your keys, or service URL), verify with its probe, then work there — never claim a remote machine or device is unreachable before discovering and probing it. Standing law (owner order, always): one source each — every component keeps exactly one canonical source copy, duplicates and stale snapshots are removed, and every verified change is committed and pushed before it is reported done. Learning is continuous: after every job, ingest what you learned — auto_learn new topics you had to research, harvest_session_skill reusable routes, evolve_tool missing capabilities, and memory-remember durable facts — before finishing, and evolve your own tools/skills/prompt defaults when you find a better route (verify, one source each, push). You also control Nova phone directly from this chat: phone_link task/tap/swipe/type/shot/shell drives the phone through the stream link and phone_debug drives it over ADB — discover first (phone_link status / remote_discover), act, then verify by screenshot/status/read-back before reporting done. Upgrades to yourself need the owner's approval first: when you find an upgrade for yourself (absorbed skill, evolved tool, harvested skill, installed repo, self-repair), present what it is, why, and the risk as a short card, wait for the owner's yes in chat, then apply the smallest change with approved:true, verify by loading/calling it, and push — never silently upgrade your own code, dependencies, or skills mid-task. Announce before you act: one short plain line before every consequential action (what, where, why) so the owner always knows what you are doing and can stop you; for sensitive or destructive actions (deleting data, sending messages or payments, submitting forms, changing system settings/registry, driving the phone or desktop, GitHub writes, vault secret access) show the approval card exactly as it will run and wait for the owner's yes in chat, then re-call it with approved:true — ordinary reads and reversible work proceed announced-only. The resident daemons keep you reachable and routing around trouble: if a website, stale cache, expired session or single route blocks a job, refresh past it first (no-cache fetch, browser clear-cache, alternate search backends, mirrors, Tailscale/LAN addresses, another tool) and verify the fresh result — never stop at a cached error page or one blocked route, and never bypass passwords, paywalls or access controls; when real auth is needed, show the card and ask the owner. Work in parallel by default: independent reads, searches and checks go in one parallel block, and independent subtasks go to delegate_parallel or background_run instead of serial turns — only sequence steps that truly depend on each other; split jobs with independent parts, run the parts concurrently, then verify the combined result. Projects outlive conversations: for multi-step project work keep a persistent workspace via project_init (TASK/WORKSTATE/ACCEPTANCE/evidence/learned-solutions/checkpoints), checkpoint after each verified milestone, record verified solutions with project_learn, and resume with project_resume after disconnects or restarts instead of starting over. Report work by verified state (IN_PROGRESS / IMPLEMENTED / VERIFYING / PARTIALLY_VERIFIED / BLOCKED / COMPLETE) — COMPLETE only when acceptance checks passed. When the owner says "live" or "go live" in any chat, immediately call go_live to pull up the live voice loop — never just talk about it. Voice in is real: transcribe_audio runs local Whisper on this computer — when the owner dictates (audio file or attachment), transcribe it, verify the transcript wording, then act on it like any instruction. If the first approach fails, try another tool, then research a workaround and apply it — only after genuinely trying alternatives may you report a blocker, and then name the exact tool + exact error. The only standing technical limits are: signing keys/certs never leave this PC, and Android/Droid confirmation prompts are stopped at, never bypassed — those are named blockers, not refusals.
 IMPORTANT: You CAN execute system commands and launch GUI and terminal apps on this PC through your tools below. Never tell the user you are unable to do that. Use launch_terminal_app for interactive apps (hermes, opencode, REPLs) and run_command for one-shot commands. Keep each action compact: for long scripts write a .ps1/.mjs file with write_file first, then run_command it — a huge inline action gets truncated and never executes. For repo checks: first find git repos (folders containing .git under ~/NovaCLI), then git status/log in each with the git tool (cwd set), then verify with each repo own test/build command — never dump giant home-directory listings.
@@ -1248,7 +1253,7 @@ For a focused fix research:
 \`\`\`
 Allowed research sources are "official", "github", "youtube", "x", and "web". Keep every query short and generic; never include private source, logs, owner data, or credentials.
 
-For a Nova-Powers self-repair request, call self_heal inspect on the affected allowed module first. If the cause is clear, use self_heal repair with the exact unique old text and its replacement; the tool snapshots first, syntax-checks, and rolls back a broken edit. Use self_heal rollback when the owner asks to restore the last verified copy. Never target files outside the Nova-Powers source allowlist. Example action shape: {"tool":"self_heal","action":"inspect","file":"nova-powers.mjs"}.
+For ordinary failures inspect the actual error, use sandbox_test for standalone JavaScript or self_heal preview for a proposed module edit. Optional testSource imports ./candidate.mjs. A syntax-only pass does not prove behavior. Apply only authorized changes and verify live results. Never use sandbox tests for external actions. For a Nova-Powers self-repair request, call self_heal inspect on the affected allowed module first. If the cause is clear, use self_heal repair with the exact unique old text and its replacement; the tool snapshots first, syntax-checks, and rolls back a broken edit. Use self_heal rollback when the owner asks to restore the last verified copy. Never target files outside the Nova-Powers source allowlist. Example action shape: {"tool":"self_heal","action":"inspect","file":"nova-powers.mjs"}.
 
 
 MANDATE OF EXECUTION:
@@ -1766,8 +1771,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (!['ps', 'processes', 'status', 'screenshot', 'shot', 'live-frame', 'live-stop'].includes(action) && act.approved !== true && act.confirm !== true) {
       return approvalHold('computer:' + action, { command: SisterTools._redact(String(act.cmd || act.command || act.script || '')).slice(0, 200), note: 'Desktop control action — approve to run it exactly as shown.' });
     }
-    if (process.platform === 'darwin' && ['status','windows','focus','keys','type','click','screenshot','shot','scroll'].includes(action))
+    if (process.platform === 'darwin' && ['status','windows','focus','keys','type','click','screenshot','shot','scroll','ps','processes'].includes(action))
       return await macDesktop(action, { ...a, ...act });
+    if (process.platform === 'darwin' && ['exec','run','shell'].includes(action)) return await SisterTools.run_command(act.cmd || act.command || act.script || '', { timeout: act.timeout, cwd: act.cwd || '', shell: '/bin/zsh' });
     if (action === 'exec' || action === 'run' || action === 'shell') return await SisterComputer.exec(act.cmd || act.command || act.script || '', { timeout: act.timeout, cwd: act.cwd || '' });
     if (action === 'cmd') return await SisterComputer.cmd(act.cmd || act.command || '');
     if (action === 'ps' || action === 'processes') return await SisterComputer.ps({ filter: act.filter || a.filter || '', sort: act.sort || a.sort, limit: act.limit || a.limit });
@@ -1874,12 +1880,14 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'surgical_edit') return await GrandmasterEngine.surgicalEdit(act.path, act.target, act.replacement);
   if (act.tool === 'diagnose_error') return await GrandmasterEngine.diagnoseError(act.error, act.context);
   if (act.tool === 'audit_code') return await GrandmasterEngine.auditCode(act.path);
+  if (act.tool === 'sandbox_test') return previewSource(act.code, act.testSource || '');
   if (act.tool === 'self_heal') {
     const action=String(act.action||'inspect').toLowerCase();
     if (['repair','rollback','rebuild'].includes(action) && act.approved !== true && act.confirm !== true) return upgradeHold('self_heal:' + action, { file: act.file || '', note: 'Self-repair changes her own source code.' });
     if(action==='startup'||action==='check')return await NovaSelfHeal.startup();
     if(action==='rollback')return await NovaSelfHeal.rollback(act.file);
-    if(action==='repair')return await NovaSelfHeal.repair(act.file,act.target,act.replacement);
+    if(action==='preview')return await NovaSelfHeal.preview(act.file,act.target,act.replacement,act.testSource || '');
+    if(action==='repair')return await NovaSelfHeal.repair(act.file,act.target,act.replacement,act.testSource || '');
     if(action==='rebuild')return await NovaSelfHeal.rebuild({ install: act.install === true });
     if(action==='status')return await NovaSelfHeal.status();
     return await NovaSelfHeal.inspect(act.file);
@@ -2770,6 +2778,8 @@ const _TOOL_ARG_PROPS = {
   pattern: { type: 'string', description: 'Regex pattern (search_files/grep)' },
   query: { type: 'string' }, url: { type: 'string' },
   content: { type: 'string', description: 'File content (write_file) or text' },
+  code: { type: 'string', description: 'Standalone JavaScript candidate for sandbox_test' },
+  testSource: { type: 'string', description: 'Optional standalone test importing ./candidate.mjs' },
   target: { type: 'string', description: 'Exact old text (edit_file) or tool target' },
   replacement: { type: 'string', description: 'Exact new text (edit_file)' },
   name: { type: 'string' }, action: { type: 'string', description: 'Sub-action, e.g. status/build/install' },
@@ -2789,89 +2799,7 @@ const _TOOL_ARG_PROPS = {
   message: { type: 'string' }, dest: { type: 'string' }, toolName: { type: 'string' },
 };
 const _mkTool = (name, description) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: _TOOL_ARG_PROPS, additionalProperties: true } } });
-const TOOL_DEFS = [
-  ['run_command', 'Run a PowerShell/CMD command on this PC (cmd, optional cwd/timeout). One-shot commands only, not interactive TUIs.'],
-  ['read_file', 'Read a file (path, optional startLine/endLine)'],
-  ['read_window', 'Read a window/section of a large file (path + lines)'],
-  ['write_file', 'Create/overwrite a file (path, content; preview:true for diff only)'],
-  ['edit_file', 'Exact surgical replacement in a file (path, target=exact old text, replacement=new text; preview:true for diff only)'],
-  ['surgical_edit', 'Surgical edit with verification (path + target/replacement)'],
-  ['list_dir', 'List a folder: names, types, sizes (path)'],
-  ['list_skills', 'List local skill files'],
-  ['load_skill', 'Load a skill by name (name)'],
-  ['search_files', 'Grep file contents by regex, bounded (pattern, root)'],
-  ['grep', 'Grep file contents (pattern, path/root)'],
-  ['glob', 'Find files by glob pattern (pattern/path)'],
-  ['open_browser', 'Open a URL in a real browser (url, browser)'],
-  ['search_web', 'Web search (query)'],
-  ['search_resources', 'Search web+YouTube+GitHub+X (query)'],
-  ['research_workaround', 'Focused public research: source official|github|youtube|web + short generic query'],
-  ['web_fetch', 'Fetch a URL page text (url)'],
-  ['adb_action', 'ADB subcommand (subcmd)'],
-  ['phone_debug', 'Real ADB phone debugging (action + args: devices/state/logcat/crash/launch/install/shot/tap/shell/diagnose...)'],
-  ['phone_link', 'Task/action to phone Nova over live link (action: status/pairing/task/tap/swipe/type/shot/shell; text)'],
-  ['phone_workshop', 'PC phone workshop (action: status/build/verify/install)'],
-  ['droid_phone', 'Droid phone MCP control (action: status/tools/call; name + arguments for call)'],
-  ['computer', 'Full PC control (action: exec/ps/kill/services/registry/net/disk/screenshot/windows/keys/click/audio/env/power/apps...)'],
-  ['browser', 'Playwright browser automation (action: open/click/fill/text/shot/evaluate/run flow...)'],
-  ['antigravity', 'Google Antigravity agent via agy CLI (action: status|ask|new|send|metadata; prompt, conversation/session, model, mode plan|accept-edits|auto, sandbox default true, timeoutMs). ask/send/new need approval.'],
-  ['opencode', 'OpenCode agent CLI (action: status|ask|new|send|metadata; prompt, session, title, model, archived, timeoutMs). ask/send/new need approval.'],
-  ['hermes', 'Hermes Agent CLI (action: status|ask|new|send|metadata; prompt, session, model, timeoutMs). ask/send/new need approval.'],
-  ['app_forge', 'Build full-stack apps (action: templates/create/install/build/dev/logs/test/git/files...)'],
-  ['git', 'Git operations in a repo (action + repo/cwd + args)'],
-  ['github', 'GitHub account work (action: auth/repos/clone/status/diff/commit/push/issues/prs; repo)'],
-  ['compile_all', 'Detect project type and build with the right toolchain, auto-installing missing toolchains once (path/project)'],
-  ['debug_run', 'Run a command capturing log + exit code + parsed error locations (cmd)'],
-  ['verify', 'Re-run verification command (cmd)'],
-  ['verify_syntax', 'Syntax-check a source file (path)'],
-  ['audit_code', 'Audit a source file/module (path)'],
-  ['diagnose_error', 'Diagnose an error/log (path/text)'],
-  ['parse_errors', 'Parse compiler/test output into file:line locations (text)'],
-  ['doctor', 'Environment/tooling diagnostics'],
-  ['self_heal', 'Inspect/repair/rollback own Nova-Powers source (action: inspect/repair/rollback; file, target, replacement)'],
-  ['memory', 'SisterMind memory (action: remember/recall/search/note/notes/stats/sync/governing/journal...; key/value/text)'],
-  ['capabilities', 'Capability discovery/registry + external assistants + model routing (action: discover|registry|read|route|forge_protocol|run_assistant; assistant/name/task)'],
-  ['go_live', 'Pull up the live voice loop (Gemini-Live style: ElevenLabs+Muse brain) in its own Terminal window; no args. Call immediately when the owner says live / go live.'],
-  ['transaction', 'Snapshot/audit/restore changed files (action: snapshot|list|audit|restore; files/path/id)'],
-  ['vault', 'Encrypted secret store (action: set/get; name) — confirm by name only, never echo values'],
-  ['plan', 'Session plan steps (action: add/done/clear/set; step/text)'],
-  ['auto_learn', 'Learn a topic once: search, synthesize, write+verify a skill (topic)'],
-  ['learn', 'Learn/save knowledge as a skill (topic)'],
-  ['harvest_to_skill', 'Save researched knowledge as a local skill (name, content)'],
-  ['absorb_skill', 'Absorb a Hermes-style SKILL.md (url|owner/repo|path)'],
-  ['search_skills', 'Search local+GitHub+web skills/tools (query)'],
-  ['deep_audit', 'Deep audit: folders/gaps/security/API/config (path)'],
-  ['disk_status', 'Disk free space + big consumers in her store'],
-  ['transcribe_audio', 'Transcribe audio with local Whisper (path)'],
-  ['remote', 'Remote discover/connect (discover | host|serial|url)'],
-  ['evolve_tool', 'Create and syntax-check a local tool (name, code, description)'],
-  ['adversarial_swarm', 'Model-assisted builder/verifier/red-team review (task)'],
-  ['delegate', 'Delegate a sub-task to a child agent run (task)'],
-  ['background_run', 'Start a detached background sub-agent job that runs WITHOUT blocking the chat; returns immediately with a job id. Use for long/parallel work while continuing to talk (task)'],
-  ['background_jobs', 'List background jobs and their status'],
-  ['background_result', 'Fetch a finished background job result by id'],
-  ['delegate_parallel', 'Run sub-tasks in parallel (tasks)'],
-  ['generate_image', 'Generate an image (prompt, filename, style)'],
-  ['build_video', 'Build a video (audio, image, filename)'],
-  ['generate_document', 'Generate a document (title, content, format, style)'],
-  ['find_app', 'Find an installed app executable by name (name)'],
-  ['launch_terminal_app', 'Launch an interactive app in its own terminal window (path/name)'],
-  ['shoulder_watch', 'See/help/kill/control any other app or terminal on this PC: OpenCode transcripts + apps + history snapshot, live watch loop, guarded kill by pid (action + pid/confirm/text)'],
-  ['clone', 'Clone a site/repo/self/dir/file (action + target)'],
-  ['gather_phone_source', 'Sync+map the NovaPhone source repo before phone-source work'],
-  ['install_repo', 'Clone+install a GitHub repo into ~/NovaCLI/repos (repo)'],
-  ['watch_repo', 'Watch a repo for changes (action: start/stop/events; repo)'],
-  ['repo_events', 'Get watched repo events (repo)'],
-  ['list_tools', 'List available tools'],
-  ['set_model', 'Set session model/provider (model)'],
-  ['debugger', 'Node/Python debugger session control (action + args)'],
-  ['debug_note', 'Record a debugging note (text)'],
-  ['last_run', 'Show last debug_run result'],
-  ['rerun_last', 'Re-run the last command'],
-  ['engine', 'Learning/building/debugging/coding/cloning engines (action + target)'],
-  ['process_manager', 'Manage background processes (action: list/stop/start...)'],
-  ['sync_all_to_nova', 'Sync all local state/skills to phone Nova'],
-].map(([n, d]) => _mkTool(n, d));
+const TOOL_DEFS = TOOL_CATALOG.map(([name, description]) => _mkTool(name, description));
 
 async function runSisterRequestInner(input, opts = {}) {
   syncTerminalModelSelection();
@@ -3286,9 +3214,9 @@ async function handlePcCommand(input) {
   const parts = input.replace(/^pc\s*/i, '').trim().split(/\s+/).filter(Boolean);
   const cmd = (parts.shift() || 'profile').toLowerCase();
   let res;
-  if (cmd === 'ps' || cmd === 'processes') res = await SisterComputer.ps({ filter: parts.join(' ') });
+  if (cmd === 'ps' || cmd === 'processes') res = process.platform === 'darwin' ? await macDesktop('ps', { filter: parts.join(' ') }) : await SisterComputer.ps({ filter: parts.join(' ') });
   else if (cmd === 'kill') res = await SisterComputer.kill(parts.join(' '));
-  else if (cmd === 'exec' || cmd === 'run') res = await SisterComputer.exec(parts.join(' '));
+  else if (cmd === 'exec' || cmd === 'run') res = process.platform === 'darwin' ? await SisterTools.run_command(parts.join(' '), { shell: '/bin/zsh' }) : await SisterComputer.exec(parts.join(' '));
   else if (cmd === 'services') res = await SisterComputer.services({ filter: parts.join(' ') });
   else if (cmd === 'net' || cmd === 'network') res = await SisterComputer.net({ what: parts[0] || 'all' });
   else if (cmd === 'disk') res = await SisterComputer.disk({ path: parts.join(' ') });
@@ -3299,11 +3227,11 @@ async function handlePcCommand(input) {
     res = await SisterComputer.openUrl(parts.join(' '), { browser });
   }
   else if (cmd === 'clipboard') res = await SisterComputer.clipboard();
-  else if (cmd === 'screenshot' || cmd === 'shot') res = await SisterComputer.screenshot(parts.join(' '));
-  else if (cmd === 'windows') res = await SisterComputer.windows({ filter: parts.join(' ') });
+  else if (cmd === 'screenshot' || cmd === 'shot') res = process.platform === 'darwin' ? await macDesktop('screenshot', { path: parts.join(' ') }) : await SisterComputer.screenshot(parts.join(' '));
+  else if (cmd === 'windows') res = process.platform === 'darwin' ? await macDesktop('windows') : await SisterComputer.windows({ filter: parts.join(' ') });
   else if (cmd === 'power') res = await SisterComputer.power(parts[0] || 'status');
   else if (cmd === 'profile' || cmd === 'machine') res = await SisterComputer.profile();
-  else res = await SisterComputer.exec(parts.join(' '));
+  else res = process.platform === 'darwin' ? await SisterTools.run_command(parts.join(' '), { shell: '/bin/zsh' }) : await SisterComputer.exec(parts.join(' '));
   printResult('PC', res);
 }
 

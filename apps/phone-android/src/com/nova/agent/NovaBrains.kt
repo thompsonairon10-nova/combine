@@ -1205,7 +1205,7 @@ object NovaBrains {
      * plain refusal.
      */
     val ALL_TOOL_NAMES: List<String> = listOf(
-        "download_file", "phone_batch", "shell", "nova_calendar", "nova_tabs",
+        "download_file", "phone_batch", "shell", "sandbox_test", "nova_calendar", "nova_tabs",
         "skill_shelf", "messenger", "sms", "call_phone", "contacts",
         "device_calendar", "notifications", "phone_settings", "apps",
         "device_files", "web_fetch", "web_search", "speak", "generate_image",
@@ -1371,7 +1371,7 @@ object NovaBrains {
     // construction below); the valve covers a reach from
     // any other seat (DESIGN-Q3's seam: the bridge is a
     // normal shipped tool living with her other tools).
-    private val TOOL_CORE: Set<String> = setOf("web_search", "web_fetch", "shell", "device_files", "speak", "edit_chat_message", "book", "self_view", "cli_hub", "snaga_bridge", "rewrite_doc", "build_project", "self_maintain", "build_app", "verify_signed_app", "self_evolve")
+    private val TOOL_CORE: Set<String> = setOf("sandbox_test", "web_search", "web_fetch", "shell", "device_files", "speak", "edit_chat_message", "book", "self_view", "cli_hub", "snaga_bridge", "rewrite_doc", "build_project", "self_maintain", "build_app", "verify_signed_app", "self_evolve")
 
     /**
      * The tool names a seat sends. [fullSet] is the valve latch:
@@ -1508,6 +1508,7 @@ object NovaBrains {
     private fun oaToolFor(name: String): JSONObject? = when (name) {
         "download_file" -> toolOaDownload()
         "phone_batch" -> NovaChatDoors.toolOaBatch()
+        "sandbox_test" -> toolOaSandbox()
         "shell" -> NovaChatDoors.toolOaShell()
         "nova_calendar" -> NovaChatDoors.toolOaCalendar()
         "nova_tabs" -> toolOaTabs()
@@ -1590,6 +1591,7 @@ object NovaBrains {
     private fun gToolFor(name: String): JSONObject? = when (name) {
         "download_file" -> toolGDownload()
         "phone_batch" -> NovaChatDoors.toolGBatch()
+        "sandbox_test" -> toolGSandbox()
         "shell" -> NovaChatDoors.toolGShell()
         "nova_calendar" -> NovaChatDoors.toolGCalendar()
         "nova_tabs" -> toolGTabs()
@@ -2587,6 +2589,22 @@ object NovaBrains {
                 )
                 .put("required", JSONArray().put("action"))
         )
+
+    private fun sandboxParameters(google: Boolean): JSONObject {
+        val string = if (google) "STRING" else "string"
+        return JSONObject().put("type", if (google) "OBJECT" else "object")
+            .put("properties", JSONObject()
+                .put("content", JSONObject().put("type", string))
+                .put("format", JSONObject().put("type", string).put("description", "text or json"))
+                .put("contains", JSONObject().put("type", if (google) "ARRAY" else "array")
+                    .put("items", JSONObject().put("type", string))))
+            .put("required", JSONArray().put("content"))
+    }
+    private fun toolOaSandbox(): JSONObject = JSONObject().put("type", "function")
+        .put("function", JSONObject().put("name", "sandbox_test")
+            .put("description", NovaSandbox.DESCRIPTION).put("parameters", sandboxParameters(false)))
+    private fun toolGSandbox(): JSONObject = JSONObject().put("name", "sandbox_test")
+        .put("description", NovaSandbox.DESCRIPTION).put("parameters", sandboxParameters(true))
 
     fun toolOaTabs(): JSONObject = JSONObject()
         .put("type", "function")

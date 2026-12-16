@@ -30,14 +30,15 @@ for platform, candidates in [
             if m:
                 names.setdefault(m.group(1), i)
     else:
+        catalog_path = Path(path).parent / "nova-tool-catalog.mjs"
+        catalog_rel = catalog_path.as_posix()
+        catalog_lines = (root / catalog_rel).read_text().splitlines()
         names = {}
-        start = next(i for i, line in enumerate(lines) if "const TOOL_DEFS = [" in line)
-        for i in range(start + 1, len(lines)):
-            if lines[i].strip().startswith("];"):
-                break
-            m = re.match(r"\s*\['([a-z][a-z0-9_]*)',", lines[i])
+        for i, line in enumerate(catalog_lines, 1):
+            m = re.match(r"\s*\['([a-z][a-z0-9_]*)',", line)
             if m:
-                names.setdefault(m.group(1), i + 1)
+                names.setdefault(m.group(1), i)
+        path = catalog_rel
     file_node = next((n for n in nodes if n.get("source_file") == path
                       and n.get("label") == Path(path).name), None)
     if file_node is None:

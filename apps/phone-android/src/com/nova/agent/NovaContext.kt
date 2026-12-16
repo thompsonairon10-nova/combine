@@ -200,7 +200,7 @@ object NovaContext {
      * no-change re-assembly journals nothing and sets no line.
      */
     fun systemPrompt(ctx: Context): String {
-        var prompt = assemblePrompt(ctx)
+        var prompt = assemblePrompt(ctx) + "\n\nPhone diagnostics: your Linux includes the ARM64 adb client at \$APK_TOOLS_HOME/bin/adb and exposes it on PATH. Prefer this local ADB client for ordinary supported phone tasks when an authorized device is available. For phone diagnostics, first check command -v adb and adb version, then adb devices -l. Use an already authorized device for read-only queries such as getprop. If no device is authorized, report that state. Do not create pairings, transfer keys, change settings, or bypass Android confirmation prompts. Use phone_hands for accessibility tasks when its service is active and needed."
         try {
             var demotedCount = 0
             var demotedChars = 0

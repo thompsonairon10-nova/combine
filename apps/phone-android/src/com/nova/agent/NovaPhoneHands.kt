@@ -684,7 +684,7 @@ object NovaPhoneHands {
     // ================= schemas =================
 
     const val PHONE_HANDS_DESC =
-        "Nova's hands on THIS phone's screen, through her accessibility service. Actions: \"read\" (the foreground screen as numbered targets), \"tap\" / \"long_press\" (target = the words on the control; resolved against a fresh read taken in the call — never old coordinates), \"type\" (target = the field's label, text = what to type), \"swipe\" (direction: up/down/left/right), \"back\", \"home\", \"open_app\" (app = the app's name or package), \"drive\" (goal = the whole job in plain words; her AUTOMATION brain — the owner's automation pick, not the chat pick — drives the screen step by step to do it), \"open_hands_settings\" (opens Android's Accessibility Settings page). Consequential touches (send, buy, delete, security changes) stop at the approvals gate before they land. If her hands are off, the result says so once, with her offer to open the switch page — relay that exactly; never replace it with instructions for the owner to do the task by hand."
+        "Nova's hands on THIS phone's screen, through her accessibility service. To read this Android phone, use phone_hands with action read. Actions: \"read\" (the foreground screen as numbered targets), \"tap\" / \"long_press\" (target = the words on the control; resolved against a fresh read taken in the call — never old coordinates), \"type\" (target = the field's label, text = what to type), \"swipe\" (direction: up/down/left/right), \"back\", \"home\", \"open_app\" (app = the app's name or package), \"drive\" (goal = the whole job in plain words; her AUTOMATION brain — the owner's automation pick, not the chat pick — drives the screen step by step to do it), \"open_hands_settings\" (opens Android's Accessibility Settings page). Consequential touches (send, buy, delete, security changes) stop at the approvals gate before they land. If her hands are off, the result says so once, with her offer to open the switch page — relay that exactly; never replace it with instructions for the owner to do the task by hand."
 
     private fun oaEnum(vararg values: String): JSONObject = NovaToolSchema.oaEnum(*values)
 
@@ -848,6 +848,7 @@ object NovaPhoneHands {
     }
 
     private fun execTapLike(s: NovaAccessibilityService, action: String, target: String, stopRequested: (() -> Boolean)? = null): LegResult {
+        val generation = s.getServiceGeneration()
         val fields = freshFields(s) ?: return LegResult(false, "BLOCKED: I couldn't read the screen just now, so I won't tap blind. Nothing was touched.")
         val res = resolveTarget(fields, target)
         val f = res.field ?: return LegResult(false, res.blocked ?: "BLOCKED: no target resolved. Nothing was touched.")
@@ -859,6 +860,9 @@ object NovaPhoneHands {
             gateRefusal(cap, "${if (action == "tap") "Tap" else "Long-press"} \"${f.label.ifBlank { f.text }}\" on this phone's screen (phone hands)", stopRequested)?.let { gr ->
                 return LegResult(false, gr)
             }
+        }
+        if (driveStopped(stopRequested) || !s.isCurrentGeneration(generation)) {
+            return LegResult(false, "Not done: phone control stopped before the touch.")
         }
         journalSnapshot(fields, action)
         val before = try {
@@ -1060,8 +1064,11 @@ object NovaPhoneHands {
         // and fed per step inside. Knowledge is a hint — a load or
         // save failure never breaks a drive.
         val kb = NovaScreenKnowledge.load(ctx)
+        val generation = s.getServiceGeneration()
         try {
-            return runDriveLoop(s, goal, kb, ctx, stopRequested)
+            return runDriveLoop(s, goal, kb, ctx) {
+                !s.isCurrentGeneration(generation) || driveStopped(stopRequested)
+            }
         } finally {
             NovaScreenKnowledge.save(ctx, kb)
         }

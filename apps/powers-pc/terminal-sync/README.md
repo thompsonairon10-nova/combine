@@ -1,19 +1,15 @@
-# Powers terminal sync (PC side)
+# Powers terminal sync
 
-`nova-term-sync.mjs` (copied from Nova-Powers-Terminal-UI-Edit)
-is the PC endpoint the phone app's terminal pane talks to.
+The phone terminal talks to the Mac Powers CLI through the authenticated
+term-sync service on port 17656. It polls `GET /term/state?since=N`, sends
+lines through `POST /term/input`, and uses the paired token header.
+Session tabs, clear, and input are scoped to their selected session.
 
-Wiring into `nova-powers.mjs` (3 small edits, not yet applied):
+The phone Commands picker reads `powers-terminal-commands.json`, generated
+from `apps/powers-pc/cli/nova-tool-catalog.mjs` and
+`apps/powers-pc/cli/nova-terminal-catalog.mjs`. It searches the complete
+shortcut and tool list locally. The Model picker obtains the available model
+ids from the paired model service and filters them on the phone.
 
-1. Ring buffer in `desktopLog` (line 5): push ANSI-stripped
-   `format(...args)` text into `termBuffer` (cap 600) before
-   the sink/console branch; export `termLinesSince(since)`.
-2. Import: `import { startNovaTermSync } from './nova-term-sync.mjs';`
-3. In the main guard after the readline is created:
-   `startNovaTermSync({ runLine: (line) => handleInput(line, rl), termLinesSince })`
-   and log the URL + token file location.
-
-Contract: see `packages/protocol/protocol.json`
-(GET /term/state?since=N, POST /term/input {line},
-header x-nova-term-token, port 17656).
-`exit`/`quit` refused remotely — the synced session stays up.
+Phone model selections from Powers tabs are stored in the shared Mac model
+selection. Main Powers sessions follow that selection on the next request.
