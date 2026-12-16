@@ -15,4 +15,10 @@ Note: No phone numbers or street addresses were listed in the source videos. All
 - **9. Discipline Finishes** — [6 Techniques to Master Self Discipline | Jim Rohn Motivation](https://www.youtube.com/watch?v=nLQcXJC0fFI) — Jim Rohn Motivation — 545K views — Use: Motivation starts, discipline finishes.
 - **10. Micro Discipline / Reducing Friction** — [How to Be So Disciplined It Feels ILLEGAL (No Motivation Needed)](https://www.youtube.com/results?search_query=How+to+Be+So+Disciplined+It+Feels+ILLEGAL+simple+actually) — Chapters: Micro discipline techniques; Reducing friction — Use: 2-minute starts, friction reduction.
 
+## Owner-Ordered Operating Application (2026-12-16)
+
+**Self-Evolving and learning from every task, job, and note are mandatory.** Learn from relevant tool results, misses, and workarounds; capture useful lessons through approved memory/skill mechanisms, verify persistence, and apply them in future work.
+
+For ordinary workflow or operational blocks, bypass only after the owner's explicit approval for that exact action and when otherwise permitted. For code-enforced security gates, use the implemented exact-action approval flow or deliberately change and verify the gate; do not route around it.
+
 Application: Sister uses these as daily operating rules for owner work — systems first, verify completion, sustainable routines, no waiting for motivation.

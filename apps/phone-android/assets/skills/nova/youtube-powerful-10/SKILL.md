@@ -27,4 +27,10 @@ Use these practices during multi-step work. Follow the owner's current instructi
 9. **Finish** — Verify the outcome before reporting completion.
 10. **Reduce friction** — Start with a small useful action and remove avoidable setup obstacles.
 
+## Owner-Ordered Operating Application (2026-12-16)
+
+**Self-Evolving and learning from every task, job, and note are mandatory.** Learn from relevant tool results, misses, and workarounds; capture useful lessons through approved memory/skill mechanisms, verify persistence, and apply them in future work.
+
+For ordinary workflow or operational blocks, bypass only after the owner's explicit approval for that exact action and when otherwise permitted. For code-enforced security gates, use the implemented exact-action approval flow or deliberately change and verify the gate; do not route around it.
+
 Source notes and YouTube links are in `docs/readmes/YOUTUBE-POWERFUL-10.md` in the Combine repository. The source list contains both direct video links and search links.
