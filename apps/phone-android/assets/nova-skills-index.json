@@ -1,7 +1,7 @@
 {
  "library": "Nova skills — her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
- "count": 132,
- "bundled": 132,
+ "count": 139,
+ "bundled": 139,
  "optional": 0,
  "absentFromRepo": [],
  "skills": [
@@ -67,6 +67,15 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/creative/anatomy"
+  },
+  {
+   "name": "appllama-app-design",
+   "catalogueName": null,
+   "description": "Design native-feeling mobile app screens and flows, including navigation, motion, and responsive interactions.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/appllama-app-design"
   },
   {
    "name": "archify",
@@ -445,6 +454,15 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/productivity/form-design"
+  },
+  {
+   "name": "frontend-design",
+   "catalogueName": null,
+   "description": "Guidance for distinctive, intentional visual design of new or redesigned interfaces.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/frontend-design"
   },
   {
    "name": "gif-search",
@@ -879,6 +897,15 @@
    "repoPath": "skills/research/qmd"
   },
   {
+   "name": "rcs-frontend",
+   "catalogueName": null,
+   "description": "Adapted design studio workflow for original art direction, responsive UI, interaction, and honest rendered QA.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/rcs-frontend"
+  },
+  {
    "name": "reddit-reading",
    "catalogueName": null,
    "description": "Read Reddit: subreddits, search, threads, users. No browser.",
@@ -1138,6 +1165,42 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/research/trip-planning"
+  },
+  {
+   "name": "ui-animation",
+   "catalogueName": null,
+   "description": "Accessible UI motion, transitions, gestures, easing, and animation performance guidance.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-animation"
+  },
+  {
+   "name": "ui-design",
+   "catalogueName": null,
+   "description": "Design direction, frontend build restraint, responsive guidance, and UI audit principles.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-design"
+  },
+  {
+   "name": "ui-visual-composition",
+   "catalogueName": null,
+   "description": "Compose web and app interfaces with clear hierarchy, spacing, typography, color, surfaces, and resilient states.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-visual-composition"
+  },
+  {
+   "name": "ux-usability-foundations",
+   "catalogueName": null,
+   "description": "Make web and app interfaces clear, forgiving, accessible, and aligned with users’ task flow.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ux-usability-foundations"
   },
   {
    "name": "watchers",

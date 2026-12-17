@@ -9,7 +9,7 @@ metadata:
   nova:
     tags: []
     category: creative
-    related_skills: []
+    related_skills: [motionsites-web-builder, auteur]
 ---
 
 # popular-web-designs

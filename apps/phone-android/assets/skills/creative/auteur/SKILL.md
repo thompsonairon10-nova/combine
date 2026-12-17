@@ -9,7 +9,7 @@ metadata:
   nova:
     tags: [web-design, cinematic, scroll-animation, design-system, anti-slop, frontend]
     category: creative
-    related_skills: [popular-web-designs, design-md, p5js]
+    related_skills: [motionsites-web-builder, popular-web-designs, design-md, p5js]
 ---
 
 # auteur

@@ -929,22 +929,46 @@ object NovaSkillShelf {
                 NovaJournal.write("shelf", "match", "Skill '${hit.id}' matched this job and rode the turn.")
                 rides++
             }
-            if (rides < 2) {
-                val libHits = NovaSkillCore.matchLibrary(jobText, library(ctx), limit = 2 - rides)
-                for (lib in libHits) {
-                    if (installed.any { it.id == lib.name }) continue
-                    val md = librarySkillMd(ctx, lib) ?: continue
-                    val meta = NovaSkillCore.parseSkillMd(md)
-                    sb.append("\n\n=== LIBRARY SKILL RIDING THIS TURN: ").append(lib.name)
-                        .append(" (your in-app library, ").append(lib.repoPath)
-                        .append(" — read in full for this turn; name it in your reply) ===\n")
-                    sb.append(md.take(6000))
-                    if (meta != null && meta.relatedSkills.isNotEmpty()) {
-                        sb.append("\n[related skills it links to: ").append(meta.relatedSkills.joinToString(", ")).append("]")
-                    }
-                    NovaJournal.write("shelf", "library-match", "Library skill '${lib.name}' matched this job; its full SKILL.md was read and rode the turn.")
-                    rides++
+            // Route visual web/app work through bundled design skills by
+            // task so every build receives direction, implementation, and
+            // motion guidance without loading the full catalog.
+            val webBuild = NovaShowMe.isWebBuild(jobText)
+            val webSkills: List<String> = when {
+                !webBuild -> emptyList()
+                NovaShowMe.isAppDesignTask(jobText) && NovaShowMe.isReviewTask(jobText) -> listOf(
+                    "ui-design", "ux-usability-foundations", "ui-visual-composition"
+                )
+                NovaShowMe.isAppDesignTask(jobText) -> listOf(
+                    "appllama-app-design", "ux-usability-foundations", "ui-visual-composition"
+                )
+                NovaShowMe.isMotionTask(jobText) -> listOf(
+                    "ui-animation", "motionsites-web-builder", "auteur"
+                )
+                NovaShowMe.isReviewTask(jobText) -> listOf(
+                    "ui-design", "ux-usability-foundations", "rcs-frontend"
+                )
+                else -> listOf(
+                    "frontend-design", "ux-usability-foundations", "ui-visual-composition"
+                )
+            }
+            val libHits = if (webBuild) {
+                webSkills.mapNotNull { name -> NovaSkillCore.libraryEntry(library(ctx), name) }
+            } else if (rides < 2) {
+                NovaSkillCore.matchLibrary(jobText, library(ctx), limit = 2 - rides)
+            } else emptyList()
+            for (lib in libHits.distinctBy { it.name }) {
+                if (installed.any { it.id == lib.name }) continue
+                val md = librarySkillMd(ctx, lib) ?: continue
+                val meta = NovaSkillCore.parseSkillMd(md)
+                sb.append("\n\n=== LIBRARY SKILL RIDING THIS TURN: ").append(lib.name)
+                    .append(" (your in-app library, ").append(lib.repoPath)
+                    .append(" — read in full for this turn; name it in your reply) ===\n")
+                sb.append(md.take(6000))
+                if (meta != null && meta.relatedSkills.isNotEmpty()) {
+                    sb.append("\n[related skills it links to: ").append(meta.relatedSkills.joinToString(", ")).append("]")
                 }
+                NovaJournal.write("shelf", "library-match", "Library skill '${lib.name}' matched this job and rode the turn.")
+                rides++
             }
             if (rides > 0) {
                 sb.append("\n\n[Skill bookkeeping is internal machinery: never append a skills report — no 'Skills used' or 'Skills not used' list — to the reply.]")

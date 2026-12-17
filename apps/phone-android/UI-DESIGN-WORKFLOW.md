@@ -17,6 +17,18 @@ It is a design research tool, not an Android runtime dependency. Do not add its 
 5. Build a representative screen, inspect it at phone size and large text size, and check light/dark themes, touch targets, overflow, loading, empty, and error states.
 6. Report the source URL and distinguish extracted facts from design choices made during Android translation.
 
+## Bundled app and web design skills
+
+Nova ships three additional design references in `assets/skills/creative`:
+
+- `appllama-app-design` adapts Appllama's MIT-licensed mobile app design guidance to Nova's actual preview and Android workflow. Its upstream Expo/MCP/simulator requirements are optional and are not APK dependencies.
+- `ux-usability-foundations` adds task flow, error recovery, accessibility, and interaction-state checks from hueyexe's MIT-licensed skill collection.
+- `ui-visual-composition` adds hierarchy, spacing, type, color, surfaces, and responsive-state guidance from the same MIT-licensed source.
+
+`NovaSkillShelf` routes mobile app design requests through the app-design, usability, and composition skills; web design and review requests receive the matching web, usability, composition, and motion guidance. Keep the request's target clear: a standalone interactive HTML preview demonstrates a design, while a request to change Nova's shipped screen must modify the existing native Android UI and preserve its behavior.
+
+Sources: [Appllama app design](https://github.com/Appllama/appllama-skills/tree/main/skills/appllama-app-design-skill), [UX Usability Foundations](https://github.com/hueyexe/frontend-agent-skills/tree/main/ux-usability-foundations), and [UI Visual Composition](https://github.com/hueyexe/frontend-agent-skills/tree/main/ui-visual-composition). Their MIT license files ship beside each skill.
+
 ## Current implementation boundary
 
 Nova's UI in `project/src/com/nova/agent` is native Android view code. No Jetpack Compose dependency was found in the app source during integration. Use the existing `NovaTheme` and `NovaUi` helpers unless a separate, approved UI migration changes that boundary.

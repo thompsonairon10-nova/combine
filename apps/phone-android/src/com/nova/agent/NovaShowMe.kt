@@ -11,11 +11,12 @@ package com.nova.agent
  *    [SHOW_ME_PROMPT]: she SHOWS the thing — raises its card
  *    in the chat (NovaHtmlCard's derived card over her html
  *    block) — instead of describing it or pasting code.
- *  - The same prompt line carries her standing default,
- *    cue or no cue in spirit: anything she MAKES is shown
- *    first (a page as its live card, a diagram as a drawn
- *    page, a document as a readable page), and only then
- *    talked about.
+ *  - The same prompt line carries her standing default:
+ *    anything she MAKES is shown first (a page as its live
+ *    card, a diagram as a drawn page, a document as a readable
+ *    page), and only then talked about. The chat layer also
+ *    adds the build preview contract to build turns without a
+ *    cue, so previews never depend on "show me".
  *
  * Pure: no Android, no store — the fixture drives the exact
  * shipped cue set.
@@ -29,6 +30,52 @@ package com.nova.agent
  * (__novaRestore / novaState.set).
  */
 object NovaShowMe {
+
+    private val WEB_BUILD_TERMS = listOf(
+        "website", "web site", "webpage", "web page", "landing page",
+        "html", "app ui", "app screen", "dashboard", "interface", "prototype",
+        "android app", "ios app", "mobile app", "native app", "phone app",
+        "mobile screen", "settings screen", "onboarding", "component", "frontend",
+        "front end", "web design", "user interface", "ui"
+    )
+
+    private val APP_DESIGN_TERMS = listOf(
+        "app ui", "app screen", "android app", "ios app", "mobile app",
+        "native app", "phone app", "mobile screen", "onboarding"
+    )
+
+    private val MOTION_TERMS = listOf(
+        "motion", "animate", "animation", "transition", "gesture", "scroll effect", "easing"
+    )
+
+    private val REVIEW_TERMS = listOf(
+        "audit", "review", "critique", "check", "inspect", "find issue", "find bug", "improve", "polish", "refine"
+    )
+
+    /** True when a user asks Nova to build or modify a visual web/app artifact. */
+    fun isWebBuild(text: String): Boolean {
+        if (text.isBlank()) return false
+        val t = text.lowercase()
+        val buildVerb = listOf("build", "create", "make", "design", "write", "code", "update", "change", "redesign", "improve", "modify", "add", "fix", "review", "audit", "check", "animate")
+            .any { Regex("\\b$it\\b").containsMatchIn(t) }
+        val artifact = WEB_BUILD_TERMS.any { term ->
+            val pattern = term.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
+            Regex("\\b$pattern\\b").containsMatchIn(t)
+        }
+        return buildVerb && artifact
+    }
+
+    /** True when the visual request targets a mobile app interface. */
+    fun isAppDesignTask(text: String): Boolean = APP_DESIGN_TERMS.any { term ->
+        val pattern = term.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
+        Regex("\\b$pattern\\b").containsMatchIn(text.lowercase())
+    }
+
+    /** True when the visual web task is specifically about motion. */
+    fun isMotionTask(text: String): Boolean = MOTION_TERMS.any { text.lowercase().contains(it) }
+
+    /** True when the user asks for review or refinement of an existing UI. */
+    fun isReviewTask(text: String): Boolean = REVIEW_TERMS.any { text.lowercase().contains(it) }
 
     /** His cue phrases, lowercased — matched as substrings
      *  of his folded text, the plain family of "show me" /
@@ -51,7 +98,8 @@ object NovaShowMe {
 
     /**
      * The prompt line a cue firing adds to the turn's
-     * system text (and the standing default it states):
+     * system text. Build turns receive [BUILD_PREVIEW_PROMPT]
+     * independently of the cue:
      * showing first is her default for anything she makes —
      * a page she writes rides her reply as an html block and
      * the chat raises it as a live, working card; a diagram
@@ -60,6 +108,9 @@ object NovaShowMe {
      * readable page in her words. When he asks to see a
      * thing, the answer SHOWS it.
      */
+    const val BUILD_PREVIEW_PROMPT: String =
+        "\n\nAutomatic build preview: whenever you create or modify a website, web page, app UI, dashboard, or other visual interface, include the complete working result as exactly one fenced html block in your reply so Nova's chat renders its live interactive preview automatically. Do not wait for the owner to say \"show me\" and do not replace the preview with a description, screenshot, source-file path, or download. Make it usable at phone and desktop sizes; wire visible controls to real interactions; use semantic HTML, accessible focus states, and honor prefers-reduced-motion. For mobile app design, follow the bundled Appllama app-design, UX Usability Foundations, and UI Visual Composition skills. For web design, follow the bundled frontend-design, UX Usability Foundations, UI Visual Composition, and MotionSites guidance as relevant. Preserve existing product behavior and design systems. Keep the HTML block to one page, and put any short explanation outside it."
+
     const val SHOW_ME_PROMPT: String =
         "\n\nShowing, not telling: when he asks to see something (\"show me\", \"let me see it\" and their kin), SHOW it — do not describe it, do not paste code, do not give a file path. Anything you make is shown first: a page or app you write rides your reply as one html block (a fenced block tagged html holding the whole page), and the chat raises it as a live, working card he can use and enlarge; a diagram is a drawn page — an html block carrying drawn SVG with plain labels — never diagram source text; a document is a readable page in your words. Write the thing itself, in the block, and let the card be the showing." +
         "\n\nThe card is a live page, run by the html engine: it renders and works right in the chat, and it can keep its own state. When the page has state (a count, a pick, typed words), paint it from a state object: define window.__novaRestore = function(state) { ... } to draw from the saved state, and call novaState.set(key, value) whenever the state changes — what he taps is still there when the chat re-renders. One page per showing: the first html block in your reply is the one that renders (or make the whole reply the page itself); other blocks ride as ordinary code cards, so keep the page to one block."
