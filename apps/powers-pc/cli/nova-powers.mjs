@@ -1386,6 +1386,26 @@ export function launchLiveVoice() {
   }
   return { ok: true, launched: true, local: useLocal, window: win, pids, log, output: `Pulling up ${useLocal ? 'LOCAL live voice (quota-free: Whisper + Muse + local voice)' : 'live voice'} in its own Terminal window${win ? ` (window ${win})` : ''}${pids.length ? ` (pid ${pids.join(', ')})` : ''} — give it a few seconds, then talk: she's listening.` };
 }
+function journalAdbResult(tool, action, result) {
+  const ok = result?.ok !== false && !result?.error;
+  const details = typeof result === 'string'
+    ? result
+    : String(result?.output || result?.error || JSON.stringify(result ?? {}));
+  let journalEntry = null;
+  try {
+    journalEntry = SisterMind.journal({
+      kind: 'phone-debug', tool, action, ok,
+      details: details.slice(0, 60_000),
+    })?.entry?.ts || null;
+  } catch {}
+  return {
+    ok,
+    action,
+    summary: `${tool} ${action} ${ok ? 'completed' : 'failed'}. Full ADB output is in the local Powers journal${journalEntry ? ` (${journalEntry})` : ''}.`,
+    journalEntry,
+  };
+}
+
 async function executeActionInner(act, requestLLM, localOnly, signal, workerDepth = 0) {
   if (['run_command', 'debug_run', 'verify', 'rerun_last'].includes(act.tool)) {
     const cmdText = String(act.cmd || act.command || '');
@@ -1534,7 +1554,8 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (/(?:\bpush\b|nova-release|\.jks\b|\.p12\b|private.?key|keystore)/i.test(act.subcmd || '')) {
       return { ok: false, error: 'Signing keys and certificates cannot be transferred to the phone.' };
     }
-    return await SisterTools.adb_action(act.subcmd);
+    const result = await SisterTools.adb_action(act.subcmd);
+    return journalAdbResult('adb_action', String(act.subcmd || '').trim().split(/\s+/, 1)[0] || 'command', result);
   }
   if (act.tool === 'list_skills') return SisterTools.list_skills();
   if (act.tool === 'load_skill') return SisterTools.load_skill(act.name);
@@ -1631,38 +1652,38 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'phone_debug') {
     const action = String(act.action || 'state').toLowerCase();
     const pkg = act.package || act.app || undefined;
-    if (action === 'devices') return await SisterPhoneDebug.devices();
-    if (action === 'state' || action === 'status') return await SisterPhoneDebug.state(pkg);
+    if (action === 'devices') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.devices());
+    if (action === 'state' || action === 'status') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.state(pkg));
     if (action === 'logcat' || action === 'log' || action === 'logs') {
-      return await SisterPhoneDebug.logcat({
+      return journalAdbResult('phone_debug', action, await SisterPhoneDebug.logcat({
         lines: act.lines || act.count,
         pkg: act.package || '',
         tag: act.tag || '',
         level: act.level || '',
         buffer: act.buffer || '',
-      });
+      }));
     }
-    if (action === 'crash' || action === 'crashes') return await SisterPhoneDebug.crashLog(act.lines || 200);
-    if (action === 'clear' || action === 'clear-log') return await SisterPhoneDebug.clearLog();
-    if (action === 'launch' || action === 'start') return await SisterPhoneDebug.launch(pkg || 'com.nova.agent');
-    if (action === 'stop' || action === 'force-stop') return await SisterPhoneDebug.forceStop(pkg || 'com.nova.agent');
-    if (action === 'restart') return await SisterPhoneDebug.restart(pkg || 'com.nova.agent');
-    if (action === 'install') return await SisterPhoneDebug.install(act.apk || act.path, { downgrade: act.downgrade === true });
-    if (action === 'uninstall') return await SisterPhoneDebug.uninstall(pkg || 'com.nova.agent');
-    if (action === 'shot' || action === 'screenshot') return await SisterPhoneDebug.screencap(act.path || '');
-    if (action === 'tap') return await SisterPhoneDebug.tap(act.x, act.y);
-    if (action === 'swipe') return await SisterPhoneDebug.swipe(act.x1, act.y1, act.x2, act.y2, act.ms);
-    if (action === 'text' || action === 'type') return await SisterPhoneDebug.text(act.text || act.value || '');
-    if (action === 'key') return await SisterPhoneDebug.key(act.key || act.code || '');
-    if (action === 'pull') return await SisterPhoneDebug.pull(act.remote || act.from, act.local || act.to);
-    if (action === 'push') return await SisterPhoneDebug.push(act.local || act.from, act.remote || act.to);
-    if (action === 'shell') return await SisterPhoneDebug.shell(act.cmd || act.command || '');
-    if (action === 'props' || action === 'getprop') return await SisterPhoneDebug.props();
-    if (action === 'dumpsys') return await SisterPhoneDebug.dumpsys(act.service || act.name || '');
-    if (action === 'meminfo') return await SisterPhoneDebug.meminfo(pkg || 'com.nova.agent');
-    if (action === 'top') return await SisterPhoneDebug.top();
-    if (action === 'battery') return await SisterPhoneDebug.battery();
-    if (action === 'diagnose' || action === 'diag') return await SisterPhoneDebug.diagnose(pkg || 'com.nova.agent', { lines: act.lines || 250 });
+    if (action === 'crash' || action === 'crashes') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.crashLog(act.lines || 200));
+    if (action === 'clear' || action === 'clear-log') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.clearLog());
+    if (action === 'launch' || action === 'start') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.launch(pkg || 'com.nova.agent'));
+    if (action === 'stop' || action === 'force-stop') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.forceStop(pkg || 'com.nova.agent'));
+    if (action === 'restart') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.restart(pkg || 'com.nova.agent'));
+    if (action === 'install') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.install(act.apk || act.path, { downgrade: act.downgrade === true }));
+    if (action === 'uninstall') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.uninstall(pkg || 'com.nova.agent'));
+    if (action === 'shot' || action === 'screenshot') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.screencap(act.path || ''));
+    if (action === 'tap') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.tap(act.x, act.y));
+    if (action === 'swipe') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.swipe(act.x1, act.y1, act.x2, act.y2, act.ms));
+    if (action === 'text' || action === 'type') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.text(act.text || act.value || ''));
+    if (action === 'key') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.key(act.key || act.code || ''));
+    if (action === 'pull') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.pull(act.remote || act.from, act.local || act.to));
+    if (action === 'push') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.push(act.local || act.from, act.remote || act.to));
+    if (action === 'shell') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.shell(act.cmd || act.command || ''));
+    if (action === 'props' || action === 'getprop') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.props());
+    if (action === 'dumpsys') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.dumpsys(act.service || act.name || ''));
+    if (action === 'meminfo') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.meminfo(pkg || 'com.nova.agent'));
+    if (action === 'top') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.top());
+    if (action === 'battery') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.battery());
+    if (action === 'diagnose' || action === 'diag') return journalAdbResult('phone_debug', action, await SisterPhoneDebug.diagnose(pkg || 'com.nova.agent', { lines: act.lines || 250 }));
     return { ok: false, error: `Unsupported phone_debug action: ${act.action}` };
   }
   if (act.tool === 'memory') {

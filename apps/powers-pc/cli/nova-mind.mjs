@@ -44,18 +44,21 @@ const MAX_TURN_CHARS = 4000;
 
 const nowISO = () => new Date().toISOString();
 
-function redactJournalText(value) {
+function redactJournalText(value, maxChars = 400) {
   return String(value ?? '')
     .replace(/(authorization\s*[:=]\s*(?:bearer|basic)\s+)[^\s"']+/gi, '$1[redacted]')
     .replace(/((?:api[_-]?key|access[_-]?token|auth[_-]?token|token|password|passwd|secret|client[_-]?secret)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]')
     .replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}\b/g, '[redacted]')
     .replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]{8,}\b/g, '[redacted]')
     .replace(/\bBearer\s+[A-Za-z0-9._~+\-/]{8,}/g, 'Bearer [redacted]')
-    .slice(0, 400);
+    .slice(0, maxChars);
 }
 
 function sanitizeJournalValue(value, key = '', depth = 0) {
   if (/key|token|secret|password|passwd|credential|authorization/i.test(key)) return '[redacted]';
+  // ADB diagnostics are kept out of chat, with their bounded, redacted
+  // output retained in the local action journal for later inspection.
+  if (key === 'details' && typeof value === 'string') return redactJournalText(value, 60_000);
   if (typeof value === 'string') return redactJournalText(value);
   if (value === null || typeof value === 'number' || typeof value === 'boolean') return value;
   if (depth >= 4) return undefined;
