@@ -1,7 +1,7 @@
 # Nova phone terminal pane
 
-The phone source in this directory follows the local Nova v15.5.238
-(vc330) project. The native terminal pane displays Powers and shell
+The phone source in this directory follows the local Nova v15.5.239
+(vc331) project. The native terminal pane displays Powers and shell
 session tabs. The PC terminal remains the source of mirrored output.
 
 ## History behavior
@@ -29,8 +29,8 @@ From the Combine root, run:
 python3 apps/phone-android/tests/test_phone_terminal_history_contract.py
 ```
 
-These six source checks cover lifecycle and model-picker wiring. The terminal
-echo suppressor has a host-side fixture. Kotlin compilation
+These seven source checks cover lifecycle and model-picker wiring. The terminal
+echo suppressors have a host-side fixture. Kotlin compilation
 also checks the synchronized source against the Nova Android toolchain.
 Rendering and reconnection require device verification.
 

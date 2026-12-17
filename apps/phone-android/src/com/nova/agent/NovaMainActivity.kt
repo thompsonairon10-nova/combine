@@ -1670,6 +1670,11 @@ open class NovaMainActivity : Activity() {
     // Keep a short, bounded per-session fingerprint window so duplicate mirror
     // lines stay hidden even when the server replays the same echo more than once.
     private val pcTermLocalEchoes = NovaTerminalEchoSuppressor()
+    private fun clearPcTermEchoState(session: String) {
+        pcTermLocalEchoes.clear(session)
+        pcTermAssistantEchoes.clear(session)
+        pcTermLastFrame.remove(session)
+    }
     private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
 
 
@@ -1764,8 +1769,7 @@ open class NovaMainActivity : Activity() {
         clearBtn.setOnClickListener {
             pcTermModel.clear()
             pcTermProgressIds.remove(pcTermSessionId)
-            pcTermLastFrame.remove(pcTermSessionId)
-            pcTermLocalEchoes.clear(pcTermSessionId)
+            clearPcTermEchoState(pcTermSessionId)
             pcTermOut?.text = ""
             pcTermBubbleState = NovaTerminalBubble.finish()
             updatePcTermStepBubble()
@@ -2005,6 +2009,10 @@ open class NovaMainActivity : Activity() {
             val ok = NovaPcTerminal.termDeleteSession(this, id)
             runOnUiThread {
                 hidePcTermDeleteConfirm()
+                if (ok) {
+                    pcTermProgressIds.remove(id)
+                    clearPcTermEchoState(id)
+                }
                 if (ok && id == pcTermSessionId) switchPcTermSession("powers") else refreshPcTermSessions()
             }
         }.apply { isDaemon = true }.start()
@@ -2744,6 +2752,8 @@ open class NovaMainActivity : Activity() {
                                 if (total < since) {
                                     pcTermSince = 0
                                     pcTermModel.clear()
+                                    pcTermProgressIds.remove(sess)
+                                    clearPcTermEchoState(sess)
                                     pcTermBubbleState = NovaTerminalBubble.finish()
                                     renderPcTerm()
                                 } else {

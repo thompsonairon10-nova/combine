@@ -179,7 +179,9 @@ Escape cancels. `/commands [search]` lists every catalogued slash command and
 tool alias, filtering by command name or description.
 
 Phone-sent messages are shown locally once. Matching `Phone ›` mirror echoes
-are suppressed per session for 30 seconds, even if a mirror frame repeats.
+and plain-text copies of already-shown assistant replies are suppressed per
+session for 30 seconds, even if a mirror frame repeats; clearing or deleting
+the session resets that state.
 
 ## Recovery and temporary previews
 
@@ -227,12 +229,10 @@ APK toolchain as `r8-9.1.57.jar`; see Google's [Kotlin/D8/R8 compatibility table
 
 ## December 16 source audit
 
-The combined phone manifest now mirrors Nova vc329. The Powers CLI mirror
+The combined phone manifest now mirrors Nova vc331 (15.5.239). The Powers CLI mirror
 includes the local PATH repair for Codex and `rg`, the verification-evidence
 formatter, and the source files imported by the runtime. The recovery budget
 is four failed attempts after an alternative, matching Nova-Powers-CLI.
 Existing pairing data was unchanged.
 
-### Chat ADB controls
 
-“Turn ADB on” and “Turn ADB off” address both USB and wireless debugging through the existing chat automation approval gate. Nova requires its existing Android WRITE_SECURE_SETTINGS grant, reads each setting back, and reports partial failures. No permission is granted automatically; Android protected prompts remain intact. Saved pairing records and PC-link configuration are not edited. Settings readback does not prove transport connectivity. Live device toggling remains unverified.

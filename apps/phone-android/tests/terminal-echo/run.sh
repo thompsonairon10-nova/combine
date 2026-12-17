@@ -8,5 +8,5 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 "$TC/jdk17/bin/java" -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -no-stdlib -no-reflect -classpath "$LIB/kotlin-stdlib.jar" -d "$TMP" \
-  "$SRC/NovaTerminalEchoSuppressor.kt" "$(dirname "$0")/Fixture.kt"
+  "$SRC/NovaTerminalEchoSuppressor.kt" "$SRC/NovaTerminalAssistantEchoSuppressor.kt" "$(dirname "$0")/Fixture.kt"
 "$TC/jdk17/bin/java" -cp "$TMP:$LIB/kotlin-stdlib.jar" com.nova.agent.FixtureKt

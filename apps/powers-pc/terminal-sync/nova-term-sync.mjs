@@ -17,7 +17,7 @@ import { execFile, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { randomBytes } from 'node:crypto';
-import { applySharedModelCommand } from '../cli/nova-terminal-model.mjs';
+import { applySharedModelCommand, parseSharedModelCommand } from '../cli/nova-terminal-model.mjs';
 
 const STORE = process.env.NOVA_STORE || join(homedir(), '.nova-cli');
 const TOKEN_FILE = join(STORE, 'term-token.txt');
@@ -209,12 +209,17 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
         // The phone's model picker targets the canonical Mac Powers session
         // from every tab. Keep the shared selection file current for the main
         // REPL and spawned Powers tabs; shell tabs never receive this control.
+        let modelSwitch = null;
         if (sessId === 'powers' || pt) {
-          applySharedModelCommand(join(homedir(), '.nova-cli'), line);
+          modelSwitch = applySharedModelCommand(STORE, line);
         }
         if (pt) {
           if (pt.dead || !pt.child) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
           pt.child.stdin.write(line + '\n');
+        } else if (sessId === 'powers' && (modelSwitch || parseSharedModelCommand(line) !== null || /^(?:\/local|\/(?:openrouter|or|cloud))\b/i.test(line))) {
+          // A validated model switch is consumed by the shared selection file;
+          // never enqueue it as an LLM task. Reject malformed model commands too.
+          if (!modelSwitch) return send(res, 400, { error: 'Invalid model selection.' });
         } else if (sh) await runShell(sh, line); else await enqueue(line);
         return send(res, 200, { ok: true });
       } catch (e) {

@@ -47,7 +47,11 @@ class TerminalHistoryContract(unittest.TestCase):
         self.assertIn("pcTermLocalEchoes.remember(session, line", SOURCE)
         self.assertIn("pcTermLocalEchoes.shouldSuppress(", SOURCE)
         self.assertIn("pcTermSessionId, body", SOURCE)
-        self.assertIn("pcTermLocalEchoes.clear(pcTermSessionId)", SOURCE)
+        self.assertIn("clearPcTermEchoState(pcTermSessionId)", SOURCE)
+        helper = section("private fun clearPcTermEchoState(", "private fun pcTermIsConversation()")
+        self.assertIn("pcTermLocalEchoes.clear(session)", helper)
+        self.assertIn("pcTermAssistantEchoes.clear(session)", helper)
+        self.assertIn("pcTermLastFrame.remove(session)", helper)
 
     def test_assistant_plain_text_echo_is_hidden_after_chat_frame(self):
         self.assertIn("pcTermAssistantEchoes.remember(pcTermSessionId, body", SOURCE)
