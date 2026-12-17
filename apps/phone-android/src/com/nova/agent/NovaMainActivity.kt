@@ -8930,10 +8930,10 @@ open class NovaMainActivity : Activity() {
         // ensureChatRecycler, following the follow STATE,
         // not a pass count (vc94 Order 7's capped-pin lesson
         // stands: a plateau-reading pin dies mid-reveal).
-        if (appliedAction == "bottom") {
-            pendingBottom = false
-            pinChatToBottom()
-        }
+        // Enforced bottom follow: every render lands on the newest message.
+        pendingBottom = false
+        chatWasAtBottom = true
+        pinChatToBottom()
         // D10 (owner, 2026-11-16): the jump button's condition
         // is Muse's — it shows ONLY when content actually grew
         // while he was scrolled up, floats clear of the composer
@@ -9213,7 +9213,7 @@ open class NovaMainActivity : Activity() {
         // dock's animation frames, a host resize) — the
         // ScrollView half of the old pair.
         recycler.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (chatPinOnLayout(chatWasAtBottom && screen == "chat", bottom - top != oldBottom - oldTop)) {
+            if (screen == "chat" && bottom - top != oldBottom - oldTop) {
                 pinChatToBottom()
             }
         }
@@ -9232,7 +9232,7 @@ open class NovaMainActivity : Activity() {
             val range = recycler.computeVerticalScrollRange()
             val changed = range != chatContentRangeSeen
             chatContentRangeSeen = range
-            if (chatPinOnLayout(chatWasAtBottom && screen == "chat", changed)) {
+            if (screen == "chat" && changed) {
                 pinChatToBottom()
             }
         }
