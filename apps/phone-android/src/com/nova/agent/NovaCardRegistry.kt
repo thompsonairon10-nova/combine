@@ -440,14 +440,25 @@ object NovaCardMotion {
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
         val poster = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, harlemCream, bold = true)
-        tile.gravity = Gravity.CENTER
-        tile.typeface = poster
-        if (brand) tile.setTextColor(brandInk)
-        tile.background = if (brand) brandToken(act) else vinylToken(act, skin.accent)
+        val brandBmp = if (brand) novaMarkBitmap(act) else null
+        val tileView: View
+        if (brandBmp != null) {
+            val mark = android.widget.ImageView(act)
+            mark.setImageBitmap(brandBmp)
+            mark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            mark.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 2), NovaUi.dp(act, 2), NovaUi.dp(act, 2))
+            mark.background = brandToken(act)
+            tileView = mark
+        } else {
+            val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, harlemCream, bold = true)
+            tile.gravity = Gravity.CENTER
+            tile.typeface = poster
+            tile.background = vinylToken(act, skin.accent)
+            tileView = tile
+        }
         val tileLp = LinearLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
         tileLp.rightMargin = NovaUi.dp(act, 9)
-        header.addView(tile, tileLp)
+        header.addView(tileView, tileLp)
         header.addView(
             View(act),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -467,17 +478,6 @@ object NovaCardMotion {
         )
         if (brand) pill.setTextColor(brandInk)
         header.addView(pill)
-        val mark = novaMarkBitmap(act)?.let { bmp ->
-            android.widget.ImageView(act).apply {
-                setImageBitmap(bmp)
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            }
-        }
-        if (mark != null) {
-            val mlp = LinearLayout.LayoutParams(NovaUi.dp(act, 28), NovaUi.dp(act, 28))
-            mlp.leftMargin = NovaUi.dp(act, 7)
-            header.addView(mark, mlp)
-        }
         val headerLp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
