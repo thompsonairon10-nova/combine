@@ -21,12 +21,12 @@ typealias ShellIndex = Map<String, NovaDeliver.FileStamp>
  * 2026-11-22 14:36–14:54 EST; design of record:
  * the defect-fix lane's tracks/TRACK-1-DELIVERY.md §3.0 + §3.3).
  *
- * The last mile that never existed: a thing she builds ends as
- * bytes in HER private storage (her Linux tree, files/exports)
- * plus words in chat — the calculator-3d.html defect. This file
- * owns delivery: detect a produced artifact, publish a VERIFIED
- * copy to the owner's shared storage, and hand back a receipt
- * the claim path can be checked against.
+ * The last mile that never existed: a built APK ends as bytes in
+ * her private exports plus words in chat. This file owns actual
+ * artifact delivery: publish build outputs to the owner's shared
+ * storage and return receipts the claim path can check. HTML
+ * replies are previewed directly from the message and are not
+ * published as downloads during ordinary reply settlement.
  *
  * Discipline (the NovaAttach.fileRecord discipline, extended):
  * a VERIFIED [Receipt] is minted ONLY by a [VerifiedPublisher]
@@ -666,7 +666,6 @@ object NovaDeliver {
         val shellBefore: ShellIndex? = null,
         val shellAfter: ShellIndex? = null,
         val settlingText: String = "",
-        val settlingMessageId: String = "",
         val namedStore: String? = null,
         val postNotes: Boolean = true
     )
@@ -872,16 +871,15 @@ object NovaDeliver {
     /**
      * THE DELIVERY HOOK (§3.3) — one settle-time pass over the
      * turn's produced artifacts, in source order:
-     *  1. build outputs ([TurnRecord.apkName], already in
-     *     files/exports);
-     *  2. shell-produced files (the before/after delta);
-     *  3. the message-embedded single-html-fence case
-     *     (materialised to a file, then published, so the card
-     *     always fronts a real verified file).
-     * Every candidate is published through the verified
-     * publisher and gets its default action (§3.3): apk →
-     * installCard rider data; html → htmlCard rider data;
-     * anything else → the receipt for the attachment record.
+     *  1. an explicit build output ([TurnRecord.apkName],
+     *     already in files/exports);
+     *  2. APK/AAB files from the shell before/after delta.
+     * HTML in the settled assistant message is rendered by
+     * NovaHtmlCard from that message. It is not a delivery
+     * candidate here, so previewing a page creates no download
+     * and no second preview note. Only actual build outputs are
+     * published through the verified publisher; APK outputs get
+     * their install-card rider.
      * Code-authored delivery notes are posted here (a following
      * note carrying the card riders, via appendMessage's
      * verbatim merge) when [TurnRecord.postNotes] is set; the
@@ -926,39 +924,6 @@ object NovaDeliver {
                 val nm = c.path.substringAfterLast('/').lowercase()
                 if (nm.endsWith(".apk") || nm.endsWith(".aab")) {
                     deliverFile(File(turn.linuxRoot, c.path), c.path.substringAfterLast('/'))
-                }
-            }
-        }
-
-        // 3. Message-embedded single html fence.
-        if (turn.settlingText.isNotEmpty()) {
-            val block = singleHtmlBlock(turn.settlingText)
-            if (block != null) {
-                val name = htmlFileName(block.text, System.currentTimeMillis())
-                if (seen.add(name.lowercase())) {
-                    val mime = mimeFor(name)
-                    val store = storeFor(name, mime, turn.namedStore)
-                    val bytes = block.text.toByteArray(Charsets.UTF_8)
-                    val receipt = publisher.publishBytes(bytes, name, mime, store)
-                    val outcome = if (receipt.state == State.VERIFIED) {
-                        Outcome(name, receipt,
-                            htmlCard = htmlCardJson(name, receipt, turn.settlingMessageId),
-                            noteText = deliveryLine(receipt))
-                    } else {
-                        // Materialise the source into her exports
-                        // so the retry road has a file to re-run.
-                        var srcPath = ""
-                        try {
-                            val dir = turn.exportsDir ?: File(ctx.filesDir, "exports")
-                            dir.mkdirs()
-                            val f = File(dir, name)
-                            f.writeBytes(bytes)
-                            srcPath = f.absolutePath
-                            retrySources[name] = srcPath
-                        } catch (e: Exception) { }
-                        Outcome(name, receipt, noteText = deliveryLine(receipt), sourcePath = srcPath)
-                    }
-                    outcomes.add(outcome)
                 }
             }
         }

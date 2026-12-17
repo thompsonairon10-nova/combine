@@ -12,6 +12,10 @@ Assistant Markdown links and recognized links in streamed text use the same disp
 
 Terminal commands are never executed by tapping a chat message. A recognized one-line terminal command inside inline code, or in a code block that the existing display policy has allowed to appear, copies to the clipboard for the owner to paste. Code blocks remain hidden unless requested under `NovaCodeDisplayPolicy`; the source is not inserted as raw text in ordinary replies.
 
+## HTML preview and APK delivery
+
+A reply containing an HTML page is previewed in place from the assistant message. The settle-time delivery hook does not save that HTML into Downloads or post a second preview note. A real APK build still publishes its APK and shows its install card through the existing build-output path. Explicit artifact-delivery flows remain separate from previewing.
+
 ## Thoughts and action cards
 
 The in-chat thinking box is not rendered. The chat model receives `stepsVersion = 0L`, so live step narration does not appear in the conversation. Stored step records are not removed by this presentation setting.
