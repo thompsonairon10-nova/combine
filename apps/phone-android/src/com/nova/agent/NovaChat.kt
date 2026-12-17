@@ -808,8 +808,8 @@ object NovaChat {
         if (!NovaAutoResume.isActive(chain)) {
             return "its job already ended (${chain.optString("state", "unknown")})"
         }
-        if (!NovaAutoResume.backgroundAuthorized(chain)) {
-            return "its job carries no background-continuation authorization"
+        if (!NovaAutoResume.backgroundAuthorized(chain) && !NovaAutoResume.shouldResume(chain)) {
+            return "its job carries no resumable failure and no background-continuation authorization"
         }
         return null
     }
@@ -2623,9 +2623,15 @@ object NovaChat {
                 // through NovaTaskSwitch — the ONLY standing
                 // that lets a later settle re-enter this job
                 // on its own.
+                // Standing owner instruction (2026-12-17): same-job
+                // failures park the checkpoint, then she picks the job
+                // back up on her own with a workaround. The chain is
+                // therefore born authorized; his stop, a task switch,
+                // the brain road and the spent bound still end it in
+                // the settle hook before any auto-resume.
                 chain = NovaAutoResume.newChain(
                     ctx.turnId, ctx.chatId, ctx.userText, System.currentTimeMillis(),
-                    NovaTaskSwitch.backgroundContinuationAuthorized(ctx.userText)
+                    true
                 )
             }
             val noted = NovaAutoResume.noteAttempt(
@@ -2651,14 +2657,14 @@ object NovaChat {
                     NovaAutoResume.plainFailureFor(kind), ids
                 )
             )
-            // TASK-CONTEXT REPAIR (items 2 and 9): the
-            // enqueue below now stands behind
-            // shouldAutoResume — resumability AND his
-            // explicit background authorization. A resumable
-            // failure without that authorization takes the
-            // third road at the bottom: the chain parks
-            // preserved and waits for his word.
+            // Standing owner instruction (2026-12-17): the
+            // enqueue below stands behind shouldAutoResume —
+            // same-job failures park the checkpoint, then she
+            // picks the job back up on her own with a
+            // workaround. His stop and a task switch were
+            // already handled above and never reach here.
             if (NovaAutoResume.shouldAutoResume(noted)) {
+                noted.put("backgroundAuthorized", true)
                 chains.put(noted.optString("chainId"), noted)
                 autoResumeChainsWrite(ctx.chatId, chains)
                 val nextAttempt = used + 1

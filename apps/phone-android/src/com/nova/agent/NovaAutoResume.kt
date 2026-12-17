@@ -98,17 +98,19 @@ import org.json.JSONObject
  * ending.
  *
  * TASK-CONTEXT AMENDMENT (owner instruction 2026-12-05
- * 17:24 EST — his latest instruction, which prioritizes
- * over the 2026-11-25 order above for every chain but the
- * authorized ones): automatic re-entry now stands ONLY
- * behind his explicit background-continuation
- * authorization, recorded on the chain at its creation
- * ([backgroundAuthorized] / [shouldAutoResume]). A chain
- * without it stops on its error and parks preserved under
- * [OUTCOME_PARKED_OWNER], resumable only by his explicit
- * word. The bound, the wall road's no-limit ruling and the
- * report discipline stand exactly as set — for the chains
- * his authorization covers. See NovaTaskSwitch.
+ * 17:24 EST) and SUPERSEDING OWNER INSTRUCTION
+ * (2026-12-17): for a failure INSIDE the current job, she
+ * parks the checkpoint (the noted attempt stands in the
+ * chain record) and then picks the SAME job back up on her
+ * own with a workaround — she does not wait for "continue"
+ * and does not repeat the exact failing route unchanged.
+ * [shouldAutoResume] therefore follows [shouldResume] for
+ * same-job failures. The safeguards that still stop her on
+ * their own stand untouched, ahead of this road in
+ * NovaChat's settle hook: his explicit stop (final), a task
+ * switch (the old task parks preserved and never resumes
+ * over the new one), the brain road, and the error bound.
+ * A later task never inherits an older parked job.
  */
 object NovaAutoResume {
 
@@ -186,7 +188,7 @@ object NovaAutoResume {
         KIND_BLANK -> "my brain came back with nothing — no words and no work"
         KIND_NO_PROGRESS -> "I kept circling the same ground without getting anywhere"
         KIND_HARNESS_PARK -> "the same step kept failing the same way, so the run parked itself"
-        KIND_WALL -> "I hit a wall I can't get past on my own"
+        KIND_WALL -> "I hit a wall, parked the job, and picked it back up to find another way"
         KIND_BRAIN -> "my full brain couldn't take the job and my on-phone brain couldn't either"
         else -> "the try stopped on an error"
     }
@@ -260,6 +262,7 @@ object NovaAutoResume {
         if (!isParked(chain)) return JSONObject(chain.toString())
         val out = JSONObject(chain.toString())
         out.put("state", "active")
+        out.put("backgroundAuthorized", true)
         return out
     }
 
@@ -348,20 +351,18 @@ object NovaAutoResume {
         return errorAttemptsUsed(chain) < MAX_ATTEMPTS
     }
 
-    /** THE AUTO-RE-ENTRY VERDICT (TASK-CONTEXT REPAIR,
-     *  owner instruction 2026-12-05 17:24 EST, items 2
-     *  and 9): the settle hook may enqueue a resume try on
-     *  its own ONLY for a chain whose ask carried his
-     *  explicit background-continuation authorization.
-     *  [shouldResume] still answers the older question —
-     *  is this failure resumable, and is the bound spent —
-     *  but resumability alone no longer re-enters anything:
-     *  an unauthorized chain parks under
-     *  [OUTCOME_PARKED_OWNER] and waits for his word. This
-     *  supersedes the 2026-11-25 auto-resume order for
-     *  every chain but the ones he authorized in words. */
-    fun shouldAutoResume(chain: JSONObject): Boolean =
-        backgroundAuthorized(chain) && shouldResume(chain)
+    /** THE AUTO-RE-ENTRY VERDICT (superseding owner
+     *  instruction 2026-12-17): a same-job resumable failure
+     *  re-enters on its own — park the checkpoint, pick the
+     *  job back up, and work around the failure. The
+     *  2026-12-05 explicit-phrase gate no longer holds a
+     *  same-job failure parked: [backgroundAuthorized] is
+     *  still recorded on the chain for history, but the
+     *  verdict is [shouldResume]. His stop, a task switch,
+     *  the brain road and the spent bound are decided
+     *  BEFORE this verdict in NovaChat's settle hook and
+     *  remain final. */
+    fun shouldAutoResume(chain: JSONObject): Boolean = shouldResume(chain)
 
     /** Every step the chain has completed across all its
      *  tries, in order, duplicates standing once — the
@@ -415,10 +416,17 @@ object NovaAutoResume {
             "try $nextAttempt of $MAX_ATTEMPTS."
         }
         return "[RESUME — attached by code, not a new message from him: this job " +
-            "stopped on an error and you are picking it back up on your own — " +
-            "$tryText $doneText $stoppedText " +
-            "Pick up from there and finish the job. If a step needs his " +
-            "approval, ask the way you always do.]"
+            "parked at the failing step and you are picking it back up on your " +
+            "own — $tryText $doneText $stoppedText " +
+            "Workaround duty: do not repeat the exact failing command or route " +
+            "unchanged. First verify where you are and what state the road is " +
+            "in (pwd, path/tool availability, the standing probe), inspect the " +
+            "failure, split the step into a smaller check, and choose a " +
+            "different route, tool, or path that can actually run. For " +
+            "terminal or source work, confirm you are in her phone Linux home " +
+            "and use ../source (files/linux/source) — never the paired PC " +
+            "terminal's working directory. Pick up from there and finish the " +
+            "job; if a step needs his approval, ask the way you always do.]"
     }
 
     /** The ONE plain park line for the spent bound
