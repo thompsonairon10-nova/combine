@@ -247,6 +247,7 @@ open class NovaMainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var screenBox: LinearLayout
     private lateinit var topBar: LinearLayout
+    private var connectionHeader: NovaConnectionHeader? = null
     // vc216 amendment 3 §OVERLAY: the spacer that stands in
     // the face column at the top bar's old slot — the bar
     // floats on root now; applyChatHostBound drives this
@@ -3783,6 +3784,7 @@ open class NovaMainActivity : Activity() {
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
         val headerMark = android.widget.ImageView(this)
+        headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
         headerMark.contentDescription = "Nova — her cabinet"
@@ -4882,6 +4884,12 @@ open class NovaMainActivity : Activity() {
         val topLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         topLp.gravity = Gravity.TOP
         root.addView(top, topLp)
+        connectionHeader = NovaConnectionHeader(this, theme.text).also { status ->
+            status.visibility = if (screen == "chat") View.VISIBLE else View.GONE
+            root.addView(status, FrameLayout.LayoutParams(-1, NovaUi.dp(this, 84), Gravity.TOP).apply {
+                topMargin = sysTopInset
+            })
+        }
         root.viewTreeObserver.addOnGlobalLayoutListener {
             applyChatHostBound()
         }
@@ -5454,6 +5462,7 @@ open class NovaMainActivity : Activity() {
      */
     private fun applyWindowInsetsToChrome() {
         if (::topBar.isInitialized) {
+            connectionHeader?.translationY = (sysTopInset - ((connectionHeader?.layoutParams as? FrameLayout.LayoutParams)?.topMargin ?: 0)).toFloat()
             topBar.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 8) + sysTopInset, NovaUi.dp(this, 16), NovaUi.dp(this, 8))
         }
         // vc131 freeze reconciliation: the under-logo step
@@ -7618,6 +7627,7 @@ open class NovaMainActivity : Activity() {
         if (::topBar.isInitialized) {
             val barVis = if (NovaFaceLogic.topBarVisible(name)) View.VISIBLE else View.GONE
             topBar.visibility = barVis
+            connectionHeader?.visibility = if (name == "chat") View.VISIBLE else View.GONE
             // vc213 §MENU: the two-lines button's visibility
             // write stood here; the button is removed (see
             // buildFace), so there is nothing to drive. The
