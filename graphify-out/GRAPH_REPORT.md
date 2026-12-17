@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `88e71bc4`
+- Built from commit: `fca03c17`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -14054,16 +14054,16 @@ Nodes (3):
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `nova tool: web_search` connect `nova tool: shell` to `apps/powers-pc/cli/skills/INDEX.md`, `nova tool: messenger`, `NovaBrains.kt`, `Workflow`, `nova-tool-catalog.mjs`, `Commands`, `lbo-model`, `powers tool: read_file`, `NovaFreshness`, `powers tool: git`, `Dynamic Workflow Skill`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **What connects `NO_CHANGE`, `RE_RESOLVE`, `REPLAN` to the rest of the system?**
   _722 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `apps/powers-pc/cli/skills/INDEX.md` be split into smaller, more focused modules?**
   _Cohesion score 0.012129946556176064 - nodes in this community are weakly interconnected._
 - **Why does `nova tool: shell` connect `nova tool: shell` to `ASCII Art Skill`, `nova tool: messenger`, `Element Format Reference`, `apps/powers-pc/cli/skills/INDEX.md`, `Sketch`, `Infographic Generator`, `nova-tool-catalog.mjs`, `DESIGN.md Skill`, `Simple English: Write Like an Aerospace Manual`, `powers tool: read_file`, `Agent Merge-Conflict Arbiter`, `Procedure`, `ast-grep`, `Stocks Skill`, `Publish Site`, `SDLC Review Skill`, `humanizer`, `System Atlas Skill`, `Obsidian Vault`, `Microsoft Office Skill`, `NovaLiveDiff`, `Sherlock OSINT Username Search`, `Test-Driven Development (TDD)`, `Architecture Diagram Skill`, `Design Catalog`, `Procedure`, `powers tool: git`, `AgentMail Skill`, `QMD — Query Markup Documents`, `PDF Skill`, `Darwinian Evolver`, `Grill Me`, `Simplify Code — Parallel Review & Cleanup`, `Hyperliquid Skill`, `Pretext Creative Demos`, `Pre-Commit Code Verification`, `NovaBrains.kt`, `YouTube Content Tool`, `Dynamic Workflow Skill`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Should `NovaMainActivity.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.028537735849056604 - nodes in this community are weakly interconnected._
 - **Why does `powers tool: read_file` connect `powers tool: read_file` to `Procedure`, `apps/powers-pc/cli/skills/INDEX.md`, `Research Paper Writing Pipeline`, `nova-tool-catalog.mjs`, `Computer Use (universal, any-model, cross-platform)`, `Live Dashboard`, `Spike`, `Stripe Link CLI Skill`, `Subagent-Driven Development`, `.dataControlsPage`, `Procedure`, `ui-animation/SKILL.md`, `Procedure`, `Simple English: Write Like an Aerospace Manual`, `Procedure`, `Auteur Skill`, `SDLC Review Skill`, `powers tool: git`, `Article Illustrator`, `Pytorch-Fsdp Skill`, `Grok Build CLI — Hermes Orchestration Guide`, `here.now`, `assets/superpowers/skills/writing-skills/SKILL.md`, `cli/superpowers/skills/writing-skills/SKILL.md`, `OSINT Investigation — Public Records Cross-Reference`, `Antigravity CLI (`agy`)`, `Skill Index by Domain`, `Karpathy's LLM Wiki`, `Humanizer: Remove AI Writing Patterns`, `Agent Merge-Conflict Arbiter`, `Systematic Debugging`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `NovaPresence` be split into smaller, more focused modules?**
   _Cohesion score 0.11033681765389082 - nodes in this community are weakly interconnected._
