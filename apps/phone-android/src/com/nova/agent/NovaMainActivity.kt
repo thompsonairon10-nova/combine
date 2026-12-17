@@ -9387,18 +9387,6 @@ open class NovaMainActivity : Activity() {
         showActionSheet(target, rider, id)
     }
 
-    private fun cardSummary(rider: JSONObject, message: JSONObject): String {
-        val payload = rider.optJSONObject("payload") ?: JSONObject()
-        val lines = mutableListOf("Nova card · " + rider.optString("kind", "card"))
-        val q = payload.optString("question", "")
-        if (q.isNotEmpty()) lines.add(q)
-        val opts = NovaCardRegistry.decisionOptions(payload)
-        if (opts.isNotEmpty()) opts.forEachIndexed { i, o -> lines.add("${i + 1}. " + o) }
-        val body = NovaCodeDisplayPolicy.visibleText(message.optString("text", ""))
-        if (body.isNotBlank()) lines.add(body.take(1000))
-        return lines.joinToString("\n")
-    }
-
     private fun dismissActionSheet(id: String) {
         if (id.isNotEmpty()) dismissedSheetIds.add(id)
         hideActionSheet()
@@ -9427,127 +9415,19 @@ open class NovaMainActivity : Activity() {
             actionSheetHost = h
         }
         host.removeAllViews()
-        val payload = rider.optJSONObject("payload") ?: JSONObject()
-        val summary = cardSummary(rider, message)
-        val sheet = LinearLayout(this)
-        sheet.orientation = LinearLayout.VERTICAL
-        sheet.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 12), NovaUi.dp(this, 14), NovaUi.dp(this, 14))
-        sheet.background = NovaUi.rounded(
-            android.graphics.Color.rgb(17, 24, 48), 20, this,
-            android.graphics.Color.argb(180, 96, 165, 250)
-        )
-        fun iconButton(parent: LinearLayout, iconName: String, glyph: String, desc: String, act: () -> Unit) {
-            val hit = FrameLayout(this)
-            hit.contentDescription = desc
-            hit.isClickable = true
-            hit.isFocusable = true
-            val icon = NovaUi.lineIcon(this, iconName, 16, theme.muted)
-            val visual: View = icon ?: NovaUi.text(this, glyph, 16f, theme.muted)
-            if (visual is TextView) visual.gravity = Gravity.CENTER
-            hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(this, 20), NovaUi.dp(this, 20), Gravity.CENTER))
-            hit.setOnClickListener { act() }
-            NovaUi.pressClean(hit)
-            val lp = LinearLayout.LayoutParams(NovaUi.dp(this, 32), NovaUi.dp(this, 32))
-            lp.leftMargin = NovaUi.dp(this, 6)
-            parent.addView(hit, lp)
-        }
-        val header = LinearLayout(this)
-        header.orientation = LinearLayout.HORIZONTAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        headerMarkBitmap()?.let { bmp ->
-            val mark = android.widget.ImageView(this)
-            mark.setImageBitmap(bmp)
-            mark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            val mlp = LinearLayout.LayoutParams(NovaUi.dp(this, 30), NovaUi.dp(this, 30))
-            mlp.rightMargin = NovaUi.dp(this, 9)
-            header.addView(mark, mlp)
-        }
-        header.addView(View(this), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val pill = NovaUi.text(this, "CHOICE", 10f, theme.text, bold = true)
-        pill.letterSpacing = 0.12f
-        pill.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4), NovaUi.dp(this, 10), NovaUi.dp(this, 4))
-        pill.background = NovaUi.rounded(
-            android.graphics.Color.rgb(15, 37, 82), 6, this,
-            android.graphics.Color.argb(220, 96, 165, 250)
-        )
-        header.addView(pill)
-        iconButton(header, "ic_line_download", "⤓", "Download card") {
-            val name = "nova-card-" + System.currentTimeMillis() + ".txt"
-            Thread {
-                try {
-                    val dir = java.io.File(filesDir, "exports"); dir.mkdirs()
-                    val f = java.io.File(dir, name); f.writeText(summary, Charsets.UTF_8)
-                    val mime = NovaDeliver.mimeFor(name)
-                    val receipt = NovaDeliver.MediaStoreVerifiedPublisher(this)
-                        .publish(f, name, mime, NovaDeliver.storeFor(name, mime))
-                    runOnUiThread { NovaChat.surfaceNote(NovaDeliver.deliveryLine(receipt)) }
-                } catch (e: Exception) {
-                    runOnUiThread { NovaChat.surfaceNote("Card download failed: ${e.message ?: "error"}") }
-                }
-            }.start()
-        }
-        iconButton(header, "ic_step_copy", "⧉", "Copy card") {
-            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova card", summary))
-            NovaChat.surfaceNote("Card copied.")
-        }
-        iconButton(header, "ic_line_close", "✕", "Close card") {
-            dismissActionSheet(id)
-        }
-        val headerLp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        headerLp.bottomMargin = NovaUi.dp(this, 8)
-        sheet.addView(header, headerLp)
-        val question = payload.optString("question", "").trim().ifEmpty { "Your call" }
-        val title = NovaUi.text(this, question, 15f, theme.text, bold = true)
-        title.maxLines = 10
-        title.ellipsize = android.text.TextUtils.TruncateAt.END
-        sheet.addView(title)
-        val options = NovaCardRegistry.decisionOptions(payload)
-        if (options.isEmpty()) {
-            val note = NovaUi.text(this, "No options were offered with this question.", 12.5f, theme.muted)
-            val nlp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            nlp.topMargin = NovaUi.dp(this, 6)
-            sheet.addView(note, nlp)
-        } else {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.setPadding(0, NovaUi.dp(this, 8), 0, 0)
-            for ((i, label) in options.withIndex()) {
-                val b = NovaUi.button(this, label, primary = i == 0) {
-                    if (NovaCardRegistry.decisionAnswerRoad(id) == "chooseOption") {
-                        NovaChat.chooseOption(id, label)
-                    } else {
-                        NovaChat.sendUser(label)
-                    }
-                }
-                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                if (i > 0) lp.leftMargin = NovaUi.dp(this, 8)
-                row.addView(b, lp)
-            }
-            sheet.addView(row)
-        }
-        host.addView(sheet, LinearLayout.LayoutParams(
+        val card = NovaCardRegistry.renderSheet(
+            this, rider.optString("kind", "decision"),
+            rider.optJSONObject("payload") ?: JSONObject(), message
+        ) { dismissActionSheet(id) } ?: run { hideActionSheet(); return }
+        host.addView(card, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         actionSheetMessageId = id
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
-        host.animate().cancel()
-        host.translationY = resources.displayMetrics.heightPixels.toFloat()
-        host.alpha = 0f
-        host.post {
-            if (!host.isAttachedToWindow) { host.alpha = 1f; host.translationY = 0f; return@post }
-            host.animate().translationY(0f).alpha(1f).setDuration(4_500L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
-            overlay.animate().alpha(1f).setDuration(1_600L).start()
-        }
+        overlay.animate().alpha(1f).setDuration(1_600L).start()
+        NovaCards.raiseSheetCard(this, host)
     }
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {

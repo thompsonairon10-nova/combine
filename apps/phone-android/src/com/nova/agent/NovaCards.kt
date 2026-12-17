@@ -39,6 +39,49 @@ object NovaCards {
         }
     }
 
+    /** Rise a bottom-sheet card from below the screen (slow, ~4.5s). */
+    fun raiseSheetCard(act: NovaMainActivity, sheet: View) {
+        sheet.animate().cancel()
+        sheet.alpha = 0f
+        sheet.translationY = act.resources.displayMetrics.heightPixels.toFloat()
+        sheet.post {
+            if (!sheet.isAttachedToWindow) {
+                sheet.alpha = 1f
+                sheet.translationY = 0f
+                return@post
+            }
+            sheet.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(4_500L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .start()
+        }
+    }
+
+    /** Copy a card summary to the clipboard. */
+    fun copyCardText(act: NovaMainActivity, label: String, text: String) {
+        val cm = act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+        NovaChat.surfaceNote("Card copied.")
+    }
+
+    /** Save a card summary as a text file in Downloads. */
+    fun downloadCardText(act: NovaMainActivity, name: String, text: String) {
+        Thread {
+            try {
+                val dir = java.io.File(act.filesDir, "exports"); dir.mkdirs()
+                val f = java.io.File(dir, name); f.writeText(text, Charsets.UTF_8)
+                val mime = NovaDeliver.mimeFor(name)
+                val receipt = NovaDeliver.MediaStoreVerifiedPublisher(act)
+                    .publish(f, name, mime, NovaDeliver.storeFor(name, mime))
+                act.runOnUiThread { NovaChat.surfaceNote(NovaDeliver.deliveryLine(receipt)) }
+            } catch (e: Exception) {
+                act.runOnUiThread { NovaChat.surfaceNote("Card download failed: ${e.message ?: "error"}") }
+            }
+        }.start()
+    }
+
     fun askCard(act: NovaMainActivity, ask: NovaGate.PendingAsk): View {
         val t = act.theme
         val card = LinearLayout(act)
