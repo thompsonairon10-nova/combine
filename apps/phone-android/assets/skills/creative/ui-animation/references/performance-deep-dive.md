@@ -1,1 +1,175 @@
-{"sha":"76b92636ba5cb6e3f9074bd7897b41d2b00c748f","node_id":"B_kwDOQ4OGo9oAKDc2YjkyNjM2YmE1Y2I2ZTNmOTA3NGJkNzg5N2I0MWQyYjAwYzc0OGY","size":8738,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/76b92636ba5cb6e3f9074bd7897b41d2b00c748f","content":"IyBQZXJmb3JtYW5jZSBEZWVwIERpdmUKCkFkdmFuY2VkIHBlcmZvcm1hbmNl\nIGd1aWRhbmNlIGJleW9uZCB0aGUgcXVpY2sgcnVsZXMgaW4gU0tJTEwubWQu\nCgojIyBDb250ZW50cwotIFtQcm9wZXJ0eSBjb3N0IHRpZXJzXSgjcHJvcGVy\ndHktY29zdC10aWVycykKLSBbQ1NTIHZzIEpTIGFuaW1hdGlvbnNdKCNjc3Mt\ndnMtanMtYW5pbWF0aW9ucykKLSBbTG9uZyB0YXNrcyBkdXJpbmcgYW5pbWF0\naW9uXSgjbG9uZy10YXNrcy1kdXJpbmctYW5pbWF0aW9uKQotIFtXZWIgQW5p\nbWF0aW9ucyBBUEkgKFdBQVBJKV0oI3dlYi1hbmltYXRpb25zLWFwaS13YWFw\naSkKLSBbQ1NTIHZhcmlhYmxlcyBpbmhlcml0YW5jZSB0cmFwXSgjY3NzLXZh\ncmlhYmxlcy1pbmhlcml0YW5jZS10cmFwKQotIFtNb3Rpb24gdHJhbnNmb3Jt\nIG93bmVyc2hpcF0oI21vdGlvbi10cmFuc2Zvcm0tb3duZXJzaGlwKQotIFtQ\nYXVzZSBsb29waW5nIGFuaW1hdGlvbnMgb2ZmLXNjcmVlbl0oI3BhdXNlLWxv\nb3BpbmctYW5pbWF0aW9ucy1vZmYtc2NyZWVuKQotIFtDb21wb3NpdGluZyBs\nYXllcnMgYW5kIHdpbGwtY2hhbmdlXSgjY29tcG9zaXRpbmctbGF5ZXJzLWFu\nZC13aWxsLWNoYW5nZSkKLSBbRml4IHNoYWt5IDFweCBzaGlmdHNdKCNmaXgt\nc2hha3ktMXB4LXNoaWZ0cykKCiMjIFByb3BlcnR5IGNvc3QgdGllcnMKCkV2\nZXJ5IGFuaW1hdGFibGUgcHJvcGVydHkgZW50ZXJzIHRoZSBicm93c2VyJ3Mg\nTGF5b3V0LCBQYWludCwgQ29tcG9zaXRlIHBpcGVsaW5lIGF0IG9uZSBvZiB0\naHJlZSBwb2ludHMsIGFuZCB0aGUgY29zdCBkaWZmZXJzIGJ5IGFuIG9yZGVy\nIG9mIG1hZ25pdHVkZToKCnwgVGllciB8IFByb3BlcnRpZXMgfCBDb3N0IHwK\nfC0tLXwtLS18LS0tfAp8IENvbXBvc2l0ZSBvbmx5IHwgYHRyYW5zZm9ybWAs\nIGBvcGFjaXR5YCAocGx1cyBgZmlsdGVyYCwgYGNsaXAtcGF0aGAsIGBiYWNr\nZ3JvdW5kLWNvbG9yYCBpbiBjdXJyZW50IENocm9tZS9GaXJlZm94KSB8IENo\nZWFwZXN0OyB0aGUgYnJvd3NlciBwcm9tb3RlcyB0aGVzZSB0byB0aGVpciBv\nd24gbGF5ZXIgfAp8IFBhaW50ICsgQ29tcG9zaXRlIHwgYGJveC1zaGFkb3dg\nLCBgYm9yZGVyLXJhZGl1c2AsIGBjb2xvcmAgfCBObyByZS1tZWFzdXJpbmcs\nIGJ1dCBhbiBleHBlbnNpdmUgcmVkcmF3IGV2ZXJ5IGZyYW1lIHwKfCBMYXlv\ndXQgKyBQYWludCArIENvbXBvc2l0ZSB8IGB3aWR0aGAsIGBoZWlnaHRgLCBg\ncGFkZGluZ2AsIGBtYXJnaW5gLCBgdG9wYCwgYGxlZnRgLCBgYm9yZGVyLXdp\nZHRoYCB8IE1vc3QgZXhwZW5zaXZlOyBsYXlvdXQgcmVjYWxjdWxhdGVzIGV2\nZXJ5IGZyYW1lIHwKClRoZSBwYWludCB0aWVyIGlzIHRoZSBvbmUgcGVvcGxl\nIG1pc3MgYmVjYXVzZSBpdCBkb2Vzbid0IGxvb2sgbGlrZSBsYXlvdXQuIFN3\nYXAgZG93biBhIHRpZXI6Cgp8IEluc3RlYWQgb2YgYW5pbWF0aW5nIHwgQW5p\nbWF0ZSB8CnwtLS18LS0tfAp8IGB3aWR0aGAvYGhlaWdodGAvYHBhZGRpbmdg\nIHRvIGdyb3cgb3Igc2hyaW5rIHwgYHNjYWxlKClgIHwKfCBgbWFyZ2luYC9g\ndG9wYC9gbGVmdGAgdG8gbW92ZSB8IGB0cmFuc2xhdGUoKWAgKHBlcmNlbnRh\nZ2VzIGFyZSByZWxhdGl2ZSB0byB0aGUgZWxlbWVudCdzIG93biBzaXplKSB8\nCnwgYGJveC1zaGFkb3dgIHwgYGZpbHRlcjogZHJvcC1zaGFkb3coLi4uKWAg\nfAp8IGBib3JkZXItcmFkaXVzYCB8IGBjbGlwLXBhdGg6IGluc2V0KDAgcm91\nbmQgNTBweClgIHwKCkEgbGF5b3V0IHByb3BlcnR5IG1heSBub3QgdmlzaWJs\neSBkcm9wIGZyYW1lcyBvbiBhbiBlbGVtZW50IHdpdGggYHBvc2l0aW9uOiBh\nYnNvbHV0ZWAgb3IgZmV3IGNoaWxkcmVuLCBidXQgdGhlIGBzY2FsZSgpYCB2\nZXJzaW9uIGxvb2tzIGlkZW50aWNhbCBhbmQgY2Fubm90IHJlZ3Jlc3Mgb24g\nYSBzbG93ZXIgZGV2aWNlOyB0YWtlIHRoZSBvbmUgd2l0aCBubyBkb3duc2lk\nZS4KCiMjIENTUyB2cyBKUyBhbmltYXRpb25zCgp8IEFwcHJvYWNoIHwgRHJp\ndmVyIHwgSW50ZXJydXB0aWJsZSB8IEJlc3QgZm9yIHwKfC0tLXwtLS18LS0t\nfC0tLXwKfCBDU1MgdHJhbnNpdGlvbnMgfCBCcm93c2VyL2NvbXBvc2l0b3Ig\nZm9yIHRyYW5zZm9ybS9vcGFjaXR5IHwgWWVzIChyZXRhcmdldHMpIHwgUHJl\nZGV0ZXJtaW5lZCBzdGF0ZSBjaGFuZ2VzIHwKfCBDU1Mga2V5ZnJhbWVzIHwg\nQnJvd3Nlci9jb21wb3NpdG9yIHdoZW4gcHJvcGVydGllcyBhbGxvdyBpdCB8\nIE5vIChyZXN0YXJ0cyBmcm9tIHplcm8pIHwgTG9vcGluZywgcHJlZGV0ZXJt\naW5lZCBzZXF1ZW5jZXMgfAp8IFdBQVBJIChgZWwuYW5pbWF0ZSgpYCkgfCBC\ncm93c2VyIGFuaW1hdGlvbiBlbmdpbmUgfCBZZXMgKGNhbmNlbC9yZXZlcnNl\nKSB8IER5bmFtaWMgdmFsdWVzIHdpdGggaW1wZXJhdGl2ZSBjb250cm9sIHwK\nfCBNb3Rpb24gdmFsdWVzIChgeGAsIGB5YCwgYHN0eWxlYCkgfCBNb3Rpb24g\nRE9NIHJlbmRlcmVyLCBubyBSZWFjdCByZS1yZW5kZXJzIHwgWWVzIHwgUmVh\nY3QgZ2VzdHVyZXMsIGRyYWcsIGNvb3JkaW5hdGVkIFVJIHwKfCBKUyAoYHJl\ncXVlc3RBbmltYXRpb25GcmFtZWApIHwgTWFpbiB0aHJlYWQgfCBZZXMgKG1h\nbnVhbCkgfCBDb21wbGV4IGNob3Jlb2dyYXBoeSwgcGh5c2ljcyB8CgoqKlJ1\nbGU6IENTUyB0cmFuc2l0aW9ucyA+IFdBQVBJID4gQ1NTIGtleWZyYW1lcyA+\nIEpTLioqIFVuZGVyIGxvYWQgKHBhZ2UgbmF2aWdhdGlvbiwgaGVhdnkgcmVu\nZGVyaW5nKSwgQ1NTIHN0YXlzIHNtb290aCB3aGlsZSBKUyBkcm9wcyBmcmFt\nZXMuCgojIyBMb25nIHRhc2tzIGR1cmluZyBhbmltYXRpb24KClRoZSBydWxl\nIGFib3ZlIGhvbGRzIGJlY2F1c2UgYHRyYW5zZm9ybWAgYW5kIGBvcGFjaXR5\nYCBhbmltYXRlIG9uIHRoZSBjb21wb3NpdG9yIHRocmVhZCwgd2hpY2gga2Vl\ncHMgcnVubmluZyB3aGlsZSB0aGUgbWFpbiB0aHJlYWQgaXMgYmxvY2tlZC4g\nRXZlcnl0aGluZyBlbHNlIHNoYXJlcyBvbmUgdGhyZWFkOiBzdHlsZSByZWNh\nbGN1bGF0aW9uLCBsYXlvdXQsIHBhaW50LCBhbmQgZXZlcnkgbGluZSBvZiBK\nUyBpbmNsdWRpbmcgYHJlcXVlc3RBbmltYXRpb25GcmFtZWAgY2FsbGJhY2tz\nIGFuZCBNb3Rpb24ncyBgeGAvYHlgLiBUaGF0IHRocmVhZCBpcyBhbHNvIHRo\nZSBvbmUgeW91ciBhcHBsaWNhdGlvbiBjb2RlIHJ1bnMgb24uIFRoZSBidWRn\nZXQgdGhlcmUgaXMgcm91Z2hseSAxMG1zIG9mIHRoZSAxNi42bXMgZnJhbWUg\nYXQgNjBIeiwgYW5kIGhhbGYgdGhhdCBhdCAxMjBIei4gQSB0YXNrIG92ZXIg\nNTBtcyBpcyBhIGxvbmcgdGFzazogYW55IGNvbmN1cnJlbnQgbWFpbi10aHJl\nYWQgYW5pbWF0aW9uIHZpc2libHkgc3R1dHRlcnMgYW5kIGlucHV0IGdvZXMg\ndW5hbnN3ZXJlZCBmb3IgaXRzIGR1cmF0aW9uLgoKU28gd2hlbiBtb3Rpb24g\namFua3MgKm9ubHkgc29tZXRpbWVzKiAob24gb3Blbiwgb24gZmlyc3QgcnVu\nLCBkdXJpbmcgbmF2aWdhdGlvbiwgd2hpbGUgZGF0YSBsYW5kcyksIHN1c3Bl\nY3QgdGhlIHdvcmsgc2hhcmluZyB0aGUgdGljaywgbm90IHRoZSBhbmltYXRp\nb24gY29kZS4gTW92aW5nIHRvIENTUy9XQUFQSSBpcyB0aGUgZml4IHdoZW4g\ndGhlIGFuaW1hdGlvbiBjYW4gYmUgZXhwcmVzc2VkIHRoYXQgd2F5OyB3aGVu\nIGl0IGNhbid0IChkcmFnLCBzcHJpbmdzLCBwaHlzaWNzLCBjaG9yZW9ncmFw\naHkpLCBmaXggdGhlIHNjaGVkdWxpbmcgaW5zdGVhZC4KCioqMS4gRG9uJ3Qg\nY28tc2NoZWR1bGUuKiogU3RhcnRpbmcgYW4gYW5pbWF0aW9uIGFuZCBleHBl\nbnNpdmUgd29yayBpbiB0aGUgc2FtZSB0aWNrIG1ha2VzIHRoZSBlbnRyYW5j\nZSBwYXkgZm9yIHRoZSB3b3JrOiBhIG1vZGFsIHRoYXQgbW91bnRzIGEgbGFy\nZ2UgdHJlZSwgYSBkcmF3ZXIgdGhhdCBwYXJzZXMgaXRzIGNvbnRlbnRzLCBh\nIHRhYiB0aGF0IGZldGNoZXMgb24gY2xpY2suIFN0YXJ0IHRoZSBtb3Rpb24s\nIGxldCBhIGZyYW1lIGxhbmQsIHRoZW4gZG8gdGhlIHdvcmssIG9yIGRlZmVy\nIHRoZSB3b3JrIHRvIGB0cmFuc2l0aW9uZW5kYC9gb25BbmltYXRpb25Db21w\nbGV0ZWAgc28gaXQgcnVucyBhZnRlciB0aGUgbW90aW9uIGZpbmlzaGVzLgoK\nKioyLiBDaHVuayB3aGF0IGNhbid0IGJlIGRlZmVycmVkLCoqIGFnYWluc3Qg\nYSB0aW1lIGJ1ZGdldCByYXRoZXIgdGhhbiBhIGZpeGVkIGl0ZW0gY291bnQs\nIHNvIHRoZSBjb3N0IHRyYWNrcyB0aGUgZGV2aWNlIGluc3RlYWQgb2YgeW91\nciBsYXB0b3A6CgpgYGB0cwpjb25zdCB5aWVsZFRvQnJvd3NlciA9ICgpOiBQ\ncm9taXNlPHVua25vd24+ID0+CiAgdHlwZW9mIHNjaGVkdWxlciAhPT0gInVu\nZGVmaW5lZCIgJiYgInlpZWxkIiBpbiBzY2hlZHVsZXIKICAgID8gc2NoZWR1\nbGVyLnlpZWxkKCkKICAgIDogbmV3IFByb21pc2UoKHJlc29sdmUpID0+IHNl\ndFRpbWVvdXQocmVzb2x2ZSwgMCkpOwoKYXN5bmMgZnVuY3Rpb24gaW5DaHVu\na3M8VD4oaXRlbXM6IFRbXSwgd29yazogKGl0ZW06IFQpID0+IHZvaWQpIHsK\nICBsZXQgc3RhcnQgPSBwZXJmb3JtYW5jZS5ub3coKTsKICBmb3IgKGNvbnN0\nIGl0ZW0gb2YgaXRlbXMpIHsKICAgIHdvcmsoaXRlbSk7CiAgICBpZiAocGVy\nZm9ybWFuY2Uubm93KCkgLSBzdGFydCA+IDUpIHsgICAvLyBsZWF2ZSB0aGUg\ncmVzdCBvZiB0aGUgZnJhbWUgdG8gdGhlIGFuaW1hdGlvbgogICAgICBhd2Fp\ndCB5aWVsZFRvQnJvd3NlcigpOwogICAgICBzdGFydCA9IHBlcmZvcm1hbmNl\nLm5vdygpOwogICAgfQogIH0KfQpgYGAKCmBzY2hlZHVsZXIueWllbGQoKWAg\ncmVzdW1lcyBhaGVhZCBvZiBvdGhlciBwZW5kaW5nIHRhc2tzIHJhdGhlciB0\naGFuIGJlaGluZCB0aGVtLCBidXQgaXQgaXMgQ2hyb21pdW0tb25seSB0b2Rh\neSwgaGVuY2UgdGhlIGBzZXRUaW1lb3V0YCBmYWxsYmFjay4gVXNlIGBhd2Fp\ndCBuZXcgUHJvbWlzZShyZXF1ZXN0QW5pbWF0aW9uRnJhbWUpYCBpbnN0ZWFk\nIHdoZW4gdGhlIGNodW5rZWQgd29yayBmZWVkcyB0aGUgYW5pbWF0aW9uIGl0\nc2VsZiBhbmQgbXVzdCByZXN1bWUgaW4gc3RlcCB3aXRoIGZyYW1lcy4KCllp\nZWxkaW5nIGRvZXMgbm90IG1ha2UgdGhlIHdvcmsgZmFzdGVyOyB0aGUgdG90\nYWwgaXMgdW5jaGFuZ2VkLiBJdCBsZXRzIGZyYW1lcyBwYWludCBhbmQgaW5w\ndXQgZGlzcGF0Y2ggYmV0d2VlbiB0aGUgcGllY2VzLCB3aGljaCBpcyB0aGUg\nZW50aXJlIHBlcmNlaXZlZCBkaWZmZXJlbmNlLiBJZiB0aGUgd29yayBnZW51\naW5lbHkgY2Fubm90IGJlIHNwbGl0IChvbmUgbGFyZ2UgcGFyc2UsIG9uZSBz\neW5jaHJvbm91cyBsYXlvdXQgb2YgYSBodWdlIHRyZWUpLCBpdCBiZWxvbmdz\nIGluIGEgd29ya2VyIG9yIG9uIHRoZSBzZXJ2ZXI7IG5vIGFtb3VudCBvZiBh\nbmltYXRpb24gdHVuaW5nIGhpZGVzIGl0LgoKIyMgV2ViIEFuaW1hdGlvbnMg\nQVBJIChXQUFQSSkKCkphdmFTY3JpcHQgY29udHJvbCB3aXRoIENTUyBwZXJm\nb3JtYW5jZS4gSGFyZHdhcmUtYWNjZWxlcmF0ZWQsIGludGVycnVwdGlibGUs\nIHByb21pc2UtYmFzZWQuCgpgYGB0cwpjb25zdCBhbmltYXRpb24gPSBlbGVt\nZW50LmFuaW1hdGUoCiAgWwogICAgeyB0cmFuc2Zvcm06ICJ0cmFuc2xhdGVZ\nKDEwMCUpIiwgb3BhY2l0eTogMCB9LAogICAgeyB0cmFuc2Zvcm06ICJ0cmFu\nc2xhdGVZKDApIiwgb3BhY2l0eTogMSB9LAogIF0sCiAgewogICAgZHVyYXRp\nb246IDMwMCwKICAgIGVhc2luZzogImN1YmljLWJlemllcigwLjIyLCAxLCAw\nLjM2LCAxKSIsCiAgICBmaWxsOiAiZm9yd2FyZHMiLAogIH0KKTsKCi8vIENh\nbmNlbCBvciByZXZlcnNlIGF0IGFueSB0aW1lCmFuaW1hdGlvbi5yZXZlcnNl\nKCk7CmF3YWl0IGFuaW1hdGlvbi5maW5pc2hlZDsKYGBgCgojIyBDU1MgdmFy\naWFibGVzIGluaGVyaXRhbmNlIHRyYXAKCkEgQ1NTIHZhcmlhYmxlIGNoYW5n\nZSBvbiBhIHBhcmVudCByZWNhbGN1bGF0ZXMgc3R5bGVzIGZvciAqKmFsbCBj\naGlsZHJlbioqLiBJbiBhIGRyYXdlciB3aXRoIG1hbnkgaXRlbXMsIHVwZGF0\naW5nIGAtLXN3aXBlLWFtb3VudGAgb24gdGhlIGNvbnRhaW5lciBmb3JjZXMg\nZXhwZW5zaXZlIHJlY2FsYyBvbiBldmVyeSBvbmUuCgpgYGB0cwovLyBCYWQ6\nIHRyaWdnZXJzIHJlY2FsYyBvbiBhbGwgY2hpbGRyZW4KZWxlbWVudC5zdHls\nZS5zZXRQcm9wZXJ0eSgiLS1zd2lwZS1hbW91bnQiLCBgJHtkaXN0YW5jZX1w\neGApOwoKLy8gR29vZDogb25seSBhZmZlY3RzIHRoaXMgZWxlbWVudAplbGVt\nZW50LnN0eWxlLnRyYW5zZm9ybSA9IGB0cmFuc2xhdGVZKCR7ZGlzdGFuY2V9\ncHgpYDsKYGBgCgpFeGNlcHRpb246IGBAcHJvcGVydHlgIHdpdGggYGluaGVy\naXRzOiBmYWxzZWAgYXZvaWRzIHRoZSBjYXNjYWRlLCBidXQgaGFzIGxpbWl0\nZWQgYnJvd3NlciBzdXBwb3J0LgoKIyMgTW90aW9uIHRyYW5zZm9ybSBvd25l\ncnNoaXAKCk1vdGlvbidzIGB4YC9geWAgYXJlIGZpcnN0LWNsYXNzIEFQSXMg\nZm9yIHNpbmdsZS1heGlzIG1vdmVtZW50IGFuZCBkcmFnOiB0aGV5IHVwZGF0\nZSB3aXRob3V0IFJlYWN0IHJlLXJlbmRlcnMgYW5kIGFyZSB0aGUgZGVmYXVs\ndCBmb3IgZ2VzdHVyZS1oZWF2eSBjb21wb25lbnRzLgoKYGBgdHN4CmNvbnN0\nIHggPSB1c2VNb3Rpb25WYWx1ZSgwKTsKCi8vIElkaW9tYXRpYyBNb3Rpb24g\nQVBJIGZvciBkcmFnIGFuZCBheGlzIG1vdmVtZW50Cjxtb3Rpb24uZGl2IGRy\nYWc9IngiIHN0eWxlPXt7IHggfX0gLz4KCi8vIFVzZSBvbmUgaGFuZHdyaXR0\nZW4gdHJhbnNmb3JtIHN0cmluZyB3aGVuIHlvdSBuZWVkIHRvIGF1dGhvcgov\nLyBtdWx0aXBsZSB0cmFuc2Zvcm0gZnVuY3Rpb25zIHRvZ2V0aGVyIG9yIGlu\ndGVyb3Agd2l0aCBub24tTW90aW9uIGNvZGUKPG1vdGlvbi5kaXYgYW5pbWF0\nZT17eyB0cmFuc2Zvcm06ICJ0cmFuc2xhdGVYKDEwMHB4KSByb3RhdGUoNGRl\nZykiIH19IC8+CmBgYAoKRG9uJ3QgbWl4IE1vdGlvbiBgeGAvYHlgIHByb3Bz\nIHdpdGggYSBoYW5kd3JpdHRlbiBgdHJhbnNmb3JtYCBzdHJpbmcgb24gb25l\nIGVsZW1lbnQ7IHBpY2sgb25lIHRyYW5zZm9ybSBvd25lci4KCk9uZSBtb3Jl\nIHJlYXNvbiB0byByZWFjaCBmb3IgdGhlIHN0cmluZyBmb3JtOiB0aGUgaW5k\naXZpZHVhbCBzaG9ydGhhbmRzIChgeGAsIGB5YCwgYHNjYWxlYCwgYHJvdGF0\nZWApIGFyZSBpbXBsZW1lbnRlZCB3aXRoIENTUyB2YXJpYWJsZXMgYW5kIGRy\naXZlbiBmcm9tIGByZXF1ZXN0QW5pbWF0aW9uRnJhbWVgLCBzbyB0aGV5IGFy\nZSBub3QgaGFyZHdhcmUtYWNjZWxlcmF0ZWQuIFRoYXQncyBoYXJtbGVzcyBu\nb3JtYWxseSwgYnV0IG1vdGlvbiB0aGF0IHJ1bnMgKndoaWxlKiB0aGUgbWFp\nbiB0aHJlYWQgaXMgYnVzeSAocGFnZSBuYXZpZ2F0aW9uLCB0YWIgc3dpdGNo\nZXMgZHVyaW5nIGRhdGEgbG9hZGluZywgaHlkcmF0aW9uKSBkcm9wcyBmcmFt\nZXMgZXhhY3RseSB0aGVuLiBWZXJjZWwncyBkYXNoYm9hcmQgaGl0IHRoaXMg\nd2l0aCBhIHNoYXJlZC1sYXlvdXQgdGFiIGhpZ2hsaWdodCB0aGF0IGphbmtl\nZCBkdXJpbmcgbmF2aWdhdGlvbjsgdGhlIGZpeCB3YXMgbW92aW5nIGl0IHRv\nIENTUy4gV2hlbiBhbiBhbmltYXRpb24gbXVzdCBzdXJ2aXZlIGEgYnVzeSBt\nYWluIHRocmVhZCwgYW5pbWF0ZSB0aGUgZnVsbCBgdHJhbnNmb3JtYCBzdHJp\nbmcsIG9yIG1vdmUgaXQgdG8gQ1NTL1dBQVBJLgoKIyMgUGF1c2UgbG9vcGlu\nZyBhbmltYXRpb25zIG9mZi1zY3JlZW4KCkxvb3BpbmcgYW5pbWF0aW9ucyBj\nb25zdW1lIEdQVSByZXNvdXJjZXMgZXZlbiB3aGVuIG5vdCB2aXNpYmxlLgoK\nYGBgdHMKInVzZSBjbGllbnQiOwppbXBvcnQgeyB1c2VFZmZlY3QsIHVzZVJl\nZiB9IGZyb20gInJlYWN0IjsKCmV4cG9ydCBmdW5jdGlvbiB1c2VQYXVzZU9m\nZnNjcmVlbjxUIGV4dGVuZHMgSFRNTEVsZW1lbnQ+KCkgewogIGNvbnN0IHJl\nZiA9IHVzZVJlZjxUIHwgbnVsbD4obnVsbCk7CiAgdXNlRWZmZWN0KCgpID0+\nIHsKICAgIGNvbnN0IGVsID0gcmVmLmN1cnJlbnQ7CiAgICBpZiAoIWVsKSBy\nZXR1cm47CiAgICBjb25zdCBpbyA9IG5ldyBJbnRlcnNlY3Rpb25PYnNlcnZl\ncigoW2VudHJ5XSkgPT4gewogICAgICBlbC5zdHlsZS5hbmltYXRpb25QbGF5\nU3RhdGUgPSBlbnRyeS5pc0ludGVyc2VjdGluZyA/ICJydW5uaW5nIiA6ICJw\nYXVzZWQiOwogICAgfSk7CiAgICBpby5vYnNlcnZlKGVsKTsKICAgIHJldHVy\nbiAoKSA9PiBpby5kaXNjb25uZWN0KCk7CiAgfSwgW10pOwogIHJldHVybiBy\nZWY7Cn0KYGBgCgojIyBDb21wb3NpdGluZyBsYXllcnMgYW5kIHdpbGwtY2hh\nbmdlCgpgd2lsbC1jaGFuZ2VgIGNyZWF0ZXMgYSBuZXcgY29tcG9zaXRvciBs\nYXllciwgYXQgYSBtZW1vcnkgY29zdC4KCi0gT25seSBwcm9tb3RlIGR1cmlu\nZyBhbmltYXRpb24sIHJlbW92ZSBhZnRlcgotIE9ubHkgZm9yIGB0cmFuc2Zv\ncm1gIGFuZCBgb3BhY2l0eWAKLSBUb28gbWFueSBsYXllcnMgaXMgd29yc2Ug\ndGhhbiBubyBwcm9tb3Rpb24KCmBgYGNzcwouYW5pbWF0aW5nIHsgd2lsbC1j\naGFuZ2U6IHRyYW5zZm9ybSwgb3BhY2l0eTsgfQpgYGAKClRvZ2dsZSB0aGUg\nY2xhc3Mgb24gYW5pbWF0aW9uIHN0YXJ0LCByZW1vdmUgb24gYHRyYW5zaXRp\nb25lbmRgIG9yIGBhbmltYXRpb25lbmRgLgoKIyMgRml4IHNoYWt5IDFweCBz\naGlmdHMKCkVsZW1lbnRzIGNhbiBzaGlmdCAxcHggYXQgYW5pbWF0aW9uIHN0\nYXJ0L2VuZCBmcm9tIEdQVS9DUFUgaGFuZG9mZi4gQXBwbHkgYHdpbGwtY2hh\nbmdlOiB0cmFuc2Zvcm1gIGR1cmluZyB0aGUgYW5pbWF0aW9uIChub3QgcGVy\nbWFuZW50bHkpIHRvIGtlZXAgY29tcG9zaXRpbmcgb24gdGhlIEdQVSB0aHJv\ndWdob3V0Lgo=\n","encoding":"base64"}
+# Performance Deep Dive
+
+Advanced performance guidance beyond the quick rules in SKILL.md.
+
+## Contents
+- [Property cost tiers](#property-cost-tiers)
+- [CSS vs JS animations](#css-vs-js-animations)
+- [Long tasks during animation](#long-tasks-during-animation)
+- [Web Animations API (WAAPI)](#web-animations-api-waapi)
+- [CSS variables inheritance trap](#css-variables-inheritance-trap)
+- [Motion transform ownership](#motion-transform-ownership)
+- [Pause looping animations off-screen](#pause-looping-animations-off-screen)
+- [Compositing layers and will-change](#compositing-layers-and-will-change)
+- [Fix shaky 1px shifts](#fix-shaky-1px-shifts)
+
+## Property cost tiers
+
+Every animatable property enters the browser's Layout, Paint, Composite pipeline at one of three points, and the cost differs by an order of magnitude:
+
+| Tier | Properties | Cost |
+|---|---|---|
+| Composite only | `transform`, `opacity` (plus `filter`, `clip-path`, `background-color` in current Chrome/Firefox) | Cheapest; the browser promotes these to their own layer |
+| Paint + Composite | `box-shadow`, `border-radius`, `color` | No re-measuring, but an expensive redraw every frame |
+| Layout + Paint + Composite | `width`, `height`, `padding`, `margin`, `top`, `left`, `border-width` | Most expensive; layout recalculates every frame |
+
+The paint tier is the one people miss because it doesn't look like layout. Swap down a tier:
+
+| Instead of animating | Animate |
+|---|---|
+| `width`/`height`/`padding` to grow or shrink | `scale()` |
+| `margin`/`top`/`left` to move | `translate()` (percentages are relative to the element's own size) |
+| `box-shadow` | `filter: drop-shadow(...)` |
+| `border-radius` | `clip-path: inset(0 round 50px)` |
+
+A layout property may not visibly drop frames on an element with `position: absolute` or few children, but the `scale()` version looks identical and cannot regress on a slower device; take the one with no downside.
+
+## CSS vs JS animations
+
+| Approach | Driver | Interruptible | Best for |
+|---|---|---|---|
+| CSS transitions | Browser/compositor for transform/opacity | Yes (retargets) | Predetermined state changes |
+| CSS keyframes | Browser/compositor when properties allow it | No (restarts from zero) | Looping, predetermined sequences |
+| WAAPI (`el.animate()`) | Browser animation engine | Yes (cancel/reverse) | Dynamic values with imperative control |
+| Motion values (`x`, `y`, `style`) | Motion DOM renderer, no React re-renders | Yes | React gestures, drag, coordinated UI |
+| JS (`requestAnimationFrame`) | Main thread | Yes (manual) | Complex choreography, physics |
+
+**Rule: CSS transitions > WAAPI > CSS keyframes > JS.** Under load (page navigation, heavy rendering), CSS stays smooth while JS drops frames.
+
+## Long tasks during animation
+
+The rule above holds because `transform` and `opacity` animate on the compositor thread, which keeps running while the main thread is blocked. Everything else shares one thread: style recalculation, layout, paint, and every line of JS including `requestAnimationFrame` callbacks and Motion's `x`/`y`. That thread is also the one your application code runs on. The budget there is roughly 10ms of the 16.6ms frame at 60Hz, and half that at 120Hz. A task over 50ms is a long task: any concurrent main-thread animation visibly stutters and input goes unanswered for its duration.
+
+So when motion janks *only sometimes* (on open, on first run, during navigation, while data lands), suspect the work sharing the tick, not the animation code. Moving to CSS/WAAPI is the fix when the animation can be expressed that way; when it can't (drag, springs, physics, choreography), fix the scheduling instead.
+
+**1. Don't co-schedule.** Starting an animation and expensive work in the same tick makes the entrance pay for the work: a modal that mounts a large tree, a drawer that parses its contents, a tab that fetches on click. Start the motion, let a frame land, then do the work, or defer the work to `transitionend`/`onAnimationComplete` so it runs after the motion finishes.
+
+**2. Chunk what can't be deferred,** against a time budget rather than a fixed item count, so the cost tracks the device instead of your laptop:
+
+```ts
+const yieldToBrowser = (): Promise<unknown> =>
+  typeof scheduler !== "undefined" && "yield" in scheduler
+    ? scheduler.yield()
+    : new Promise((resolve) => setTimeout(resolve, 0));
+
+async function inChunks<T>(items: T[], work: (item: T) => void) {
+  let start = performance.now();
+  for (const item of items) {
+    work(item);
+    if (performance.now() - start > 5) {   // leave the rest of the frame to the animation
+      await yieldToBrowser();
+      start = performance.now();
+    }
+  }
+}
+```
+
+`scheduler.yield()` resumes ahead of other pending tasks rather than behind them, but it is Chromium-only today, hence the `setTimeout` fallback. Use `await new Promise(requestAnimationFrame)` instead when the chunked work feeds the animation itself and must resume in step with frames.
+
+Yielding does not make the work faster; the total is unchanged. It lets frames paint and input dispatch between the pieces, which is the entire perceived difference. If the work genuinely cannot be split (one large parse, one synchronous layout of a huge tree), it belongs in a worker or on the server; no amount of animation tuning hides it.
+
+## Web Animations API (WAAPI)
+
+JavaScript control with CSS performance. Hardware-accelerated, interruptible, promise-based.
+
+```ts
+const animation = element.animate(
+  [
+    { transform: "translateY(100%)", opacity: 0 },
+    { transform: "translateY(0)", opacity: 1 },
+  ],
+  {
+    duration: 300,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    fill: "forwards",
+  }
+);
+
+// Cancel or reverse at any time
+animation.reverse();
+await animation.finished;
+```
+
+## CSS variables inheritance trap
+
+A CSS variable change on a parent recalculates styles for **all children**. In a drawer with many items, updating `--swipe-amount` on the container forces expensive recalc on every one.
+
+```ts
+// Bad: triggers recalc on all children
+element.style.setProperty("--swipe-amount", `${distance}px`);
+
+// Good: only affects this element
+element.style.transform = `translateY(${distance}px)`;
+```
+
+Exception: `@property` with `inherits: false` avoids the cascade, but has limited browser support.
+
+## Motion transform ownership
+
+Motion's `x`/`y` are first-class APIs for single-axis movement and drag: they update without React re-renders and are the default for gesture-heavy components.
+
+```tsx
+const x = useMotionValue(0);
+
+// Idiomatic Motion API for drag and axis movement
+<motion.div drag="x" style={{ x }} />
+
+// Use one handwritten transform string when you need to author
+// multiple transform functions together or interop with non-Motion code
+<motion.div animate={{ transform: "translateX(100px) rotate(4deg)" }} />
+```
+
+Don't mix Motion `x`/`y` props with a handwritten `transform` string on one element; pick one transform owner.
+
+One more reason to reach for the string form: the individual shorthands (`x`, `y`, `scale`, `rotate`) are implemented with CSS variables and driven from `requestAnimationFrame`, so they are not hardware-accelerated. That's harmless normally, but motion that runs *while* the main thread is busy (page navigation, tab switches during data loading, hydration) drops frames exactly then. Vercel's dashboard hit this with a shared-layout tab highlight that janked during navigation; the fix was moving it to CSS. When an animation must survive a busy main thread, animate the full `transform` string, or move it to CSS/WAAPI.
+
+## Pause looping animations off-screen
+
+Looping animations consume GPU resources even when not visible.
+
+```ts
+"use client";
+import { useEffect, useRef } from "react";
+
+export function usePauseOffscreen<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      el.style.animationPlayState = entry.isIntersecting ? "running" : "paused";
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+```
+
+## Compositing layers and will-change
+
+`will-change` creates a new compositor layer, at a memory cost.
+
+- Only promote during animation, remove after
+- Only for `transform` and `opacity`
+- Too many layers is worse than no promotion
+
+```css
+.animating { will-change: transform, opacity; }
+```
+
+Toggle the class on animation start, remove on `transitionend` or `animationend`.
+
+## Fix shaky 1px shifts
+
+Elements can shift 1px at animation start/end from GPU/CPU handoff. Apply `will-change: transform` during the animation (not permanently) to keep compositing on the GPU throughout.

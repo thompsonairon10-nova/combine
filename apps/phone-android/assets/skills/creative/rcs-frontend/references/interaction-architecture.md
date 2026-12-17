@@ -1,1 +1,46 @@
-{"sha":"cd593f3c502dcfa2bd11ae3824fa19a52b0bcc3c","node_id":"B_kwDOVZ277doAKGNkNTkzZjNjNTAyZGNmYTJiZDExYWUzODI0ZmExOWE1MmIwYmNjM2M","size":3659,"url":"https://api.github.com/repos/RitvikChunamari/rcs-frontend-skill/git/blobs/cd593f3c502dcfa2bd11ae3824fa19a52b0bcc3c","content":"IyBJbnRlcmFjdGlvbiBhcmNoaXRlY3R1cmUgYW5kIGJlaGF2aW9yYWwgZmlk\nZWxpdHkKClVzZSBmb3Igbm9udHJpdmlhbCBjb21wb25lbnRzLCBhbmltYXRp\nb25zLCBuYXZpZ2F0aW9uLCBkYXRhIG11dGF0aW9uLCBvbmJvYXJkaW5nLCBl\nZGl0b3JzLCBtdWx0aS1zdGVwIHdvcmtmbG93cywgdG91Y2ggZ2VzdHVyZXMg\nYW5kIDNEIGNvbnRyb2xzLiBBIHByZW1pdW0gaW50ZXJmYWNlIGlzIGEgcHJl\nZGljdGFibGUgbWFjaGluZSB3aXRoIGEgY29tcGVsbGluZyBzdXJmYWNlLgoK\nIyMgTW9kZWwgdGhlIFVJIGFzIHN0YXRlcyBhbmQgdHJhbnNpdGlvbnMKCkZv\nciBlYWNoIGNyaXRpY2FsIGNvbXBvbmVudCwgd3JpdGUgYSAqKnN0YXRlIHRh\nYmxlKio6IGluaXRpYWwsIGhvdmVyIChvcHRpb25hbCksIGZvY3VzLCBwcmVz\nc2VkLCBhY3RpdmUsIHBlbmRpbmcsIHN1Y2Nlc3MsIGVtcHR5LCBmYWlsdXJl\nLCBkaXNhYmxlZCwgb2ZmbGluZSwgcGVybWlzc2lvbi1kZW5pZWQuIERlZmlu\nZSB0cmlnZ2VyLCB2aXN1YWxzLCBzZW1hbnRpYyBhbm5vdW5jZW1lbnQsIGtl\neWJvYXJkIGJlaGF2aW9yLCBiYWNrZW5kIGVmZmVjdCwgYW5kIHJlY292ZXJ5\nIGZvciBlYWNoIHRyYW5zaXRpb24uIE5ldmVyIHJlcGxhY2UgYWN0dWFsIHBl\ncm1pc3Npb25zIHdpdGggZGlzYWJsZWQgc3R5bGluZyBhbG9uZS4KCkV4YW1w\nbGUgc2VhcmNoIGJveDoKCnwgRXZlbnQgfCBTdGF0ZSB8IFJlc3VsdCB8IENh\nbmNlbC9yb2xsYmFjayB8IEExMXkgfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwK\nfCBUeXBlIHwgZWRpdGluZyB8IFVwZGF0ZSB2aXNpYmxlIHF1ZXJ5IGltbWVk\naWF0ZWx5IHwgQ2FuY2VsIHByaW9yIHN0YWxlIHJlcXVlc3QgfCBMYWJlbCBw\nZXJzaXN0cyB8CnwgRGVsYXkgb3Igc3VibWl0IHwgbG9hZGluZyB8IElzc3Vl\nIHF1ZXJ5IHcvIGNhbmNlbGxhdGlvbiBvciByZXF1ZXN0IGlkZW50aXR5IHwg\nQWJvcnQgc3RhbGUgcXVlcnkgfCBQb2xpdGUgc3RhdHVzIGFubm91bmNlbWVu\ndCB8CnwgRW1wdHkgcmVzcG9uc2UgfCBlbXB0eSB8IEhlbHBmdWwgbm8tcmVz\ndWx0IHN0YXRlIHwgQ2xlYXIvZWRpdCBxdWVyeSB8IFByb3BlciBzdGF0dXMg\ndGV4dCB8CnwgRXJyb3IgfCBlcnJvciB8IEV4cGxhaW4gcmV0cnkvcmVmaW5l\nIGFjdGlvbiB8IFJldHJ5IHByZXNlcnZlZCBpbnB1dCB8IEVycm9yIGFubm91\nbmNlZCB8CnwgQ2xpY2sgcmVzdWx0IHwgbmF2aWdhdGluZyB8IFVzZSB0cnVl\nIHJvdXRlIHwgQmFjayByZXN0b3JlcyByZWxldmFudCBzdGF0ZSB8IEZvY3Vz\nL2hlYWRpbmcgaGFuZGxlZCB8CgojIyBJbnRlcmFjdGlvbiBjb250cmFjdAoK\nLSAqKkludGVudDoqKiB3aGF0IHRhc2sgaXMgdGhpcyBpbnRlcmFjdGlvbiBz\nZXJ2aW5nPwotICoqVHJpZ2dlcjoqKiBwb2ludGVyLCBrZXlib2FyZCwgdG91\nY2gsIHNjcm9sbCwgdmlld3BvcnQsIEFQSSBldmVudCBvciB0aW1lOyBubyBo\nb3Zlci1vbmx5IHZpdGFsIGluZm9ybWF0aW9uLgotICoqRmVlZGJhY2s6Kiog\naG93IHF1aWNrbHkgZG9lcyB0aGUgdXNlciBwZXJjZWl2ZSByZWNvZ25pdGlv\nbj8gUHJlc3MsIGxvYWRpbmcgYW5kIGNvbXBsZXRpb24gYXJlIGRpc3RpbmN0\nLgotICoqRHVyYXRpb24vY3VydmU6KiogdXNlIGEgY29uc2lzdGVudCBtb3Rp\nb24gdm9jYWJ1bGFyeTsgZG8gbm90IGdpdmUgZXZlcnkgZWxlbWVudCBhIHVu\naXF1ZSBlYXNpbmcuCi0gKipJbnRlcnJ1cHRpb246KiogcmFwaWQgcmVwZWF0\nZWQgY2xpY2tzLCByb3V0ZSBjaGFuZ2VzIGFuZCBzY3JvbGwgcmV2ZXJzYWwg\nbXVzdCBub3QgZnJlZXplIFVJIG9yIHByb2R1Y2UgZHVwbGljYXRlIHN1Ym1p\nc3Npb25zLgotICoqU3RhdGUgcGVyc2lzdGVuY2U6KiogZGVjaWRlIHdoZXRo\nZXIgZmlsdGVycywgc2Nyb2xsIHBvc2l0aW9uIGFuZCB0YWIgc2VsZWN0aW9u\nIHN1cnZpdmUgbmF2aWdhdGlvbi9yZWZyZXNoLgotICoqQTExeToqKiBuYXRp\ndmUgc2VtYW50aWNzLCBmb2N1cyByZXR1cm4sIHNlbWFudGljIGxpdmUgcmVn\naW9ucywga2V5Ym9hcmQgcGF0aCwgcmVkdWNlZCBtb3Rpb24uCi0gKipCYWNr\nZW5kOioqIHJlcXVlc3QvcGF5bG9hZC9yZXNwb25zZSwgcGVybWlzc2lvbiBj\naGVjaywgdGltZW91dCwgcmV0cmllcyAoaWRlbXBvdGVuY3kpLCBjb25zaXN0\nZW50IGVycm9ycy4KCiMjIE1vdGlvbi1hcy1pbmZvcm1hdGlvbiBoaWVyYXJj\naHkKCkxldmVsIDA6IG5vIG1vdGlvbiBmb3IgZXNzZW50aWFsIGFjY2Vzcy4g\nTGV2ZWwgMTogYWZmb3JkYW5jZSBtaWNyby1mZWVkYmFjayAocHJlc3MvZm9j\ndXMpLiBMZXZlbCAyOiBzcGF0aWFsIGNvbnRpbnVpdHkgKGRyYXdlciwgbW9k\nYWwsIHBhZ2UgY2hhbmdlKS4gTGV2ZWwgMzogZWRpdG9yaWFsIHJldmVhbCAo\nc2VjdGlvbiBuYXJyYXRpdmUpLiBMZXZlbCA0OiBpbW1lcnNpdmUgM0Q7IG9u\nbHkgaWYgY29udGVudCBzdGlsbCB1c2FibGUgd2l0aG91dCBpdC4gRGV0ZXJt\naW5lIHRoZSBsZXZlbCBwZXIgdXNlciBqb3VybmV5LCBub3QgcGVyIGFlc3Ro\nZXRpYyBmYWQuCgojIyBTY3JvbGwtZHJpdmVuIGV4cGVyaWVuY2VzCgpQcm92\naWRlIGV4cGxpY2l0IGVudHJ5L2V4aXQgb2Zmc2V0cywgc2NydWJiaW5nIGxv\nZ2ljLCBwaW5uaW5nIGJvdW5kYXJpZXMgYW5kIHNjcm9sbCBvd25lcnNoaXAu\nIEF1ZGl0IHRvdWNoIHNjcm9sbCwgZm9jdXMgdHJhdmVyc2FsIHRocm91Z2gg\ncGlubmVkIGNvbnRlbnQsIGJyb3dzZXIgYmFjaywgYW5jaG9yIGxpbmtzIGFu\nZCByZXNpemUuIE5ldmVyIGNyZWF0ZSBhcnRpZmljaWFsIGNvbnRlbnQgbG9j\nayB0aGF0IHByZXZlbnRzIHNjcm9sbGluZyB0byBhY3R1YWwgaW5mb3JtYXRp\nb24uIFByZWZlciBub3JtYWwgZG9jdW1lbnQgZmxvdyB3aGVuIHRoZSBuYXJy\nYXRpdmUgZG9lc24ndCByZXF1aXJlIHBpbm5pbmcuIFRlc3QgcmVkdWNlZC1t\nb3Rpb24gc3RhdGljIHN0YXRlIGFuZCBrZXlib2FyZCBuYXZpZ2F0aW9uIG9m\nIGhvcml6b250YWwgc2VxdWVuY2VzLgoKIyMgQWR2YW5jZWQgbmF2aWdhdGlv\nbgoKSWYgdXNpbmcgVmlldyBUcmFuc2l0aW9ucyBBUEksIHZlcmlmeSBhdmFp\nbGFiaWxpdHkgYW5kIHJvdXRlIGJlaGF2aW9yOyBtYW5hZ2UgZm9jdXMvaGVh\nZGluZyBzZW1hbnRpY3MgYW5kIHJlZHVjZWQtbW90aW9uIGJlaGF2aW9yLiBB\nbmltYXRlZCBwYWdlIHRyYW5zaXRpb25zIG11c3Qgbm90IGRlbGF5IG5hdmln\nYXRpb24gc2VtYW50aWNzLiBTdXBwb3J0IGJhY2svZm9yd2FyZCwgcm91dGUg\ncmVmcmVzaCwgZGlyZWN0IGRlZXAtbGluaywgbG9hZGluZy9za2VsZXRvbiBh\nbmQgZXJyb3IgYm91bmRhcmllcy4KCiMjIFN0YXRlLW1hY2hpbmUgYWNjZXB0\nYW5jZSB0ZW1wbGF0ZQoKV3JpdGUgR2l2ZW4gLyBXaGVuIC8gVGhlbiBmb3Ig\ndGhlIHN1Y2Nlc3MgcGF0aCwgYW4gZWRnZSBjYXNlLCBhIGJhY2tlbmQgZXJy\nb3IsIGtleWJvYXJkLW9ubHkgYWNjZXNzLCByZWR1Y2VkIG1vdGlvbiwgYW5k\nIGEgbW9iaWxlIHRvdWNoIHBhdGguIERvIG5vdCBjbGFpbSBhbmltYXRpb24g\naXMgZmluaXNoZWQgd2hlbiBvbmx5IHRoZSBwcmltYXJ5IGhhcHB5LXBhdGgg\nbW91c2UgZ2VzdHVyZSB3YXMgc2Vlbi4KClNvdXJjZXM6IGh0dHBzOi8vZGV2\nZWxvcGVyLm1vemlsbGEub3JnL2VuLVVTL2RvY3MvV2ViL0FQSS9WaWV3X1Ry\nYW5zaXRpb25fQVBJIDsgaHR0cHM6Ly9wbGF5d3JpZ2h0LmRldi9kb2NzL3Rl\nc3QtYXNzZXJ0aW9ucwo=\n","encoding":"base64"}
+# Interaction architecture and behavioral fidelity
+
+Use for nontrivial components, animations, navigation, data mutation, onboarding, editors, multi-step workflows, touch gestures and 3D controls. A premium interface is a predictable machine with a compelling surface.
+
+## Model the UI as states and transitions
+
+For each critical component, write a **state table**: initial, hover (optional), focus, pressed, active, pending, success, empty, failure, disabled, offline, permission-denied. Define trigger, visuals, semantic announcement, keyboard behavior, backend effect, and recovery for each transition. Never replace actual permissions with disabled styling alone.
+
+Example search box:
+
+| Event | State | Result | Cancel/rollback | A11y |
+|---|---|---|---|---|
+| Type | editing | Update visible query immediately | Cancel prior stale request | Label persists |
+| Delay or submit | loading | Issue query w/ cancellation or request identity | Abort stale query | Polite status announcement |
+| Empty response | empty | Helpful no-result state | Clear/edit query | Proper status text |
+| Error | error | Explain retry/refine action | Retry preserved input | Error announced |
+| Click result | navigating | Use true route | Back restores relevant state | Focus/heading handled |
+
+## Interaction contract
+
+- **Intent:** what task is this interaction serving?
+- **Trigger:** pointer, keyboard, touch, scroll, viewport, API event or time; no hover-only vital information.
+- **Feedback:** how quickly does the user perceive recognition? Press, loading and completion are distinct.
+- **Duration/curve:** use a consistent motion vocabulary; do not give every element a unique easing.
+- **Interruption:** rapid repeated clicks, route changes and scroll reversal must not freeze UI or produce duplicate submissions.
+- **State persistence:** decide whether filters, scroll position and tab selection survive navigation/refresh.
+- **A11y:** native semantics, focus return, semantic live regions, keyboard path, reduced motion.
+- **Backend:** request/payload/response, permission check, timeout, retries (idempotency), consistent errors.
+
+## Motion-as-information hierarchy
+
+Level 0: no motion for essential access. Level 1: affordance micro-feedback (press/focus). Level 2: spatial continuity (drawer, modal, page change). Level 3: editorial reveal (section narrative). Level 4: immersive 3D; only if content still usable without it. Determine the level per user journey, not per aesthetic fad.
+
+## Scroll-driven experiences
+
+Provide explicit entry/exit offsets, scrubbing logic, pinning boundaries and scroll ownership. Audit touch scroll, focus traversal through pinned content, browser back, anchor links and resize. Never create artificial content lock that prevents scrolling to actual information. Prefer normal document flow when the narrative doesn't require pinning. Test reduced-motion static state and keyboard navigation of horizontal sequences.
+
+## Advanced navigation
+
+If using View Transitions API, verify availability and route behavior; manage focus/heading semantics and reduced-motion behavior. Animated page transitions must not delay navigation semantics. Support back/forward, route refresh, direct deep-link, loading/skeleton and error boundaries.
+
+## State-machine acceptance template
+
+Write Given / When / Then for the success path, an edge case, a backend error, keyboard-only access, reduced motion, and a mobile touch path. Do not claim animation is finished when only the primary happy-path mouse gesture was seen.
+
+Sources: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API ; https://playwright.dev/docs/test-assertions

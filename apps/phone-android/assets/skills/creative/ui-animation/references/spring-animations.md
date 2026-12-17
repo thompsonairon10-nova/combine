@@ -1,1 +1,146 @@
-{"sha":"ec3b15c280d442776ccaff2a8fffeb0a7c219d4e","node_id":"B_kwDOQ4OGo9oAKGVjM2IxNWMyODBkNDQyNzc2Y2NhZmYyYThmZmZlYjBhN2MyMTlkNGU","size":6904,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/ec3b15c280d442776ccaff2a8fffeb0a7c219d4e","content":"IyBTcHJpbmcgQW5pbWF0aW9ucwoKU3ByaW5ncyBzaW11bGF0ZSBwaHlzaWNz\nLCBzbyB0aGV5IGZlZWwgbW9yZSBuYXR1cmFsIHRoYW4gZHVyYXRpb24tYmFz\nZWQgYW5pbWF0aW9uczogbm8gZml4ZWQgZHVyYXRpb24sIHRoZXkgc2V0dGxl\nIGJ5IHBoeXNpY2FsIHBhcmFtZXRlcnMuCgojIyBDb250ZW50cwotIFtXaGVu\nIHRvIHVzZSBzcHJpbmdzXSgjd2hlbi10by11c2Utc3ByaW5ncykKLSBbU3By\naW5nIHBhcmFtZXRlcnNdKCNzcHJpbmctcGFyYW1ldGVycykKLSBbQ29uZmln\ndXJhdGlvbiBwcmVzZXRzXSgjY29uZmlndXJhdGlvbi1wcmVzZXRzKQotIFtB\ncHBsZSdzIGRhbXBpbmcgYW5kIHJlc3BvbnNlIGZyYW1pbmddKCNhcHBsZXMt\nZGFtcGluZy1hbmQtcmVzcG9uc2UtZnJhbWluZykKLSBbQXN5bW1ldHJpYyBz\ncHJpbmcgY2hhcmFjdGVyXSgjYXN5bW1ldHJpYy1zcHJpbmctY2hhcmFjdGVy\nKQotIFtJbnRlcnJ1cHRpYmlsaXR5IGFkdmFudGFnZV0oI2ludGVycnVwdGli\naWxpdHktYWR2YW50YWdlKQotIFtTcHJpbmctYmFzZWQgbW91c2UgaW50ZXJh\nY3Rpb25zXSgjc3ByaW5nLWJhc2VkLW1vdXNlLWludGVyYWN0aW9ucykKLSBb\nU25hcCBpbnN0ZWFkIG9mIHNwcmluZ10oI3NuYXAtaW5zdGVhZC1vZi1zcHJp\nbmcpCgojIyBXaGVuIHRvIHVzZSBzcHJpbmdzCgotIERyYWcgd2l0aCBtb21l\nbnR1bSAocmVsZWFzZSwgbGV0IHBoeXNpY3MgdGFrZSBvdmVyKQotIEVsZW1l\nbnRzIHRoYXQgZmVlbCAiYWxpdmUiIChBcHBsZSdzIER5bmFtaWMgSXNsYW5k\nKQotIEdlc3R1cmVzIGludGVycnVwdGlibGUgbWlkLWFuaW1hdGlvbgotIERl\nY29yYXRpdmUgbW91c2UtdHJhY2tpbmcgaW50ZXJhY3Rpb25zCi0gT3ZlcnNo\nb290IGVmZmVjdHMgKHBsYXlmdWwgVUkpCgoqKkRvbid0IHVzZSBzcHJpbmdz\nIGZvcjoqKiBzaW1wbGUgZmFkZXMsIGNvbG9yIHRyYW5zaXRpb25zLCBvciBw\ncmVjaXNlLXRpbWluZyBVSS4KCiMjIFNwcmluZyBwYXJhbWV0ZXJzCgp8IFBh\ncmFtZXRlciB8IFdoYXQgaXQgY29udHJvbHMgfCBUeXBpY2FsIHJhbmdlIHwK\nfC0tLXwtLS18LS0tfAp8IGBzdGlmZm5lc3NgIHwgU3BlZWQgb2YgbW92ZW1l\nbnQgKGhpZ2hlciA9IGZhc3RlcikgfCAxMDAtNTAwIHwKfCBgZGFtcGluZ2Ag\nfCBSZXNpc3RhbmNlIChsb3dlciA9IG1vcmUgYm91bmNlKSB8IDE1LTQwIHwK\nfCBgbWFzc2AgfCBXZWlnaHQgZmVlbCAoaGlnaGVyID0gc2xvd2VyLCBoZWF2\naWVyKSB8IDAuNS0yIHwKCiMjIENvbmZpZ3VyYXRpb24gcHJlc2V0cwoKKipB\ncHBsZS1zdHlsZSAocmVjb21tZW5kZWQsIGVhc2llciB0byByZWFzb24gYWJv\ndXQpOioqCgpgYGBqcwp7IHR5cGU6ICJzcHJpbmciLCBkdXJhdGlvbjogMC41\nLCBib3VuY2U6IDAuMiB9CmBgYAoKKipUcmFkaXRpb25hbCBwaHlzaWNzICht\nb3JlIGNvbnRyb2wpOioqCgp8IFByZXNldCB8IHN0aWZmbmVzcyB8IGRhbXBp\nbmcgfCBVc2UgY2FzZSB8CnwtLS18LS0tfC0tLXwtLS18CnwgU25hcHB5IChB\ncHBsZSBkZWZhdWx0KSB8IDUwMCB8IDQwIHwgR2VuZXJhbCBVSSwgbm8gYm91\nbmNlIHwKfCBCb3VuY3kgfCAzMDAgfCAyMCB8IFBsYXlmdWwgZWxlbWVudHMs\nIG5vdGlmaWNhdGlvbnMgfAp8IEdlbnRsZSB8IDIwMCB8IDMwIHwgUGFnZSB0\ncmFuc2l0aW9ucywgbGFyZ2UgZWxlbWVudHMgfAp8IFN0aWZmIHwgNzAwIHwg\nNTAgfCBTbWFsbCBwcmVjaXNlIG1vdmVtZW50cyB8CgpCb3VuY2Ugc2lnbmFs\ncyBicmFuZCBwZXJzb25hbGl0eS4gRGVmYXVsdCB0byB6ZXJvICh0aGUgc2Fm\nZSBjaG9pY2UpOiBhIGZpbmFuY2UgZGFzaGJvYXJkIHNob3VsZCBuZXZlciBi\nb3VuY2U7IGEgbGVhcm5pbmcgYXBwIG9yIGNyZWF0aXZlIHRvb2wgY2FuIHVz\nZSBzdWJ0bGUgYm91bmNlICgwLjEtMC4yKSB0byBmZWVsIGZyaWVuZGxpZXIu\nIFRoZSBxdWVzdGlvbiBpc24ndCAiZG9lcyBpdCBsb29rIGJldHRlciB3aXRo\nIGJvdW5jZT8iIGJ1dCAiZG9lcyBpdCBtYXRjaCB0aGUgYnJhbmQ/IgoKIyMg\nQXBwbGUncyBkYW1waW5nIGFuZCByZXNwb25zZSBmcmFtaW5nCgpBcHBsZSBk\nZWxpYmVyYXRlbHkgcmVwbGFjZWQgdGhlIHBoeXNpY3MgdHJpcGxldCAobWFz\ncy9zdGlmZm5lc3MvZGFtcGluZykgd2l0aCB0d28gZGVzaWduZXItZnJpZW5k\nbHkgcGFyYW1ldGVycy4gUmVhc29uIGluIHRoZXNlOgoKLSAqKkRhbXBpbmcg\ncmF0aW8qKiBjb250cm9scyBvdmVyc2hvb3QuIGAxLjBgID0gY3JpdGljYWxs\neSBkYW1wZWQsIG5vIGJvdW5jZSwgc21vb3RoIHNldHRsZTsgYDwgMS4wYCBv\ndmVyc2hvb3RzIGFuZCBvc2NpbGxhdGVzOyBsb3dlciA9IGJvdW5jaWVyLgot\nICoqUmVzcG9uc2UqKiBpcyBob3cgcXVpY2tseSB0aGUgdmFsdWUgcmVhY2hl\ncyB0aGUgdGFyZ2V0LCBpbiBzZWNvbmRzLiBMb3dlciA9IHNuYXBwaWVyLiBU\naGlzIGlzIG5vdCBhIGR1cmF0aW9uOiBhIHNwcmluZyBoYXMgbm8gZml4ZWQg\nZHVyYXRpb24sIGl0cyBzZXR0bGUgdGltZSBlbWVyZ2VzIGZyb20gdGhlIHBh\ncmFtZXRlcnMuCgpEZWZhdWx0IG1vc3QgVUkgdG8gKipkYW1waW5nIDEuMCoq\nIChjcml0aWNhbGx5IGRhbXBlZCk6IGdyYWNlZnVsIGFuZCBub24tZGlzdHJh\nY3RpbmcuIEFkZCBib3VuY2UgKCoqZGFtcGluZyB+MC44KiopIG9ubHkgd2hl\nbiB0aGUgZ2VzdHVyZSBpdHNlbGYgY2FycmllZCBtb21lbnR1bSAoYSBmbGlj\naywgYSB0aHJvdywgYSBkcmFnIHJlbGVhc2UpLiBPdmVyc2hvb3Qgb24gYSBt\nZW51IHRoYXQganVzdCBmYWRlZCBpbiBmZWVscyB3cm9uZzsgb3ZlcnNob290\nIG9uIGEgY2FyZCB5b3UgZmxpY2tlZCBmZWVscyByaWdodC4KClZhbHVlcyBB\ncHBsZSBzaGlwczoKCnwgSW50ZXJhY3Rpb24gfCBEYW1waW5nIHwgUmVzcG9u\nc2UgfAp8LS0tfC0tLXwtLS18CnwgTW92ZSAvIHJlcG9zaXRpb24gKGUuZy4g\nUGlQKSB8IGAxLjBgIHwgYDAuNGAgfAp8IFJvdGF0aW9uIHwgYDAuOGAgfCBg\nMC40YCB8CnwgRHJhd2VyIC8gc2hlZXQgfCBgMC44YCB8IGAwLjNgIHwKCioq\nV2ViIG1hcHBpbmc6KiogTW90aW9uJ3MgYGJvdW5jZWAgKyBgZHVyYXRpb25g\nIHNwcmluZyBBUEkgbWFwcyBjbG9zZWx5IHRvIEFwcGxlJ3MgZGFtcGluZyAr\nIHJlc3BvbnNlLiBBIHNhZmUgaG91c2Ugc3R5bGUgaXMgY3JpdGljYWxseSBk\nYW1wZWQgc3ByaW5ncyBldmVyeXdoZXJlIGJ5IGRlZmF1bHQ7IHJlc2VydmUg\nYm91bmNlIGZvciBtb21lbnR1bS1kcml2ZW4sIHBoeXNpY2FsIGludGVyYWN0\naW9ucy4KCmBgYGpzCi8vIENyaXRpY2FsbHkgZGFtcGVkIGRlZmF1bHQgKG5v\nIG92ZXJzaG9vdCkKYW5pbWF0ZShlbCwgeyB5OiAwIH0sIHsgdHlwZTogInNw\ncmluZyIsIGJvdW5jZTogMCwgZHVyYXRpb246IDAuNCB9KTsKCi8vIE1vbWVu\ndHVtIGludGVyYWN0aW9uOiBhIGxpdHRsZSBib3VuY2UsIG9ubHkgYmVjYXVz\nZSBhIGZsaWNrIHByZWNlZGVkIGl0CmFuaW1hdGUoZWwsIHsgeTogdGFyZ2V0\nIH0sIHsgdHlwZTogInNwcmluZyIsIGJvdW5jZTogMC4yLCBkdXJhdGlvbjog\nMC40IH0pOwpgYGAKCiMjIEFzeW1tZXRyaWMgc3ByaW5nIGNoYXJhY3RlcgoK\nT3BlbiBhbmQgY2xvc2UgZGlmZmVyIGluICoqc3RpZmZuZXNzLCBub3QganVz\ndCBkdXJhdGlvbioqOiB3aGVuIGFuIGVsZW1lbnQgZWFybnMgYm91bmNlLCB0\naGUgYm91bmNlIGJlbG9uZ3MgdG8gdGhlIG9wZW4gYW5kIHRoZSBjbG9zZSBz\ndGF5cyBjcml0aWNhbGx5IGRhbXBlZC4gQm91bmNpbmcgYm90aCBkaXJlY3Rp\nb25zIGlzIHRoZSBtb3N0IGNvbW1vbiByZWFzb24gYSB3ZWxsLWJ1aWx0IG1v\ncnBoIHN0aWxsIGZlZWxzIGNoZWFwLgoKTWVhc3VyZWQgb24gYSBwcm9kdWN0\naW9uIGNvbnRhaW5lciBtb3JwaCAoZnJhbWUtYnktZnJhbWUgYXQgNjBmcHMp\nOgoKfCBEaXJlY3Rpb24gfCBUaW1lIHRvIGV4dHJlbWUgfCBPdmVyc2hvb3Qg\nfCBGaXR0ZWQgc3ByaW5nIHwgQXQgcmVzdCB8CnwtLS18LS0tfC0tLXwtLS18\nLS0tfAp8IE9wZW4gfCAyODRtcyB8IDEyMSUgb2YgdHJhdmVsIHwgYHN0aWZm\nbmVzczogMTU1LCBkYW1waW5nOiAxMWAgKM62IDAuNDQpIHwgNTg0bXMgfAp8\nIENsb3NlIHwgMTg1bXMgfCB+MTAyJSBvZiB0cmF2ZWwgfCBgc3RpZmZuZXNz\nOiA2MjAsIGRhbXBpbmc6IDM2YCAozrYgfjAuNzUpIHwgMzAwbXMgfAoKVGhl\nIGNsb3NlIGlzIHR3aWNlIGFzIGZhc3QgKmFuZCogbmVhcmx5IGZvdXIgdGlt\nZXMgYXMgc3RpZmYuIEl0cyAyJSB1bmRlcnNob290IGlzIGJlbG93IHRoZSBw\nZXJjZXB0dWFsIHRocmVzaG9sZCwgc28gYSBwbGFpbiBgY3ViaWMtYmV6aWVy\nKDAuMzIsIDAuNzIsIDAsIDEpYCBzdWJzdGl0dXRlcyBmb3IgaXQgY2xlYW5s\neS4KClRoaXMgd2lkZW5zIHRoZSAiYm91bmNlIG9ubHkgYWZ0ZXIgbW9tZW50\ndW0iIGRlZmF1bHQgYWJvdmUgcmF0aGVyIHRoYW4gcmVwbGFjaW5nIGl0LiBB\nIG1lbnUgdGhhdCBtZXJlbHkgZmFkZWQgaW4gc3RpbGwgc2hvdWxkIG5vdCBi\nb3VuY2UuIEEgY29udGFpbmVyIHRoZSB1c2VyIHdhdGNoZWQgcHVzaCBvdXR3\nYXJkcyBoYXMgZW5vdWdoIGltcGxpZWQgbWFzcyB0byBqdXN0aWZ5IGEgc2V0\ndGxlLCBhbmQgdGhhdCBpcyB0aGUgb25lIGNhc2Ugd2hlcmUgdGhlIGRlZmF1\nbHQgcmVhZHMgYXMgdG9vIGNvbnNlcnZhdGl2ZS4KCkZvciBtZWFzdXJpbmcg\nYXN5bW1ldHJ5IG9mZiBhIHJlY29yZGluZyByYXRoZXIgdGhhbiBjaG9vc2lu\nZyBpdCwgYGNob3Jlb2dyYXBoeS5tZGAgY292ZXJzIHJlYWRpbmcgdGhlIHR3\nbyBkaXJlY3Rpb25zIG91dCBvZiB0aGUgZnJhbWUgdGltZWxpbmUuCgojIyBJ\nbnRlcnJ1cHRpYmlsaXR5IGFkdmFudGFnZQoKU3ByaW5ncyBrZWVwIHZlbG9j\naXR5IHdoZW4gaW50ZXJydXB0ZWQ7IENTUyBrZXlmcmFtZXMgcmVzdGFydCBm\ncm9tIHplcm8uIElkZWFsIGZvciBnZXN0dXJlcyB1c2VycyBtaWdodCBjaGFu\nZ2UgbWlkLW1vdGlvbi4KCmBgYHRzeAovLyBTcHJpbmcgcmV2ZXJzZXMgc21v\nb3RobHkgZnJvbSBjdXJyZW50IHBvc2l0aW9uCjxtb3Rpb24uZGl2CiAgYW5p\nbWF0ZT17eyB0cmFuc2Zvcm06IGlzT3BlbiA/ICJ0cmFuc2xhdGVYKDApIiA6\nICJ0cmFuc2xhdGVYKC0xMDAlKSIgfX0KICB0cmFuc2l0aW9uPXt7IHR5cGU6\nICJzcHJpbmciLCBzdGlmZm5lc3M6IDUwMCwgZGFtcGluZzogNDAgfX0KLz4K\nYGBgCgpUaHJlZSBydWxlcyBtYWtlIGludGVycnVwdGlvbiBmZWVsIHNlYW1s\nZXNzOgoKLSAqKkFuaW1hdGUgZnJvbSB0aGUgcHJlc2VudGF0aW9uIHZhbHVl\nLCBuZXZlciB0aGUgbG9naWNhbCB0YXJnZXQuKiogT24gaW50ZXJydXB0LCBy\nZWFkIHRoZSBlbGVtZW50J3MgbGl2ZSBvbi1zY3JlZW4gdHJhbnNmb3JtIGFu\nZCBzdGFydCB0aGUgbmV3IGFuaW1hdGlvbiBmcm9tIHRoZXJlLiBTdGFydGlu\nZyBmcm9tIHRoZSB0YXJnZXQgdmFsdWUgY2F1c2VzIGEgdmlzaWJsZSBqdW1w\nLiAoQSBjbG9zaW5nIG1vZGFsIHRoZSB1c2VyIGdyYWJzIGFnYWluIHNob3Vs\nZCBmb2xsb3cgdGhlIGZpbmdlciwgbm90IGZpbmlzaCBjbG9zaW5nIGZpcnN0\nIGFuZCB0aGVuIHJlb3Blbi4pIFNwcmluZ3MgZG8gdGhpcyBieSBkZWZhdWx0\nOyBDU1MgdHJhbnNpdGlvbnMgYW5kIGtleWZyYW1lcyBjYW5ub3QgYmUgZ3Jh\nYmJlZCBhbmQgcmV2ZXJzZWQgbWlkLWZsaWdodCwgc28gYXZvaWQgdGhlbSBm\nb3IgZ2VzdHVyZS1kcml2ZW4gbW90aW9uLgotICoqQ2FycnkgdmVsb2NpdHkg\ndGhyb3VnaCBhIHJldGFyZ2V0LioqIFJlcGxhY2luZyBvbmUgYW5pbWF0aW9u\nIHdpdGggYW5vdGhlciBhdCBhIHJldmVyc2FsIGNyZWF0ZXMgYSB2ZWxvY2l0\neSBkaXNjb250aW51aXR5LCBhICJicmljayB3YWxsIi4gUGljayBhIHNwcmlu\nZyBsaWJyYXJ5IHRoYXQgcmUtdGFyZ2V0cyBmcm9tIHRoZSBjdXJyZW50IHZl\nbG9jaXR5IChpT1MgZG9lcyB0aGlzIG5hdGl2ZWx5IHdpdGggYWRkaXRpdmUg\nYW5pbWF0aW9ucykuCi0gKipEZWNvbXBvc2UgMkQgbW90aW9uIGludG8gaW5k\nZXBlbmRlbnQgWCBhbmQgWSBzcHJpbmdzLioqIEEgc2luZ2xlIHNwcmluZyBv\nbiBhIDJEIGRpc3RhbmNlIGRlc3luY3Mgd2hlbiBYIGFuZCBZIGhhdmUgZGlm\nZmVyZW50IHZlbG9jaXRpZXMuCgojIyBTcHJpbmctYmFzZWQgbW91c2UgaW50\nZXJhY3Rpb25zCgpUeWluZyB2YWx1ZXMgZGlyZWN0bHkgdG8gbW91c2UgcG9z\naXRpb24gZmVlbHMgYXJ0aWZpY2lhbC4gVXNlIGB1c2VTcHJpbmdgIHRvIGlu\ndGVycG9sYXRlIGluc3RlYWQgb2YgdXBkYXRpbmcgaW1tZWRpYXRlbHkuCgpg\nYGB0c3gKaW1wb3J0IHsgdXNlU3ByaW5nIH0gZnJvbSAibW90aW9uL3JlYWN0\nIjsKCi8vIFdpdGhvdXQgc3ByaW5nOiBpbnN0YW50LCBmZWVscyBhcnRpZmlj\naWFsCmNvbnN0IHJvdGF0aW9uID0gbW91c2VYICogMC4xOwoKLy8gV2l0aCBz\ncHJpbmc6IGhhcyBtb21lbnR1bSwgZmVlbHMgbmF0dXJhbApjb25zdCBzcHJp\nbmdSb3RhdGlvbiA9IHVzZVNwcmluZyhtb3VzZVggKiAwLjEsIHsKICBzdGlm\nZm5lc3M6IDEwMCwKICBkYW1waW5nOiAxMCwKfSk7CmBgYAoKT25seSBmb3Ig\nKipkZWNvcmF0aXZlKiogaW50ZXJhY3Rpb25zLiBPbiBhIGZ1bmN0aW9uYWwg\nZ3JhcGggaW4gYSBiYW5raW5nIGFwcCwgbm8gYW5pbWF0aW9uIGlzIGJldHRl\nci4KCiMjIFNuYXAgaW5zdGVhZCBvZiBzcHJpbmcKCklmIHRoZSBpbnRlcmFj\ndGlvbiBuZWVkcyBpbnN0YW50IHJlc3BvbnNlIG9yIHByZWNpc2UgdGltaW5n\nLCBza2lwIHRoZSBzcHJpbmc6IHVzZSBhIHNob3J0IHRyYW5zaXRpb24gb3Ig\nc25hcCB0byB0aGUgZW5kIHN0YXRlLgoKYGBgdHN4Cjxtb3Rpb24uZGl2CiAg\nYW5pbWF0ZT17eyBvcGFjaXR5OiBpc09wZW4gPyAxIDogMCwgeDogaXNPcGVu\nID8gMCA6IC0xMiB9fQogIHRyYW5zaXRpb249ewogICAgc2hvdWxkU25hcAog\nICAgICA/IHsgZHVyYXRpb246IDAuMTIsIGVhc2U6ICJsaW5lYXIiIH0KICAg\nICAgOiB7IHR5cGU6ICJzcHJpbmciLCBzdGlmZm5lc3M6IDUwMCwgZGFtcGlu\nZzogNDAgfQogIH0KLz4KYGBgCg==\n","encoding":"base64"}
+# Spring Animations
+
+Springs simulate physics, so they feel more natural than duration-based animations: no fixed duration, they settle by physical parameters.
+
+## Contents
+- [When to use springs](#when-to-use-springs)
+- [Spring parameters](#spring-parameters)
+- [Configuration presets](#configuration-presets)
+- [Apple's damping and response framing](#apples-damping-and-response-framing)
+- [Asymmetric spring character](#asymmetric-spring-character)
+- [Interruptibility advantage](#interruptibility-advantage)
+- [Spring-based mouse interactions](#spring-based-mouse-interactions)
+- [Snap instead of spring](#snap-instead-of-spring)
+
+## When to use springs
+
+- Drag with momentum (release, let physics take over)
+- Elements that feel "alive" (Apple's Dynamic Island)
+- Gestures interruptible mid-animation
+- Decorative mouse-tracking interactions
+- Overshoot effects (playful UI)
+
+**Don't use springs for:** simple fades, color transitions, or precise-timing UI.
+
+## Spring parameters
+
+| Parameter | What it controls | Typical range |
+|---|---|---|
+| `stiffness` | Speed of movement (higher = faster) | 100-500 |
+| `damping` | Resistance (lower = more bounce) | 15-40 |
+| `mass` | Weight feel (higher = slower, heavier) | 0.5-2 |
+
+## Configuration presets
+
+**Apple-style (recommended, easier to reason about):**
+
+```js
+{ type: "spring", duration: 0.5, bounce: 0.2 }
+```
+
+**Traditional physics (more control):**
+
+| Preset | stiffness | damping | Use case |
+|---|---|---|---|
+| Snappy (Apple default) | 500 | 40 | General UI, no bounce |
+| Bouncy | 300 | 20 | Playful elements, notifications |
+| Gentle | 200 | 30 | Page transitions, large elements |
+| Stiff | 700 | 50 | Small precise movements |
+
+Bounce signals brand personality. Default to zero (the safe choice): a finance dashboard should never bounce; a learning app or creative tool can use subtle bounce (0.1-0.2) to feel friendlier. The question isn't "does it look better with bounce?" but "does it match the brand?"
+
+## Apple's damping and response framing
+
+Apple deliberately replaced the physics triplet (mass/stiffness/damping) with two designer-friendly parameters. Reason in these:
+
+- **Damping ratio** controls overshoot. `1.0` = critically damped, no bounce, smooth settle; `< 1.0` overshoots and oscillates; lower = bouncier.
+- **Response** is how quickly the value reaches the target, in seconds. Lower = snappier. This is not a duration: a spring has no fixed duration, its settle time emerges from the parameters.
+
+Default most UI to **damping 1.0** (critically damped): graceful and non-distracting. Add bounce (**damping ~0.8**) only when the gesture itself carried momentum (a flick, a throw, a drag release). Overshoot on a menu that just faded in feels wrong; overshoot on a card you flicked feels right.
+
+Values Apple ships:
+
+| Interaction | Damping | Response |
+|---|---|---|
+| Move / reposition (e.g. PiP) | `1.0` | `0.4` |
+| Rotation | `0.8` | `0.4` |
+| Drawer / sheet | `0.8` | `0.3` |
+
+**Web mapping:** Motion's `bounce` + `duration` spring API maps closely to Apple's damping + response. A safe house style is critically damped springs everywhere by default; reserve bounce for momentum-driven, physical interactions.
+
+```js
+// Critically damped default (no overshoot)
+animate(el, { y: 0 }, { type: "spring", bounce: 0, duration: 0.4 });
+
+// Momentum interaction: a little bounce, only because a flick preceded it
+animate(el, { y: target }, { type: "spring", bounce: 0.2, duration: 0.4 });
+```
+
+## Asymmetric spring character
+
+Open and close differ in **stiffness, not just duration**: when an element earns bounce, the bounce belongs to the open and the close stays critically damped. Bouncing both directions is the most common reason a well-built morph still feels cheap.
+
+Measured on a production container morph (frame-by-frame at 60fps):
+
+| Direction | Time to extreme | Overshoot | Fitted spring | At rest |
+|---|---|---|---|---|
+| Open | 284ms | 121% of travel | `stiffness: 155, damping: 11` (ζ 0.44) | 584ms |
+| Close | 185ms | ~102% of travel | `stiffness: 620, damping: 36` (ζ ~0.75) | 300ms |
+
+The close is twice as fast *and* nearly four times as stiff. Its 2% undershoot is below the perceptual threshold, so a plain `cubic-bezier(0.32, 0.72, 0, 1)` substitutes for it cleanly.
+
+This widens the "bounce only after momentum" default above rather than replacing it. A menu that merely faded in still should not bounce. A container the user watched push outwards has enough implied mass to justify a settle, and that is the one case where the default reads as too conservative.
+
+For measuring asymmetry off a recording rather than choosing it, `choreography.md` covers reading the two directions out of the frame timeline.
+
+## Interruptibility advantage
+
+Springs keep velocity when interrupted; CSS keyframes restart from zero. Ideal for gestures users might change mid-motion.
+
+```tsx
+// Spring reverses smoothly from current position
+<motion.div
+  animate={{ transform: isOpen ? "translateX(0)" : "translateX(-100%)" }}
+  transition={{ type: "spring", stiffness: 500, damping: 40 }}
+/>
+```
+
+Three rules make interruption feel seamless:
+
+- **Animate from the presentation value, never the logical target.** On interrupt, read the element's live on-screen transform and start the new animation from there. Starting from the target value causes a visible jump. (A closing modal the user grabs again should follow the finger, not finish closing first and then reopen.) Springs do this by default; CSS transitions and keyframes cannot be grabbed and reversed mid-flight, so avoid them for gesture-driven motion.
+- **Carry velocity through a retarget.** Replacing one animation with another at a reversal creates a velocity discontinuity, a "brick wall". Pick a spring library that re-targets from the current velocity (iOS does this natively with additive animations).
+- **Decompose 2D motion into independent X and Y springs.** A single spring on a 2D distance desyncs when X and Y have different velocities.
+
+## Spring-based mouse interactions
+
+Tying values directly to mouse position feels artificial. Use `useSpring` to interpolate instead of updating immediately.
+
+```tsx
+import { useSpring } from "motion/react";
+
+// Without spring: instant, feels artificial
+const rotation = mouseX * 0.1;
+
+// With spring: has momentum, feels natural
+const springRotation = useSpring(mouseX * 0.1, {
+  stiffness: 100,
+  damping: 10,
+});
+```
+
+Only for **decorative** interactions. On a functional graph in a banking app, no animation is better.
+
+## Snap instead of spring
+
+If the interaction needs instant response or precise timing, skip the spring: use a short transition or snap to the end state.
+
+```tsx
+<motion.div
+  animate={{ opacity: isOpen ? 1 : 0, x: isOpen ? 0 : -12 }}
+  transition={
+    shouldSnap
+      ? { duration: 0.12, ease: "linear" }
+      : { type: "spring", stiffness: 500, damping: 40 }
+  }
+/>
+```

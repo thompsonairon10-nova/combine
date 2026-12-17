@@ -1,1 +1,101 @@
-{"sha":"e559c1e2f6155052063e041694e3af45af944780","node_id":"B_kwDOQ4OGo9oAKGU1NTljMWUyZjYxNTUwNTIwNjNlMDQxNjk0ZTNhZjQ1YWY5NDQ3ODA","size":7315,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/e559c1e2f6155052063e041694e3af45af944780","content":"IyBTY3JvbGwgQW5pbWF0aW9ucwoKU2Nyb2xsLXRyaWdnZXJlZCByZXZlYWxz\nIGFuZCBzY3JvbGwtZHJpdmVuIChzY3J1YmJlZCkgbW90aW9uLiBTY3JvbGwg\naXMgdGhlIG1vc3QgYWJ1c2VkIHRyaWdnZXIgaW4gd2ViIG1vdGlvbiwgc28g\ndGhpcyByZWZlcmVuY2UgaXMgaGFsZiByZXN0cmFpbnQsIGhhbGYgaW1wbGVt\nZW50YXRpb24sIGluIHRoYXQgb3JkZXIuIFRoZSBzY3JvbGxiYXIgYmVsb25n\ncyB0byB0aGUgdXNlcjogbW90aW9uIG1heSByZXNwb25kIHRvIHNjcm9sbGlu\nZywgYnV0IG11c3QgbmV2ZXIgdGFrZSBpdCBvdmVyIG9yIG1ha2UgY29udGVu\ndCB3YWl0LgoKIyMgQ29udGVudHMKLSBbR2F0ZTogc2hvdWxkIHRoaXMgc2Ny\nb2xsIGFuaW1hdGlvbiBleGlzdD9dKCNnYXRlLXNob3VsZC10aGlzLXNjcm9s\nbC1hbmltYXRpb24tZXhpc3QpCi0gW1R3byBraW5kczogdHJpZ2dlcmVkIHZz\nIHNjcnViYmVkXSgjdHdvLWtpbmRzLXRyaWdnZXJlZC12cy1zY3J1YmJlZCkK\nLSBbVHJpZ2dlcmVkIHJldmVhbHNdKCN0cmlnZ2VyZWQtcmV2ZWFscykKLSBb\nU2NydWJiZWQgYW5pbWF0aW9uXSgjc2NydWJiZWQtYW5pbWF0aW9uKQotIFtQ\nYXJhbGxheF0oI3BhcmFsbGF4KQotIFtTdGlja3kgYW5kIHNjcm9sbHl0ZWxs\naW5nIHNlY3Rpb25zXSgjc3RpY2t5LWFuZC1zY3JvbGx5dGVsbGluZy1zZWN0\naW9ucykKLSBbTmV2ZXIgaGlqYWNrIHNjcm9sbF0oI25ldmVyLWhpamFjay1z\nY3JvbGwpCi0gW1BlcmZvcm1hbmNlXSgjcGVyZm9ybWFuY2UpCgojIyBHYXRl\nOiBzaG91bGQgdGhpcyBzY3JvbGwgYW5pbWF0aW9uIGV4aXN0PwoKV2FsayB0\naGlzIGJlZm9yZSB3cml0aW5nIGFueSBjb2RlOgoKYGBgCklzIHRoaXMgaW5z\naWRlIGEgcHJvZHVjdCAoZGFzaGJvYXJkLCBhcHAsIHRvb2wpPwrilJzilIDi\nlIAgWWVzIOKGkiBObyBzY3JvbGwgYW5pbWF0aW9uLiBVc2VycyBzY3JvbGwg\ncHJvZHVjdCBVSSBkb3plbnMgb2YgdGltZXMgYQrilIIgICAgICAgICBzZXNz\naW9uOyBjb250ZW50IGFwcGVhcmluZyBsYXRlIHJlYWRzIGFzIGxhZywgbm90\nIGRlbGlnaHQuCuKUlOKUgOKUgCBObywgaXQncyBhIG1hcmtldGluZyBzdXJm\nYWNlIChsYW5kaW5nIHBhZ2UsIGJsb2csIGRvY3MpCiAgICDilJzilIDilIAg\nSXMgdGhlIGVsZW1lbnQgaW4gdGhlIGluaXRpYWwgdmlld3BvcnQgKGFib3Zl\nIHRoZSBmb2xkKT8KICAgIOKUgiAgIOKUlOKUgOKUgCBZZXMg4oaSIERvbid0\nIHNjcm9sbC1yZXZlYWwgaXQuIFVzZSBhIG9uZS10aW1lIGludHJvIGFuaW1h\ndGlvbgogICAg4pSCICAgICAgICAgICAgIG9yIG5vdGhpbmcuIFRoZSBoZXJv\nIG11c3QgbmV2ZXIgd2FpdCBmb3IgYSBzY3JvbGwgZXZlbnQuCiAgICDilJzi\nlIDilIAgQXJlIHlvdSBhYm91dCB0byByZXZlYWwgRVZFUlkgc2VjdGlvbj8K\nICAgIOKUgiAgIOKUlOKUgOKUgCBZZXMg4oaSIEN1dCBpdCB0byAyLTQgbW9t\nZW50cy4gSWYgZXZlcnl0aGluZyBhbmltYXRlcywgbm90aGluZwogICAg4pSC\nICAgICAgICAgICAgIHN0YW5kcyBvdXQ7IGVhY2ggcmV2ZWFsIGRldmFsdWVz\nIHRoZSBuZXh0LgogICAg4pSU4pSA4pSAIERvZXMgaXQgZXhwbGFpbiwgcGFj\nZSwgb3IgZW1waGFzaXplIHNvbWV0aGluZyBzcGVjaWZpYz8KICAgICAgICDi\nlJzilIDilIAgWWVzIOKGkiBCdWlsZCBpdCAocnVsZXMgYmVsb3cpLgogICAg\nICAgIOKUlOKUgOKUgCBObyAoIml0IGxvb2tzIGNvb2wiKSDihpIgVGhlIGJl\nc3QgYW5pbWF0aW9uIGlzIG5vIGFuaW1hdGlvbi4KYGBgCgpNYXJrZXRpbmcg\ncGFnZXMgYXJlIHRoZSBwYWNrYWdpbmcgb2YgdGhlIHByb2R1Y3Q6IHRoZXkg\naGF2ZSBlYXJuZWQgc2xvd2VyLCBtb3JlIGV4cHJlc3NpdmUgbW90aW9uIGJl\nY2F1c2UgdGhleSBhcmUgc2VlbiByYXJlbHkuIFRoYXQgZnJlZWRvbSBpcyB0\naGUgcmVhc29uIHRvIGJlIHNlbGVjdGl2ZSwgbm90IGEgbGljZW5zZSB0byBh\nbmltYXRlIGV2ZXJ5dGhpbmcuCgojIyBUd28ga2luZHM6IHRyaWdnZXJlZCB2\ncyBzY3J1YmJlZAoKRXZlcnkgc2Nyb2xsIGFuaW1hdGlvbiBpcyBvbmUgb2Yg\ndGhlc2U7IHRoZSB3cm9uZyBjaG9pY2UgaXMgdW5maXhhYmxlIGJ5IHR1bmlu\nZzoKCi0gKipUcmlnZ2VyZWQgcmV2ZWFsLioqIENyb3NzaW5nIGEgdGhyZXNo\nb2xkICpzdGFydHMqIGEgbm9ybWFsIGFuaW1hdGlvbiB0aGF0IHRoZW4gcnVu\ncyBvbiBpdHMgb3duIGNsb2NrIChlYXNpbmcgcGx1cyBkdXJhdGlvbikuIEZv\nciAiZmFkZSBpbiBhcyBpdCBlbnRlcnMgdGhlIHZpZXdwb3J0Ii4KLSAqKlNj\ncnViYmVkLioqIFNjcm9sbCBwb3NpdGlvbiAqaXMqIHRoZSBjbG9jazsgcHJv\nZ3Jlc3MgbWFwcyBkaXJlY3RseSB0byBhbmltYXRpb24gcHJvZ3Jlc3MgYW5k\nIHJldmVyc2VzIHdoZW4gdGhlIHVzZXIgc2Nyb2xscyBiYWNrLiBGb3IgcHJv\nZ3Jlc3MgYmFycywgcGFyYWxsYXgsIHN0aWNreSBzZXF1ZW5jZXMuCgpBIHNj\ncnViYmVkIGFuaW1hdGlvbiBoYXMgKipubyBkdXJhdGlvbiBhbmQgbm8gZWFz\naW5nKio6IHRoZSB1c2VyJ3MgaGFuZCBpcyBib3RoLiBBZGRpbmcgYSBkdXJh\ndGlvbiB0byBzY3J1YmJlZCBtb3Rpb24gbWFrZXMgaXQgbGFnIGJlaGluZCB0\naGUgc2Nyb2xsYmFyLCB0aGUgc2FtZSBkaXNjb25uZWN0ZWQgZmVlbGluZyBh\ncyBhIHNwcmluZyBkdXJpbmcgYSBkcmFnLgoKIyMgVHJpZ2dlcmVkIHJldmVh\nbHMKCi0gKipSZXZlYWwgb25jZS4gTmV2ZXIgcmUtYW5pbWF0ZSBvbiBzY3Jv\nbGwtdXAuKiogSW50cm8gYW5pbWF0aW9ucyBydW4gb25lIHRpbWU7IHJlcGxh\neWluZyBvbiBldmVyeSBwYXNzIHR1cm5zIGRlbGlnaHQgaW50byBhIHRpYyBh\nbmQgbWFrZXMgY29udGVudCBmbGlja2VyIGR1cmluZyBub3JtYWwgcmVhZGlu\nZy4gVW5vYnNlcnZlIGFmdGVyIGZpcmluZyAob3IgYG9uY2U6IHRydWVgIGlu\nIE1vdGlvbidzIGB1c2VJblZpZXdgKS4KLSAqKlRoZSByZWNpcGU6KiogYG9w\nYWNpdHk6IDBgIHBsdXMgYHRyYW5zbGF0ZVkoMTAtMTZweClgIHNldHRsaW5n\nIHRvIHJlc3QsIHdpdGggYSBzdHJvbmcgZWFzZS1vdXQgKGVudGVyaW5nIGVs\nZW1lbnRzIGFsd2F5cyBlYXNlIG91dDsgdGhlIGZhc3Qgc3RhcnQgcmVhZHMg\nYXMgcmVzcG9uc2l2ZSkuIDQwMC02MDBtcyBpcyByaWdodCBmb3IgbWFya2V0\naW5nOyBwcm9kdWN0LXNwZWVkIDIwMG1zIHJldmVhbHMgbG9vayBuZXJ2b3Vz\nIG9uIGEgbGFuZGluZyBwYWdlLgotICoqVHJpZ2dlciBlYXJseS4qKiBTdGFy\ndCB0aGUgYW5pbWF0aW9uIHdoZW4gdGhlIGVsZW1lbnQgaXMgcm91Z2hseSAx\nMC0yMCUgaW50byB0aGUgdmlld3BvcnQgKGByb290TWFyZ2luOiAiMHB4IDBw\neCAtMTAlIDBweCJgKSwgc28gaXQgcGxheXMgKmFzKiB0aGUgdXNlciBhcnJp\ndmVzLCBub3QgYWZ0ZXIgdGhleSBoYXZlIHN0b3BwZWQgYW5kIHN0YXJlZCBh\ndCBhIGJsYW5rIHNsb3QuCi0gKipTdGFnZ2VyIGxpa2UgYSB3YXZlLCBub3Qg\nYSBtZXRyb25vbWUuKiogU2libGluZyByZXZlYWxzIG9mZnNldCBieSByb3Vn\naGx5IDgwLTEyMG1zLCB3aXRoIGRlbGF5IGFuZCBkaXN0YW5jZSB2YXJpZWQg\nYnkgaW1wb3J0YW5jZTogdGhlIGhlYWRpbmcgbGVhZHMsIHN1cHBvcnRpbmcg\ndGV4dCBmb2xsb3dzLCB0aGUgbGVhc3QgaW1wb3J0YW50IGl0ZW0gY2FuIGp1\nc3QgZmFkZSB3aXRoIG5vIG1vdmVtZW50LiBVbmlmb3JtIHN0YWdnZXIga2ls\nbHMgaGllcmFyY2h5LgotICoqQ29udGVudCBzdXJ2aXZlcyB3aXRob3V0IEpT\nLioqIFRoZSB1bi1hbmltYXRlZCBzdGF0ZSBpcyAqdmlzaWJsZSo7IEpTIGFk\nZHMgdGhlIGhpZGRlbiBpbml0aWFsIHN0YXRlIHJpZ2h0IGJlZm9yZSBhbmlt\nYXRpbmcuIEEgcGFnZSBvZiBgb3BhY2l0eTogMGAgc2VjdGlvbnMgYmVoaW5k\nIGEgYnJva2VuIHNjcmlwdCBpcyB0aGUgd29yc3QgZmFpbHVyZSBtb2RlIGEg\nbWFya2V0aW5nIHBhZ2UgaGFzLgotICoqT25lIGVudHJhbmNlIHBlciBjb250\nYWluZXIuKiogRG9uJ3QgcmV2ZWFsIGEgc2VjdGlvbiAqYW5kKiBzdGFnZ2Vy\nIGl0cyBjaGlsZHJlbjsgcGljayBvbmUuCgpJbXBsZW1lbnRhdGlvbjogYElu\ndGVyc2VjdGlvbk9ic2VydmVyYCAob3IgTW90aW9uJ3MgYHVzZUluVmlld2Ap\nIHRvZ2dsaW5nIGEgY2xhc3MuIE5ldmVyIGEgc2Nyb2xsIGxpc3RlbmVyOyBp\ndCBmaXJlcyBwZXIgZnJhbWUgb24gdGhlIG1haW4gdGhyZWFkIGZvciB3b3Jr\nIGEgdGhyZXNob2xkIGNoZWNrIGRvZXMgb25jZS4KCiMjIFNjcnViYmVkIGFu\naW1hdGlvbgoKUHJlZmVyZW5jZSBvcmRlciwgYW5kIHdoeToKCjEuICoqQ1NT\nIHNjcm9sbC1kcml2ZW4gYW5pbWF0aW9uczoqKiBgYW5pbWF0aW9uLXRpbWVs\naW5lOiB2aWV3KClgICh0aGUgZWxlbWVudCdzIG93biB2aWV3cG9ydCBwcm9n\ncmVzcykgb3IgYHNjcm9sbCgpYCAoY29udGFpbmVyIHByb2dyZXNzKS4gVGhl\neSBydW4gb2ZmIHRoZSBtYWluIHRocmVhZCwgc3RheSBob29rZWQgdG8gdGhl\nIHNjcm9sbGJhciBldmVuIHdoaWxlIHRoZSBwYWdlIGlzIGJ1c3kgbG9hZGlu\nZyBpbWFnZXMsIGFuZCBjb3N0IG5vIEpTLiBQcm9ncmVzc2l2ZS1lbmhhbmNl\nOiB3cmFwIGluIGBAc3VwcG9ydHMgKGFuaW1hdGlvbi10aW1lbGluZTogdmll\ndygpKWAgd2l0aCB0aGUgbm8tYW5pbWF0aW9uIHN0YXRlIGFzIGZhbGxiYWNr\nLgoyLiAqKk1vdGlvbidzIGB1c2VTY3JvbGxgIHBsdXMgYHVzZVRyYW5zZm9y\nbWA6Kiogd2hlbiBwcm9ncmVzcyBtdXN0IGZlZWQgUmVhY3QgbG9naWMgb3Ig\nY29tcG9zZSB3aXRoIHNwcmluZ3MgYW5kIGdlc3R1cmVzLiBUaGlzIHJ1bnMg\nb24gdGhlIG1haW4gdGhyZWFkIHZpYSBgcmVxdWVzdEFuaW1hdGlvbkZyYW1l\nYDogZmluZSBub3JtYWxseSwgZHJvcHMgZnJhbWVzIHVuZGVyIGxvYWQuCjMu\nICoqQSByYXcgc2Nyb2xsIGxpc3RlbmVyIHdyaXRpbmcgUmVhY3Qgc3RhdGU6\nIG5ldmVyLioqIEEgcmUtcmVuZGVyIHBlciBzY3JvbGxlZCBwaXhlbC4KCmBg\nYGNzcwpAc3VwcG9ydHMgKGFuaW1hdGlvbi10aW1lbGluZTogdmlldygpKSB7\nCiAgLmZpZ3VyZSB7CiAgICBhbmltYXRpb246IHJldmVhbCBsaW5lYXIgYm90\naDsKICAgIGFuaW1hdGlvbi10aW1lbGluZTogdmlldygpOwogICAgYW5pbWF0\naW9uLXJhbmdlOiBlbnRyeSAwJSBjb3ZlciA0MCU7CiAgfQp9CmBgYAoKYGxp\nbmVhcmAgaXMgY29ycmVjdCBoZXJlIGFuZCBvbmx5IGhlcmU6IHRoZSBzY3J1\nYmJlZCB0aW1lbGluZSdzIHBhY2luZyBjb21lcyBmcm9tIHRoZSB1c2VyJ3Mg\naGFuZCwgYW5kIGFueSBjdXJ2ZSB3b3VsZCBkaXN0b3J0IHRoZSAxOjEgbWFw\ncGluZy4KClRoZSBgQHN1cHBvcnRzYCB3cmFwcGVyIGlzIG5vdCBvcHRpb25h\nbDogYGFuaW1hdGlvbi10aW1lbGluZWAgaXMgc3RpbGwgbm90IEJhc2VsaW5l\nLCBzbyB3aXRob3V0IGl0IHRoZSBlbGVtZW50IHNpdHMgYXQgaXRzIGtleWZy\nYW1lIHN0YXJ0IGZvcmV2ZXIgaW4gYnJvd3NlcnMgdGhhdCBpZ25vcmUgdGhl\nIHByb3BlcnR5LiBUaGUgdW53cmFwcGVkIHJ1bGUgbXVzdCBsZWF2ZSB0aGUg\nZWxlbWVudCBpbiBpdHMgZmluYWwsIHJlYWRhYmxlIHN0YXRlLgoKIyMgUGFy\nYWxsYXgKClBhcmFsbGF4IGlzIGRlcHRoIHNlYXNvbmluZywgYW5kIGhlYXZ5\nLWhhbmRlZCBwYXJhbGxheCBpcyB0aGUgZmFzdGVzdCB3YXkgdG8gbWFrZSBh\nIHBhZ2UgZmVlbCBkYXRlZDoKCi0gKipLZWVwIHRoZSBkaWZmZXJlbnRpYWwg\nYXQgb3IgdW5kZXIgcm91Z2hseSAxNSUqKiBvZiBzY3JvbGwgZGlzdGFuY2Ug\nYmV0d2VlbiBsYXllcnMuIEVub3VnaCB0byByZWFkIGFzIGRlcHRoOyBtb3Jl\nIHJlYWRzIGFzIGNvbnRlbnQgc3dpbW1pbmcuCi0gKipUcmFuc2Zvcm0gb25s\neSoqLCBzY3J1YmJlZCAobm8gZHVyYXRpb24pLCBkZWNvcmF0aXZlIGVsZW1l\nbnRzIG9ubHk6IG5ldmVyIGJvZHkgdGV4dCwgbmV2ZXIgYW55dGhpbmcgdGhl\nIHVzZXIgbmVlZHMgdG8gcmVhZCB3aGlsZSBpdCBtb3Zlcy4KLSBTa2lwIGl0\nIG9uIG1vYmlsZTogc2hvcnQgdmlld3BvcnRzIGFuZCBtb21lbnR1bSBzY3Jv\nbGxpbmcgdHVybiBzdWJ0bGUgcGFyYWxsYXggaW50byBqaXR0ZXIuCgojIyBT\ndGlja3kgYW5kIHNjcm9sbHl0ZWxsaW5nIHNlY3Rpb25zCgpBIHNlY3Rpb24g\ndGhhdCBwaW5zIHdoaWxlIHNjcm9sbCBkcml2ZXMgYSBzZXF1ZW5jZSBpcyBh\nbiAqKmV4cGxhbmF0aW9uKiogZGV2aWNlOyBpdCBlYXJucyBpdHMgc2Nyb2xs\nIGxlbmd0aCBvbmx5IGlmIGVhY2ggaW5jcmVtZW50IHJldmVhbHMgYSBzdGVw\nIG9mIGEgc3RvcnkuIFJ1bGVzOiBwcm9ncmVzcyBtYXBzIG1vbm90b25pY2Fs\nbHkgdG8gdGhlIHNlcXVlbmNlIChzY3JvbGxpbmcgYmFjayByZXdpbmRzIGl0\nKTsga2VlcCB0aGUgcGlubmVkIGxlbmd0aCBhdCBvciB1bmRlciByb3VnaGx5\nIDItMyB2aWV3cG9ydCBoZWlnaHRzLCBiZWNhdXNlIHRyYXBwZWQtZmVlbGlu\nZyBzdGlja3kgc2VjdGlvbnMgYXJlIHdoZXJlIHVzZXJzIGNsb3NlIHRhYnM7\nIGFuZCB0aGUgc2VjdGlvbiBtdXN0IGJlIHNraXBwYWJsZSBieSBzaW1wbHkg\nY29udGludWluZyB0byBzY3JvbGwuIE5ldmVyIGJsb2NrIG9yIHNsb3cgdGhl\nIHNjcm9sbGJhciB0byBmb3JjZSB0aGUgc3RvcnkuCgojIyBOZXZlciBoaWph\nY2sgc2Nyb2xsCgpObyBzY3JvbGwtamFja2luZywgbm8gcmV3cml0aW5nIHdo\nZWVsIGRlbHRhcywgbm8gIm9uZSB3aGVlbCB0aWNrID0gb25lIGZ1bGwtc2Ny\nZWVuIHNsaWRlIi4gU21vb3RoLXNjcm9sbCBsaWJyYXJpZXMgdGhhdCByZS1p\nbXBsZW1lbnQgc2Nyb2xsaW5nIG9uIHRoZSBtYWluIHRocmVhZCB0cmFkZSBu\nYXRpdmUgcmVzcG9uc2l2ZW5lc3MgZm9yIGEgZmxvYXQgbWFueSB1c2VycyBy\nZWFkIGFzIGxhZy4gSWYgeW91IGFkZCBgc2Nyb2xsLWJlaGF2aW9yOiBzbW9v\ndGhgIGZvciBhbmNob3IgbGlua3MsIGtlZXAgaXQgdG8gdGhhdDoKCmBgYGNz\ncwpodG1sIHsgc2Nyb2xsLWJlaGF2aW9yOiBzbW9vdGg7IH0KYGBgCgojIyBQ\nZXJmb3JtYW5jZQoKVGhlIGdvbGRlbiBydWxlIGhvbGRzOiAqKmFuaW1hdGUg\nb25seSBgdHJhbnNmb3JtYCBhbmQgYG9wYWNpdHlgKiouIEEgc2Nyb2xsaW5n\nIHBhZ2UgaXMgdGhlIHdvcnN0IHBsYWNlIGZvciBsYXlvdXQtdHJpZ2dlcmlu\nZyBwcm9wZXJ0aWVzLCBzaW5jZSBMYXlvdXQgYW5kIFBhaW50IHdvcmsgc3Rh\nY2tzIG9uIHRvcCBvZiB0aGUgc2Nyb2xsIGl0c2VsZi4gQWRkIGB3aWxsLWNo\nYW5nZTogdHJhbnNmb3JtYCBvbiBzY3J1YmJlZCBlbGVtZW50cyBvbmx5ICh0\naGV5IGFuaW1hdGUgZm9yIHRoZSB3aG9sZSBzY3JvbGwsIHNvIHRoZSBkZWRp\nY2F0ZWQgbGF5ZXIgcGF5cyBmb3IgaXRzZWxmOyBvbiBvbmUtc2hvdCByZXZl\nYWxzIGl0J3Mgd2FzdGVkIG1lbW9yeSkuIEtlZXAgYW55IGFuaW1hdGVkIGBi\nbHVyKClgIGF0IG9yIHVuZGVyIDIwcHguCg==\n","encoding":"base64"}
+# Scroll Animations
+
+Scroll-triggered reveals and scroll-driven (scrubbed) motion. Scroll is the most abused trigger in web motion, so this reference is half restraint, half implementation, in that order. The scrollbar belongs to the user: motion may respond to scrolling, but must never take it over or make content wait.
+
+## Contents
+- [Gate: should this scroll animation exist?](#gate-should-this-scroll-animation-exist)
+- [Two kinds: triggered vs scrubbed](#two-kinds-triggered-vs-scrubbed)
+- [Triggered reveals](#triggered-reveals)
+- [Scrubbed animation](#scrubbed-animation)
+- [Parallax](#parallax)
+- [Sticky and scrollytelling sections](#sticky-and-scrollytelling-sections)
+- [Never hijack scroll](#never-hijack-scroll)
+- [Performance](#performance)
+
+## Gate: should this scroll animation exist?
+
+Walk this before writing any code:
+
+```
+Is this inside a product (dashboard, app, tool)?
+├── Yes → No scroll animation. Users scroll product UI dozens of times a
+│         session; content appearing late reads as lag, not delight.
+└── No, it's a marketing surface (landing page, blog, docs)
+    ├── Is the element in the initial viewport (above the fold)?
+    │   └── Yes → Don't scroll-reveal it. Use a one-time intro animation
+    │             or nothing. The hero must never wait for a scroll event.
+    ├── Are you about to reveal EVERY section?
+    │   └── Yes → Cut it to 2-4 moments. If everything animates, nothing
+    │             stands out; each reveal devalues the next.
+    └── Does it explain, pace, or emphasize something specific?
+        ├── Yes → Build it (rules below).
+        └── No ("it looks cool") → The best animation is no animation.
+```
+
+Marketing pages are the packaging of the product: they have earned slower, more expressive motion because they are seen rarely. That freedom is the reason to be selective, not a license to animate everything.
+
+## Two kinds: triggered vs scrubbed
+
+Every scroll animation is one of these; the wrong choice is unfixable by tuning:
+
+- **Triggered reveal.** Crossing a threshold *starts* a normal animation that then runs on its own clock (easing plus duration). For "fade in as it enters the viewport".
+- **Scrubbed.** Scroll position *is* the clock; progress maps directly to animation progress and reverses when the user scrolls back. For progress bars, parallax, sticky sequences.
+
+A scrubbed animation has **no duration and no easing**: the user's hand is both. Adding a duration to scrubbed motion makes it lag behind the scrollbar, the same disconnected feeling as a spring during a drag.
+
+## Triggered reveals
+
+- **Reveal once. Never re-animate on scroll-up.** Intro animations run one time; replaying on every pass turns delight into a tic and makes content flicker during normal reading. Unobserve after firing (or `once: true` in Motion's `useInView`).
+- **The recipe:** `opacity: 0` plus `translateY(10-16px)` settling to rest, with a strong ease-out (entering elements always ease out; the fast start reads as responsive). 400-600ms is right for marketing; product-speed 200ms reveals look nervous on a landing page.
+- **Trigger early.** Start the animation when the element is roughly 10-20% into the viewport (`rootMargin: "0px 0px -10% 0px"`), so it plays *as* the user arrives, not after they have stopped and stared at a blank slot.
+- **Stagger like a wave, not a metronome.** Sibling reveals offset by roughly 80-120ms, with delay and distance varied by importance: the heading leads, supporting text follows, the least important item can just fade with no movement. Uniform stagger kills hierarchy.
+- **Content survives without JS.** The un-animated state is *visible*; JS adds the hidden initial state right before animating. A page of `opacity: 0` sections behind a broken script is the worst failure mode a marketing page has.
+- **One entrance per container.** Don't reveal a section *and* stagger its children; pick one.
+
+Implementation: `IntersectionObserver` (or Motion's `useInView`) toggling a class. Never a scroll listener; it fires per frame on the main thread for work a threshold check does once.
+
+## Scrubbed animation
+
+Preference order, and why:
+
+1. **CSS scroll-driven animations:** `animation-timeline: view()` (the element's own viewport progress) or `scroll()` (container progress). They run off the main thread, stay hooked to the scrollbar even while the page is busy loading images, and cost no JS. Progressive-enhance: wrap in `@supports (animation-timeline: view())` with the no-animation state as fallback.
+2. **Motion's `useScroll` plus `useTransform`:** when progress must feed React logic or compose with springs and gestures. This runs on the main thread via `requestAnimationFrame`: fine normally, drops frames under load.
+3. **A raw scroll listener writing React state: never.** A re-render per scrolled pixel.
+
+```css
+@supports (animation-timeline: view()) {
+  .figure {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+}
+```
+
+`linear` is correct here and only here: the scrubbed timeline's pacing comes from the user's hand, and any curve would distort the 1:1 mapping.
+
+The `@supports` wrapper is not optional: `animation-timeline` is still not Baseline, so without it the element sits at its keyframe start forever in browsers that ignore the property. The unwrapped rule must leave the element in its final, readable state.
+
+## Parallax
+
+Parallax is depth seasoning, and heavy-handed parallax is the fastest way to make a page feel dated:
+
+- **Keep the differential at or under roughly 15%** of scroll distance between layers. Enough to read as depth; more reads as content swimming.
+- **Transform only**, scrubbed (no duration), decorative elements only: never body text, never anything the user needs to read while it moves.
+- Skip it on mobile: short viewports and momentum scrolling turn subtle parallax into jitter.
+
+## Sticky and scrollytelling sections
+
+A section that pins while scroll drives a sequence is an **explanation** device; it earns its scroll length only if each increment reveals a step of a story. Rules: progress maps monotonically to the sequence (scrolling back rewinds it); keep the pinned length at or under roughly 2-3 viewport heights, because trapped-feeling sticky sections are where users close tabs; and the section must be skippable by simply continuing to scroll. Never block or slow the scrollbar to force the story.
+
+## Never hijack scroll
+
+No scroll-jacking, no rewriting wheel deltas, no "one wheel tick = one full-screen slide". Smooth-scroll libraries that re-implement scrolling on the main thread trade native responsiveness for a float many users read as lag. If you add `scroll-behavior: smooth` for anchor links, keep it to that:
+
+```css
+html { scroll-behavior: smooth; }
+```
+
+## Performance
+
+The golden rule holds: **animate only `transform` and `opacity`**. A scrolling page is the worst place for layout-triggering properties, since Layout and Paint work stacks on top of the scroll itself. Add `will-change: transform` on scrubbed elements only (they animate for the whole scroll, so the dedicated layer pays for itself; on one-shot reveals it's wasted memory). Keep any animated `blur()` at or under 20px.

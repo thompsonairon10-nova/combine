@@ -1,1 +1,122 @@
-{"sha":"bcf410acd51de8292adba981cd3530ffc1e23e23","node_id":"B_kwDOVZ277doAKGJjZjQxMGFjZDUxZGU4MjkyYWRiYTk4MWNkMzUzMGZmYzFlMjNlMjM","size":9485,"url":"https://api.github.com/repos/RitvikChunamari/rcs-frontend-skill/git/blobs/bcf410acd51de8292adba981cd3530ffc1e23e23","content":"IyBWaXN1YWwgZGlyZWN0aW9uIHNlbGVjdGlvbiwgaHlicmlkaXphdGlvbiBh\nbmQgYWNjZXB0YW5jZSB0ZXN0cwoKUmVzb2x2ZSB0aGUgc2VsZWN0aW9uIG1v\nZGUgd2l0aCBbYWRhcHRpdmUgZGlyZWN0aW9uXShhZGFwdGl2ZS1kaXJlY3Rp\nb24ubWQpLCB0aGVuIGNvbnN1bHQgYHN0eWxlLWF0bGFzLm1kYCBmb3IgcmVs\nZXZhbnQgdm9jYWJ1bGFyeS4gVXNlIHRoaXMgZ3VpZGUgYmVmb3JlIGJ1aWxk\naW5nIGEgdmlzdWFsIHN5c3RlbSBvciBhY2NlcHRpbmcgYSBzdHlsZS1oZWF2\neSByZWRlc2lnbi4gKipBaW0gZm9yIGEgcHVycG9zZWZ1bCBzaWduYXR1cmUs\nIG5vdCBhIHNhbXBsZXIgcGxhdGUgb2YgdHJlbmRzLioqCgojIyAxLiBDaG9v\nc2UgdGhlIHN0eWxlIGJ5IHVzZXIgYW5kIHByb2R1Y3QgZXZpZGVuY2UKCldy\naXRlIGEgc2hvcnQgU3R5bGUgRGVjaXNpb24gUmVjb3JkIChTRFIpOgoKYGBg\ndGV4dApBdWRpZW5jZSBhbmQgcHJpbWFyeSBqb2JzOgpCcmFuZCBhdHRyaWJ1\ndGVzICgzKToKQ29udGVudCBkZW5zaXR5IGFuZCBhdmFpbGFibGUgcmVhbCBh\nc3NldHM6ClByaW1hcnkgc3R5bGUgKG9uZSkgYW5kIHJhdGlvbmFsZToKU2Vj\nb25kYXJ5IGluZmx1ZW5jZSAob3B0aW9uYWw7IG9uZSkgYW5kIHJhdGlvbmFs\nZToKRXhwbGljaXQgcmVqZWN0ZWQgc3R5bGVzICh0d28pIGFuZCB3aHk6Ckdy\naWQgLyB0eXBlIC8gcGFsZXR0ZSAvIGltYWdlcnkgLyBtYXRlcmlhbCAvIG1v\ndGlvbiBydWxlczoKSGVybyBzaWduYXR1cmUgYW5kIHJlY3VycmluZyB2aXN1\nYWwgZ3JhbW1hcjoKTW90aW9uIGJ1ZGdldCwgZGV2aWNlIGNvbnN0cmFpbnRz\nLCBmYWxsYmFjayBiZWhhdmlvcjoKRXhwZWN0ZWQgVVgvcGVyZm9ybWFuY2Ug\ncmlza3MgYW5kIG1pdGlnYXRpb25zOgpVSSBzdGF0ZXMgYW5kIHJlYWwgYmFj\na2VuZCBqb3VybmV5cyBhZmZlY3RlZDoKVGVzdCBwbGFuIGFuZCBldmlkZW5j\nZSByZXF1aXJlZDoKYGBgCgpVc2UgdGhlIGZvbGxvd2luZyAwLTMgcnVicmlj\nIGFjcm9zcyAzIHBsYXVzaWJsZSBkaXJlY3Rpb25zIChzY29yaW5nIGlzIGEg\nKipkZWxpYmVyYXRpb24gdG9vbCoqLCBub3QgYSBtYWNoaW5lLWdlbmVyYXRl\nZCBhZXN0aGV0aWMgdHJ1dGgpOgoKfCBDcml0ZXJpb24gfCAwIHwgMSB8IDIg\nfCAzIHwKfC0tLXwtLS18LS0tfC0tLXwtLS18CnwgQnJhbmQgYW5kIGF1ZGll\nbmNlIG1hdGNoIHwgTWlzYWxpZ25lZCB8IEZyYWdpbGUgbGluayB8IFJlbGV2\nYW50IHwgTmF0dXJhbGx5IGV4cHJlc3NpdmUgfAp8IFRhc2sgY2xhcml0eSBh\nbmQgY29udGVudCBmaXQgfCBPYnNjdXJlcyB0YXNrIHwgRnJlcXVlbnQgZnJp\nY3Rpb24gfCBNb3N0bHkgdXNhYmxlIHwgSGlnaGxpZ2h0cyBpbXBvcnRhbnQg\nYWN0aW9uIHwKfCBBdmFpbGFibGUgb3JpZ2luYWwgYXNzZXRzIGFuZCB3cml0\naW5nIHwgTmVlZHMgaW52ZW50ZWQgYXNzZXRzIHwgU2V2ZXJhbCBwbGFjZWhv\nbGRlcnMgfCBTdWZmaWNpZW50IHwgQXNzZXRzIGNhcnJ5IHRoZSBuYXJyYXRp\ndmUgfAp8IEFjY2Vzc2liaWxpdHkgYW5kIG1vdGlvbiBhZGFwdGFiaWxpdHkg\nfCBNYWpvciBiYXJyaWVycyB8IFdvcmthcm91bmRzIHwgRmVhc2libGUgfCBB\nY2Nlc3NpYmxlIGJ5IGRlc2lnbiB8CnwgUGVyZm9ybWFuY2UgZmVhc2liaWxp\ndHkgfCBIZWF2eS91bmtub3duIHwgSGlnaCBjb3N0IHwgTWFuYWdlYWJsZSB8\nIEVmZmljaWVudCBieSBkZWZhdWx0IHwKfCBEaXN0aW5jdGl2ZW5lc3MgdnMg\nZ2VuZXJpYyB0ZW1wbGF0ZXMgfCBTdG9jayBsb29rIHwgVHJlbmQgY2xvbmUg\nfCBDaGFyYWN0ZXJmdWwgfCBPd25hYmxlIGNvbmNlcHQgfAoKSGFyZCBnYXRl\nOiByZWZ1c2UgYW55IHN0eWxlIHRoYXQgcmVxdWlyZXMgaW5hY2Nlc3NpYmxl\nIHRhc2sgZmxvd3MsIGZhYnJpY2F0ZWQgY29udGVudCwgb3IgYnJva2VuIEFQ\nSSBiZWhhdmlvciwgZXZlbiBpZiBpdCB3aW5zIG9uIHZpc3VhbHMuIEZvciBz\nbWFsbCB0b29sLW9yaWVudGVkIGFwcHMgcHJlZmVyIGNvbnRlbnQvaW50ZXJh\nY3Rpb24gY2xhcml0eTsgc2F2ZSBjaW5lbWF0aWMgYW5pbWF0aW9uIGZvciBw\ndWJsaWMtZmFjaW5nIHNob3djYXNlIG1vbWVudHMuCgojIyAyLiBEaXN0aW5j\ndGl2ZSBjb21iaW5hdGlvbnMgKGV4YW1wbGVzLCBub3QgcmVjaXBlcyB0byBj\nb3B5KQoKfCBEb21pbmFudCArIHNlY29uZGFyeSB8IENvaGVyZW50IHJlc3Vs\ndCB8IExpbWl0IG9yIGF2b2lkIHwKfC0tLXwtLS18LS0tfAp8IFN3aXNzICsg\nSHVtYW4gRWRpdG9yaWFsIHwgZGlzY2lwbGluZWQgaW5kZXgvZ3JpZCB3aXRo\nIGh1bWFuIG5hcnJhdGl2ZSBwaG90b2dyYXBoeSBhbmQgZXhwcmVzc2l2ZSB0\neXBlIHwgbWFpbnRhaW4gcmVhZGluZyBvcmRlcjsgYXZvaWQgb3ZlcnNpemVk\nIGNvcHkgY292ZXJpbmcgYm9keSBjb250ZW50IHwKfCBNaW5pbWFsaXNtL0Jl\nbnRvICsgVGFjdGlsZSB8IGNsZWFuIHV0aWxpdHkgd2l0aCBvbmUgcGh5c2lj\nYWwgaW50ZXJhY3Rpb24gbW90aWYgfCBkbyBub3QgM0QtcmVuZGVyIGV2ZXJ5\nIGNhcmQ7IHByZXNlcnZlIGZvcm0gc2VtYW50aWNzIHwKfCBIdW1hbiBFZGl0\nb3JpYWwgKyBJbW1lcnNpdmUgM0QgfCBjaGFwdGVyLWJhc2VkIHN0b3J5IHdp\ndGggYSBzaW5nbGUgZXhwbG9yYXRvcnkgcHJvZHVjdCBvYmplY3QgfCBpbWFn\nZS9wb3N0ZXIgZmFsbGJhY2ssIHNlbWFudGljIG5hcnJhdGl2ZSB3aXRob3V0\nIEpTIHwKfCBOZW8tQnJ1dGFsaXN0ICsgQ3V0ZS1hbGlzbSB8IHNoYXJwIHN0\ncnVjdHVyYWwgZnJhbWUgcGx1cyByb3VuZGVkIGNoYXJhY3RlciBhY2NlbnRz\nIHwgbm8gcmFuZG9tIHBhc3RlbCBhbmQgbmVvbiBjb2xsaXNpb25zIG9yIGNh\ncnRvb24gVUkgb3ZlcmxvYWQgfAp8IFJldHJvICsgQ3liZXJwdW5rIHwgc2Vs\nZWN0ZWQgZXJhLXNwZWNpZmljIHJldHJvZnV0dXJpc3RpYyBjb25zb2xlIHwg\nYXZvaWQgZmFrZSBzZWN1cml0eSBkaWFsb2dzIGFuZCBjb25mdXNpbmcgT1Mg\nY2xvbmVzIHwKfCBBbWJpZW50IEF1cm9yYSArIEdsYXNzIHwgYXRtb3NwaGVy\naWMgYmFja2dyb3VuZCB3aXRoIG9uZSByZWFkYWJsZSBmbG9hdGluZyBjb250\ncm9sIHN1cmZhY2UgfCBsaW1pdCBibHVyL2ZpbHRlcnMgYW5kIHN1cHBvcnQg\nb3BhcXVlIGZhbGxiYWNrIHwKfCBLaW5ldGljIE1heGltYWxpc20gKyBTd2lz\ncyB8IGxvdWQgdHlwb2dyYXBoaWMgcmh5dGhtIGtlcHQgY29oZXJlbnQgYnkg\nYW4gZXhhY3QgZ3JpZCB8IG5vIHBlcnBldHVhbCBtb3Rpb24gb24gZnVuY3Rp\nb25hbCB0YXNrcyB8CnwgQ2xheW1vcnBoaXNtICsgQmVudG8gfCBhcHByb2Fj\naGFibGUgdGVhY2hpbmcvb25ib2FyZGluZyBjYXJkcyB3aXRoIHRhY3RpbGUg\nZmVlZGJhY2sgfCBubyBsb3ctY29udHJhc3QgcGFzdGVsIHRleHQgb3Igb3Zl\ncnNpemVkIHVzZWxlc3MgYm94ZXMgfAp8IEN5YmVycHVuayArIFN3aXNzIHwg\ncHJlY2lzZSB0ZWNobmljYWwgaW5kZXggd2l0aCBvbmUgc2lnbmFsIGNvbG9y\nIHwgZmFrZSBtZWFuaW5nbGVzcyB0ZWxlbWV0cnkgZGlzYWxsb3dlZCB8Cnwg\nTWluaW1hbGlzbSArIFN0b3J5LURyaXZlbiAzRCB8IHF1aWV0IGNvbnRlbnQg\nc2hlbGwgYW5kIG9uZSBpc29sYXRlZCBjaW5lbWF0aWMgZmVhdHVyZSB8IG1h\naW50YWluIGZhc3QgZmlyc3QgcGFpbnQsIG5vIGNvbXB1bHNvcnkgM0QgfAoK\nQXZvaWQgY29tYmluaW5nIHR3byBoaWdobHkgZG9taW5hbnQgbWF0ZXJpYWxz\nIChmdWxsLXBhZ2UgZ2xhc3MgKyBjbGF5ICsgaGFyZC1zaGFkb3dzKSwgdHdv\nIGNvbXBldGluZyBlcmFzLCBvciB0aHJlZSBhbmltYXRlZCBpZGVudGl0aWVz\nLiBDcmVhdGUgdW5pcXVlbmVzcyBieSBleHByZXNzaXZlIHR5cG9ncmFwaHks\nIGNvbnRlbnQtc3BlY2lmaWMgZ3JhcGhpY3MsIGFuZCBtZWFuaW5nZnVsIG1v\ndGlvbiByYXRoZXIgdGhhbiBzdGFja2luZyBzdHlsZXMuCgojIyAzLiBUdXJu\nIHN0eWxlIGludG8gYW4gaW1wbGVtZW50YWJsZSBzeXN0ZW0KCkRlbGl2ZXIg\ndGhlc2UgKmJlZm9yZSogYW5pbWF0aW9uIGNvZGU6CgoxLiAqKkNvbXBvc2l0\naW9uOioqIGVzdGFibGlzaCBjb2x1bW5zLCBtYXggY29udGVudCBtZWFzdXJl\nLCBndXR0ZXJzLCBicmVha3BvaW50cy9jb250YWluZXIgcXVlcnkgYmVoYXZp\nb3IsIG9wdGljYWwgYWxpZ25tZW50IGFuZCBjb250ZW50IG9yZGVyLiBTcGVj\naWZ5IHdoaWNoIHNlY3Rpb25zIHVzZSBmdWxsIGJsZWVkIGFuZCB3aHkuCjIu\nICoqVHlwb2dyYXBoeToqKiBzZWxlY3QgcmVhZGFibGUgdGV4dCBmYW1pbHks\nIGRlbGliZXJhdGUgZGlzcGxheSBmYW1pbHkgaWYganVzdGlmaWVkLCB0eXBl\nc2NhbGUgKGBjbGFtcGAgd2l0aCBzZW5zaWJsZSBtaW5pbXVtKSwgdHlwZSBj\nb250cmFzdCwgbGluZS1oZWlnaHQsIHdyYXBwaW5nL2h5cGhlbmF0aW9uLCBh\nbmQgbXVsdGlsaW5ndWFsIGZhbGxiYWNrIGZvbnRzLgozLiAqKkNvbG9yIHNl\nbWFudGljczoqKiBkZWZpbmUgYmFja2dyb3VuZC9zdXJmYWNlL3RleHQvbXV0\nZWQvYWN0aW9uL2ZvY3VzL2Vycm9yL3N1Y2Nlc3MgdG9rZW5zLiBEZWNvcmF0\naXZlIGNvbG9ycyBuZXZlciBzdWJzdGl0dXRlIGZvciBzdGF0dXMgbGFiZWxz\nLiBDaGVjayBjb21iaW5hdGlvbnMgKm92ZXIgcmVhbCBiYWNrZ3JvdW5kcyos\nIGluY2x1ZGluZyBhbmltYXRlZCBhbmQgdHJhbnNsdWNlbnQgcGFuZWxzLgo0\nLiAqKkRlcHRoL21hdGVyaWFsOioqIHBpY2sgKm9uZSogbWFpbiBtYXRlcmlh\nbCBzeXN0ZW06IGZsYXQgcGxhbmVzLCBlZGl0b3JpYWwgcGFwZXIsIHRhY3Rp\nbGUgc2hhZG93cywgaGFyZC1zaGFkb3dzLCB0cmFuc2x1Y2VudCBnbGFzcywg\nb3Igc3BhdGlhbCByZW5kZXJpbmcuIERlZmluZSBlbGV2YXRpb24gYW5kIGlu\ndGVyYWN0aXZlIHN0YXRlcyBpbmRlcGVuZGVudGx5IG9mIGRlY29yYXRpb24u\nCjUuICoqTW90aW9uIGlkZW50aXR5OioqIGRlZmluZSBlbnRyeS9vbi1zY3Jv\nbGwvaG92ZXIvcHJlc3Mvcm91dGUgdHJhbnNpdGlvbiBydWxlcywgc3RhZ2dl\ncmluZywgZWFzaW5nLCBkdXJhdGlvbiwgb2Zmc2NyZWVuIHRlYXJkb3duLCBp\nbnRlcnJ1cHQgaGFuZGxpbmcsIG5vLW1vdGlvbiBlcXVpdmFsZW50IGFuZCBD\nUFUvR1BVIGZhbGxiYWNrLiBBdm9pZCBhdXRvbWF0aWMgbWFycXVlZXMgdW5s\nZXNzIGNvbnRlbnQgcmVtYWlucyBhdmFpbGFibGUgd2hlbiBwYXVzZWQuCjYu\nICoqRGF0YSByZWFsaXR5OioqIG1hcCBjYXJkcywgZmlsdGVycywgY291bnRl\ncnMsIGRpYWdub3N0aWNzIGFuZCBDVEFzIHRvIGFjdHVhbCBBUEkgZGF0YSBv\nciBjbGVhcmx5IGF1dGhvcmVkIGNvbnRlbnQuIEluY2x1ZGUgbG9hZGluZy9l\nbXB0eS9lcnJvci9hdXRoIGFuZCBsb25nLXZhbHVlIHN0YXRlcy4KNy4gKipJ\nbWFnZXMvM0Q6KiogaW52ZW50b3J5IHNvdXJjZSByaWdodHMsIGFsdGVybmF0\nZSB0ZXh0IG9yIGRlY29yYXRpdmUgc3RhdHVzLCByZXNwb25zaXZlIGNyb3Bz\nLCBjb21wcmVzc2lvbiwgbGF6eSBsb2FkaW5nLCBHUFUgYnVkZ2V0LCBwb3N0\nZXIgZmFsbGJhY2sgYW5kIGVudmlyb25tZW50IGZhaWx1cmUgYmVoYXZpb3Iu\nCgojIyMgUmVmZXJlbmNlIHByaW1pdGl2ZXMgKGFkYXB0IHRvIGFjdHVhbCBw\ncm9qZWN0KQoKKipSZXNwb25zaXZlIGJlbnRvIHdpdGhvdXQgRE9NLW9yZGVy\nIG1pc21hdGNoOioqCgpgYGBjc3MKLmJlbnRvIHsgZGlzcGxheTogZ3JpZDsg\nZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiByZXBlYXQoMTIsbWlubWF4KDAsMWZy\nKSk7IGdhcDogY2xhbXAoMTJweCwxLjV2dywyNHB4KTsgfQouYmVudG8gPiAq\nIHsgZ3JpZC1jb2x1bW46IHNwYW4gNDsgbWluLXdpZHRoOiAwOyB9Ci5iZW50\nbyA+IC5mZWF0dXJlZCB7IGdyaWQtY29sdW1uOiBzcGFuIDg7IH0KQG1lZGlh\nIChtYXgtd2lkdGg6IDc2MHB4KSB7IC5iZW50byA+ICosIC5iZW50byA+IC5m\nZWF0dXJlZCB7IGdyaWQtY29sdW1uOiAxIC8gLTE7IH0gfQpgYGAKCioqUmVh\nZGFibGUgZ2xhc3MgcGFuZWwgd2l0aCBncmFjZWZ1bCBvcGFxdWUgZmFsbGJh\nY2s6KioKCmBgYGNzcwouZ2xhc3MtcGFuZWwgeyBiYWNrZ3JvdW5kOiAjMTYy\nMjJlOyBjb2xvcjogI2ZmZjsgYm9yZGVyOiAxcHggc29saWQgIzVjNzQ4NTsg\nfQpAc3VwcG9ydHMgKChiYWNrZHJvcC1maWx0ZXI6IGJsdXIoMTRweCkpIG9y\nICgtd2Via2l0LWJhY2tkcm9wLWZpbHRlcjogYmx1cigxNHB4KSkpIHsKICAu\nZ2xhc3MtcGFuZWwgeyBiYWNrZ3JvdW5kOiByZ2IoMjIgMzQgNDYgLyA5MCUp\nOyBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoMTRweCk7IC13ZWJraXQtYmFja2Ry\nb3AtZmlsdGVyOiBibHVyKDE0cHgpOyB9Cn0KQG1lZGlhIChwcmVmZXJzLXJl\nZHVjZWQtdHJhbnNwYXJlbmN5OiByZWR1Y2UpIHsgLmdsYXNzLXBhbmVsIHsg\nYmFja2dyb3VuZDogIzE2MjIyZTsgYmFja2Ryb3AtZmlsdGVyOiBub25lOyAt\nd2Via2l0LWJhY2tkcm9wLWZpbHRlcjogbm9uZTsgfSB9CmBgYAoKKipSZWR1\nY2VkIG1vdGlvbiB0aGF0IGRvZXMgbm90IGhpZGUgY29udGVudDoqKgoKYGBg\nY3NzCkBtZWRpYSAocHJlZmVycy1yZWR1Y2VkLW1vdGlvbjogcmVkdWNlKSB7\nCiAgLmRlY29yYXRpdmUtbG9vcCB7IGFuaW1hdGlvbjogbm9uZSAhaW1wb3J0\nYW50OyB9CiAgLmNoYXB0ZXItcmV2ZWFsIHsgdHJhbnNmb3JtOiBub25lICFp\nbXBvcnRhbnQ7IG9wYWNpdHk6IDEgIWltcG9ydGFudDsgfQogIC5zY3JvbGwt\ndHdlZW4geyB0cmFuc2l0aW9uOiBub25lICFpbXBvcnRhbnQ7IH0KfQpgYGAK\nCkZvciBHU0FQIHRpbWVsaW5lcywgaW1wbGVtZW50IG1hdGNoaW5nIEpTIHJl\nZHVjZWQtbW90aW9uIGJyYW5jaGVzIGFuZCBgcmV2ZXJ0KClgL2BraWxsKClg\nIHRlYXJkb3duOyBDU1MgYWxvbmUgZG9lcyBub3Qgc3RvcCBKUy1kcml2ZW4g\nYW5pbWF0aW9uLiBOZXZlciB1c2UgdHJhbnNmb3JtL29wYWNpdHkgdG8gY29u\nY2VhbCBlc3NlbnRpYWwgY29udGVudCBieSBkZWZhdWx0IHdoZW4gSlMgbWF5\nIGZhaWwuCgojIyA0LiBTdHlsZS1zZW5zaXRpdmUgdGVzdCBvYmxpZ2F0aW9u\ncwoKfCBTdHlsZSB8IEFkZGl0aW9uYWwgZXZpZGVuY2UgYmV5b25kIGJhc2Ug\nUUEgfAp8LS0tfC0tLXwKfCBNaW5pbWFsaXNtL0JlbnRvIHwgRE9NIG9yZGVy\nIG1hdGNoZXMgcmVhZGluZyBvcmRlcjsgY2FyZHMgbWVhbmluZ2Z1bDsgZGF0\nYSB0cnVuY2F0aW9uIGFuZCBlbXB0eSBzdGF0ZSBzdGFibGUgfAp8IEh1bWFu\nIEVkaXRvcmlhbCB8IGZvY2FsIGNyb3AgYXQgMzIwcHg7IGZvbnQgd3JhcHBp\nbmcsIGNhcHRpb25zLCB0ZXh0IHpvb20sIHJlYWRpbmcgb3JkZXIgfAp8IE5l\nby1CcnV0YWxpc20vQ3V0ZS1hbGlzbSB8IGNvbnRyYXN0IGRlc3BpdGUgc2F0\ndXJhdGlvbjsgaGFyZC1zaGFkb3cgZm9jdXMgY2xhcml0eTsgYW5pbWF0ZWQg\nZGVjb3JhdGlvbiBub3Qgb2JzdHJ1Y3RpdmUgfAp8IFJldHJvIC8gRGlhbC1V\ncCB8IGZhdXggd2luZG93cyBkbyBub3QgaW1wZXJzb25hdGUgc3lzdGVtIFVJ\nOyBrZXlib2FyZC93aW5kb3cgYW5kIHJlc3BvbnNpdmUgc3RhdGUgfAp8IEF1\ncm9yYSBBbWJpZW50IHwgY29uc3RhbnQgdGV4dCBjb250cmFzdCBvdmVyIGZ1\nbGwgYW5pbWF0aW9uOyBHUFUgbG9hZCArIHJlZHVjZWQgbW90aW9uIGZhbGxi\nYWNrIHwKfCBTdG9yeSAzRCB8IG5vLVdlYkdMIHBvc3Rlciwgc2Nyb2xsIHBp\nbiB0ZWFyZG93biwgdG91Y2gva2V5Ym9hcmQgc2NlbmUsIGxvbmcgcGFnZSAv\nIHJlc2l6ZSB8CnwgR2xhc3Ntb3JwaGlzbSB8IG5vLWZpbHRlciBicm93c2Vy\nOyBiYWNrZ3JvdW5kIGNoYW5nZSBhbmQgaGlnaC1jb250cmFzdCB0ZXN0LCBs\nb3ctZW5kIEdQVSB8CnwgS2luZXRpYyBNYXhpbWFsaXNtIHwgcGF1c2UgbG9v\ncHM7IGFjY2Vzc2libGUgY29udGVudCBvcmRlcjsgZGlzdHJhY3Rpb24tZnJl\nZSByZWFkaW5nIGFuZCBDVEEgYWNjZXNzIHwKfCBUYWN0aWxlIFNrZXVvbW9y\ncGhpc20gfCBuYXRpdmUgaW5wdXQgc2VtYW50aWNzOyBjb250cm9sIHZhbHVl\ncyBtYXRjaCB2aXN1YWwgc3RhdGU7IHRvdWNoIGFuZCBrZXlib2FyZCB8Cnwg\nQ3liZXJwdW5rIHwgbm8gY3JpdGljYWwgaW5mbyBleHByZXNzZWQgb25seSBi\neSBjb2xvciwgcmVhZGFibGUgbW9ubyBhbmQgbm8gdW5zYWZlIGZsYXNoZXMg\nfAp8IENsYXltb3JwaGlzbSB8IHN0YXRlIGRpc2Nlcm5pYmlsaXR5LCBwYXN0\nZWwgY29udHJhc3QsIGFjY2Vzc2libGUgdGFjdGlsZSBjb250cm9scyB8Cnwg\nU3dpc3MgfCBhc3ltbWV0cnkgcmVmbG93cyB1bmRlciAzMjBweC8yMDAlIHpv\nb207IGdyaWRzIGRvbid0IHJlYXJyYW5nZSBjb250ZW50IGlsbG9naWNhbGx5\nIHwKCkdsb2JhbCBicm93c2VyL3F1YWxpdHkgZ2F0ZTogcmVhbCBzY3JlZW5z\naG90cyBpbiBrZXkgc3RhdGVzLCBhY3R1YWwgYmFja2VuZCBFMkUsIFdDQUcg\nMi4yIEFBICp0YXJnZXQqLCBrZXkgaW50ZXJhY3Rpb25zIGtleWJvYXJkLWFj\nY2Vzc2libGUsIGNvbG9yIGNvbnRyYXN0IGF0IGxlYXN0IDQuNToxIG5vcm1h\nbCB0ZXh0IGFuZCAzOjEgbGFyZ2UgdGV4dCB1bmxlc3MgYSBkb2N1bWVudGVk\nIFdDQUcgZXhjZXB0aW9uIGFwcGxpZXMsIHJlZHVjZWQgbW90aW9uIHRlc3Rl\nZCwgbm8gY29udGVudCBoaWRkZW4gYmVoaW5kIGxheWVyZWQvc2Nyb2xsIGVs\nZW1lbnRzLCBubyBzaWduaWZpY2FudCB2aXN1YWwgcmVncmVzc2lvbi4gQWlt\nIGZvciBmaWVsZCBwNzUgTENQIDw9Mi41cywgSU5QIDw9MjAwbXMgYW5kIENM\nUyA8PTAuMS4gUmVjb3JkICoqbWVhc3VyZWQqKiB2cyAqKnVubWVhc3VyZWQq\nKiBzZXBhcmF0ZWx5LiBBIHN0eWxlIGRvZXMgbm90IGVhcm4gc3BlY2lhbCBl\neGVtcHRpb25zIGZyb20gcmVxdWlyZW1lbnRzLgoKIyMgNS4gUmV2aWV3IGxv\nb3A6IHByb3ZlIHZpc3VhbCBpZGVudGl0eSwgbm90IGp1c3QgdHJlbmQgY29u\nZm9ybWl0eQoKUmV2aWV3IGF0IDMgZGlzdGFuY2VzOiAzLXNlY29uZCByZWNv\nZ25pdGlvbiAoZGlzdGluY3RpdmUgY29tcG9zaXRpb24pLCAxMC1zZWNvbmQg\naW5mb3JtYXRpb24gc2NhbiAodGFzayBjbGFyaXR5KSwgYW5kIDYwLXNlY29u\nZCByZWFsIHVzZSAobmF2aWdhdGlvbiwgaW5wdXQsIHJlY292ZXJ5KS4gQ29t\ncGFyZSB0d28gdmlhYmxlIGFydC1kaXJlY3Rpb24gcHJvdG90eXBlcyBhdCBl\ncXVhbCBjb250ZW50LCB0ZXN0IHdpdGggdGFyZ2V0IHVzZXJzIHdoZXJlIHBv\nc3NpYmxlLiBJZiBzdHlsZSBkb2VzIG5vdCBpbXByb3ZlIHBlcmNlaXZlZCBp\nZGVudGl0eSBvciBjb21wcmVoZW5zaW9uLCBzaW1wbGlmeSBpdC4gUmVxdWly\nZSBvcmlnaW5hbCBhc3NldCBwcm92ZW5hbmNlIGFuZCBhdm9pZCBjb3B5aW5n\nIGFueSBzaW5nbGUgcmVmZXJlbmNlJ3MgY29tcG9zaXRpb24vaW1wbGVtZW50\nYXRpb24gd2hvbGVzYWxlLgoKVXNlZnVsIGxpbmtzOiBodHRwczovL3RpbGRh\nLmVkdWNhdGlvbi9lbi93ZWItZGVzaWduLXN0eWxlcyA7IGh0dHBzOi8vd3d3\nLmZpZ21hLmNvbS9yZXNvdXJjZS1saWJyYXJ5L3dlYi1kZXNpZ24tdHJlbmRz\nLyA7IGh0dHBzOi8vd3d3LnczLm9yZy9UUi9XQ0FHMjIvIDsgaHR0cHM6Ly9k\nZXZlbG9wZXIubW96aWxsYS5vcmcvZW4tVVMvZG9jcy9XZWIvQ1NTL1JlZmVy\nZW5jZS9BdC1ydWxlcy8lNDBtZWRpYS9wcmVmZXJzLXJlZHVjZWQtbW90aW9u\nIDsgaHR0cHM6Ly93ZWIuZGV2L2FydGljbGVzL3ZpdGFscwo=\n","encoding":"base64"}
+# Visual direction selection, hybridization and acceptance tests
+
+Resolve the selection mode with [adaptive direction](adaptive-direction.md), then consult `style-atlas.md` for relevant vocabulary. Use this guide before building a visual system or accepting a style-heavy redesign. **Aim for a purposeful signature, not a sampler plate of trends.**
+
+## 1. Choose the style by user and product evidence
+
+Write a short Style Decision Record (SDR):
+
+```text
+Audience and primary jobs:
+Brand attributes (3):
+Content density and available real assets:
+Primary style (one) and rationale:
+Secondary influence (optional; one) and rationale:
+Explicit rejected styles (two) and why:
+Grid / type / palette / imagery / material / motion rules:
+Hero signature and recurring visual grammar:
+Motion budget, device constraints, fallback behavior:
+Expected UX/performance risks and mitigations:
+UI states and real backend journeys affected:
+Test plan and evidence required:
+```
+
+Use the following 0-3 rubric across 3 plausible directions (scoring is a **deliberation tool**, not a machine-generated aesthetic truth):
+
+| Criterion | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Brand and audience match | Misaligned | Fragile link | Relevant | Naturally expressive |
+| Task clarity and content fit | Obscures task | Frequent friction | Mostly usable | Highlights important action |
+| Available original assets and writing | Needs invented assets | Several placeholders | Sufficient | Assets carry the narrative |
+| Accessibility and motion adaptability | Major barriers | Workarounds | Feasible | Accessible by design |
+| Performance feasibility | Heavy/unknown | High cost | Manageable | Efficient by default |
+| Distinctiveness vs generic templates | Stock look | Trend clone | Characterful | Ownable concept |
+
+Hard gate: refuse any style that requires inaccessible task flows, fabricated content, or broken API behavior, even if it wins on visuals. For small tool-oriented apps prefer content/interaction clarity; save cinematic animation for public-facing showcase moments.
+
+## 2. Distinctive combinations (examples, not recipes to copy)
+
+| Dominant + secondary | Coherent result | Limit or avoid |
+|---|---|---|
+| Swiss + Human Editorial | disciplined index/grid with human narrative photography and expressive type | maintain reading order; avoid oversized copy covering body content |
+| Minimalism/Bento + Tactile | clean utility with one physical interaction motif | do not 3D-render every card; preserve form semantics |
+| Human Editorial + Immersive 3D | chapter-based story with a single exploratory product object | image/poster fallback, semantic narrative without JS |
+| Neo-Brutalist + Cute-alism | sharp structural frame plus rounded character accents | no random pastel and neon collisions or cartoon UI overload |
+| Retro + Cyberpunk | selected era-specific retrofuturistic console | avoid fake security dialogs and confusing OS clones |
+| Ambient Aurora + Glass | atmospheric background with one readable floating control surface | limit blur/filters and support opaque fallback |
+| Kinetic Maximalism + Swiss | loud typographic rhythm kept coherent by an exact grid | no perpetual motion on functional tasks |
+| Claymorphism + Bento | approachable teaching/onboarding cards with tactile feedback | no low-contrast pastel text or oversized useless boxes |
+| Cyberpunk + Swiss | precise technical index with one signal color | fake meaningless telemetry disallowed |
+| Minimalism + Story-Driven 3D | quiet content shell and one isolated cinematic feature | maintain fast first paint, no compulsory 3D |
+
+Avoid combining two highly dominant materials (full-page glass + clay + hard-shadows), two competing eras, or three animated identities. Create uniqueness by expressive typography, content-specific graphics, and meaningful motion rather than stacking styles.
+
+## 3. Turn style into an implementable system
+
+Deliver these *before* animation code:
+
+1. **Composition:** establish columns, max content measure, gutters, breakpoints/container query behavior, optical alignment and content order. Specify which sections use full bleed and why.
+2. **Typography:** select readable text family, deliberate display family if justified, typescale (`clamp` with sensible minimum), type contrast, line-height, wrapping/hyphenation, and multilingual fallback fonts.
+3. **Color semantics:** define background/surface/text/muted/action/focus/error/success tokens. Decorative colors never substitute for status labels. Check combinations *over real backgrounds*, including animated and translucent panels.
+4. **Depth/material:** pick *one* main material system: flat planes, editorial paper, tactile shadows, hard-shadows, translucent glass, or spatial rendering. Define elevation and interactive states independently of decoration.
+5. **Motion identity:** define entry/on-scroll/hover/press/route transition rules, staggering, easing, duration, offscreen teardown, interrupt handling, no-motion equivalent and CPU/GPU fallback. Avoid automatic marquees unless content remains available when paused.
+6. **Data reality:** map cards, filters, counters, diagnostics and CTAs to actual API data or clearly authored content. Include loading/empty/error/auth and long-value states.
+7. **Images/3D:** inventory source rights, alternate text or decorative status, responsive crops, compression, lazy loading, GPU budget, poster fallback and environment failure behavior.
+
+### Reference primitives (adapt to actual project)
+
+**Responsive bento without DOM-order mismatch:**
+
+```css
+.bento { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: clamp(12px,1.5vw,24px); }
+.bento > * { grid-column: span 4; min-width: 0; }
+.bento > .featured { grid-column: span 8; }
+@media (max-width: 760px) { .bento > *, .bento > .featured { grid-column: 1 / -1; } }
+```
+
+**Readable glass panel with graceful opaque fallback:**
+
+```css
+.glass-panel { background: #16222e; color: #fff; border: 1px solid #5c7485; }
+@supports ((backdrop-filter: blur(14px)) or (-webkit-backdrop-filter: blur(14px))) {
+  .glass-panel { background: rgb(22 34 46 / 90%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+}
+@media (prefers-reduced-transparency: reduce) { .glass-panel { background: #16222e; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+```
+
+**Reduced motion that does not hide content:**
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .decorative-loop { animation: none !important; }
+  .chapter-reveal { transform: none !important; opacity: 1 !important; }
+  .scroll-tween { transition: none !important; }
+}
+```
+
+For GSAP timelines, implement matching JS reduced-motion branches and `revert()`/`kill()` teardown; CSS alone does not stop JS-driven animation. Never use transform/opacity to conceal essential content by default when JS may fail.
+
+## 4. Style-sensitive test obligations
+
+| Style | Additional evidence beyond base QA |
+|---|---|
+| Minimalism/Bento | DOM order matches reading order; cards meaningful; data truncation and empty state stable |
+| Human Editorial | focal crop at 320px; font wrapping, captions, text zoom, reading order |
+| Neo-Brutalism/Cute-alism | contrast despite saturation; hard-shadow focus clarity; animated decoration not obstructive |
+| Retro / Dial-Up | faux windows do not impersonate system UI; keyboard/window and responsive state |
+| Aurora Ambient | constant text contrast over full animation; GPU load + reduced motion fallback |
+| Story 3D | no-WebGL poster, scroll pin teardown, touch/keyboard scene, long page / resize |
+| Glassmorphism | no-filter browser; background change and high-contrast test, low-end GPU |
+| Kinetic Maximalism | pause loops; accessible content order; distraction-free reading and CTA access |
+| Tactile Skeuomorphism | native input semantics; control values match visual state; touch and keyboard |
+| Cyberpunk | no critical info expressed only by color, readable mono and no unsafe flashes |
+| Claymorphism | state discernibility, pastel contrast, accessible tactile controls |
+| Swiss | asymmetry reflows under 320px/200% zoom; grids don't rearrange content illogically |
+
+Global browser/quality gate: real screenshots in key states, actual backend E2E, WCAG 2.2 AA *target*, key interactions keyboard-accessible, color contrast at least 4.5:1 normal text and 3:1 large text unless a documented WCAG exception applies, reduced motion tested, no content hidden behind layered/scroll elements, no significant visual regression. Aim for field p75 LCP <=2.5s, INP <=200ms and CLS <=0.1. Record **measured** vs **unmeasured** separately. A style does not earn special exemptions from requirements.
+
+## 5. Review loop: prove visual identity, not just trend conformity
+
+Review at 3 distances: 3-second recognition (distinctive composition), 10-second information scan (task clarity), and 60-second real use (navigation, input, recovery). Compare two viable art-direction prototypes at equal content, test with target users where possible. If style does not improve perceived identity or comprehension, simplify it. Require original asset provenance and avoid copying any single reference's composition/implementation wholesale.
+
+Useful links: https://tilda.education/en/web-design-styles ; https://www.figma.com/resource-library/web-design-trends/ ; https://www.w3.org/TR/WCAG22/ ; https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion ; https://web.dev/articles/vitals

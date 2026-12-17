@@ -1,1 +1,90 @@
-{"sha":"fe27d344da2d364a8b8ba083132a64092099de47","node_id":"B_kwDOQ4OGo9oAKGZlMjdkMzQ0ZGEyZDM2NGE4YjhiYTA4MzEzMmE2NDA5MjA5OWRlNDc","size":6846,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/fe27d344da2d364a8b8ba083132a64092099de47","content":"IyBBbmltYXRpb24gRGVjaXNpb24gRnJhbWV3b3JrCgojIyBDb250ZW50cwot\nIFsxLiBTaG91bGQgdGhpcyBhbmltYXRlIGF0IGFsbD9dKCMxLXNob3VsZC10\naGlzLWFuaW1hdGUtYXQtYWxsKQotIFsyLiBXaGF0IGlzIHRoZSBwdXJwb3Nl\nP10oIzItd2hhdC1pcy10aGUtcHVycG9zZSkKLSBbMy4gV2hhdCBlYXNpbmcg\nc2hvdWxkIGl0IHVzZT9dKCMzLXdoYXQtZWFzaW5nLXNob3VsZC1pdC11c2Up\nCi0gWzQuIEhvdyBmYXN0IHNob3VsZCBpdCBiZT9dKCM0LWhvdy1mYXN0LXNo\nb3VsZC1pdC1iZSkKLSBbRmluZGluZyBvcHBvcnR1bml0aWVzOiB3aGVyZSBt\nb3Rpb24gaXMgbWlzc2luZ10oI2ZpbmRpbmctb3Bwb3J0dW5pdGllcy13aGVy\nZS1tb3Rpb24taXMtbWlzc2luZykKCkFuc3dlciB0aGVzZSBmb3VyIHF1ZXN0\naW9ucyBpbiBvcmRlciBiZWZvcmUgd3JpdGluZyBhbmltYXRpb24gY29kZS4g\nU0tJTEwubWQgY2FycmllcyB0aGUgZHVyYXRpb24gdGFibGUsIHRoZSBuYW1l\nZCBjdXJ2ZXMsIGFuZCB0aGUgcGF0dGVybi10by1yZWNpcGUgbWFwOyB0aGlz\nIGZpbGUgaXMgdGhlIHJlYXNvbmluZyB0aGF0IHBpY2tzIGJldHdlZW4gdGhl\nbS4KCiMjIDEuIFNob3VsZCB0aGlzIGFuaW1hdGUgYXQgYWxsPwoKKipIb3cg\nb2Z0ZW4gd2lsbCB1c2VycyBzZWUgdGhpcyBhbmltYXRpb24/KioKCnwgRnJl\ncXVlbmN5IHwgRXhhbXBsZXMgfCBEZWNpc2lvbiB8CnwtLS18LS0tfC0tLXwK\nfCAxMDArIHRpbWVzL2RheSB8IEtleWJvYXJkIHNob3J0Y3V0cywgY29tbWFu\nZCBwYWxldHRlIHRvZ2dsZSB8IE5vIGFuaW1hdGlvbi4gRXZlci4gfAp8IFRl\nbnMgb2YgdGltZXMvZGF5IHwgSG92ZXIgZWZmZWN0cywgbGlzdCBuYXZpZ2F0\naW9uIHwgUmVtb3ZlIG9yIGRyYXN0aWNhbGx5IHJlZHVjZSB8CnwgT2NjYXNp\nb25hbCB8IE1vZGFscywgZHJhd2VycywgdG9hc3RzIHwgU3RhbmRhcmQgYW5p\nbWF0aW9uIHwKfCBSYXJlIC8gZmlyc3QtdGltZSB8IE9uYm9hcmRpbmcsIGZl\nZWRiYWNrIGZvcm1zLCBjZWxlYnJhdGlvbnMgfCBDYW4gYWRkIGRlbGlnaHQg\nfAoKKipOb3ZlbHR5IGJ1ZGdldC4qKiBLZWVwIG1vc3Qgb2YgYSBzdXJmYWNl\nIGZhbWlsaWFyOiBhYm91dCA5MCUgZXhwZWN0ZWQgbW90aW9uIChvciBub25l\nKSBhbmQgMTAlIG5vdmVsIHRyZWF0bWVudC4gRG8gbm90IHN0YWNrIGhpZ2gt\nbm92ZWx0eSBiZWF0cyBpbiBjb25zZWN1dGl2ZSBzZWN0aW9uczsgcHV0IHF1\naWV0IHN0cnVjdHVyZSBiZXR3ZWVuIHRoZW0uCgoqKk9uZS1zaG90IG9ubHku\nKiogRmlyc3QtcnVuIHN0YWdnZXJzLCBpbnRybyBtb3JwaHMsIGFuZCBsb2dp\nbiBmbG91cmlzaGVzIG11c3Qgbm90IHJlcGxheSBvbiBldmVyeSB2aXNpdC4g\nR2F0ZSB0aGVtIHdpdGggYSBjb29raWUsIGxvY2FsIGZsYWcsIG9yIHJld3Jp\ndGUgc28gYSByZWxvYWQgaXMgaW5zdGFudC4KCiMjIDIuIFdoYXQgaXMgdGhl\nIHB1cnBvc2U/CgpBbnN3ZXIgIndoeSBkb2VzIHRoaXMgYW5pbWF0ZT8iIGJl\nZm9yZSB3cml0aW5nIGNvZGUuCgp8IFB1cnBvc2UgfCBEZXNjcmlwdGlvbiB8\nIEV4YW1wbGUgfAp8LS0tfC0tLXwtLS18CnwgKipGZWVkYmFjayoqIHwgQ29u\nZmlybXMgdXNlciBhY3Rpb24gd2FzIHJlY2VpdmVkIHwgQnV0dG9uIHNjYWxl\nIG9uIHByZXNzLCB0b2dnbGUgc3RhdGUgfAp8ICoqT3JpZW50YXRpb24qKiB8\nIFNob3dzIHNwYXRpYWwgcmVsYXRpb25zaGlwIHwgRHJhd2VyIHNsaWRlcyBm\ncm9tIGVkZ2UsIG1lbnUgc2NhbGVzIGZyb20gdHJpZ2dlciB8CnwgKipDb250\naW51aXR5KiogfCBQcmVzZXJ2ZXMgY29udGV4dCBhY3Jvc3Mgc3RhdGUgY2hh\nbmdlcyB8IFBhZ2UgdHJhbnNpdGlvbnMsIGxheW91dCBzaGlmdHMgfAp8ICoq\nRGVsaWdodCoqIHwgQWRkcyBwZXJzb25hbGl0eSAodXNlIHNwYXJpbmdseSkg\nfCBTdGFnZ2VyIHJldmVhbHMsIHNwcmluZyBvdmVyc2hvb3QgfAoKIyMgMy4g\nV2hhdCBlYXNpbmcgc2hvdWxkIGl0IHVzZT8KClR3byBjYXNlcyB0aGUgbmFt\nZWQgY3VydmVzIGluIFNLSUxMLm1kIGRvIG5vdCBjb3ZlcjoKCi0gKipOZWVk\ncyBwaHlzaWNzIGZlZWw/Kiog4oaSIHNwcmluZyAoW3NwcmluZy1hbmltYXRp\nb25zLm1kXShzcHJpbmctYW5pbWF0aW9ucy5tZCkpCi0gKipDb25zdGFudCBt\nb3Rpb24gKG1hcnF1ZWUsIHNwaW5uZXIpPyoqIOKGkiBgbGluZWFyYAoKTWF0\nY2ggY3VydmUgc3RyZW5ndGggdG8gc2l6ZSBhbmQgZnJlcXVlbmN5OiB3ZWFr\nZXIgY3VydmVzIChxdWFkLCBjdWJpYykgZm9yIHNtYWxsIG9yIGZyZXF1ZW50\nIGVsZW1lbnRzLCBzdHJvbmdlciBjdXJ2ZXMgKHF1aW50LCBleHBvKSBmb3Ig\nbGFyZ2Ugb3IgcmFyZSB0cmFuc2l0aW9ucy4gRnVsbCBuYW1lZCBjYXRhbG9n\ndWUgYXQgW2Vhc2luZy5kZXZdKGh0dHBzOi8vZWFzaW5nLmRldi8pLCBzdHJv\nbmdlciBjdXN0b20gdmFyaWFudHMgYXQgW2Vhc2luZ3MuY29dKGh0dHBzOi8v\nZWFzaW5ncy5jby8pLgoKIyMjIEFzeW1tZXRyaWMgdnMgc3ltbWV0cmljIGN1\ncnZlcwoKU3ltbWV0cmljIGVhc2UtaW4tb3V0IHN0YXJ0cyBzbG93OiBhIG5v\ndGljZWFibGUgbGFnIGJldHdlZW4gdGhlIHVzZXIncyBhY3Rpb24gYW5kIHRo\nZSBlbGVtZW50IGJlZ2lubmluZyB0byBtb3ZlLiBGb3IgaW50ZXJhY3RpdmUg\nZWxlbWVudHMgKGRyYXdlcnMsIHBhbmVscywgbWVudXMpLCB1c2UgYXN5bW1l\ndHJpYyBjdXJ2ZXMsIHN0ZWVwIGF0IHRoZSBzdGFydCBhbmQgc2V0dGxpbmcg\nc2xvd2x5LCB0byBwcmVzZXJ2ZSByZXNwb25zaXZlbmVzcyB3aGlsZSB0aGUg\nc2xvdyBkZWNlbGVyYXRpb24gYWRkcyBxdWFsaXR5LiBBIHN0ZWVwIGN1cnZl\nIGNvdmVycyBtb3N0IG9mIGl0cyBkaXN0YW5jZSBpbiB0aGUgZmlyc3QgdGhp\ncmQsIHNvIHRoZSBzYW1lIDIwMG1zIHJlYWRzIGFzIHNpZ25pZmljYW50bHkg\nZmFzdGVyLgoKRHVyYXRpb24gYW5kIGVhc2luZyBhcmUgaW5zZXBhcmFibGU6\nIGEgc3RlZXAgY3VydmUgYWZmb3JkcyBhIGxvbmdlciBkdXJhdGlvbiBiZWNh\ndXNlIHRoZSBtb3ZlbWVudCBpcyBmcm9udC1sb2FkZWQuIFZhdWwncyBkcmF3\nZXIgdXNlcyA1MDBtcyB3aXRoIGBjdWJpYy1iZXppZXIoMC4zMiwgMC43Miwg\nMCwgMSlgIGJ1dCBkb2Vzbid0IGZlZWwgc2xvdywgY292ZXJpbmcgbW9zdCBv\nZiBpdHMgZGlzdGFuY2UgaW4gdGhlIGZpcnN0IDIwMG1zLgoKIyMgNC4gSG93\nIGZhc3Qgc2hvdWxkIGl0IGJlPwoKRHVyYXRpb24gY2hhbmdlcyBwZXJjZWl2\nZWQgcGVyZm9ybWFuY2UgaW5kZXBlbmRlbnRseSBvZiBhY3R1YWwgc3BlZWQ6\nCgotIEEgZmFzdC1zcGlubmluZyBzcGlubmVyIG1ha2VzIGxvYWRpbmcgZmVl\nbCBmYXN0ZXIgKHNhbWUgZWxhcHNlZCB0aW1lLCBkaWZmZXJlbnQgcGVyY2Vw\ndGlvbikKLSBgZWFzZS1vdXRgIGF0IDIwMG1zIF9mZWVsc18gZmFzdGVyIHRo\nYW4gYGVhc2UtaW5gIGF0IDIwMG1zOiB0aGUgdXNlciBzZWVzIGltbWVkaWF0\nZSBtb3ZlbWVudAotIEluc3RhbnQgdG9vbHRpcHMgYWZ0ZXIgdGhlIGZpcnN0\nIG9wZW5zIChza2lwIGRlbGF5IGFuZCBhbmltYXRpb24pIG1ha2UgdGhlIHdo\nb2xlIHRvb2xiYXIgZmVlbCBmYXN0ZXIKCiMjIEZpbmRpbmcgb3Bwb3J0dW5p\ndGllczogd2hlcmUgbW90aW9uIGlzIG1pc3NpbmcKCkZvciAid2hlcmUgc2hv\ndWxkIHRoaXMgYW5pbWF0ZSIsIG5vdCAiYW5pbWF0ZSB0aGlzIi4gVGhlIHBh\nc3MgcmVwb3J0cyBhbmQgbmV2ZXIgaW1wbGVtZW50czogYSBzdXJ2aXZpbmcg\nc3VnZ2VzdGlvbiBnb2VzIGJhY2sgdG8gdGhlIFNLSUxMLm1kIHdvcmtmbG93\nIHRvIGJlIGJ1aWx0LgoKYGBgdGV4dApEaXNjb3ZlcnkgcHJvZ3Jlc3M6Ci0g\nWyBdIFN0ZXAgMTogUmVjb24gdGhlIHN0YWNrLCBleGlzdGluZyBtb3Rpb24g\ndG9rZW5zLCBhbmQgcHJvZHVjdCBwZXJzb25hbGl0eQotIFsgXSBTdGVwIDI6\nIFN3ZWVwIGV2ZXJ5IHNlYW0gY2xhc3MgYmVsb3cKLSBbIF0gU3RlcCAzOiBH\nYXRlIGVhY2ggY2FuZGlkYXRlIHRocm91Z2ggcXVlc3Rpb25zIDEgYW5kIDIK\nLSBbIF0gU3RlcCA0OiBSZXBvcnQgc3Vydml2b3JzIGFuZCByZWplY3Rpb25z\nCmBgYAoKKipSZWNvbiBmaXJzdC4qKiBJZGVudGlmeSB0aGUgbW90aW9uIGxp\nYnJhcnkgKGlmIGFueSksIHRoZSBlYXNpbmcgYW5kIGR1cmF0aW9uIHRva2Vu\ncyBhbHJlYWR5IGluIHVzZSwgYW5kIGhvdyBvZnRlbiBlYWNoIHN1cmZhY2Ug\naXMgdmlzaXRlZC4gU3VnZ2VzdGlvbnMgZXh0ZW5kIHRoZSBleGlzdGluZyB2\nb2NhYnVsYXJ5IHJhdGhlciB0aGFuIGludHJvZHVjaW5nIGEgcGFyYWxsZWwg\nb25lLCBhbmQgYSBkZW5zZSBkYXNoYm9hcmQgZWFybnMgZmV3ZXIgYW5kIHN1\nYnRsZXIgc3VnZ2VzdGlvbnMgdGhhbiBhIHBsYXlmdWwgY29uc3VtZXIgYXBw\nLgoKUXVlc3Rpb25zIDEgYW5kIDIgYWJvdmUganVkZ2UgYSBjYW5kaWRhdGUg\nc29tZW9uZSBhbHJlYWR5IHByb3Bvc2VkLiBUaGUgc3dlZXAgcHJvZHVjZXMg\nY2FuZGlkYXRlcyBpbiB0aGUgZmlyc3QgcGxhY2U6IGdpdmVuIGFuIGludGVy\nZmFjZSwgd2hlcmUgd291bGQgbW90aW9uIGdlbnVpbmVseSBoZWxwPyBSdW4g\nZXZlcnkgaGl0IGJhY2sgdGhyb3VnaCBxdWVzdGlvbnMgMSBhbmQgMiwgYW5k\nIGV4cGVjdCB0byByZWplY3QgbW9zdCBvZiB0aGVtLiBBIHNob3J0IGxpc3Qg\nb2YgaGlnaC1jb252aWN0aW9uIG9wcG9ydHVuaXRpZXMgYmVhdHMgYSBsb25n\nIHdpc2hsaXN0LCBhbmQgYW4gb3Bwb3J0dW5pdHkgZmluZGVyIHRoYXQgc3Vn\nZ2VzdHMgbW90aW9uIGV2ZXJ5d2hlcmUgcHJvZHVjZXMgZXhhY3RseSB0aGUg\nc2x1Z2dpc2gsIG92ZXItYW5pbWF0ZWQgaW50ZXJmYWNlcyB0aGUgcmVzdCBv\nZiB0aGlzIHNraWxsIGV4aXN0cyB0byBwcmV2ZW50LgoKU3dlZXAgdGhlc2Ug\nc2VhbSBjbGFzc2VzLiBUaGUgc2tpbGwgaXMgZG9uZSBzd2VlcGluZyB3aGVu\nIGVhY2ggaGFzIGVpdGhlciB5aWVsZGVkIGNhbmRpZGF0ZXMgd2l0aCBgZmls\nZTpsaW5lYCBldmlkZW5jZSBvciBiZWVuIGV4cGxpY2l0bHkgY2xlYXJlZC4K\nCnwgU2VhbSB8IFdoYXQgaXQgbG9va3MgbGlrZSB8IFdoZXJlIHRvIGdyZXAg\nfAp8LS0tfC0tLXwtLS18CnwgRmVlZGJhY2sgZ2FwIHwgQSBwcmVzc2FibGUg\nY29udHJvbCB3aXRoIG5vIHByZXNzIHN0YXRlIHwgYG9uQ2xpY2tgIC8gYG9u\nUHJlc3NgIG9uIGVsZW1lbnRzIHdpdGggbm8gYDphY3RpdmVgLCBgYWN0aXZl\nOmAsIG9yIHRyYW5zaXRpb24gfAp8IFRlbGVwb3J0aW5nIHN0YXRlIHwgQ29u\ndGVudCB0aGF0IHN3YXBzLCBhcHBlYXJzLCBvciB2YW5pc2hlcyB3aXRoIG5v\nIGJyaWRnZSB8IGB7aXNPcGVuICYmYCwgYHtzaG93YCwgYGRpc3BsYXk6IG5v\nbmVgIHRvZ2dsZXMsIGFjY29yZGlvbnMgYW5kIGNvbGxhcHNlcyB3aXRoIG5v\nIGhlaWdodCBvciBvcGFjaXR5IHRyYW5zaXRpb24gfAp8IE1pc3Npbmcgc3Bh\ndGlhbCBzdG9yeSB8IEEgc3VyZmFjZSB3aXRoIG5vIGNvbm5lY3Rpb24gdG8g\nd2hhdCBvcGVuZWQgaXQgfCBQb3BvdmVycywgbWVudXMsIGFuZCBwYW5lbHMg\nd2l0aCBubyBgdHJhbnNmb3JtLW9yaWdpbmAgYXQgdGhlIHRyaWdnZXI7IGRp\nc21pc3NhYmxlIHN1cmZhY2VzIHRoYXQgZXhpdCBieSBhIGRpZmZlcmVudCBw\nYXRoIHRoYW4gdGhleSBlbnRlcmVkIHwKfCBHcm91cCBlbnRyYW5jZSB8IEFu\nIG9jY2FzaW9uYWxseS12aWV3ZWQgZ3JpZCBvciBsaXN0IHRoYXQgcG9wcyBp\nbiB3aG9sZSB8IGAubWFwKGAgcmVuZGVycyBvbiBmaXJzdC1sb2FkIHN1cmZh\nY2VzLCB3aGVyZSBhIDMwLTUwbXMgc3RhZ2dlciB3b3VsZCBoZWxwIHwKfCBH\nZXN0dXJlIHNlYW0gfCBEcmFnZ2FibGUgb3Igc3dpcGVhYmxlIGVsZW1lbnRz\nIHRoYXQgc25hcCB3aXRoIG5vIHBoeXNpY3MgfCBEcmFnIGFuZCBwb2ludGVy\nIGhhbmRsZXJzIHdpdGggbm8gc3ByaW5nLCBubyB2ZWxvY2l0eS1iYXNlZCBk\naXNtaXNzYWwsIG5vIHJ1YmJlci1iYW5kaW5nIGF0IGJvdW5kYXJpZXMgfAp8\nIEZsYXQgZGVsaWdodCBtb21lbnQgfCBSYXJlLCBoaWdoLWVtb3Rpb24gc3Rh\ndGVzIHJlbmRlcmVkIHdpdGhvdXQgYW55IG1vdGlvbiB8IEZpcnN0LXJ1biwg\nZW1wdHksIHN1Y2Nlc3MsIGFuZCBjb21wbGV0aW9uIGNvbXBvbmVudHMgfAoK\nVGhlIGxhc3Qgcm93IGlzIHdoZXJlIHRoZSBkZWxpZ2h0IGJ1ZGdldCBsaXZl\ncywgYW5kIGl0IGlzIHRoZSBvbmx5IHRpZXIgd2hlcmUgYm91bmNlLCBnZW5l\ncm91cyBzdGFnZ2VyLCBvciBhIGxvbmdlciBiZWF0IGFyZSB3ZWxjb21lLgoK\nKipSZXBvcnQgYm90aCBoYWx2ZXMuKiogQSBkaXNjb3ZlcnkgcGFzcyBjYXBz\nIGF0IGZpdmUgdG8gc2V2ZW4gc3VnZ2VzdGlvbnMgb3JkZXJlZCBieSBsZXZl\ncmFnZSwgZWFjaCB3aXRoIGBmaWxlOmxpbmVgLCB3aGF0IGhhcHBlbnMgdG9k\nYXksIHRoZSBuYW1lZCBwdXJwb3NlLCB0aGUgZnJlcXVlbmN5IHRpZXIsIGFu\nZCBleGFjdCB2YWx1ZXMgKHByb3BlcnR5LCBkdXJhdGlvbiwgY3VydmUpIGZy\nb20gdGhlIFNLSUxMLm1kIGVhc2luZyBhbmQgdHJhbnNpdGlvbiB0YWJsZXMs\nIGNsb3Npbmcgd2l0aCB0aGUgc2luZ2xlIGhpZ2hlc3QtbGV2ZXJhZ2Ugb25l\nOyBhbmQgaXQgbXVzdCBhbHNvIGxpc3QgdHdvIHRvIGZpdmUgcGxhY2VzIGRl\nbGliZXJhdGVseSAqbm90KiBzdWdnZXN0ZWQsIGVhY2ggbmFtaW5nIHRoZSBx\ndWVzdGlvbiB0aGF0IGtpbGxlZCBpdCAoImNvbW1hbmQgcGFsZXR0ZSBvcGVu\nL2Nsb3NlOiBrZXlib2FyZC1pbml0aWF0ZWQsIDEwMCsvZGF5LCBuZXZlciBh\nbmltYXRlIikuIFRoZSByZWplY3RlZCBsaXN0IGlzIHdoYXQgc2VwYXJhdGVz\nIGEgZGlzY292ZXJ5IHBhc3MgZnJvbSBhbiBhbmltYXRpb24gd2lzaGxpc3Qu\nIFdoZXJlIHRoZSBpbnRlcmZhY2UgaXMgYWxyZWFkeSBjbG9zZSB0byByaWdo\ndCwgc2F5aW5nIHNvIGlzIHRoZSBjb3JyZWN0IHJlc3VsdCwgbm90IGEgZmFp\nbHVyZS4K\n","encoding":"base64"}
+# Animation Decision Framework
+
+## Contents
+- [1. Should this animate at all?](#1-should-this-animate-at-all)
+- [2. What is the purpose?](#2-what-is-the-purpose)
+- [3. What easing should it use?](#3-what-easing-should-it-use)
+- [4. How fast should it be?](#4-how-fast-should-it-be)
+- [Finding opportunities: where motion is missing](#finding-opportunities-where-motion-is-missing)
+
+Answer these four questions in order before writing animation code. SKILL.md carries the duration table, the named curves, and the pattern-to-recipe map; this file is the reasoning that picks between them.
+
+## 1. Should this animate at all?
+
+**How often will users see this animation?**
+
+| Frequency | Examples | Decision |
+|---|---|---|
+| 100+ times/day | Keyboard shortcuts, command palette toggle | No animation. Ever. |
+| Tens of times/day | Hover effects, list navigation | Remove or drastically reduce |
+| Occasional | Modals, drawers, toasts | Standard animation |
+| Rare / first-time | Onboarding, feedback forms, celebrations | Can add delight |
+
+**Novelty budget.** Keep most of a surface familiar: about 90% expected motion (or none) and 10% novel treatment. Do not stack high-novelty beats in consecutive sections; put quiet structure between them.
+
+**One-shot only.** First-run staggers, intro morphs, and login flourishes must not replay on every visit. Gate them with a cookie, local flag, or rewrite so a reload is instant.
+
+## 2. What is the purpose?
+
+Answer "why does this animate?" before writing code.
+
+| Purpose | Description | Example |
+|---|---|---|
+| **Feedback** | Confirms user action was received | Button scale on press, toggle state |
+| **Orientation** | Shows spatial relationship | Drawer slides from edge, menu scales from trigger |
+| **Continuity** | Preserves context across state changes | Page transitions, layout shifts |
+| **Delight** | Adds personality (use sparingly) | Stagger reveals, spring overshoot |
+
+## 3. What easing should it use?
+
+Two cases the named curves in SKILL.md do not cover:
+
+- **Needs physics feel?** → spring ([spring-animations.md](spring-animations.md))
+- **Constant motion (marquee, spinner)?** → `linear`
+
+Match curve strength to size and frequency: weaker curves (quad, cubic) for small or frequent elements, stronger curves (quint, expo) for large or rare transitions. Full named catalogue at [easing.dev](https://easing.dev/), stronger custom variants at [easings.co](https://easings.co/).
+
+### Asymmetric vs symmetric curves
+
+Symmetric ease-in-out starts slow: a noticeable lag between the user's action and the element beginning to move. For interactive elements (drawers, panels, menus), use asymmetric curves, steep at the start and settling slowly, to preserve responsiveness while the slow deceleration adds quality. A steep curve covers most of its distance in the first third, so the same 200ms reads as significantly faster.
+
+Duration and easing are inseparable: a steep curve affords a longer duration because the movement is front-loaded. Vaul's drawer uses 500ms with `cubic-bezier(0.32, 0.72, 0, 1)` but doesn't feel slow, covering most of its distance in the first 200ms.
+
+## 4. How fast should it be?
+
+Duration changes perceived performance independently of actual speed:
+
+- A fast-spinning spinner makes loading feel faster (same elapsed time, different perception)
+- `ease-out` at 200ms _feels_ faster than `ease-in` at 200ms: the user sees immediate movement
+- Instant tooltips after the first opens (skip delay and animation) make the whole toolbar feel faster
+
+## Finding opportunities: where motion is missing
+
+For "where should this animate", not "animate this". The pass reports and never implements: a surviving suggestion goes back to the SKILL.md workflow to be built.
+
+```text
+Discovery progress:
+- [ ] Step 1: Recon the stack, existing motion tokens, and product personality
+- [ ] Step 2: Sweep every seam class below
+- [ ] Step 3: Gate each candidate through questions 1 and 2
+- [ ] Step 4: Report survivors and rejections
+```
+
+**Recon first.** Identify the motion library (if any), the easing and duration tokens already in use, and how often each surface is visited. Suggestions extend the existing vocabulary rather than introducing a parallel one, and a dense dashboard earns fewer and subtler suggestions than a playful consumer app.
+
+Questions 1 and 2 above judge a candidate someone already proposed. The sweep produces candidates in the first place: given an interface, where would motion genuinely help? Run every hit back through questions 1 and 2, and expect to reject most of them. A short list of high-conviction opportunities beats a long wishlist, and an opportunity finder that suggests motion everywhere produces exactly the sluggish, over-animated interfaces the rest of this skill exists to prevent.
+
+Sweep these seam classes. The skill is done sweeping when each has either yielded candidates with `file:line` evidence or been explicitly cleared.
+
+| Seam | What it looks like | Where to grep |
+|---|---|---|
+| Feedback gap | A pressable control with no press state | `onClick` / `onPress` on elements with no `:active`, `active:`, or transition |
+| Teleporting state | Content that swaps, appears, or vanishes with no bridge | `{isOpen &&`, `{show`, `display: none` toggles, accordions and collapses with no height or opacity transition |
+| Missing spatial story | A surface with no connection to what opened it | Popovers, menus, and panels with no `transform-origin` at the trigger; dismissable surfaces that exit by a different path than they entered |
+| Group entrance | An occasionally-viewed grid or list that pops in whole | `.map(` renders on first-load surfaces, where a 30-50ms stagger would help |
+| Gesture seam | Draggable or swipeable elements that snap with no physics | Drag and pointer handlers with no spring, no velocity-based dismissal, no rubber-banding at boundaries |
+| Flat delight moment | Rare, high-emotion states rendered without any motion | First-run, empty, success, and completion components |
+
+The last row is where the delight budget lives, and it is the only tier where bounce, generous stagger, or a longer beat are welcome.
+
+**Report both halves.** A discovery pass caps at five to seven suggestions ordered by leverage, each with `file:line`, what happens today, the named purpose, the frequency tier, and exact values (property, duration, curve) from the SKILL.md easing and transition tables, closing with the single highest-leverage one; and it must also list two to five places deliberately *not* suggested, each naming the question that killed it ("command palette open/close: keyboard-initiated, 100+/day, never animate"). The rejected list is what separates a discovery pass from an animation wishlist. Where the interface is already close to right, saying so is the correct result, not a failure.

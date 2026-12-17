@@ -1,1 +1,285 @@
-{"sha":"5c61d912ece7be3e9ecee635a9dcaa5dc7c25198","node_id":"B_kwDOQ4OGo9oAKDVjNjFkOTEyZWNlN2JlM2U5ZWNlZTYzNWE5ZGNhYTVkYzdjMjUxOTg","size":11897,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/5c61d912ece7be3e9ecee635a9dcaa5dc7c25198","content":"IyBHZXN0dXJlIGFuZCBEcmFnIEFuaW1hdGlvbnMKCkRyYWcsIHN3aXBlLCBh\nbmQgZ2VzdHVyZSBwYXR0ZXJucyB3aGVyZSB0aGUgdXNlciBkaXJlY3RseSBt\nYW5pcHVsYXRlcyBlbGVtZW50cy4KCiMjIENvbnRlbnRzCi0gW01vbWVudHVt\nLWJhc2VkIGRpc21pc3NhbF0oI21vbWVudHVtLWJhc2VkLWRpc21pc3NhbCkK\nLSBbVmVsb2NpdHkgaGFuZG9mZl0oI3ZlbG9jaXR5LWhhbmRvZmYpCi0gW01v\nbWVudHVtIHByb2plY3Rpb25dKCNtb21lbnR1bS1wcm9qZWN0aW9uKQotIFtC\nb3VuZGFyeSBkYW1waW5nXSgjYm91bmRhcnktZGFtcGluZykKLSBbUG9pbnRl\nciBjYXB0dXJlXSgjcG9pbnRlci1jYXB0dXJlKQotIFtHcmFiIG9mZnNldF0o\nI2dyYWItb2Zmc2V0KQotIFtBeGlzIGNvbW1pdG1lbnRdKCNheGlzLWNvbW1p\ndG1lbnQpCi0gW011bHRpLXRvdWNoIHByb3RlY3Rpb25dKCNtdWx0aS10b3Vj\naC1wcm90ZWN0aW9uKQotIFtGcmljdGlvbiB2cyBoYXJkIHN0b3BzXSgjZnJp\nY3Rpb24tdnMtaGFyZC1zdG9wcykKLSBbUm90YXJ5IGRyYWddKCNyb3Rhcnkt\nZHJhZykKLSBbRGV0ZW50cyBhbmQgc25hcHBpbmddKCNkZXRlbnRzLWFuZC1z\nbmFwcGluZykKLSBbU3dpcGUtdG8tZGlzbWlzcyBwYXR0ZXJuXSgjc3dpcGUt\ndG8tZGlzbWlzcy1wYXR0ZXJuKQotIFtDYXJvdXNlbCBheGlzXSgjY2Fyb3Vz\nZWwtYXhpcykKCiMjIE1vbWVudHVtLWJhc2VkIGRpc21pc3NhbAoKRG9uJ3Qg\ncmVxdWlyZSBkcmFnZ2luZyBwYXN0IGEgZGlzdGFuY2UgdGhyZXNob2xkOyBj\nb21wdXRlIHZlbG9jaXR5IGF0IHJlbGVhc2Ugc28gYSBxdWljayBmbGljayBk\naXNtaXNzZXMuCgpgYGB0cwpmdW5jdGlvbiBvblBvaW50ZXJVcChlOiBQb2lu\ndGVyRXZlbnQpIHsKICBjb25zdCB0aW1lVGFrZW4gPSBEYXRlLm5vdygpIC0g\nZHJhZ1N0YXJ0VGltZTsKICBjb25zdCB2ZWxvY2l0eSA9IE1hdGguYWJzKHN3\naXBlQW1vdW50KSAvIHRpbWVUYWtlbjsKCiAgaWYgKE1hdGguYWJzKHN3aXBl\nQW1vdW50KSA+PSBTV0lQRV9USFJFU0hPTEQgfHwgdmVsb2NpdHkgPiAwLjEx\nKSB7CiAgICBkaXNtaXNzKCk7CiAgfSBlbHNlIHsKICAgIHNuYXBCYWNrKCk7\nCiAgfQp9CmBgYAoKRGVmYXVsdCB0aHJlc2hvbGQ6IHZlbG9jaXR5ID4gMC4x\nMS4gQ29tYmluZSB3aXRoIGEgbWluaW11bSBkaXN0YW5jZSAoZS5nLiAyMHB4\nKSB0byBwcmV2ZW50IGFjY2lkZW50YWwgZGlzbWlzc2Fscy4KCiMjIFZlbG9j\naXR5IGhhbmRvZmYKCldoZW4gYSBnZXN0dXJlIGVuZHMsIHRoZSBhbmltYXRp\nb24gbXVzdCBjb250aW51ZSBhdCB0aGUgZmluZ2VyJ3MgZXhhY3QgdmVsb2Np\ndHkgc28gdGhlcmUgaXMgbm8gdmlzaWJsZSBzZWFtIGJldHdlZW4gZHJhZ2dp\nbmcgYW5kIGFuaW1hdGluZy4gVGhpcyBpcyB0aGUgZGV0YWlsIHRoYXQgbW9z\ndCBzZXBhcmF0ZXMgImZsdWlkIiBmcm9tICJmaW5lIi4gUGFzcyB0aGUgcG9p\nbnRlcidzIHJlbGVhc2UgdmVsb2NpdHkgYXMgdGhlIHNwcmluZydzIGluaXRp\nYWwgdmVsb2NpdHkuCgpNb3Rpb24gYW5kIEZyYW1lciBNb3Rpb24gdGFrZSBh\nYnNvbHV0ZSBweC9zIHZlbG9jaXR5IGRpcmVjdGx5IHZpYSB0aGUgYHZlbG9j\naXR5YCBvcHRpb24sIHNvIGhhbmQgdGhlbSB0aGUgcmF3IHJlbGVhc2UgdmVs\nb2NpdHk6CgpgYGB0cwovLyByZWxlYXNlVmVsb2NpdHkgaW4gcHgvcywgbWVh\nc3VyZWQgb3ZlciB0aGUgbGFzdCBmZXcgcG9pbnRlcm1vdmUgZXZlbnRzCmFu\naW1hdGUoZWwsIHsgeTogdGFyZ2V0IH0sIHsgdHlwZTogInNwcmluZyIsIHZl\nbG9jaXR5OiByZWxlYXNlVmVsb2NpdHksIGJvdW5jZTogMCwgZHVyYXRpb246\nIDAuNCB9KTsKYGBgCgpTb21lIHNwcmluZyBBUElzIHdhbnQgcmVsYXRpdmUg\ndmVsb2NpdHk6IG5vcm1hbGl6ZSBieSB0aGUgcmVtYWluaW5nIGRpc3RhbmNl\nIHRvIHRoZSB0YXJnZXQuCgpgYGB0cwpjb25zdCByZWxhdGl2ZVZlbG9jaXR5\nID0gZ2VzdHVyZVZlbG9jaXR5IC8gKHRhcmdldFZhbHVlIC0gY3VycmVudFZh\nbHVlKTsKLy8gZWxlbWVudCBhdCB5PTUwLCB0YXJnZXQgeT0xNTAgKDEwMHB4\nIHRvIGdvKSwgZmluZ2VyIGF0IDUwcHgvcyAtPiA1MCAvIDEwMCA9IDAuNQpg\nYGAKClRvIGhhdmUgdmVsb2NpdHkgcmVhZHkgYXQgcmVsZWFzZSwgdHJhY2sg\nYSBzaG9ydCBwb3NpdGlvbiBhbmQgdGltZXN0YW1wIGhpc3RvcnkgKGxhc3Qg\nZmV3IGBwb2ludGVybW92ZWAgZXZlbnRzKSwgbm90IGp1c3QgdGhlIGN1cnJl\nbnQgcG9pbnQuCgojIyBNb21lbnR1bSBwcm9qZWN0aW9uCgpEb24ndCBzbmFw\nIHRvIHRoZSBuZWFyZXN0IGJvdW5kYXJ5IGZyb20gdGhlIHJlbGVhc2UgcG9p\nbnQuIFVzZSB2ZWxvY2l0eSB0byBwcm9qZWN0IHdoZXJlIHRoZSBnZXN0dXJl\nIGlzIGhlYWRpbmcsIHRoZW4gc25hcCB0byB0aGUgdGFyZ2V0IG5lYXJlc3Qg\ndGhhdCBwcm9qZWN0ZWQgcG9pbnQuIFRoaXMgaXMgd2hhdCBtYWtlcyBhIGZs\naWNrIGZlZWwgbGlrZSBpdCB0aHJvd3MgdGhlIGVsZW1lbnQsIGV4YWN0bHkg\nbGlrZSBzY3JvbGwgZGVjZWxlcmF0aW9uLiBHb29kIGJvdHRvbSBzaGVldHMg\nYW5kIGNhcm91c2VscyAoVmF1bCwgRW1ibGEpIHdvcmsgdGhpcyB3YXkuCgpg\nYGB0cwovLyBkZWNlbGVyYXRpb25SYXRlIH4gMC45OTggZm9yIGEgbm9ybWFs\nIHNjcm9sbCBmZWVsOyAwLjk5IGZvciBzbmFwcGllcgpmdW5jdGlvbiBwcm9q\nZWN0KGluaXRpYWxWZWxvY2l0eTogbnVtYmVyLCBkZWNlbGVyYXRpb25SYXRl\nID0gMC45OTgpOiBudW1iZXIgewogIHJldHVybiAoaW5pdGlhbFZlbG9jaXR5\nIC8gMTAwMCkgKiBkZWNlbGVyYXRpb25SYXRlIC8gKDEgLSBkZWNlbGVyYXRp\nb25SYXRlKTsKfQoKY29uc3QgcHJvamVjdGVkRW5kcG9pbnQgPSBjdXJyZW50\nUG9zaXRpb24gKyBwcm9qZWN0KHJlbGVhc2VWZWxvY2l0eSk7CmNvbnN0IHRh\ncmdldCA9IG5lYXJlc3RTbmFwUG9pbnQocHJvamVjdGVkRW5kcG9pbnQpOyAv\nLyBjaG9vc2UgdGFyZ2V0IGZyb20gdGhlIHByb2plY3Rpb24KYW5pbWF0ZVNw\ncmluZ1RvKHRhcmdldCwgeyB2ZWxvY2l0eTogcmVsZWFzZVZlbG9jaXR5IH0p\nOyAvLyB0aGVuIGhhbmQgb2ZmIHZlbG9jaXR5IChwcmV2aW91cyBzZWN0aW9u\nKQpgYGAKClVzZSB0aGlzIGV4cG9uZW50aWFsLWRlY2F5IGZvcm0sIG5vdCB0\naGUgcGh5c2ljcy10ZXh0Ym9vayBgdl4yIC8gKDIgKiBkZWNlbClgOyB0aGUg\nZGVjYXkgZm9ybSBpcyB3aGF0IEFwcGxlIHNoaXBzIGluIHRoZSAqRGVzaWdu\naW5nIEZsdWlkIEludGVyZmFjZXMqIHNhbXBsZSBjb2RlLgoKIyMgQm91bmRh\ncnkgZGFtcGluZwoKUGFzdCB0aGUgbmF0dXJhbCBib3VuZGFyeSAoZS5nLiBw\ndWxsaW5nIGEgZHJhd2VyIHVwIHdoZW4gYWxyZWFkeSBhdCB0b3ApLCBhcHBs\neSBkYW1waW5nOiB0aGUgbW9yZSB0aGV5IGRyYWcsIHRoZSBsZXNzIGl0IG1v\ndmVzLgoKYGBgdHMKZnVuY3Rpb24gYXBwbHlEYW1waW5nKG9mZnNldDogbnVt\nYmVyLCBtYXg6IG51bWJlcik6IG51bWJlciB7CiAgcmV0dXJuIG1heCAqICgx\nIC0gTWF0aC5leHAoLW9mZnNldCAvIG1heCkpOwp9CgovLyBVc2FnZTogYXMg\nb2Zmc2V0IGdyb3dzLCBtb3ZlbWVudCBkaW1pbmlzaGVzCmNvbnN0IGRhbXBl\nZE9mZnNldCA9IGFwcGx5RGFtcGluZyhyYXdPZmZzZXQsIDIwMCk7CmBgYAoK\nQXBwbGUncyBjYW5vbmljYWwgcnViYmVyLWJhbmQgZnVuY3Rpb24gKGZyb20g\nKkRlc2lnbmluZyBGbHVpZCBJbnRlcmZhY2VzKikgaXMgYSBnb29kIGRyb3At\naW4gYWx0ZXJuYXRpdmUsIHR1bmVkIHRvIGZlZWwgbGlrZSBpT1Mgb3ZlcnNj\ncm9sbDoKCmBgYHRzCi8vIHRoZSBmdXJ0aGVyIHBhc3QgdGhlIGJvdW5kLCB0\naGUgbGVzcyB0aGUgZWxlbWVudCBmb2xsb3dzCmZ1bmN0aW9uIHJ1YmJlcmJh\nbmQob3ZlcnNob290OiBudW1iZXIsIGRpbWVuc2lvbjogbnVtYmVyLCBjb25z\ndGFudCA9IDAuNTUpOiBudW1iZXIgewogIHJldHVybiAob3ZlcnNob290ICog\nZGltZW5zaW9uICogY29uc3RhbnQpIC8gKGRpbWVuc2lvbiArIGNvbnN0YW50\nICogTWF0aC5hYnMob3ZlcnNob290KSk7Cn0KYGBgCgpSZWFsIHRoaW5ncyBz\nbG93IGJlZm9yZSBzdG9wcGluZzsgZnJpY3Rpb24gYmVhdHMgaGFyZCBzdG9w\ncy4KCiMjIFBvaW50ZXIgY2FwdHVyZQoKT24gZHJhZyBzdGFydCwgY2FwdHVy\nZSBhbGwgcG9pbnRlciBldmVudHMgc28gdGhlIGRyYWcgY29udGludWVzIGV2\nZW4gaWYgdGhlIHBvaW50ZXIgbGVhdmVzIHRoZSBlbGVtZW50LgoKYGBgdHMK\nZnVuY3Rpb24gb25Qb2ludGVyRG93bihlOiBQb2ludGVyRXZlbnQpIHsKICAo\nZS50YXJnZXQgYXMgSFRNTEVsZW1lbnQpLnNldFBvaW50ZXJDYXB0dXJlKGUu\ncG9pbnRlcklkKTsKICBpc0RyYWdnaW5nID0gdHJ1ZTsKfQoKZnVuY3Rpb24g\nb25Qb2ludGVyVXAoZTogUG9pbnRlckV2ZW50KSB7CiAgKGUudGFyZ2V0IGFz\nIEhUTUxFbGVtZW50KS5yZWxlYXNlUG9pbnRlckNhcHR1cmUoZS5wb2ludGVy\nSWQpOwogIGlzRHJhZ2dpbmcgPSBmYWxzZTsKfQpgYGAKCkFsd2F5cyB1c2Ug\nYHNldFBvaW50ZXJDYXB0dXJlYDsgd2l0aG91dCBpdCwgZmFzdCBzd2lwZXMg\nZXNjYXBlIHRoZSBlbGVtZW50IGFuZCB0aGUgZHJhZyBicmVha3MuCgojIyBH\ncmFiIG9mZnNldAoKUmVjb3JkIHdoZXJlIGluc2lkZSB0aGUgZWxlbWVudCB0\naGUgcG9pbnRlciBsYW5kZWQsIGFuZCBob2xkIHRoYXQgb2Zmc2V0IGZvciB0\naGUgd2hvbGUgZHJhZzoKCmBgYHRzCmxldCBncmFiWSA9IDA7CgpmdW5jdGlv\nbiBvblBvaW50ZXJEb3duKGU6IFBvaW50ZXJFdmVudCkgewogIGNvbnN0IHIg\nPSBlbC5nZXRCb3VuZGluZ0NsaWVudFJlY3QoKTsKICBncmFiWSA9IGUuY2xp\nZW50WSAtIHIudG9wOyAvLyB3aGVyZSBpbiB0aGUgZWxlbWVudCB0aGUgZmlu\nZ2VyIGFjdHVhbGx5IGlzCn0KCmZ1bmN0aW9uIG9uUG9pbnRlck1vdmUoZTog\nUG9pbnRlckV2ZW50KSB7CiAgc2V0WShlLmNsaWVudFkgLSBncmFiWSk7IC8v\nIG5vdCBlLmNsaWVudFksIGFuZCBub3QgYSBjZW50cmVkIGVsZW1lbnQKfQpg\nYGAKClBvc2l0aW9uaW5nIGZyb20gYGUuY2xpZW50WWAgYWxvbmUgc25hcHMg\ndGhlIGVsZW1lbnQncyB0b3AgKG9yIGl0cyBjZW50cmUsIHdpdGggYSBgLTUw\nJWAgdHJhbnNsYXRlKSB0byB0aGUgcG9pbnRlciB0aGUgaW5zdGFudCB0aGUg\nZHJhZyBiZWdpbnMuIFRoZSBlbGVtZW50IGp1bXBzIHVuZGVyIHRoZSBmaW5n\nZXIgYmVmb3JlIGl0IGhhcyBtb3ZlZCwgd2hpY2ggYnJlYWtzIDE6MSB0cmFj\na2luZyBhdCB0aGUgb25seSBtb21lbnQgdGhlIHVzZXIgaXMgd2F0Y2hpbmcg\nZm9yIGl0LiBHcmFiIGEgc2hlZXQgYnkgaXRzIGhhbmRsZSBhbmQgaXQgc2hv\ndWxkIHN0YXkgZ3JpcHBlZCBieSB0aGUgaGFuZGxlLgoKIyMgQXhpcyBjb21t\naXRtZW50CgpUcmFjayBmcm9tIGBwb2ludGVyZG93bmAsIGJ1dCBkbyBub3Qg\nY2xhaW0gYW4gYXhpcyB1bnRpbCB0aGUgcG9pbnRlciBoYXMgdHJhdmVsbGVk\nIGFib3V0IDEwcHg6CgpgYGB0cwpsZXQgYXhpczogIngiIHwgInkiIHwgbnVs\nbCA9IG51bGw7CgpmdW5jdGlvbiBvblBvaW50ZXJNb3ZlKGU6IFBvaW50ZXJF\ndmVudCkgewogIGNvbnN0IGR4ID0gZS5jbGllbnRYIC0gc3RhcnRYOwogIGNv\nbnN0IGR5ID0gZS5jbGllbnRZIC0gc3RhcnRZOwoKICBpZiAoIWF4aXMpIHsK\nICAgIGlmIChNYXRoLmh5cG90KGR4LCBkeSkgPCAxMCkgcmV0dXJuOyAvLyB0\nb28gZWFybHkgdG8gdGVsbAogICAgYXhpcyA9IE1hdGguYWJzKGR4KSA+IE1h\ndGguYWJzKGR5KSA/ICJ4IiA6ICJ5IjsKICB9CiAgaWYgKGF4aXMgIT09ICJ4\nIikgcmV0dXJuOyAvLyB0aGlzIGhhbmRsZXIgb3ducyBob3Jpem9udGFsIG9u\nbHkKICAvLyBkcmFnLi4uCn0KYGBgCgpEZWNpZGluZyBvbiB0aGUgZmlyc3Qg\nYHBvaW50ZXJtb3ZlYCByZWFkcyBub2lzZTogdGhlIGZpcnN0IGZldyBwaXhl\nbHMgb2YgYSB2ZXJ0aWNhbCBzY3JvbGwgdXN1YWxseSBjYXJyeSBzb21lIGhv\ncml6b250YWwgZHJpZnQsIHNvIGEgc3dpcGUtdG8tZGlzbWlzcyByb3cgaW5z\naWRlIGEgc2Nyb2xsaW5nIGxpc3Qgc3RlYWxzIHRoZSBnZXN0dXJlIGFuZCB0\naGUgbGlzdCBzdG9wcyBzY3JvbGxpbmcuIE9uY2UgY29tbWl0dGVkLCBob2xk\nIHRoZSBheGlzIHVudGlsIGBwb2ludGVydXBgOyByZS1kZWNpZGluZyBtaWQt\nZHJhZyBtYWtlcyB0aGUgZWxlbWVudCBzdHV0dGVyIGJldHdlZW4gYmVoYXZp\nb3Vycy4KClRoaXMgaXMgdGhlIGN1c3RvbS1oYW5kbGVyIGNvdW50ZXJwYXJ0\nIHRvIHRoZSBkZWNsYXJhdGl2ZSBmaXggdW5kZXIgQ2Fyb3VzZWwgYXhpcy4g\nYHRvdWNoLWFjdGlvbmAgdGVsbHMgdGhlIGJyb3dzZXIgd2hpY2ggYXhpcyBp\ndCBtYXkga2VlcCwgd2hpY2ggc2V0dGxlcyBuYXRpdmUgc2Nyb2xsaW5nOyBp\ndCBkb2VzIG5vdGhpbmcgZm9yIGEgaGFuZGxlciByZXNvbHZpbmcgdGhlIGFt\nYmlndWl0eSBpdHNlbGYuCgojIyBNdWx0aS10b3VjaCBwcm90ZWN0aW9uCgpJ\nZ25vcmUgZXh0cmEgdG91Y2ggcG9pbnRzIGFmdGVyIHRoZSBkcmFnIGJlZ2lu\nczsgd2l0aG91dCB0aGlzLCBzd2l0Y2hpbmcgZmluZ2VycyBtaWQtZHJhZyBt\nYWtlcyB0aGUgZWxlbWVudCBqdW1wLgoKYGBgdHMKbGV0IGFjdGl2ZVRvdWNo\nSWQ6IG51bWJlciB8IG51bGwgPSBudWxsOwoKZnVuY3Rpb24gb25Qb2ludGVy\nRG93bihlOiBQb2ludGVyRXZlbnQpIHsKICBpZiAoYWN0aXZlVG91Y2hJZCAh\nPT0gbnVsbCkgcmV0dXJuOyAvLyBJZ25vcmUgYWRkaXRpb25hbCB0b3VjaGVz\nCiAgYWN0aXZlVG91Y2hJZCA9IGUucG9pbnRlcklkOwogIC8vIFN0YXJ0IGRy\nYWcuLi4KfQoKZnVuY3Rpb24gb25Qb2ludGVyVXAoZTogUG9pbnRlckV2ZW50\nKSB7CiAgaWYgKGUucG9pbnRlcklkICE9PSBhY3RpdmVUb3VjaElkKSByZXR1\ncm47CiAgYWN0aXZlVG91Y2hJZCA9IG51bGw7CiAgLy8gRW5kIGRyYWcuLi4K\nfQpgYGAKCiMjIEZyaWN0aW9uIHZzIGhhcmQgc3RvcHMKCkFsbG93IGRyYWcg\ncGFzdCBhIGJvdW5kYXJ5LCB3aXRoIGluY3JlYXNpbmcgZnJpY3Rpb246Cgpg\nYGB0cwpmdW5jdGlvbiBhcHBseUZyaWN0aW9uKGRlbHRhOiBudW1iZXIsIGlz\nQXRCb3VuZGFyeTogYm9vbGVhbik6IG51bWJlciB7CiAgaWYgKCFpc0F0Qm91\nbmRhcnkpIHJldHVybiBkZWx0YTsKICByZXR1cm4gZGVsdGEgKiAwLjM7IC8v\nIDMwJSBvZiBtb3ZlbWVudCBhdCBib3VuZGFyeQp9CmBgYAoKSGFyZCBzdG9w\ncyBmZWVsIGJyb2tlbjsgdXNlcnMgZXhwZWN0IHBoeXNpY3MuIEFwcGx5IGZy\naWN0aW9uIGZvciBzY3JvbGwgY29udGFpbmVycywgc2xpZGVycywgYW5kIGRy\nYXdlcnMuCgojIyBSb3RhcnkgZHJhZwoKRm9yIGtub2JzIGFuZCBkaWFscywg\ndHJhY2sgdGhlICphbmdsZSogZnJvbSB0aGUgY29udHJvbCdzIGNlbnRyZSwg\nbm90IHRoZSBwb2ludGVyIGRlbHRhLiBSZWFkaW5nIGBkeGAvYGR5YCBtYWtl\ncyB0aGUga25vYiByZXNwb25kIHRvIGhvdyBmYXIgdGhlIHBvaW50ZXIgbW92\nZWQgcmF0aGVyIHRoYW4gd2hlcmUgaXQgbW92ZWQgdG8sIHNvIHRoZSBncmlw\nIHNsaWRlcyBvZmYgdGhlIG1vbWVudCB0aGUgdXNlciBjaXJjbGVzIHdpZGUu\nCgpUaGUgdHJhcCBpcyB0aGUgd3JhcCBhdCDCsTE4MMKwLiBgYXRhbjJgIGp1\nbXBzIGZyb20gYM+AYCB0byBgLc+AYCBpbiBvbmUgZnJhbWUsIGFuZCBhbiB1\nbmd1YXJkZWQgc3VidHJhY3Rpb24gc2VuZHMgdGhlIHZhbHVlIGZseWluZyBh\nIGZ1bGwgdHVybi4gTm9ybWFsaXNlIGV2ZXJ5IGRlbHRhIGludG8gYCgtz4As\nIM+AXWAgYmVmb3JlIGFjY3VtdWxhdGluZzoKCmBgYHRzCmNvbnN0IFRXT19Q\nSSA9IE1hdGguUEkgKiAyOwoKZnVuY3Rpb24gYW5nbGVGcm9tKGVsOiBIVE1M\nRWxlbWVudCwgZTogUG9pbnRlckV2ZW50KTogbnVtYmVyIHsKICBjb25zdCBy\nID0gZWwuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCk7CiAgcmV0dXJuIE1hdGgu\nYXRhbjIoZS5jbGllbnRZIC0gKHIudG9wICsgci5oZWlnaHQgLyAyKSwgZS5j\nbGllbnRYIC0gKHIubGVmdCArIHIud2lkdGggLyAyKSk7Cn0KCmxldCBsYXN0\nID0gMDsKbGV0IHR1cm5zID0gMDsgLy8gYWNjdW11bGF0ZWQgcm90YXRpb24g\naW4gcmFkaWFucywgdW5ib3VuZGVkCgpmdW5jdGlvbiBvblBvaW50ZXJEb3du\nKGU6IFBvaW50ZXJFdmVudCkgewogIGVsLnNldFBvaW50ZXJDYXB0dXJlKGUu\ncG9pbnRlcklkKTsgLy8gc2VlIFBvaW50ZXIgY2FwdHVyZQogIGxhc3QgPSBh\nbmdsZUZyb20oZWwsIGUpOwp9CgpmdW5jdGlvbiBvblBvaW50ZXJNb3ZlKGU6\nIFBvaW50ZXJFdmVudCkgewogIGNvbnN0IG5vdyA9IGFuZ2xlRnJvbShlbCwg\nZSk7CiAgLy8gU2hvcnRlc3Qgd2F5IHJvdW5kLCBzbyB0aGUgwrExODAgc2Vh\nbSBuZXZlciByZWdpc3RlcnMgYXMgYSBmdWxsIHR1cm4uCiAgY29uc3QgZGVs\ndGEgPSAoKG5vdyAtIGxhc3QgKyBNYXRoLlBJICogMykgJSBUV09fUEkpIC0g\nTWF0aC5QSTsKICB0dXJucyArPSBkZWx0YTsKICBsYXN0ID0gbm93OwogIHNl\ndFZhbHVlKGNsYW1wKHR1cm5zIC8gVFdPX1BJKSk7Cn0KYGBgCgpUd28gdGhp\nbmdzIGZhbGwgb3V0IG9mIHRoaXMuIEEga25vYiB3aXRoIGEgbGltaXRlZCBy\nYW5nZSAoYSB2b2x1bWUgZGlhbCwgbm90IGFuIGVuZGxlc3MgZW5jb2Rlcikg\nbmVlZHMgdGhlICphY2N1bXVsYXRlZCogdmFsdWUgY2xhbXBlZCwgbmV2ZXIg\ndGhlIHBlci1mcmFtZSBhbmdsZSwgb3IgdGhlIGtub2IgZGV0YWNoZXMgZnJv\nbSB0aGUgcG9pbnRlciBhdCB0aGUgbGltaXQgYW5kIGp1bXBzIGJhY2sgd2hl\nbiB0aGUgdXNlciByZXZlcnNlcy4gQW5kIGEga25vYiB3aG9zZSB0cmF2ZWwg\naXMgdW5kZXIgb25lIGZ1bGwgdHVybiBzaG91bGQgYXBwbHkgQm91bmRhcnkg\nZGFtcGluZyBhdCBlYWNoIGVuZCwgZXhhY3RseSBhcyBhIGxpbmVhciBzbGlk\nZXIgZG9lcy4KCiMjIERldGVudHMgYW5kIHNuYXBwaW5nCgpBIHJ1bGVyIHBp\nY2tlciwgdGljayBzbGlkZXIsIG9yIHNlZ21lbnQgc2NydWJiZXIgaGFzIGRp\nc2NyZXRlIHN0b3BzLiBEbyBub3Qgc25hcCBkdXJpbmcgdGhlIGRyYWc6IHRo\nZSB2YWx1ZSBzaG91bGQgZm9sbG93IHRoZSBwb2ludGVyIGNvbnRpbnVvdXNs\neSwgYW5kIHNldHRsZSB0byB0aGUgbmVhcmVzdCBkZXRlbnQgb25seSBvbiBy\nZWxlYXNlLiBTbmFwcGluZyBsaXZlIG1ha2VzIHRoZSBjb250cm9sIGZlZWwg\nbGlrZSBpdCBpcyBmaWdodGluZyB0aGUgZmluZ2VyLgoKYGBgdHMKZnVuY3Rp\nb24gb25SZWxlYXNlKHZhbHVlOiBudW1iZXIsIHZlbG9jaXR5OiBudW1iZXIp\nIHsKICAvLyBQcm9qZWN0IHdoZXJlIG1vbWVudHVtIHdvdWxkIGNhcnJ5IGl0\nLCB0aGVuIHNuYXAgdGhhdCAoc2VlIE1vbWVudHVtIHByb2plY3Rpb24pLgog\nIGNvbnN0IHByb2plY3RlZCA9IHZhbHVlICsgdmVsb2NpdHkgKiAwLjE1Owog\nIGNvbnN0IHRhcmdldCA9IE1hdGgucm91bmQocHJvamVjdGVkIC8gU1RFUCkg\nKiBTVEVQOwogIGFuaW1hdGUodmFsdWUsIHRhcmdldCwgeyB0eXBlOiAic3By\naW5nIiwgc3RpZmZuZXNzOiA1MDAsIGRhbXBpbmc6IDQwIH0pOwp9CmBgYAoK\nU25hcHBpbmcgdGhlICpwcm9qZWN0ZWQqIGxhbmRpbmcgcG9pbnQgcmF0aGVy\nIHRoYW4gdGhlIHJlbGVhc2UgcG9zaXRpb24gaXMgd2hhdCBtYWtlcyBhIGZs\naWNrIGZlZWwgbGlrZSBpdCB0aHJldyB0aGUgY29udHJvbCBzZXZlcmFsIG5v\ndGNoZXMsIGluc3RlYWQgb2YgZHJvcHBpbmcgaXQgYXQgdGhlIG5lYXJlc3Qg\ndGljay4KClRoZSB0aWNrIG1hcmtzIHRoZW1zZWx2ZXMgY2FycnkgdGhlIGZl\nZWRiYWNrIGR1cmluZyB0aGUgZHJhZy4gU2NhbGUgb3IgZGFya2VuIHRoZSB0\naWNrIHVuZGVyIHRoZSBpbmRpY2F0b3IgYXMgaXQgcGFzc2VzLCBvbiBgdHJh\nbnNmb3JtYCBhbmQgYGNvbG9yYCBvbmx5LiBUaGlzIGlzIHRoZSB2aXN1YWwg\nc3RhbmQtaW4gZm9yIHRoZSBoYXB0aWMgY2xpY2sgYSBwaHlzaWNhbCBkZXRl\nbnQgd291bGQgZ2l2ZSwgYW5kIHdpdGhvdXQgaXQgYSBjb250aW51b3VzIGRy\nYWcgb3ZlciBhIHJ1bGVyIHJlYWRzIGFzIGEgc21vb3RoIHNsaWRlciB0aGF0\nIGhhcHBlbnMgdG8gYmUgZHJhd24gd2l0aCBsaW5lcy4gT24gYSBkZXZpY2Ug\ndGhhdCBzdXBwb3J0cyBpdCwgcGFpciB0aGUgcGFzc2luZyB0aWNrIHdpdGgg\nYG5hdmlnYXRvci52aWJyYXRlKDEpYC4KCiMjIFN3aXBlLXRvLWRpc21pc3Mg\ncGF0dGVybgoKVmVsb2NpdHkgZGVjaWRlczsgZGlzdGFuY2UgaXMgb25seSB0\naGUgdGllLWJyZWFrZXIuIFNpZ24gYm90aCBhZ2FpbnN0IHRoZSBkaXNtaXNz\nYWwgZGlyZWN0aW9uLCBzbyAidG93YXJkIGRpc21pc3NhbCIgaXMgcG9zaXRp\ndmUgb24gZWFjaC4KCmBgYHRzCmNvbnN0IEZMSUNLID0gMC4xMTsgLy8gcHgv\nbXMsIG1hdGNoZXMgU29ubmVyCgovLyBvZmZzZXQgYW5kIHZlbG9jaXR5IGFy\nZSBib3RoIHNpZ25lZCBhbG9uZyB0aGUgZHJhZyBheGlzOgovLyBwb3NpdGl2\nZSA9IG1vdmluZyB0b3dhcmQgZGlzbWlzc2FsLCBuZWdhdGl2ZSA9IGJhY2sg\ndG93YXJkIHJlc3QuCmZ1bmN0aW9uIGhhbmRsZVN3aXBlRW5kKG9mZnNldDog\nbnVtYmVyLCB2ZWxvY2l0eTogbnVtYmVyKSB7CiAgaWYgKE1hdGguYWJzKHZl\nbG9jaXR5KSA+IEZMSUNLKSB7CiAgICAvLyBBIGZsaWNrIGRlY2lkZXMgb24g\naXRzIG93biwgaW4gd2hpY2hldmVyIGRpcmVjdGlvbiBpdCBwb2ludHMuCiAg\nICBpZiAodmVsb2NpdHkgPiAwKSBhbmltYXRlT3V0KHZlbG9jaXR5KTsKICAg\nIGVsc2Ugc3ByaW5nQmFjayh2ZWxvY2l0eSk7CiAgICByZXR1cm47CiAgfQog\nIC8vIFJlbGVhc2VkIHNsb3dseTogcG9zaXRpb24gaXMgYWxsIHRoZSBpbnRl\nbnQgdGhlcmUgaXMuCiAgaWYgKG9mZnNldCA+IFRIUkVTSE9MRCkgYW5pbWF0\nZU91dCh2ZWxvY2l0eSk7CiAgZWxzZSBzcHJpbmdCYWNrKHZlbG9jaXR5KTsK\nfQpgYGAKClRoZSBjb21tb24gYnVnIGlzIGBkaXN0YW5jZSA+IFRIUkVTSE9M\nRCB8fCB2ZWxvY2l0eSA+IDAuMTFgIGFnYWluc3QgYW4gdW5zaWduZWQgdmVs\nb2NpdHkuIEEgc2hlZXQgZHJhZ2dlZCA4MCUgY2xvc2VkIGFuZCB0aGVuIGZs\naWNrZWQgYmFjayB0b3dhcmQgb3BlbiBwYXNzZXMgdGhlIGRpc3RhbmNlIHRl\nc3QgYW5kIGRpc21pc3NlcyBhbnl3YXksIHdoaWNoIGlzIHRoZSB1c2VyJ3Mg\nY2FuY2VsIGdlc3R1cmUgZG9pbmcgdGhlIG9wcG9zaXRlIG9mIHdoYXQgdGhl\neSBhc2tlZC4gQ2hlY2tpbmcgbWFnbml0dWRlIGZpcnN0IGFuZCBzaWduIHNl\nY29uZCBpcyB3aGF0IG1ha2VzIGEgcmV2ZXJzYWwgY2FuY2VsLgoKVGhlIGV4\naXQgY29udGludWVzIGluIHRoZSBzd2lwZSBkaXJlY3Rpb24gd2l0aCBtb21l\nbnR1bTsgc25hcHBpbmcgZWxzZXdoZXJlIGZlZWxzIHdyb25nLiBGZWVkIGB2\nZWxvY2l0eWAgaW50byB0aGUgZXhpdCBzcHJpbmcncyBgdmVsb2NpdHlgIG9w\ndGlvbiBzbyBkcmFnIGFuZCBhbmltYXRpb24gc2hhcmUgbm8gc2VhbSwgYW5k\nIGludG8gYHNwcmluZ0JhY2tgIHRvbzogYSBjYW5jZWxsZWQgZmxpY2sgdGhh\ndCBzdGFydHMgZnJvbSB6ZXJvIHJlYWRzIGFzIGEgYm91bmNlIHRoZSB1c2Vy\nIGRpZCBub3QgY2F1c2UuCgojIyBDYXJvdXNlbCBheGlzCgpBIGhvcml6b250\nYWwgc2Nyb2xsZXIgdGhhdCBhbHNvIG1vdmVzIHRoZSBwYWdlIGlzIGFuIGF4\naXMgZmlnaHQuCgoqKkNTUyBgb3ZlcmZsb3cteGAgLyBzY3JvbGwtc25hcDoq\nKiBsZXQgdGhlIGJyb3dzZXIgcGFuIGhvcml6b250YWxseSwgYW5kIHN0b3Ag\naG9yaXpvbnRhbCBvdmVyc2Nyb2xsIGZyb20gdHJpZ2dlcmluZyBCYWNrOgoK\nYGBgY3NzCi5jYXJvdXNlbCB7CiAgb3ZlcmZsb3cteDogYXV0bzsKICB0b3Vj\naC1hY3Rpb246IHBhbi14OwogIG92ZXJzY3JvbGwtYmVoYXZpb3IteDogY29u\ndGFpbjsKfQpgYGAKCioqSlMtZHJpdmVuKiogKEVtYmxhLCBTd2lwZXIsIEtl\nZW4pOiB0aG9zZSBsaWJyYXJpZXMgc2V0IGB0b3VjaC1hY3Rpb246IHBhbi15\nYCBzbyB0aGUgcGFnZSBzdGlsbCBzY3JvbGxzIHZlcnRpY2FsbHkgd2hpbGUg\ndGhleSBoYW5kbGUgdGhlIGhvcml6b250YWwgZHJhZy4gRG8gbm90IG92ZXJy\naWRlIHRvIGBwYW4teGAuCgo=\n","encoding":"base64"}
+# Gesture and Drag Animations
+
+Drag, swipe, and gesture patterns where the user directly manipulates elements.
+
+## Contents
+- [Momentum-based dismissal](#momentum-based-dismissal)
+- [Velocity handoff](#velocity-handoff)
+- [Momentum projection](#momentum-projection)
+- [Boundary damping](#boundary-damping)
+- [Pointer capture](#pointer-capture)
+- [Grab offset](#grab-offset)
+- [Axis commitment](#axis-commitment)
+- [Multi-touch protection](#multi-touch-protection)
+- [Friction vs hard stops](#friction-vs-hard-stops)
+- [Rotary drag](#rotary-drag)
+- [Detents and snapping](#detents-and-snapping)
+- [Swipe-to-dismiss pattern](#swipe-to-dismiss-pattern)
+- [Carousel axis](#carousel-axis)
+
+## Momentum-based dismissal
+
+Don't require dragging past a distance threshold; compute velocity at release so a quick flick dismisses.
+
+```ts
+function onPointerUp(e: PointerEvent) {
+  const timeTaken = Date.now() - dragStartTime;
+  const velocity = Math.abs(swipeAmount) / timeTaken;
+
+  if (Math.abs(swipeAmount) >= SWIPE_THRESHOLD || velocity > 0.11) {
+    dismiss();
+  } else {
+    snapBack();
+  }
+}
+```
+
+Default threshold: velocity > 0.11. Combine with a minimum distance (e.g. 20px) to prevent accidental dismissals.
+
+## Velocity handoff
+
+When a gesture ends, the animation must continue at the finger's exact velocity so there is no visible seam between dragging and animating. This is the detail that most separates "fluid" from "fine". Pass the pointer's release velocity as the spring's initial velocity.
+
+Motion and Framer Motion take absolute px/s velocity directly via the `velocity` option, so hand them the raw release velocity:
+
+```ts
+// releaseVelocity in px/s, measured over the last few pointermove events
+animate(el, { y: target }, { type: "spring", velocity: releaseVelocity, bounce: 0, duration: 0.4 });
+```
+
+Some spring APIs want relative velocity: normalize by the remaining distance to the target.
+
+```ts
+const relativeVelocity = gestureVelocity / (targetValue - currentValue);
+// element at y=50, target y=150 (100px to go), finger at 50px/s -> 50 / 100 = 0.5
+```
+
+To have velocity ready at release, track a short position and timestamp history (last few `pointermove` events), not just the current point.
+
+## Momentum projection
+
+Don't snap to the nearest boundary from the release point. Use velocity to project where the gesture is heading, then snap to the target nearest that projected point. This is what makes a flick feel like it throws the element, exactly like scroll deceleration. Good bottom sheets and carousels (Vaul, Embla) work this way.
+
+```ts
+// decelerationRate ~ 0.998 for a normal scroll feel; 0.99 for snappier
+function project(initialVelocity: number, decelerationRate = 0.998): number {
+  return (initialVelocity / 1000) * decelerationRate / (1 - decelerationRate);
+}
+
+const projectedEndpoint = currentPosition + project(releaseVelocity);
+const target = nearestSnapPoint(projectedEndpoint); // choose target from the projection
+animateSpringTo(target, { velocity: releaseVelocity }); // then hand off velocity (previous section)
+```
+
+Use this exponential-decay form, not the physics-textbook `v^2 / (2 * decel)`; the decay form is what Apple ships in the *Designing Fluid Interfaces* sample code.
+
+## Boundary damping
+
+Past the natural boundary (e.g. pulling a drawer up when already at top), apply damping: the more they drag, the less it moves.
+
+```ts
+function applyDamping(offset: number, max: number): number {
+  return max * (1 - Math.exp(-offset / max));
+}
+
+// Usage: as offset grows, movement diminishes
+const dampedOffset = applyDamping(rawOffset, 200);
+```
+
+Apple's canonical rubber-band function (from *Designing Fluid Interfaces*) is a good drop-in alternative, tuned to feel like iOS overscroll:
+
+```ts
+// the further past the bound, the less the element follows
+function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+```
+
+Real things slow before stopping; friction beats hard stops.
+
+## Pointer capture
+
+On drag start, capture all pointer events so the drag continues even if the pointer leaves the element.
+
+```ts
+function onPointerDown(e: PointerEvent) {
+  (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  isDragging = true;
+}
+
+function onPointerUp(e: PointerEvent) {
+  (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+  isDragging = false;
+}
+```
+
+Always use `setPointerCapture`; without it, fast swipes escape the element and the drag breaks.
+
+## Grab offset
+
+Record where inside the element the pointer landed, and hold that offset for the whole drag:
+
+```ts
+let grabY = 0;
+
+function onPointerDown(e: PointerEvent) {
+  const r = el.getBoundingClientRect();
+  grabY = e.clientY - r.top; // where in the element the finger actually is
+}
+
+function onPointerMove(e: PointerEvent) {
+  setY(e.clientY - grabY); // not e.clientY, and not a centred element
+}
+```
+
+Positioning from `e.clientY` alone snaps the element's top (or its centre, with a `-50%` translate) to the pointer the instant the drag begins. The element jumps under the finger before it has moved, which breaks 1:1 tracking at the only moment the user is watching for it. Grab a sheet by its handle and it should stay gripped by the handle.
+
+## Axis commitment
+
+Track from `pointerdown`, but do not claim an axis until the pointer has travelled about 10px:
+
+```ts
+let axis: "x" | "y" | null = null;
+
+function onPointerMove(e: PointerEvent) {
+  const dx = e.clientX - startX;
+  const dy = e.clientY - startY;
+
+  if (!axis) {
+    if (Math.hypot(dx, dy) < 10) return; // too early to tell
+    axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+  }
+  if (axis !== "x") return; // this handler owns horizontal only
+  // drag...
+}
+```
+
+Deciding on the first `pointermove` reads noise: the first few pixels of a vertical scroll usually carry some horizontal drift, so a swipe-to-dismiss row inside a scrolling list steals the gesture and the list stops scrolling. Once committed, hold the axis until `pointerup`; re-deciding mid-drag makes the element stutter between behaviours.
+
+This is the custom-handler counterpart to the declarative fix under Carousel axis. `touch-action` tells the browser which axis it may keep, which settles native scrolling; it does nothing for a handler resolving the ambiguity itself.
+
+## Multi-touch protection
+
+Ignore extra touch points after the drag begins; without this, switching fingers mid-drag makes the element jump.
+
+```ts
+let activeTouchId: number | null = null;
+
+function onPointerDown(e: PointerEvent) {
+  if (activeTouchId !== null) return; // Ignore additional touches
+  activeTouchId = e.pointerId;
+  // Start drag...
+}
+
+function onPointerUp(e: PointerEvent) {
+  if (e.pointerId !== activeTouchId) return;
+  activeTouchId = null;
+  // End drag...
+}
+```
+
+## Friction vs hard stops
+
+Allow drag past a boundary, with increasing friction:
+
+```ts
+function applyFriction(delta: number, isAtBoundary: boolean): number {
+  if (!isAtBoundary) return delta;
+  return delta * 0.3; // 30% of movement at boundary
+}
+```
+
+Hard stops feel broken; users expect physics. Apply friction for scroll containers, sliders, and drawers.
+
+## Rotary drag
+
+For knobs and dials, track the *angle* from the control's centre, not the pointer delta. Reading `dx`/`dy` makes the knob respond to how far the pointer moved rather than where it moved to, so the grip slides off the moment the user circles wide.
+
+The trap is the wrap at ±180°. `atan2` jumps from `π` to `-π` in one frame, and an unguarded subtraction sends the value flying a full turn. Normalise every delta into `(-π, π]` before accumulating:
+
+```ts
+const TWO_PI = Math.PI * 2;
+
+function angleFrom(el: HTMLElement, e: PointerEvent): number {
+  const r = el.getBoundingClientRect();
+  return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+}
+
+let last = 0;
+let turns = 0; // accumulated rotation in radians, unbounded
+
+function onPointerDown(e: PointerEvent) {
+  el.setPointerCapture(e.pointerId); // see Pointer capture
+  last = angleFrom(el, e);
+}
+
+function onPointerMove(e: PointerEvent) {
+  const now = angleFrom(el, e);
+  // Shortest way round, so the ±180 seam never registers as a full turn.
+  const delta = ((now - last + Math.PI * 3) % TWO_PI) - Math.PI;
+  turns += delta;
+  last = now;
+  setValue(clamp(turns / TWO_PI));
+}
+```
+
+Two things fall out of this. A knob with a limited range (a volume dial, not an endless encoder) needs the *accumulated* value clamped, never the per-frame angle, or the knob detaches from the pointer at the limit and jumps back when the user reverses. And a knob whose travel is under one full turn should apply Boundary damping at each end, exactly as a linear slider does.
+
+## Detents and snapping
+
+A ruler picker, tick slider, or segment scrubber has discrete stops. Do not snap during the drag: the value should follow the pointer continuously, and settle to the nearest detent only on release. Snapping live makes the control feel like it is fighting the finger.
+
+```ts
+function onRelease(value: number, velocity: number) {
+  // Project where momentum would carry it, then snap that (see Momentum projection).
+  const projected = value + velocity * 0.15;
+  const target = Math.round(projected / STEP) * STEP;
+  animate(value, target, { type: "spring", stiffness: 500, damping: 40 });
+}
+```
+
+Snapping the *projected* landing point rather than the release position is what makes a flick feel like it threw the control several notches, instead of dropping it at the nearest tick.
+
+The tick marks themselves carry the feedback during the drag. Scale or darken the tick under the indicator as it passes, on `transform` and `color` only. This is the visual stand-in for the haptic click a physical detent would give, and without it a continuous drag over a ruler reads as a smooth slider that happens to be drawn with lines. On a device that supports it, pair the passing tick with `navigator.vibrate(1)`.
+
+## Swipe-to-dismiss pattern
+
+Velocity decides; distance is only the tie-breaker. Sign both against the dismissal direction, so "toward dismissal" is positive on each.
+
+```ts
+const FLICK = 0.11; // px/ms, matches Sonner
+
+// offset and velocity are both signed along the drag axis:
+// positive = moving toward dismissal, negative = back toward rest.
+function handleSwipeEnd(offset: number, velocity: number) {
+  if (Math.abs(velocity) > FLICK) {
+    // A flick decides on its own, in whichever direction it points.
+    if (velocity > 0) animateOut(velocity);
+    else springBack(velocity);
+    return;
+  }
+  // Released slowly: position is all the intent there is.
+  if (offset > THRESHOLD) animateOut(velocity);
+  else springBack(velocity);
+}
+```
+
+The common bug is `distance > THRESHOLD || velocity > 0.11` against an unsigned velocity. A sheet dragged 80% closed and then flicked back toward open passes the distance test and dismisses anyway, which is the user's cancel gesture doing the opposite of what they asked. Checking magnitude first and sign second is what makes a reversal cancel.
+
+The exit continues in the swipe direction with momentum; snapping elsewhere feels wrong. Feed `velocity` into the exit spring's `velocity` option so drag and animation share no seam, and into `springBack` too: a cancelled flick that starts from zero reads as a bounce the user did not cause.
+
+## Carousel axis
+
+A horizontal scroller that also moves the page is an axis fight.
+
+**CSS `overflow-x` / scroll-snap:** let the browser pan horizontally, and stop horizontal overscroll from triggering Back:
+
+```css
+.carousel {
+  overflow-x: auto;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+```
+
+**JS-driven** (Embla, Swiper, Keen): those libraries set `touch-action: pan-y` so the page still scrolls vertically while they handle the horizontal drag. Do not override to `pan-x`.

@@ -1,1 +1,42 @@
-{"sha":"9c1df86f43c82da304ed268d9ca5c94785253306","node_id":"B_kwDOVZ277doAKDljMWRmODZmNDNjODJkYTMwNGVkMjY4ZDljYTVjOTQ3ODUyNTMzMDY","size":3518,"url":"https://api.github.com/repos/RitvikChunamari/rcs-frontend-skill/git/blobs/9c1df86f43c82da304ed268d9ca5c94785253306","content":"IyBUeXBvZ3JhcGh5LCBncmlkcyBhbmQgb3B0aWNhbCBmaW5pc2ggbGFiCgpV\nc2UgZm9yIHByZW1pdW0gZWRpdG9yaWFsIHNpdGVzLCB0eXBvZ3JhcGh5LWZp\ncnN0IGRlc2lnbiwgZGFzaGJvYXJkIGluZm9ybWF0aW9uIGRlbnNpdHksIGxv\nY2FsaXphdGlvbiwgcmVzcG9uc2l2ZSB0cmVhdG1lbnQgYW5kIHNjcmVlbnNo\nb3QgcG9saXNoaW5nLgoKIyMgVHlwZXNldHRpbmcgc3BlY2lmaWNhdGlvbgoK\nLSBDcmVhdGUgKipmaXZlIHNlbWFudGljIGxldmVscyoqIGJlZm9yZSBhc3Np\nZ25pbmcgcGl4ZWwgc2l6ZXM6IGRpc3BsYXksIHNlY3Rpb24gaGVhZGluZywg\nYm9keSwgYW5ub3RhdGlvbi9tZXRhZGF0YSwgbnVtZXJpYy9kYXRhLiBHaXZl\nIGVhY2ggYSB3ZWlnaHQsIHRyYWNraW5nLCBsaW5lIGhlaWdodCwgbWVhc3Vy\nZSBhbmQgcm9sZS4gTWFrZSBoaWVyYXJjaHkgdmlzaWJsZSBldmVuIHdpdGhv\ndXQgY29sb3IuCi0gQ2hvb3NlIGEgZmFtaWx5IGZvciBhICpyZWFzb24qOiBv\ncHRpY2FsIHNpemVzLCBudW1lcmFsIGZvcm1zLCBtdWx0aWxpbmd1YWwgY292\nZXJhZ2UsIGxlZ2liaWxpdHkgdW5kZXIgMTQtMTZweCwgd2VpZ2h0IHZhcmll\ndHksIGxpY2Vuc2luZywgdmFyaWFibGUtZm9udCBwYXlsb2FkLiBEbyBub3Qg\ndXNlIGEgdHJlbmR5IHNlcmlmIG1lcmVseSBiZWNhdXNlIHRoZSBwYWdlIHNh\neXMgZWRpdG9yaWFsLgotIEFpbSBmb3IgYm9keSBsaW5lIGxlbmd0aHMgYXJv\ndW5kIDQ1LTc1IGNoYXJhY3RlcnMgZm9yIHVuaW50ZXJydXB0ZWQgcHJvc2Us\nIGFkanVzdGVkIGZvciBzY3JpcHQsIGZvbnQgYW5kIGRpc3BsYXkgd2lkdGgu\nIFRlc3QgYWN0dWFsIGNvcHksIENKSywgYWNjZW50ZWQgbmFtZXMsIGFuZCAy\nMDAlLTQwMCUgem9vbS4KLSBQcmVmZXIgbmF0dXJhbCB3cmFwcGluZyB3aXRo\nIGB0ZXh0LXdyYXA6IGJhbGFuY2VgIGZvciBzaG9ydCBoZWFkaW5ncyBvbmx5\nIHdoZXJlIHN1cHBvcnRlZDsgYXZvaWQgYnJpdHRsZSBtYW51YWwgYDxicj5g\nLXN0eWxlIGJyZWFrcy4gVXNlIGludGVudGlvbmFsIGBtYXgtd2lkdGhgIGlu\nIGBjaGAgb3IgYHJlbWAgd2hlbiBpdCBoZWxwcy4KLSBXYXRjaCAqKnJpdmVy\ncywgd2lkb3dzLCBhd2t3YXJkIHJhZyoqLCBwdW5jdHVhdGlvbiBoYW5naW5n\nLCBudW1lcmFscyBtaXNhbGlnbmVkLCBsZXR0ZXJzcGFjaW5nIG9mIHVwcGVy\nY2FzZSBtZXRhZGF0YSwgYW5kIGxvbmcgVVJML2J1dHRvbiBvdmVyZmxvdy4g\nT3B0aWNhbGx5IGFsaWduIHJvdW5kIGxldHRlcnMgYW5kIGFzeW1tZXRyaWMg\nbG9nb3MuCi0gU2NhbGUgdHlwZSBieSAqY29udGFpbmVyIGFuZCBjb250ZW50\nKiwgbm90IGEgbWFnaWNhbCBnbG9iYWwgc2l6ZSBtdWx0aXBsaWVyLiBVc2Ug\nYGNsYW1wKClgIHdpdGggY29uc2VydmF0aXZlIG1pbi9tYXg7IGluc3BlY3Qg\nYWN0dWFsIGJyZWFrcG9pbnRzLgoKIyMgR3JpZCBlbmdpbmVlcmluZwoKLSBT\ndGFydCB3aXRoIGNvbnRlbnQtZmlyc3QgY29sdW1ucyAob2Z0ZW4gNC84LzEy\nLCBub3QgbWFuZGF0b3J5KTsgZGVmaW5lIG1hcmdpbiBhbmQgZ3V0dGVyIGJh\nbmRzLiBQcm92aWRlIGJhc2VsaW5lIHJoeXRobSBmb3IgdHlwZSBhbmQgbWVk\naWEgcmF0aGVyIHRoYW4gZm9yY2luZyBldmVyeSBpdGVtIGludG8gYSByaWdp\nZCBib3guCi0gVXNlIGBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IHJlcGVhdCgx\nMiwgbWlubWF4KDAsIDFmcikpYCBvbmx5IHdoZW4gdGhlIGRlc2lnbiB0cnVs\neSBiZW5lZml0cy4gQ1NTIHN1YmdyaWQgY2FuIGFsaWduIG5lc3RlZCBjb250\nZW50OyB2ZXJpZnkgc3VwcG9ydGVkIHRhcmdldHMuIEZvciByZXVzYWJsZSBj\nYXJkcywgdXNlIGNvbnRhaW5lciBxdWVyaWVzIHJhdGhlciB0aGFuIHZpZXdw\nb3J0LW9ubHkgYnJlYWtwb2ludHMuCi0gRm9yIFN3aXNzIGNvbXBvc2l0aW9u\nOiBhc3ltbWV0cnkgc3RpbGwgZm9sbG93cyBhIHJlcGVhdGFibGUgZ3JpZC4g\nUGxhY2UgZGlzcGxheSB0eXBlLCBjYXB0aW9ucyBhbmQgaW1hZ2VyeSBvbiBz\naGFyZWQgYXhlczsgdGVzdCBvcHRpY2FsIGJhbGFuY2UgYnkgc3F1aW50aW5n\nIGF0IHRoZSBzY3JlZW5zaG90LgotIEVkaXRvcmlhbCBpbWFnZSBzdG9yaWVz\nIHJlcXVpcmUgZGVsaWJlcmF0ZSAqKmNyb3AgYW5kIGNhcHRpb24gc2VtYW50\naWNzKiouIFByZXNlcnZlIG1lYW5pbmdmdWwgZm9jYWwgcG9pbnRzLCBhdm9p\nZCBjcm9wcGluZyBmYWNlcy90ZXh0LCBhbmQgZ2l2ZSBjYXB0aW9ucyBhIHR5\ncG9ncmFwaGljIHJvbGUuCi0gQnJlYWsgdGhlIGdyaWQgKm9uY2Ugd2l0aCBp\nbnRlbnRpb24qIHRvIGNyZWF0ZSBhbiBlZGl0b3JpYWwgbW9tZW50OyBrZWVw\nIHRhc2sgZm9ybXMsIHNldHRpbmdzIGFuZCBkZW5zZSBkYXRhIHByZWRpY3Rh\nYmxlLgoKIyMgRXhhbXBsZSBmbHVpZCB0eXBlIChhZGFwdCBwZXIgYnJhbmQp\nCgpgYGBjc3MKOnJvb3QgewogIC0tZm9udC1kaXNwbGF5OiAnRGlzcGxheSBT\nYW5zJywgc3lzdGVtLXVpLCBzYW5zLXNlcmlmOwogIC0tZm9udC1ib2R5OiAn\nQm9keSBTYW5zJywgc3lzdGVtLXVpLCBzYW5zLXNlcmlmOwogIC0tdHlwZS1i\nb2R5OiBjbGFtcCgxcmVtLCAwLjk4cmVtICsgMC4xNXZ3LCAxLjEyNXJlbSk7\nCiAgLS10eXBlLWRpc3BsYXk6IGNsYW1wKDMuMnJlbSwgMi4xcmVtICsgNS4z\ndncsIDcuNXJlbSk7Cn0KLnByb3NlIHsgbWF4LWlubGluZS1zaXplOiA2OGNo\nOyBsaW5lLWhlaWdodDogMS42MjsgfQouZGlzcGxheSB7IGZvbnQ6IDY1MCB2\nYXIoLS10eXBlLWRpc3BsYXkpLzAuOTkgdmFyKC0tZm9udC1kaXNwbGF5KTsg\nbGV0dGVyLXNwYWNpbmc6IC0wLjA0NWVtOyB0ZXh0LXdyYXA6IGJhbGFuY2U7\nIH0KQG1lZGlhIChtYXgtd2lkdGg6IDM4cmVtKSB7IC5kaXNwbGF5IHsgbGV0\ndGVyLXNwYWNpbmc6IC0wLjAyNWVtOyB9IH0KYGBgCgpUaGlzIGlzIGEgc3Rh\ncnRpbmcgcGF0dGVybiwgbm90IGEgdW5pdmVyc2FsIHByZWZlcnJlZCBmb250\nLCByYXRpbyBvciBwaXhlbCBzZXR0aW5nLgoKIyMgT3B0aWNhbCBRQQoKQXQg\nMzIwLzM3NS83NjgvMTAyNC8xNDQwIGFuZCBjb250ZW50IGV4dHJlbWVzIGV4\nYW1pbmU6IGhlYWRsaW5lIHJhZywgcGFyYWdyYXBoIGRlbnNpdHksIGZvbnQg\nbG9hZGluZyBzaGlmdHMsIGNhcHRpb25zLCB0YWJsZSBudW1lcmFscywgYmFz\nZWxpbmUgbGluZS11cCwgdW5ldmVuIGJ1dHRvbiBwYWRkaW5nLCBjYXJkIGFz\ncGVjdCByYXRpb3MgYW5kIGFydC1kaXJlY3RlZCBjcm9wcy4gVGVzdCBhdCAy\nMDAlIHpvb20uIENvbXBhcmUgbW9iaWxlIGFuZCBkZXNrdG9wIGFzIHNlcGFy\nYXRlbHkgY29tcG9zZWQgc3VyZmFjZXMuIGBmb250LWRpc3BsYXlgLCBwcmVs\nb2FkIGFuZCBmYWxsYmFjayBtZXRyaWMgYWxpZ25tZW50IHNob3VsZCBiZSBl\ndmFsdWF0ZWQgd2l0aCByZWFsIExpZ2h0aG91c2UvRGV2VG9vbHMgb2JzZXJ2\nYXRpb25zLgoKUmVmZXJlbmNlOiBNRE4gY29udGFpbmVyIHF1ZXJpZXMgaHR0\ncHM6Ly9kZXZlbG9wZXIubW96aWxsYS5vcmcvZW4tVVMvZG9jcy9XZWIvQ1NT\nL0d1aWRlcy9Db250YWlubWVudC9Db250YWluZXJfc2l6ZV9hbmRfc3R5bGVf\ncXVlcmllcwo=\n","encoding":"base64"}
+# Typography, grids and optical finish lab
+
+Use for premium editorial sites, typography-first design, dashboard information density, localization, responsive treatment and screenshot polishing.
+
+## Typesetting specification
+
+- Create **five semantic levels** before assigning pixel sizes: display, section heading, body, annotation/metadata, numeric/data. Give each a weight, tracking, line height, measure and role. Make hierarchy visible even without color.
+- Choose a family for a *reason*: optical sizes, numeral forms, multilingual coverage, legibility under 14-16px, weight variety, licensing, variable-font payload. Do not use a trendy serif merely because the page says editorial.
+- Aim for body line lengths around 45-75 characters for uninterrupted prose, adjusted for script, font and display width. Test actual copy, CJK, accented names, and 200%-400% zoom.
+- Prefer natural wrapping with `text-wrap: balance` for short headings only where supported; avoid brittle manual `<br>`-style breaks. Use intentional `max-width` in `ch` or `rem` when it helps.
+- Watch **rivers, widows, awkward rag**, punctuation hanging, numerals misaligned, letterspacing of uppercase metadata, and long URL/button overflow. Optically align round letters and asymmetric logos.
+- Scale type by *container and content*, not a magical global size multiplier. Use `clamp()` with conservative min/max; inspect actual breakpoints.
+
+## Grid engineering
+
+- Start with content-first columns (often 4/8/12, not mandatory); define margin and gutter bands. Provide baseline rhythm for type and media rather than forcing every item into a rigid box.
+- Use `grid-template-columns: repeat(12, minmax(0, 1fr))` only when the design truly benefits. CSS subgrid can align nested content; verify supported targets. For reusable cards, use container queries rather than viewport-only breakpoints.
+- For Swiss composition: asymmetry still follows a repeatable grid. Place display type, captions and imagery on shared axes; test optical balance by squinting at the screenshot.
+- Editorial image stories require deliberate **crop and caption semantics**. Preserve meaningful focal points, avoid cropping faces/text, and give captions a typographic role.
+- Break the grid *once with intention* to create an editorial moment; keep task forms, settings and dense data predictable.
+
+## Example fluid type (adapt per brand)
+
+```css
+:root {
+  --font-display: 'Display Sans', system-ui, sans-serif;
+  --font-body: 'Body Sans', system-ui, sans-serif;
+  --type-body: clamp(1rem, 0.98rem + 0.15vw, 1.125rem);
+  --type-display: clamp(3.2rem, 2.1rem + 5.3vw, 7.5rem);
+}
+.prose { max-inline-size: 68ch; line-height: 1.62; }
+.display { font: 650 var(--type-display)/0.99 var(--font-display); letter-spacing: -0.045em; text-wrap: balance; }
+@media (max-width: 38rem) { .display { letter-spacing: -0.025em; } }
+```
+
+This is a starting pattern, not a universal preferred font, ratio or pixel setting.
+
+## Optical QA
+
+At 320/375/768/1024/1440 and content extremes examine: headline rag, paragraph density, font loading shifts, captions, table numerals, baseline line-up, uneven button padding, card aspect ratios and art-directed crops. Test at 200% zoom. Compare mobile and desktop as separately composed surfaces. `font-display`, preload and fallback metric alignment should be evaluated with real Lighthouse/DevTools observations.
+
+Reference: MDN container queries https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_size_and_style_queries

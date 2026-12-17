@@ -1,1 +1,247 @@
-{"sha":"bf7b35c4999006a2310e864c58a2cfb7ac4c77f4","node_id":"B_kwDOQ4OGo9oAKGJmN2IzNWM0OTk5MDA2YTIzMTBlODY0YzU4YTJjZmI3YWM0Yzc3ZjQ","size":9172,"url":"https://api.github.com/repos/mblode/agent-skills/git/blobs/bf7b35c4999006a2310e864c58a2cfb7ac4c77f4","content":"IyBDb21wb25lbnQgQW5pbWF0aW9uIFBhdHRlcm5zCgpQb3BvdmVycywgZHJv\ncGRvd25zLCB0b29sdGlwcywgZHJhd2VycywgYW5kIG1vZGFscyBsaXZlIHdp\ndGggdGhlaXIgcmVjaXBlcyBpbiBgdHJhbnNpdGlvbi1yZWNpcGVzLm1kYC4K\nCiMjIENvbnRlbnRzCi0gW0J1dHRvbnNdKCNidXR0b25zKQotIFtUb2FzdHNd\nKCN0b2FzdHMpCi0gW0Nyb3NzZmFkZSB0cmFuc2l0aW9uc10oI2Nyb3NzZmFk\nZS10cmFuc2l0aW9ucykKLSBbTGlzdHMgYW5kIHN0YWdnZXJdKCNsaXN0cy1h\nbmQtc3RhZ2dlcikKLSBbSG92ZXIgZWZmZWN0c10oI2hvdmVyLWVmZmVjdHMp\nCi0gW1N0ZXAgZm9ybSBuYXZpZ2F0aW9uXSgjc3RlcC1mb3JtLW5hdmlnYXRp\nb24pCi0gW0xheW91dCBtb3JwaHMgYW5kIGF1dG8gaGVpZ2h0IChNb3Rpb24p\nXSgjbGF5b3V0LW1vcnBocy1hbmQtYXV0by1oZWlnaHQtbW90aW9uKQotIFsz\nRCB0cmFuc2Zvcm1zXSgjM2QtdHJhbnNmb3JtcykKCiMjIEJ1dHRvbnMKCkFk\nZCBgdHJhbnNmb3JtOiBzY2FsZSgwLjk3KWAgb24gYDphY3RpdmVgIGZvciBp\nbnN0YW50IHByZXNzIGZlZWRiYWNrLiBQcmVzcyBpcyAwbXM7IHJlbGVhc2Ug\nbWF5IGVhc2UuIGB0b3VjaC1hY3Rpb246IG1hbmlwdWxhdGlvbmAgb24gdGhl\nIGNvbnRyb2wgZHJvcHMgdGhlIGRvdWJsZS10YXAtem9vbSBkZWxheS4gRG8g\nbm90IHB1dCBpdCBvbiBgaHRtbGAsIGEgbWFwLCBvciBhIHBpbmNoLXpvb20g\nbGlnaHRib3guCgpgYGBjc3MKLmJ1dHRvbiB7CiAgdG91Y2gtYWN0aW9uOiBt\nYW5pcHVsYXRpb247CiAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDE2MG1zIGN1\nYmljLWJlemllcigwLjIyLCAxLCAwLjM2LCAxKTsKfQouYnV0dG9uOmFjdGl2\nZSB7CiAgdHJhbnNmb3JtOiBzY2FsZSgwLjk3KTsKICB0cmFuc2l0aW9uLWR1\ncmF0aW9uOiAwczsKfQpgYGAKCmBzY2FsZSgwLjkpYCBpcyB0b28gYWdncmVz\nc2l2ZTogdGhlIGJ1dHRvbiB2aXNpYmx5IGNvbGxhcHNlcywgZHJhd2luZyB0\naGUgZXllIHRvIHRoZSBzaHJpbmtpbmcgcmF0aGVyIHRoYW4gdGhlIGFjdGlv\nbi4gUHJlc3MgZmVlZGJhY2sgc2hvdWxkIGJlIGZlbHQsIG5vdCBzZWVuOyBz\ndGF5IGluIHRoZSBgMC45Ni0wLjk4YCByYW5nZS4KCk1hc2sgaW1wZXJmZWN0\nIGNyb3NzZmFkZSBiZXR3ZWVuIGJ1dHRvbiBzdGF0ZXMgd2l0aCBibHVyOgoK\nYGBgY3NzCi5idXR0b24tY29udGVudC50cmFuc2l0aW9uaW5nIHsKICBmaWx0\nZXI6IGJsdXIoMnB4KTsKICBvcGFjaXR5OiAwLjc7Cn0KYGBgCgpCbHVyIHVu\nZGVyIDIwcHg7IGhlYXZ5IGJsdXIgaXMgZXhwZW5zaXZlLCBlc3BlY2lhbGx5\nIGluIFNhZmFyaS4KCiMjIFRvYXN0cwoKRW50ZXIgYW5kIGV4aXQgZnJvbSB0\naGUgc2FtZSBkaXJlY3Rpb24gZm9yIHNwYXRpYWwgY29uc2lzdGVuY3kgKG1h\na2VzIHN3aXBlLXRvLWRpc21pc3MgaW50dWl0aXZlKS4KCmBgYGNzcwoudG9h\nc3QgewogIHRyYW5zZm9ybTogdHJhbnNsYXRlM2QoMCwgNnB4LCAwKTsKICBv\ncGFjaXR5OiAwOwogIHRyYW5zaXRpb246IHRyYW5zZm9ybSAyMjBtcyBjdWJp\nYy1iZXppZXIoMC4yMiwgMSwgMC4zNiwgMSksCiAgICAgICAgICAgICAgb3Bh\nY2l0eSAyMjBtcyBjdWJpYy1iZXppZXIoMC4yMiwgMSwgMC4zNiwgMSk7Cn0K\nLnRvYXN0W2RhdGEtb3Blbj0idHJ1ZSJdIHsKICB0cmFuc2Zvcm06IHRyYW5z\nbGF0ZTNkKDAsIDAsIDApOwogIG9wYWNpdHk6IDE7Cn0KYGBgCgpVc2UgQ1NT\nIHRyYW5zaXRpb25zIChub3Qga2V5ZnJhbWVzKSBmb3IgdG9hc3RzOiBhZGRl\nZCByYXBpZGx5LCBhbmQga2V5ZnJhbWVzIHJlc3RhcnQgb24gaW50ZXJydXB0\naW9uIHdoaWxlIHRyYW5zaXRpb25zIHJldGFyZ2V0IHNtb290aGx5LgoKIyMg\nQ3Jvc3NmYWRlIHRyYW5zaXRpb25zCgpXaGVuIHRoZSBjb250YWluZXIgaXMg\nc21hbGwgb3Igb3V0Z29pbmcvaW5jb21pbmcgY29udGVudCBhcmUgc3RydWN0\ndXJhbGx5IHNpbWlsYXIsIGEgZnVsbCBkaXJlY3Rpb25hbCBzbGlkZSBhZGRz\nIHRvbyBtdWNoIHZpc3VhbCB3ZWlnaHQ7IHVzZSBhIGNyb3NzZmFkZSB3aXRo\nIGEgc3VidGxlIGRpcmVjdGlvbmFsIGhpbnQgaW5zdGVhZC4KCmBgYGNzcwou\ndmlldy1lbnRlciB7CiAgb3BhY2l0eTogMDsKICB0cmFuc2Zvcm06IHRyYW5z\nbGF0ZVkoOHB4KTsKICBmaWx0ZXI6IGJsdXIoNHB4KTsKICB0cmFuc2l0aW9u\nOiBvcGFjaXR5IDE1MG1zIGVhc2Utb3V0LCB0cmFuc2Zvcm0gMTUwbXMgZWFz\nZS1vdXQsIGZpbHRlciAxNTBtcyBlYXNlLW91dDsKfQoudmlldy1lbnRlci1h\nY3RpdmUgewogIG9wYWNpdHk6IDE7CiAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZ\nKDApOwogIGZpbHRlcjogYmx1cigwKTsKfQpgYGAKCkNyb3NzZmFkZSBjYW5k\naWRhdGVzOiBuYXYgY29udGVudCBzd2FwcywgdGFiIHBhbmVscyB3aXRoIHNp\nbWlsYXIgc3RydWN0dXJlLCBzbWFsbCBjYXJkIHN0YXRlIGNoYW5nZXMuIFRo\nZSA4cHggc2hpZnQgc2lnbmFscyAidGhlIHZpZXcgY2hhbmdlZCIgd2l0aG91\ndCB0aGUgdmlzdWFsIHdlaWdodCBvZiBjb250ZW50IHRyYXZlbGluZyBhY3Jv\nc3MgdGhlIHNjcmVlbi4KCiMjIExpc3RzIGFuZCBzdGFnZ2VyCgpLZWVwIHN0\nYWdnZXIgZGVsYXlzIHNob3J0ICgzMC01MG1zIHBlciBpdGVtKTsgdG90YWwg\ndW5kZXIgMzAwbXMuCgpgYGBjc3MKLml0ZW0gewogIG9wYWNpdHk6IDA7CiAg\ndHJhbnNmb3JtOiB0cmFuc2xhdGVZKDhweCk7CiAgdHJhbnNpdGlvbjogdHJh\nbnNmb3JtIDIyMG1zIGN1YmljLWJlemllcigwLjIyLCAxLCAwLjM2LCAxKSwK\nICAgICAgICAgICAgICBvcGFjaXR5IDIyMG1zIGN1YmljLWJlemllcigwLjIy\nLCAxLCAwLjM2LCAxKTsKfQoubGlzdFtkYXRhLW9wZW49InRydWUiXSAuaXRl\nbSB7CiAgb3BhY2l0eTogMTsKICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoMCk7\nCn0KLmxpc3RbZGF0YS1vcGVuPSJ0cnVlIl0gLml0ZW06bnRoLWNoaWxkKDIp\nIHsgdHJhbnNpdGlvbi1kZWxheTogNTBtczsgfQoubGlzdFtkYXRhLW9wZW49\nInRydWUiXSAuaXRlbTpudGgtY2hpbGQoMykgeyB0cmFuc2l0aW9uLWRlbGF5\nOiAxMDBtczsgfQoubGlzdFtkYXRhLW9wZW49InRydWUiXSAuaXRlbTpudGgt\nY2hpbGQoNCkgeyB0cmFuc2l0aW9uLWRlbGF5OiAxNTBtczsgfQpgYGAKCmBg\nYHRzeApjb25zdCBsaXN0VmFyaWFudHMgPSB7CiAgc2hvdzogeyB0cmFuc2l0\naW9uOiB7IHN0YWdnZXJDaGlsZHJlbjogMC4wNSB9IH0sCn07CmBgYAoKTmV2\nZXIgYmxvY2sgaW50ZXJhY3Rpb24gd2hpbGUgc3RhZ2dlciBhbmltYXRpb25z\nIGFyZSBwbGF5aW5nLgoKV2hlbiByZW1vdmluZyBpdGVtcywgdXNlIGBBbmlt\nYXRlUHJlc2VuY2UgbW9kZT0icG9wTGF5b3V0ImAgc28gdGhlIGV4aXRpbmcg\nZWxlbWVudCBpcyBwdWxsZWQgb3V0IG9mIGRvY3VtZW50IGZsb3cgaW1tZWRp\nYXRlbHkgYW5kIHNpYmxpbmdzIHN0YXJ0IHJlZmxvd2luZyBpbiBwYXJhbGxl\nbCB3aXRoIHRoZSBleGl0LiBUaGUgZGVmYXVsdCBtb2RlIHdhaXRzIGZvciBl\neGl0IHRvIGZpbmlzaCBiZWZvcmUgc2libGluZ3MgbW92ZSwgY2F1c2luZyBz\nZXF1ZW50aWFsIHJhdGhlciB0aGFuIHBhcmFsbGVsIG1vdGlvbi4KCmBgYHRz\neAo8QW5pbWF0ZVByZXNlbmNlIG1vZGU9InBvcExheW91dCI+CiAge2l0ZW1z\nLm1hcCgoaXRlbSkgPT4gKAogICAgPG1vdGlvbi5kaXYKICAgICAga2V5PXtp\ndGVtLmlkfQogICAgICBsYXlvdXQKICAgICAgZXhpdD17eyBvcGFjaXR5OiAw\nLCBzY2FsZTogMC44IH19CiAgICAgIHRyYW5zaXRpb249e3sgZHVyYXRpb246\nIDAuMTUgfX0KICAgIC8+CiAgKSl9CjwvQW5pbWF0ZVByZXNlbmNlPgpgYGAK\nCiMjIEhvdmVyIGVmZmVjdHMKCkdhdGUgaG92ZXIgYW5pbWF0aW9ucyBiZWhp\nbmQgYSBtZWRpYSBxdWVyeSB0byBhdm9pZCBmYWxzZSBwb3NpdGl2ZXMgb24g\ndG91Y2guIFRhaWx3aW5kIGBob3ZlcjpgIGlzIG5vdCBnYXRlZCB1bmxlc3Mg\ndGhlIHByb2plY3Qgc2V0IGBob3Zlck9ubHlXaGVuU3VwcG9ydGVkYCBvciBh\nIGN1c3RvbSB2YXJpYW50LgoKYGBgY3NzCkBtZWRpYSAoaG92ZXI6IGhvdmVy\nKSBhbmQgKHBvaW50ZXI6IGZpbmUpIHsKICAubGluayB7CiAgICB0cmFuc2l0\naW9uOiBjb2xvciAyMDBtcyBlYXNlLCBvcGFjaXR5IDIwMG1zIGVhc2U7CiAg\nfQogIC5saW5rOmhvdmVyIHsKICAgIG9wYWNpdHk6IDAuODsKICB9Cn0KYGBg\nCgpGaXggaG92ZXIgZmxpY2tlcjogYXBwbHkgaG92ZXIgb24gdGhlIHBhcmVu\ndCwgYW5pbWF0ZSB0aGUgY2hpbGQuIGB0cmFuc2xhdGVZYCBvbiB0aGUgdGFy\nZ2V0IGl0c2VsZiBtb3ZlcyB0aGUgZWxlbWVudCBvdXQgZnJvbSB1bmRlciB0\naGUgY3Vyc29yIGF0IHRoZSBib3R0b20gZWRnZSwgZW5kaW5nIHRoZSBob3Zl\nciBhbmQgbG9vcGluZyBpbmZpbml0ZWx5LgoKYGBgY3NzCi5ib3g6aG92ZXIg\nLmJveC1pbm5lciB7CiAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKC0yMCUpOwp9\nCi5ib3gtaW5uZXIgewogIHRyYW5zaXRpb246IHRyYW5zZm9ybSAxNTBtcyBl\nYXNlOwp9CmBgYAoKRm9yIHNjYWxlLWJhc2VkIGhvdmVyLCB1c2UgYHNjYWxl\nKDEuMDEpYCB0byBgc2NhbGUoMS4wMilgOyBgc2NhbGUoMS4wNSlgIGlzIHZp\nc2libHkgaW5mbGF0ZWQuIFRyYW5zZm9ybSBob3ZlcnMgcnVuIDEwMC0xNTBt\ncywgZmFzdGVyIHRoYW4gdGhlIDIwMG1zIGNvbG91ci9vcGFjaXR5IGhvdmVy\nIGFib3ZlOiB0aGUgdXNlcidzIGV5ZSBpcyBhbHJlYWR5IG9uIHRoZSBlbGVt\nZW50LCBzbyBtb3ZlbWVudCBwYXN0IDE1MG1zIHJlYWRzIGFzIGxhZy4KCmBg\nYGNzcwpAbWVkaWEgKGhvdmVyOiBob3ZlcikgYW5kIChwb2ludGVyOiBmaW5l\nKSB7CiAgLmNhcmQgewogICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDEyMG1z\nIGN1YmljLWJlemllcigwLjIyLCAxLCAwLjM2LCAxKTsKICB9CiAgLmNhcmQ6\naG92ZXIgewogICAgdHJhbnNmb3JtOiBzY2FsZSgxLjAxNSk7CiAgfQp9CmBg\nYAoKIyMgU3RlcCBmb3JtIG5hdmlnYXRpb24KCkZvcndhcmQgc3RlcHMgc2xp\nZGUgY29udGVudCBsZWZ0IChsaWtlIHJlYWRpbmcpOyBiYWNrd2FyZCBzdGVw\ncyBzbGlkZSBjb250ZW50IHJpZ2h0IChsaWtlIHVuZG9pbmcpLiBBbmltYXRp\nbmcgYm90aCBkaXJlY3Rpb25zIHRoZSBzYW1lIHdheSBicmVha3MgdGhlIHVz\nZXIncyBtZW50YWwgbW9kZWwgb2YgZm9yd2FyZCB2cyBiYWNrd2FyZCBwcm9n\ncmVzcy4KCmBgYHRzeApjb25zdCB2YXJpYW50cyA9IHsKICBlbnRlcjogKGRp\ncmVjdGlvbjogbnVtYmVyKSA9PiAoewogICAgeDogZGlyZWN0aW9uID4gMCA/\nIDEwMCA6IC0xMDAsCiAgICBvcGFjaXR5OiAwLAogIH0pLAogIGNlbnRlcjog\neyB4OiAwLCBvcGFjaXR5OiAxIH0sCiAgZXhpdDogKGRpcmVjdGlvbjogbnVt\nYmVyKSA9PiAoewogICAgeDogZGlyZWN0aW9uID4gMCA/IC0xMDAgOiAxMDAs\nCiAgICBvcGFjaXR5OiAwLAogIH0pLAp9OwoKPEFuaW1hdGVQcmVzZW5jZSBt\nb2RlPSJ3YWl0IiBjdXN0b209e2RpcmVjdGlvbn0+CiAgPG1vdGlvbi5kaXYK\nICAgIGtleT17c3RlcH0KICAgIGN1c3RvbT17ZGlyZWN0aW9ufQogICAgdmFy\naWFudHM9e3ZhcmlhbnRzfQogICAgaW5pdGlhbD0iZW50ZXIiCiAgICBhbmlt\nYXRlPSJjZW50ZXIiCiAgICBleGl0PSJleGl0IgogICAgdHJhbnNpdGlvbj17\neyBkdXJhdGlvbjogMC4yLCBlYXNlOiBbMC4yMiwgMSwgMC4zNiwgMV0gfX0K\nICAvPgo8L0FuaW1hdGVQcmVzZW5jZT4KYGBgCgojIyBMYXlvdXQgbW9ycGhz\nIGFuZCBhdXRvIGhlaWdodCAoTW90aW9uKQoKVGhlIGBsYXlvdXRgIGFuZCBg\nbGF5b3V0SWRgIHByb3BzIGNvdmVyIHdoYXQgQ1NTIGNhbid0IGFuaW1hdGUs\nIGFuZCBlYWNoIGNhcnJpZXMgYSBnb3RjaGEgdGhhdCBwcmVzZW50cyBhcyBh\nIHZpc3VhbCBidWc6CgotICoqYGxheW91dGAqKiBhbmltYXRlcyBhbnkgbGF5\nb3V0IGNoYW5nZSwgaW5jbHVkaW5nIENTUy11bmFuaW1hdGFibGUgcHJvcGVy\ndGllcyBsaWtlIGBmbGV4LWRpcmVjdGlvbmAuIENoYW5nZSB0aGUgZWxlbWVu\ndCdzICphY3R1YWwgc3R5bGVzKiAoY2xhc3NOYW1lIG9yIGlubGluZSksIG5v\ndCB0aGUgYGFuaW1hdGVgIHByb3A7IE1vdGlvbiBtZWFzdXJlcyBiZWZvcmUg\nYW5kIGFmdGVyIGFuZCBpbnRlcnBvbGF0ZXMuIEFkZCBgbGF5b3V0YCB0byBu\nZWlnaGJvdXJpbmcgZWxlbWVudHMgdG9vLCBvciB0aGV5IGp1bXAgd2hpbGUg\ndGhlIGFuaW1hdGluZyBvbmUgZ2xpZGVzLgotICoqYGxheW91dElkYCoqIG1v\ncnBocyBvbmUgZWxlbWVudCBpbnRvIGFub3RoZXIgYWNyb3NzIG1vdW50L3Vu\nbW91bnQ6IHRhYiBpbmRpY2F0b3JzLCBjYXJkLXRvLWRldGFpbCBleHBhbnNp\nb25zLCBhIGJ1dHRvbiBiZWNvbWluZyBhIHBvcG92ZXIuIFlvdSBjYW4ndCBz\ndGVlciAqaG93KiBhIHNoYXJlZC1sYXlvdXQgbW9ycGggbW92ZXM7IHRvIGFk\nZCBtb3Rpb24gb24gdG9wLCBhbmltYXRlIHRoZSAqKnBhcmVudCoqIGFuZCBs\nZXQgdGhlIGNoaWxkcmVuIGZvbGxvdy4KLSAqKkJvcmRlciByYWRpdXMgZGlz\ndG9ydHMgZHVyaW5nIGxheW91dCBhbmltYXRpb24qKiBiZWNhdXNlIHRoZSBt\nb3JwaCBpcyB0cmFuc2Zvcm0tYmFzZWQgc2NhbGluZy4gTW90aW9uIGNvcnJl\nY3RzIHRoZSByYWRpdXMgb25seSB3aGVuIGl0J3MgYW4gaW5saW5lIHBpeGVs\nIHZhbHVlOiBhbHdheXMgYHN0eWxlPXt7IGJvcmRlclJhZGl1czogMTIgfX1g\nLCBuZXZlciBhIGNsYXNzTmFtZSBvciBgcmVtYCByYWRpdXMsIG9uIGFueXRo\naW5nIHdpdGggYGxheW91dGAvYGxheW91dElkYC4KLSAqKk5vIGBrZXlgLCBu\nbyBleGl0LioqIEFuIGBBbmltYXRlUHJlc2VuY2VgIGNoaWxkIHdpdGhvdXQg\nYSBga2V5YCBuZXZlciB1bm1vdW50cywgc28gdGhlIGV4aXQgYW5pbWF0aW9u\nIHNpbGVudGx5IG5ldmVyIGZpcmVzIChhbmQgYEFuaW1hdGVQcmVzZW5jZWAg\nbXVzdCB3cmFwIHRoZSBjb25kaXRpb25hbCwgbm90IHNpdCBpbnNpZGUgaXQp\nLiBXaGVuIGFuIGV4aXQgZG9lcyBub3RoaW5nLCBjaGVjayB0aGUga2V5IGZp\ncnN0LgotICoqRXhpdGluZyBlbGVtZW50cyBoYXZlIHN0YWxlIHByb3BzLioq\nIEFuIGBBbmltYXRlUHJlc2VuY2VgIGNoaWxkIHRoYXQgaXMgYW5pbWF0aW5n\nIG91dCBoYXMgYWxyZWFkeSBsZWZ0IHRoZSB0cmVlLCBzbyBpdCBjYW4ndCBz\nZWUgbmV3IHN0YXRlLiBQYXNzIGBjdXN0b21gIHRvIGJvdGggYEFuaW1hdGVQ\ncmVzZW5jZWAgYW5kIHRoZSBgbW90aW9uYCBlbGVtZW50IChhcyBpbiB0aGUg\nc3RlcC1mb3JtIHBhdHRlcm4gYWJvdmUpLCBvciBkaXJlY3Rpb24tYXdhcmUg\nZXhpdHMgYWx3YXlzIGxlYXZlIHRoZSBzYW1lIHdheS4KCioqQXV0byBoZWln\naHQ6KiogTW90aW9uIGNhbid0IGFuaW1hdGUgYGF1dG9gIHRvIGBhdXRvYC4g\nTWVhc3VyZSB0aGUgY29udGVudCBhbmQgYW5pbWF0ZSB0byB0aGUgcGl4ZWwg\ndmFsdWU6CgpgYGBqc3gKaW1wb3J0IHVzZU1lYXN1cmUgZnJvbSAicmVhY3Qt\ndXNlLW1lYXN1cmUiOwoKY29uc3QgW3JlZiwgYm91bmRzXSA9IHVzZU1lYXN1\ncmUoKTsKCjxtb3Rpb24uZGl2IGFuaW1hdGU9e3sgaGVpZ2h0OiBib3VuZHMu\naGVpZ2h0ID8gYm91bmRzLmhlaWdodCA6IG51bGwgfX0+CiAgPGRpdiByZWY9\ne3JlZn0gY2xhc3NOYW1lPSJpbm5lciI+e2NvbnRlbnR9PC9kaXY+ICB7Lyog\ncGFkZGluZyBsaXZlcyBoZXJlICovfQo8L21vdGlvbi5kaXY+CmBgYAoKVGhl\nIGByZWZgIGFuZCB0aGUgYW5pbWF0ZWQgaGVpZ2h0IG11c3QgYmUgb24gKmRp\nZmZlcmVudCogZWxlbWVudHM7IG9uIHRoZSBzYW1lIG9uZSwgdGhlIGVsZW1l\nbnQgZnJlZXplcyBhdCBpdHMgYW5pbWF0ZWQgaGVpZ2h0IGFuZCBzdG9wcyBy\nZWFjdGluZyB0byBjb250ZW50IGNoYW5nZXMuIFB1dCB0aGUgcGFkZGluZyBv\nbiB0aGUgaW5uZXIgZWxlbWVudCBzbyB0aGUgbWVhc3VyZW1lbnQgaW5jbHVk\nZXMgaXQsIGFuZCBmYWxsIGJhY2sgdG8gYG51bGxgIChtZWFuaW5nIGBhdXRv\nYCkgd2hpbGUgYGJvdW5kcy5oZWlnaHRgIGlzIGAwYCBvbiBmaXJzdCByZW5k\nZXIgdG8gYXZvaWQgYSBsYXlvdXQgc2hpZnQuIGB1c2VNZWFzdXJlYCB3cmFw\ncyBgUmVzaXplT2JzZXJ2ZXJgOyBoYW5kLXJvbGxpbmcgaXQgaXMgYSBmZXcg\nbGluZXMgaWYgdGhlIGRlcGVuZGVuY3kgaXNuJ3Qgd2FudGVkLgoKV2hlbiB0\naGUgc2FtZSBzdXJmYWNlIHN3YXBzIGNvbnRlbnQgYXQgZGlmZmVyZW50IHNp\nemVzLCBtYWtlIHRoZSBjcm9zc2ZhZGUgZHVyYXRpb24gcHJvcG9ydGlvbmFs\nIHRvIGhvdyBtdWNoIHRoZSBoZWlnaHQgY2hhbmdlZCwgc28gc21hbGwgY2hh\nbmdlcyBkb24ndCBvdmVyLWFuaW1hdGU6CgpgYGBqcwpjb25zdCBNSU4gPSAw\nLjE1LCBNQVggPSAwLjI3Owpjb25zdCBkZWx0YSA9IE1hdGguYWJzKGJvdW5k\ncy5oZWlnaHQgLSBwcmV2aW91c0hlaWdodFJlZi5jdXJyZW50KTsKY29uc3Qg\nZHVyYXRpb24gPSBNYXRoLm1pbihNYXRoLm1heChkZWx0YSAvIDUwMCwgTUlO\nKSwgTUFYKTsKYGBgCgojIyAzRCB0cmFuc2Zvcm1zCgpGb3IgZGVwdGggZWZm\nZWN0cyAoY2FyZCBmbGlwcywgY29pbiBzcGlucywgb3JiaXRzKSwgdXNlIGBy\nb3RhdGVYKClgL2Byb3RhdGVZKClgIHdpdGggYHRyYW5zZm9ybS1zdHlsZTog\ncHJlc2VydmUtM2RgIG9uIHRoZSB3cmFwcGVyOiBzdGF5cyBvbiB0aGUgR1BV\nLCBuZWVkcyBubyBKYXZhU2NyaXB0LiBSZXNlcnZlIGl0IGZvciBpbGx1c3Ry\nYXRpdmUgb3IgZGVsaWdodCBtb21lbnRzLCBub3QgaGlnaC1mcmVxdWVuY3kg\nVUkuCgpgYGBjc3MKLmZsaXAgewogIHRyYW5zZm9ybS1zdHlsZTogcHJlc2Vy\ndmUtM2Q7CiAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDQwMG1zIGN1YmljLWJl\nemllcigwLjIyLCAxLCAwLjM2LCAxKTsKfQouZmxpcFtkYXRhLWZsaXBwZWQ9\nInRydWUiXSB7CiAgdHJhbnNmb3JtOiByb3RhdGVZKDE4MGRlZyk7Cn0KLmZs\naXAgLmZyb250LAouZmxpcCAuYmFjayB7CiAgYmFja2ZhY2UtdmlzaWJpbGl0\neTogaGlkZGVuOwp9Ci5mbGlwIC5iYWNrIHsKICB0cmFuc2Zvcm06IHJvdGF0\nZVkoMTgwZGVnKTsKfQpgYGAKClNldCBgcGVyc3BlY3RpdmVgIG9uIHRoZSBw\nYXJlbnQgKGUuZy4gYHBlcnNwZWN0aXZlOiAxMDAwcHhgKSB0byBjb250cm9s\nIGRlcHRoIGludGVuc2l0eTsgc21hbGxlciB2YWx1ZXMgZXhhZ2dlcmF0ZSB0\naGUgZWZmZWN0LiBBcyB3aXRoIFNWRywgc2V0IGB0cmFuc2Zvcm0tYm94OiBm\naWxsLWJveDsgdHJhbnNmb3JtLW9yaWdpbjogY2VudGVyYCBpZiB0aGUgcm90\nYXRpb24gcGl2b3RzIGFyb3VuZCB0aGUgd3JvbmcgcG9pbnQuCg==\n","encoding":"base64"}
+# Component Animation Patterns
+
+Popovers, dropdowns, tooltips, drawers, and modals live with their recipes in `transition-recipes.md`.
+
+## Contents
+- [Buttons](#buttons)
+- [Toasts](#toasts)
+- [Crossfade transitions](#crossfade-transitions)
+- [Lists and stagger](#lists-and-stagger)
+- [Hover effects](#hover-effects)
+- [Step form navigation](#step-form-navigation)
+- [Layout morphs and auto height (Motion)](#layout-morphs-and-auto-height-motion)
+- [3D transforms](#3d-transforms)
+
+## Buttons
+
+Add `transform: scale(0.97)` on `:active` for instant press feedback. Press is 0ms; release may ease. `touch-action: manipulation` on the control drops the double-tap-zoom delay. Do not put it on `html`, a map, or a pinch-zoom lightbox.
+
+```css
+.button {
+  touch-action: manipulation;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.button:active {
+  transform: scale(0.97);
+  transition-duration: 0s;
+}
+```
+
+`scale(0.9)` is too aggressive: the button visibly collapses, drawing the eye to the shrinking rather than the action. Press feedback should be felt, not seen; stay in the `0.96-0.98` range.
+
+Mask imperfect crossfade between button states with blur:
+
+```css
+.button-content.transitioning {
+  filter: blur(2px);
+  opacity: 0.7;
+}
+```
+
+Blur under 20px; heavy blur is expensive, especially in Safari.
+
+## Toasts
+
+Enter and exit from the same direction for spatial consistency (makes swipe-to-dismiss intuitive).
+
+```css
+.toast {
+  transform: translate3d(0, 6px, 0);
+  opacity: 0;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toast[data-open="true"] {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+```
+
+Use CSS transitions (not keyframes) for toasts: added rapidly, and keyframes restart on interruption while transitions retarget smoothly.
+
+## Crossfade transitions
+
+When the container is small or outgoing/incoming content are structurally similar, a full directional slide adds too much visual weight; use a crossfade with a subtle directional hint instead.
+
+```css
+.view-enter {
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out, filter 150ms ease-out;
+}
+.view-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+```
+
+Crossfade candidates: nav content swaps, tab panels with similar structure, small card state changes. The 8px shift signals "the view changed" without the visual weight of content traveling across the screen.
+
+## Lists and stagger
+
+Keep stagger delays short (30-50ms per item); total under 300ms.
+
+```css
+.item {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.list[data-open="true"] .item {
+  opacity: 1;
+  transform: translateY(0);
+}
+.list[data-open="true"] .item:nth-child(2) { transition-delay: 50ms; }
+.list[data-open="true"] .item:nth-child(3) { transition-delay: 100ms; }
+.list[data-open="true"] .item:nth-child(4) { transition-delay: 150ms; }
+```
+
+```tsx
+const listVariants = {
+  show: { transition: { staggerChildren: 0.05 } },
+};
+```
+
+Never block interaction while stagger animations are playing.
+
+When removing items, use `AnimatePresence mode="popLayout"` so the exiting element is pulled out of document flow immediately and siblings start reflowing in parallel with the exit. The default mode waits for exit to finish before siblings move, causing sequential rather than parallel motion.
+
+```tsx
+<AnimatePresence mode="popLayout">
+  {items.map((item) => (
+    <motion.div
+      key={item.id}
+      layout
+      exit={{ opacity: 0, scale: 0.8 }}
+      transition={{ duration: 0.15 }}
+    />
+  ))}
+</AnimatePresence>
+```
+
+## Hover effects
+
+Gate hover animations behind a media query to avoid false positives on touch. Tailwind `hover:` is not gated unless the project set `hoverOnlyWhenSupported` or a custom variant.
+
+```css
+@media (hover: hover) and (pointer: fine) {
+  .link {
+    transition: color 200ms ease, opacity 200ms ease;
+  }
+  .link:hover {
+    opacity: 0.8;
+  }
+}
+```
+
+Fix hover flicker: apply hover on the parent, animate the child. `translateY` on the target itself moves the element out from under the cursor at the bottom edge, ending the hover and looping infinitely.
+
+```css
+.box:hover .box-inner {
+  transform: translateY(-20%);
+}
+.box-inner {
+  transition: transform 150ms ease;
+}
+```
+
+For scale-based hover, use `scale(1.01)` to `scale(1.02)`; `scale(1.05)` is visibly inflated. Transform hovers run 100-150ms, faster than the 200ms colour/opacity hover above: the user's eye is already on the element, so movement past 150ms reads as lag.
+
+```css
+@media (hover: hover) and (pointer: fine) {
+  .card {
+    transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card:hover {
+    transform: scale(1.015);
+  }
+}
+```
+
+## Step form navigation
+
+Forward steps slide content left (like reading); backward steps slide content right (like undoing). Animating both directions the same way breaks the user's mental model of forward vs backward progress.
+
+```tsx
+const variants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? 100 : -100,
+    opacity: 0,
+  }),
+  center: { x: 0, opacity: 1 },
+  exit: (direction: number) => ({
+    x: direction > 0 ? -100 : 100,
+    opacity: 0,
+  }),
+};
+
+<AnimatePresence mode="wait" custom={direction}>
+  <motion.div
+    key={step}
+    custom={direction}
+    variants={variants}
+    initial="enter"
+    animate="center"
+    exit="exit"
+    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+  />
+</AnimatePresence>
+```
+
+## Layout morphs and auto height (Motion)
+
+The `layout` and `layoutId` props cover what CSS can't animate, and each carries a gotcha that presents as a visual bug:
+
+- **`layout`** animates any layout change, including CSS-unanimatable properties like `flex-direction`. Change the element's *actual styles* (className or inline), not the `animate` prop; Motion measures before and after and interpolates. Add `layout` to neighbouring elements too, or they jump while the animating one glides.
+- **`layoutId`** morphs one element into another across mount/unmount: tab indicators, card-to-detail expansions, a button becoming a popover. You can't steer *how* a shared-layout morph moves; to add motion on top, animate the **parent** and let the children follow.
+- **Border radius distorts during layout animation** because the morph is transform-based scaling. Motion corrects the radius only when it's an inline pixel value: always `style={{ borderRadius: 12 }}`, never a className or `rem` radius, on anything with `layout`/`layoutId`.
+- **No `key`, no exit.** An `AnimatePresence` child without a `key` never unmounts, so the exit animation silently never fires (and `AnimatePresence` must wrap the conditional, not sit inside it). When an exit does nothing, check the key first.
+- **Exiting elements have stale props.** An `AnimatePresence` child that is animating out has already left the tree, so it can't see new state. Pass `custom` to both `AnimatePresence` and the `motion` element (as in the step-form pattern above), or direction-aware exits always leave the same way.
+
+**Auto height:** Motion can't animate `auto` to `auto`. Measure the content and animate to the pixel value:
+
+```jsx
+import useMeasure from "react-use-measure";
+
+const [ref, bounds] = useMeasure();
+
+<motion.div animate={{ height: bounds.height ? bounds.height : null }}>
+  <div ref={ref} className="inner">{content}</div>  {/* padding lives here */}
+</motion.div>
+```
+
+The `ref` and the animated height must be on *different* elements; on the same one, the element freezes at its animated height and stops reacting to content changes. Put the padding on the inner element so the measurement includes it, and fall back to `null` (meaning `auto`) while `bounds.height` is `0` on first render to avoid a layout shift. `useMeasure` wraps `ResizeObserver`; hand-rolling it is a few lines if the dependency isn't wanted.
+
+When the same surface swaps content at different sizes, make the crossfade duration proportional to how much the height changed, so small changes don't over-animate:
+
+```js
+const MIN = 0.15, MAX = 0.27;
+const delta = Math.abs(bounds.height - previousHeightRef.current);
+const duration = Math.min(Math.max(delta / 500, MIN), MAX);
+```
+
+## 3D transforms
+
+For depth effects (card flips, coin spins, orbits), use `rotateX()`/`rotateY()` with `transform-style: preserve-3d` on the wrapper: stays on the GPU, needs no JavaScript. Reserve it for illustrative or delight moments, not high-frequency UI.
+
+```css
+.flip {
+  transform-style: preserve-3d;
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flip[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+.flip .front,
+.flip .back {
+  backface-visibility: hidden;
+}
+.flip .back {
+  transform: rotateY(180deg);
+}
+```
+
+Set `perspective` on the parent (e.g. `perspective: 1000px`) to control depth intensity; smaller values exaggerate the effect. As with SVG, set `transform-box: fill-box; transform-origin: center` if the rotation pivots around the wrong point.
