@@ -38,7 +38,8 @@ class NovaTerminalAssistantEchoSuppressor(
         val line = normalize(mirrorLine).take(maxLineLength.coerceAtLeast(1))
         if (line.isEmpty()) return false
         if (item.lines.firstOrNull() != line) {
-            pending.remove(session)
+            // Interleaved step/status lines are pass-through; keep the pending
+            // echo so the next plain-text echo can still be suppressed.
             return false
         }
         item.lines.removeAt(0)

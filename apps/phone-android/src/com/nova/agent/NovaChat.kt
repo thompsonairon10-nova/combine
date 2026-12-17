@@ -8327,6 +8327,7 @@ object NovaChat {
             shipText = outcome.first
             reviewRecord = outcome.second
         }
+        shipText = NovaCodeDisplayPolicy.stripThoughtTags(shipText)
         // vc60 G11: capture this turn's terminal reply + its chat
         // for the settle-block notification post.
         ctx.replyText = shipText

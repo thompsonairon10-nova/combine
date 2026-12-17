@@ -355,12 +355,16 @@ object NovaVault {
         return code to at
     }
 
-    /** True when [slot]'s baked key stands recorded dead. */
-    fun keyDead(slot: String): Boolean = deadRecord(slot) != null
+    private fun deadActive(slot: String): Boolean {
+        val dead = deadRecord(slot) ?: return false
+        return System.currentTimeMillis() - dead.second < 5 * 60 * 1000L
+    }
 
-    /** The HTTP status [slot]'s dead record carries, or 0
-     *  when there is no record. */
-    fun keyDeadCode(slot: String): Int = deadRecord(slot)?.first ?: 0
+    /** True when [slot]'s baked key stands recorded dead within the retry window. */
+    fun keyDead(slot: String): Boolean = deadActive(slot)
+
+    /** The HTTP status [slot]'s active dead record carries, or 0. */
+    fun keyDeadCode(slot: String): Int = if (deadActive(slot)) deadRecord(slot)?.first ?: 0 else 0
 
     /**
      * THE availability predicate for a baked-backed slot
@@ -369,13 +373,8 @@ object NovaVault {
      * chain, turn dispatch, brain-card adoption) read this,
      * never plainKey-non-empty, for provider slots.
      */
-    fun keyUsable(slot: String): Boolean {
-        if (plainKey(slot).isEmpty()) return false
-        val dead = deadRecord(slot) ?: return true
-        // A provider rejection may be temporary. Retry after five minutes;
-        // the normal successful-call path clears the recorded failure.
-        return System.currentTimeMillis() - dead.second >= 5 * 60 * 1000L
-    }
+    fun keyUsable(slot: String): Boolean =
+        plainKey(slot).isNotEmpty() && !keyDead(slot)
 
     /** The masked one-line key status for settings surfaces. */
     private val SLOT_LABELS = mapOf(

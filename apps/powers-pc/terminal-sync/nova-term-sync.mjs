@@ -209,14 +209,16 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
         // The phone's model picker targets the canonical Mac Powers session
         // from every tab. Keep the shared selection file current for the main
         // REPL and spawned Powers tabs; shell tabs never receive this control.
+        const modelCommand = /^(?:\/local\b|\/(?:openrouter|or|cloud)\b)/i.test(line);
         let modelSwitch = null;
+        if (pt && (pt.dead || !pt.child)) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
         if (sessId === 'powers' || pt) {
           modelSwitch = applySharedModelCommand(STORE, line);
         }
         if (pt) {
-          if (pt.dead || !pt.child) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
+          if (modelCommand && !modelSwitch) return send(res, 400, { error: 'Invalid model selection.' });
           pt.child.stdin.write(line + '\n');
-        } else if (sessId === 'powers' && (modelSwitch || parseSharedModelCommand(line) !== null || /^(?:\/local|\/(?:openrouter|or|cloud))\b/i.test(line))) {
+        } else if (sessId === 'powers' && modelCommand) {
           // A validated model switch is consumed by the shared selection file;
           // never enqueue it as an LLM task. Reject malformed model commands too.
           if (!modelSwitch) return send(res, 400, { error: 'Invalid model selection.' });

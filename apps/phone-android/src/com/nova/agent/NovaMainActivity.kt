@@ -2583,8 +2583,13 @@ open class NovaMainActivity : Activity() {
                     Thread {
                         val sent = NovaPcTerminal.termSend(this, routed, "powers")
                         runOnUiThread {
-                            appendPcTerm(if (sent) "⛭ model requested → $label\n"
-                                else "[model selection not sent — Powers terminal is unreachable]\n")
+                            val notice = if (sent) "⛭ model requested → $label"
+                                else "[model selection not sent — Powers terminal is unreachable]"
+                            if (pcTermIsConversation()) {
+                                pcTermModel.add(Pair(3, notice))
+                                while (pcTermModel.size > 400) pcTermModel.removeAt(0)
+                                renderPcTerm()
+                            } else appendPcTerm(notice + "\n")
                         }
                     }.apply { isDaemon = true }.start()
                 }
@@ -9083,6 +9088,7 @@ open class NovaMainActivity : Activity() {
     }
 
     private fun pinChatToBottom() {
+        if (screen != "chat") return
         val rv = chatRecycler ?: return
         val n = chatItems.size
         if (n == 0) return
@@ -9605,7 +9611,7 @@ open class NovaMainActivity : Activity() {
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
             stepsVersion = 0L,
-            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
+            showDiffs = false
         )
     }
 
@@ -11174,17 +11180,16 @@ open class NovaMainActivity : Activity() {
                 // turns; the gate is what cleans OLD records).
                 val herFullText = NovaChat.displayTextFor(m.optString("text")).first
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
-                val sourceRequested = m.optBoolean("sourceRequested", false)
-                val diffsRequested = m.optBoolean("diffsRequested", false)
-                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
-                val herBlocks = emptyList<NovaMark.Seg>()
                 val herHtmlRider = m.optJSONObject("htmlCard")
-                val herText = when {
+                val rawHerText = when {
                     isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
                         NovaChat.revealDisplayText(m.optString("id"), herFullText)
                     )
                     else -> NovaCodeDisplayPolicy.visibleText(herFullText)
                 }
+                val herText = if (!isRevealMsg && rawHerText.isBlank() && herFullText.isNotBlank()) {
+                    "Content delivered as a file or card — hidden from chat."
+                } else rawHerText
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
                 // for her side when one stands on his account
@@ -11222,7 +11227,7 @@ open class NovaMainActivity : Activity() {
                 if (NovaChat.isRevealTarget(m.optString("id"))) {
                     revealTargetView = herBody
                     revealTargetId = m.optString("id")
-                    revealTargetText = m.optString("text")
+                    revealTargetText = NovaChat.displayTextFor(m.optString("text")).first
                 }
                 // vc90 CHANGE 10 (owner order 2026-11-18 21:40
                 // EST) rendered her messages with NO bubble.
@@ -11312,9 +11317,7 @@ open class NovaMainActivity : Activity() {
                 // RAIL_RECORD_KEY). The record itself — the
                 // persisted episodes on her message — is
                 // untouched, exactly as vc224 kept it.
-                if (herText.isNotBlank() ||
-                    (allSourceBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
-                ) {
+                if (herText.isNotBlank() || NovaHtmlEngine.hasPage(herFullText)) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
                     // width cap rides in both forms; bubbles
                     // OFF takes the background and the padding
@@ -11346,21 +11349,7 @@ open class NovaMainActivity : Activity() {
                 // way the html block never renders as a code
                 // card under the bubble.
                 val showCard = if (isRevealMsg) herHtmlRider else NovaHtmlCard.riderFor(m)
-                if (!isRevealMsg) {
-                    for (seg in herBlocks) {
-                        if (showCard != null && NovaDeliver.isHtmlBlock(seg) && !sourceRequested) continue
-                        wrap.addView(codeBlockView(seg, m))
-                    }
-                }
                 if (showCard != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
-                if (diffsRequested) {
-                    val savedDiffs = m.optJSONArray("liveDiffs")
-                    if (savedDiffs != null) for (i in 0 until savedDiffs.length()) {
-                        val record = savedDiffs.optJSONObject(i) ?: continue
-                        val diff = NovaLiveDiff.fromJson(record)
-                        wrap.addView(diffBlockView(diff, diff.lines))
-                    }
-                }
                 val herInstall = m.optJSONObject("installCard")
                 if (herInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, herInstall, m.optJSONObject("deliver"))))
                 // vc73 Amendment 9: the finished turn's work

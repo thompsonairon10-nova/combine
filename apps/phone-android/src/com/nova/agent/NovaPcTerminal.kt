@@ -198,10 +198,12 @@ object NovaPcTerminal {
             val arr = root.optJSONArray("models") ?: return null
             val ids = mutableListOf<String>()
             for (i in 0 until arr.length()) {
-                val id = arr.optJSONObject(i)?.optString("id", "")?.trim() ?: ""
+                val id = arr.optJSONObject(i)?.optString("id", "")?.trim()
+                    ?: arr.optString(i, "").trim()
                 if (id.isNotEmpty()) ids.add(id)
             }
-            if (ids.isEmpty()) null else Pair(ids, root.optString("selected", ""))
+            val selected = root.optString("selected", "").ifEmpty { root.optString("current", "") }
+            if (ids.isEmpty()) null else Pair(ids, selected)
         } catch (e: Exception) { null }
     }
 

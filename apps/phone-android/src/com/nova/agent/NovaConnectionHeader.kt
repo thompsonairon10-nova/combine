@@ -25,6 +25,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         setTextColor(ink)
         textSize = 11f
         includeFontPadding = false
+        contentDescription = "Checking connections"
     }
 
     private fun display(pc: Boolean, adb: Boolean) {
@@ -48,6 +49,8 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         removeCallbacks(expired)
         computer = false
         wireless = false
+        contentDescription = if (visible) "Checking connections" else "Connections disconnected"
+        invalidate()
         if (visible) post(poll)
     }
 
@@ -55,7 +58,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         if (!running) return
         val ticket = generation
         val server = NovaMcp.findServer(NovaMcp.loadServers(), NovaMcp.SISTER_SERVER)
-        postDelayed(expired, 4000)
+        postDelayed(expired, 8000)
         Thread({
             val result = runCatching {
                 requireNotNull(server)
@@ -83,7 +86,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
                     postDelayed(poll, 3000)
                 }
             }
-        }, "NovaConnectionStatus").start()
+        }, "NovaConnectionStatus").apply { isDaemon = true }.start()
     }
 
     override fun onDraw(c: Canvas) {
@@ -92,6 +95,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         val animate = android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
         val phase = if (animate) SystemClock.uptimeMillis() % 1800 / 1800f else .5f
         val d = resources.displayMetrics.density
+        pen.alpha = 255
         c.save()
         c.translate(width / 2f, height - 48*d)
         c.scale(d,d)

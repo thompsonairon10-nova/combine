@@ -11,7 +11,6 @@ Authority: combine README + `docs/WIRING-FOR-MUSE.md` exact spec; PC side done, 
    MCP real connection file, keys Harlem status-only (material never travels), voice phone-side
    published to `/sdcard/Nova/brain/shared-memory.json` key `voiceState`.
 6. Terminal sheet → term-sync :17656 with term token, same PC session both ways.
-7. Chat terminal door: paired PC first (`NovaPcTerminal`, POST /term/input, poll /term/state,
-   skip `? ` echo, publish phone-steps), PC unreachable → on-device Linux unchanged fallback.
+7. Chat shell door: runs in Nova's on-device phone Linux (approval gate → Linux state → reach preflight → submitTermCommand). The paired PC Powers terminal remains a separate user-facing terminal pane and is not used by the model shell tool.
 8. Pairing `NOVA1-…` + term token on PC; brain sync PC `~/.nova-cli` ⇄ phone `/sdcard/Nova/brain`;
    one session, one brain, every screen mirroring. Ports: 17655 stream, 17656 term, 17660 web, 17661 desktop.

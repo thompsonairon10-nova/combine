@@ -10,7 +10,7 @@ Assistant Markdown links and recognized links in streamed text use the same disp
 
 ## Commands and source code
 
-Terminal commands are never executed by tapping a chat message. A recognized one-line terminal command inside inline code, or in a code block that the existing display policy has allowed to appear, copies to the clipboard for the owner to paste. Code blocks remain hidden unless requested under `NovaCodeDisplayPolicy`; the source is not inserted as raw text in ordinary replies.
+Terminal commands are never executed by tapping a chat message. Raw source code, inline code, code blocks, diffs, terminal output, stack traces, raw JSON/CSV/XML, and raw HTML source never render in chat bubbles or streaming text, even when requested; summaries and cards/files are used instead. Thought tags (`<action_thought>` / `<private_thought>`) and action thoughts are hidden at storage, streaming, and render seams.
 
 ## HTML preview and APK delivery
 

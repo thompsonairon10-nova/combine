@@ -54,7 +54,7 @@ import { renderSearchItems } from './nova-search-results.mjs';
 import { NOVA_LOGO_ART_LINES, NOVA_LOGO_WIDTH } from './nova-logo-art.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const STORE = join(homedir(), '.nova-cli');
+const STORE = process.env.NOVA_STORE || join(homedir(), '.nova-cli');
 
 // Feed the phone's existing step bubble from the interactive Mac terminal.
 // Keep tool arguments out of these markers.

@@ -67,43 +67,58 @@ object NovaCodeDisplayPolicy {
 
     // ---------- the text seams ----------
 
-    /** The streaming face of a text still arriving: the HTML
-     *  engine's streaming guard — HTML source is replaced with
-     *  its short status so an unfenced document cannot spill
-     *  into the conversation before the settled card is built;
-     *  everything else passes as it stands. */
-    private val ACTION_THOUGHT_BLOCK = Regex("(?s)<action_thought>.*?</action_thought>|<action_thought>.*$")
-    private val PRIVATE_THOUGHT_BLOCK = Regex("(?s)<private_thought>.*?</private_thought>|<private_thought>.*$")
-    private val THOUGHT_TAG = Regex("</?(?:action_thought|private_thought)>")
+    private val ACTION_THOUGHT_BLOCK = Regex("(?is)<\\s*action_thought\\b[^>]*>.*?</\\s*action_thought\\s*>|<\\s*action_thought\\b[^>]*>.*$")
+    private val PRIVATE_THOUGHT_BLOCK = Regex("(?is)<\\s*private_thought\\b[^>]*>.*?</\\s*private_thought\\s*>|<\\s*private_thought\\b[^>]*>.*$")
+    private val THOUGHT_TAG = Regex("(?is)</?\\s*(?:action_thought|private_thought)\\b[^>]*>")
 
-    /** Remove action/private thought tags and their bodies from text. */
-    fun stripThoughtTags(text: String): String {
-        var out = ACTION_THOUGHT_BLOCK.replace(text, "")
-        out = PRIVATE_THOUGHT_BLOCK.replace(out, "")
-        out = THOUGHT_TAG.replace(out, "")
-        return out.replace(Regex("\n{3,}"), "\n\n").trim()
+    private fun partialThoughtTagTail(text: String): Int {
+        val lt = text.lastIndexOf('<')
+        if (lt < 0 || text.length - lt > 32) return -1
+        val tail = text.substring(lt)
+        if (tail.contains('>')) return -1
+        val candidate = tail.removePrefix("<").trimStart().removePrefix("/").trimStart().lowercase()
+        if (candidate.isEmpty()) return -1
+        return if ("action_thought".startsWith(candidate) || "private_thought".startsWith(candidate)) lt else -1
     }
 
-    fun streamingText(text: String): String =
-        NovaHtmlEngine.streamingDisplayText(stripThoughtTags(text))
+    /** Remove action/private thought tags and their bodies from text.
+     *  [streaming] also hides a dangling partial tag at the tail. */
+    fun stripThoughtTags(text: String, streaming: Boolean = false): String {
+        var out = text
+        var changed = false
+        if (ACTION_THOUGHT_BLOCK.containsMatchIn(out)) { out = ACTION_THOUGHT_BLOCK.replace(out, ""); changed = true }
+        if (PRIVATE_THOUGHT_BLOCK.containsMatchIn(out)) { out = PRIVATE_THOUGHT_BLOCK.replace(out, ""); changed = true }
+        if (THOUGHT_TAG.containsMatchIn(out)) { out = THOUGHT_TAG.replace(out, ""); changed = true }
+        if (streaming) {
+            val cut = partialThoughtTagTail(out)
+            if (cut >= 0) { out = out.substring(0, cut); changed = true }
+        }
+        if (!changed) return text
+        return out.replace(Regex("\\n{3,}"), "\\n\\n").trim()
+    }
 
-    /** A settled reply's fenced source blocks, split out in
-     *  order — the segments the render path may stand as code
-     *  cards under her bubble when the turn asked for source. */
+    /** The streaming face of a text still arriving: thought tags and
+     *  HTML/code blocks never spill into chat; HTML waits for the preview. */
+    fun streamingText(text: String): String {
+        val cleaned = stripThoughtTags(text, streaming = true)
+        val htmlHandled = NovaHtmlEngine.streamingDisplayText(cleaned)
+        val out = NovaMark.visibleTextExcluding(htmlHandled) { true }
+        if (out.isBlank() && (NovaMark.codeBlocks(cleaned).isNotEmpty() || NovaHtmlEngine.hasPage(cleaned) || htmlHandled.isNotBlank())) {
+            return if (NovaHtmlEngine.hasPage(cleaned) || NovaHtmlEngine.streamingDisplayText(cleaned).contains("Building your preview")) "Building your preview…" else "Preparing content…"
+        }
+        return out
+    }
+
+    /** A settled reply's fenced source blocks, split out in order. */
     fun sourceSegments(text: String): List<NovaMark.Seg> =
         NovaMark.codeBlocks(text)
 
-    /** The settled bubble's visible text: fenced blocks
-     *  elided whole (they render separately, and only on an
-     *  explicit ask); a carried page keeps the engine's
-     *  visible-text treatment; anything else stands as
-     *  written. */
+    /** The settled bubble's visible text: thought tags, code (block and
+     *  inline), and raw HTML are elided; preview cards render separately. */
     fun visibleText(text: String): String {
         val cleaned = stripThoughtTags(text)
-        if (NovaMark.codeBlocks(cleaned).isNotEmpty()) {
-            return NovaMark.visibleTextExcluding(cleaned) { true }
-        }
-        if (NovaHtmlEngine.hasPage(cleaned)) return NovaHtmlEngine.visibleText(cleaned)
-        return cleaned
+        val noCode = NovaMark.visibleTextExcluding(cleaned) { true }
+        if (NovaHtmlEngine.hasPage(cleaned)) return NovaHtmlEngine.visibleText(noCode)
+        return noCode
     }
 }

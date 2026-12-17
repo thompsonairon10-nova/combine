@@ -177,7 +177,7 @@ object NovaMark {
     fun visibleTextExcluding(text: String, blockPredicate: (Seg) -> Boolean): String {
         val kept = StringBuilder()
         for (seg in parse(text)) {
-            if (seg.block && seg.code && blockPredicate(seg)) continue
+            if (seg.code && blockPredicate(seg)) continue
             kept.append(seg.text)
         }
         return kept.toString()

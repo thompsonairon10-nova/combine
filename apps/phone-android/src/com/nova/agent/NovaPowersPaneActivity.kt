@@ -708,7 +708,7 @@ class NovaPhoneTermBridge(
             val mo = JSONObject()
                 .put("id", m.optString("id"))
                 .put("kind", m.optString("kind"))
-                .put("text", m.optString("text"))
+                .put("text", NovaCodeDisplayPolicy.stripThoughtTags(m.optString("text")))
                 .put("ts", m.optLong("ts"))
             // Settled step record on the last message, so the
             // right panel keeps her real finished steps.

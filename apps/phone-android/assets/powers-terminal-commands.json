@@ -1,5 +1,10 @@
 [
   {
+    "command": "/absorb",
+    "description": "Absorb a skill into Powers",
+    "kind": "shortcut"
+  },
+  {
     "command": "/absorb_skill",
     "description": "Absorb a Hermes-style SKILL.md (url|owner/repo|path)",
     "kind": "tool"
@@ -100,9 +105,24 @@
     "kind": "shortcut"
   },
   {
+    "command": "/cancel",
+    "description": "Cancel the current request",
+    "kind": "shortcut"
+  },
+  {
     "command": "/capabilities",
     "description": "Capability discovery/registry + external assistants + model routing (action: discover|registry|read|route|forge_protocol|run_assistant; assistant/name/task)",
     "kind": "tool"
+  },
+  {
+    "command": "/chat",
+    "description": "Send a conversation message",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/choose",
+    "description": "Choose an item from a prompt",
+    "kind": "shortcut"
   },
   {
     "command": "/clear",
@@ -113,6 +133,26 @@
     "command": "/clone",
     "description": "Clone a site/repo/self/dir/file (action + target)",
     "kind": "tool"
+  },
+  {
+    "command": "/cloud",
+    "description": "Use the OpenRouter model provider",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/cls",
+    "description": "Clear terminal output",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/command",
+    "description": "Search the slash-command catalog",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/commands",
+    "description": "Search the complete slash-command catalog",
+    "kind": "shortcut"
   },
   {
     "command": "/compile",
@@ -150,9 +190,19 @@
     "kind": "tool"
   },
   {
+    "command": "/debugnote",
+    "description": "Write a debugging note",
+    "kind": "shortcut"
+  },
+  {
     "command": "/deep_audit",
     "description": "Deep audit: folders/gaps/security/API/config (path)",
     "kind": "tool"
+  },
+  {
+    "command": "/deepaudit",
+    "description": "Run a deeper code audit",
+    "kind": "shortcut"
   },
   {
     "command": "/delegate",
@@ -175,9 +225,19 @@
     "kind": "tool"
   },
   {
+    "command": "/disk",
+    "description": "Check disk space",
+    "kind": "shortcut"
+  },
+  {
     "command": "/disk_status",
     "description": "Disk free space + big consumers in her store",
     "kind": "tool"
+  },
+  {
+    "command": "/doc",
+    "description": "Create or inspect a document",
+    "kind": "shortcut"
   },
   {
     "command": "/doctor",
@@ -235,6 +295,11 @@
     "kind": "tool"
   },
   {
+    "command": "/exec",
+    "description": "Run an approved command",
+    "kind": "shortcut"
+  },
+  {
     "command": "/fetch",
     "description": "Fetch a webpage",
     "kind": "shortcut"
@@ -250,6 +315,11 @@
     "kind": "tool"
   },
   {
+    "command": "/findskills",
+    "description": "Search the available skills",
+    "kind": "shortcut"
+  },
+  {
     "command": "/forge",
     "description": "Build or manage an app",
     "kind": "shortcut"
@@ -263,6 +333,11 @@
     "command": "/gather_phone_source",
     "description": "Sync+map the NovaPhone source repo before phone-source work",
     "kind": "tool"
+  },
+  {
+    "command": "/gemini",
+    "description": "Start, stop, or inspect Gemini Live",
+    "kind": "shortcut"
   },
   {
     "command": "/generate_document",
@@ -340,8 +415,18 @@
     "kind": "shortcut"
   },
   {
+    "command": "/jobs",
+    "description": "List active and recent jobs",
+    "kind": "shortcut"
+  },
+  {
     "command": "/kill",
     "description": "Stop a process",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/knowledge",
+    "description": "Search Powers knowledge",
     "kind": "shortcut"
   },
   {
@@ -410,6 +495,11 @@
     "kind": "shortcut"
   },
   {
+    "command": "/m",
+    "description": "Select a model",
+    "kind": "shortcut"
+  },
+  {
     "command": "/memory",
     "description": "SisterMind memory (action: remember/recall/search/note/notes/stats/sync/governing/journal...; key/value/text)",
     "kind": "tool"
@@ -460,6 +550,16 @@
     "kind": "shortcut"
   },
   {
+    "command": "/or",
+    "description": "Switch to an OpenRouter model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/p",
+    "description": "Manage model provider",
+    "kind": "shortcut"
+  },
+  {
     "command": "/parallel",
     "description": "Run independent tasks in parallel",
     "kind": "shortcut"
@@ -500,6 +600,11 @@
     "kind": "tool"
   },
   {
+    "command": "/phone-source",
+    "description": "Inspect phone source",
+    "kind": "shortcut"
+  },
+  {
     "command": "/phonesource",
     "description": "Inspect phone source",
     "kind": "shortcut"
@@ -537,6 +642,11 @@
   {
     "command": "/queue",
     "description": "Show, clear, or add queued messages",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/rag",
+    "description": "Search local knowledge",
     "kind": "shortcut"
   },
   {
@@ -600,6 +710,11 @@
     "kind": "tool"
   },
   {
+    "command": "/route",
+    "description": "Route a task to a selected lane",
+    "kind": "shortcut"
+  },
+  {
     "command": "/run",
     "description": "Run a one-shot command",
     "kind": "shortcut"
@@ -650,9 +765,19 @@
     "kind": "tool"
   },
   {
+    "command": "/select",
+    "description": "Select a tool or action",
+    "kind": "shortcut"
+  },
+  {
     "command": "/self_heal",
     "description": "Inspect/preview/repair/rollback own Nova-Powers source (action: inspect/repair/rollback; file, target, replacement)",
     "kind": "tool"
+  },
+  {
+    "command": "/self-heal",
+    "description": "Inspect, repair, or roll back Powers source",
+    "kind": "shortcut"
   },
   {
     "command": "/selfheal",
@@ -680,6 +805,11 @@
     "kind": "shortcut"
   },
   {
+    "command": "/speak",
+    "description": "Speak text aloud",
+    "kind": "shortcut"
+  },
+  {
     "command": "/status",
     "description": "Show provider and model status",
     "kind": "shortcut"
@@ -687,6 +817,11 @@
   {
     "command": "/steer",
     "description": "Steer the current task",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/stop",
+    "description": "Stop the current task",
     "kind": "shortcut"
   },
   {
@@ -715,6 +850,11 @@
     "kind": "shortcut"
   },
   {
+    "command": "/task",
+    "description": "Run a task",
+    "kind": "shortcut"
+  },
+  {
     "command": "/test",
     "description": "Run and check a command",
     "kind": "shortcut"
@@ -740,9 +880,19 @@
     "kind": "tool"
   },
   {
+    "command": "/transcribe",
+    "description": "Transcribe audio",
+    "kind": "shortcut"
+  },
+  {
     "command": "/transcribe_audio",
     "description": "Transcribe audio with local Whisper (path)",
     "kind": "tool"
+  },
+  {
+    "command": "/use",
+    "description": "Use a named tool or skill",
+    "kind": "shortcut"
   },
   {
     "command": "/vault",
@@ -783,6 +933,11 @@
     "command": "/web_fetch",
     "description": "Fetch a URL page text (url)",
     "kind": "tool"
+  },
+  {
+    "command": "/whisper",
+    "description": "Transcribe audio with Whisper",
+    "kind": "shortcut"
   },
   {
     "command": "/window",

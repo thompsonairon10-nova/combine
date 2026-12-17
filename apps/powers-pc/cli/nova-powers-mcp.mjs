@@ -1,3 +1,67 @@
+import { execFile as runAdbProbe } from 'node:child_process';
+import { isIP } from 'node:net';
+import { resolveAdb as statusAdb } from './nova-adb-path.mjs';
+
+function readAdbStatus(args) {
+  return new Promise(resolve => runAdbProbe(statusAdb(), args, {timeout: 1200, maxBuffer: 65536, windowsHide: true, encoding: 'utf8'},
+    (error, stdout) => resolve(error ? '' : stdout)));
+}
+
+function normalizeIp(value) {
+  let text = String(value ?? '').trim().toLowerCase();
+  if (text.startsWith('[') && text.endsWith(']')) text = text.slice(1, -1);
+  return isIP(text) ? text : '';
+}
+
+function endpointHost(serial) {
+  const trimmed = String(serial || '').trim().replace(/\.$/, '');
+  const v6 = trimmed.match(/^\[([^\]]+)\]:\d+$/);
+  if (v6) return normalizeIp(v6[1]);
+  const m = trimmed.match(/^([^:]+):(\d+)$/);
+  return m ? normalizeIp(m[1]) : '';
+}
+
+function mdnsSerialName(serial) {
+  let name = String(serial || '').trim().replace(/\.$/, '');
+  if (!name.endsWith('._adb-tls-connect._tcp')) return '';
+  name = name.slice(0, -'._adb-tls-connect._tcp'.length).replace(/\s*\(\d+\)$/, '').trim();
+  return name;
+}
+
+export async function wirelessStatus(addresses, adbRunner = readAdbStatus) {
+  const local = new Set();
+  for (const value of Array.isArray(addresses) ? addresses.slice(0, 32) : []) {
+    const ip = normalizeIp(value);
+    if (ip) local.add(ip);
+  }
+  if (!local.size) return false;
+  try {
+    const devices = await adbRunner(['devices']);
+    const names = new Set();
+    for (const line of String(devices || '').split(/\r?\n/)) {
+      const row = line.trim();
+      if (!row || row.startsWith('List of devices')) continue;
+      const parts = row.split(/\s+/);
+      const state = parts.pop();
+      if (state !== 'device') continue;
+      const serial = parts.join(' ').trim();
+      if (local.has(endpointHost(serial))) return true;
+      const mdns = mdnsSerialName(serial);
+      if (mdns) names.add(mdns);
+    }
+    if (!names.size) return false;
+    const services = await adbRunner(['mdns', 'services']);
+    return String(services || '').split(/\r?\n/).some(line => {
+      const m = line.trim().match(/^(.*?)\s+(_adb-tls-connect\._tcp\.?)\s+(\S+)$/);
+      if (!m) return false;
+      const name = m[1].replace(/\s*\(\d+\)$/, '').trim();
+      return names.has(name) && local.has(endpointHost(m[3]));
+    });
+  } catch {
+    return false;
+  }
+}
+
 import http from 'node:http';
 import { verificationEvidence } from './nova-verification-evidence.mjs';
 import crypto from 'node:crypto';
@@ -285,7 +349,11 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       });
     }
     if (message.method === 'tools/list') return reply({ tools: mcpTools() });
-    if (message.method === 'ping') return reply({});
+    if (message.method === 'ping') {
+      const addresses = message.params?._meta?.novaPhoneIPv4;
+      if (!Array.isArray(addresses)) return reply({});
+      return wirelessStatus(addresses).then(wireless => reply({ wireless }), () => reply({ wireless: false }));
+    }
     if (message.method === 'resources/list') return reply({ resources: [] });
     if (message.method === 'resources/templates/list') return reply({ resourceTemplates: [] });
     if (message.method === 'resources/read') return fail(-32602, 'Nova-Powers PC offers no resources; use tools/list to discover tools.');
