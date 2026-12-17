@@ -31,6 +31,26 @@ package com.nova.agent
  */
 object NovaShowMe {
 
+    private val DIAGRAM_TASK_TERMS = listOf(
+        "project", "plan", "breakdown", "workflow", "work flow", "architecture",
+        "process", "roadmap", "system", "how it works", "steps", "data flow",
+        "decision tree", "timeline", "sequence", "dependencies"
+    )
+
+    /** Multi-step or structural explanations benefit from an inline drawn diagram. */
+    fun isDiagramTask(text: String): Boolean {
+        if (text.isBlank()) return false
+        val t = text.lowercase()
+        val asksForExplanation = listOf("plan", "break", "explain", "map", "show", "design", "organize", "compare", "outline", "diagram")
+            .any { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(t) }
+        val subject = DIAGRAM_TASK_TERMS.any { containsDesignTerm(t, it) }
+        return (asksForExplanation && subject) || containsDesignTerm(t, "diagram") || containsDesignTerm(t, "flowchart")
+    }
+
+    /** Standing chat behavior: diagrams are inline, concise, and rendered as SVG HTML. */
+    const val DIAGRAM_CHAT_PROMPT: String =
+        "\n\nDiagram design for chat: proactively include a concise visual diagram inline in your reply when it makes a project breakdown, multi-step plan, workflow, architecture, comparison, timeline, or system explanation easier to understand. Do this without waiting for the owner to ask. Keep the diagram focused and pair it with brief plain-language context; skip it for simple answers or when it adds no clarity. This chat renders diagrams as an inline HTML preview card: use exactly one self-contained fenced html block containing accessible, responsive, drawn SVG with a clear title, readable labels, and sensible contrast. Never emit Mermaid or diagram source as a code block, and do not use external libraries or network resources. For ordinary chat explanations, place prose before or after the diagram block; reserve a full-page diagram with controls for when the owner asks for an interactive diagram or preview."
+
     private val WEB_BUILD_TERMS = listOf(
         "website", "web site", "webpage", "web page", "landing page",
         "html", "app ui", "app screen", "dashboard", "interface", "prototype",

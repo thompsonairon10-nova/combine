@@ -933,6 +933,7 @@ object NovaSkillShelf {
             // task so every build receives direction, implementation, and
             // motion guidance without loading the full catalog.
             val webBuild = NovaShowMe.isWebBuild(jobText)
+            val diagramTask = NovaShowMe.isDiagramTask(jobText)
             val webSkills: List<String> = when {
                 !webBuild -> emptyList()
                 NovaShowMe.isAppDesignTask(jobText) && NovaShowMe.isReviewTask(jobText) -> listOf(
@@ -951,7 +952,10 @@ object NovaSkillShelf {
                     "frontend-design", "ux-usability-foundations", "ui-visual-composition"
                 )
             }
-            val libHits = if (webBuild) {
+            val libHits = if (diagramTask) {
+                (listOf("diagram-design") + webSkills)
+                    .mapNotNull { name -> NovaSkillCore.libraryEntry(library(ctx), name) }
+            } else if (webBuild) {
                 webSkills.mapNotNull { name -> NovaSkillCore.libraryEntry(library(ctx), name) }
             } else if (rides < 2) {
                 NovaSkillCore.matchLibrary(jobText, library(ctx), limit = 2 - rides)

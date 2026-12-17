@@ -226,6 +226,13 @@
    "source": "skills/productivity/device-data"
   },
   {
+   "name": "diagram-design",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Design clear inline diagrams for plans, projects and workflows.",
+   "source": "skills/creative/diagram-design"
+  },
+  {
    "name": "document-to-action-items",
    "family": "Productivity",
    "tier": "bundled",

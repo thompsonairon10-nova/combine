@@ -27,6 +27,8 @@ Nova ships three additional design references in `assets/skills/creative`:
 
 `NovaSkillShelf` routes mobile app design requests through the app-design, usability, and composition skills; web design and review requests receive the matching web, usability, composition, and motion guidance. Keep the request's target clear: a standalone interactive HTML preview demonstrates a design, while a request to change Nova's shipped screen must modify the existing native Android UI and preserve its behavior.
 
+For chat explanations, `NovaShowMe` adds standing diagram guidance to the assistant prompt and routes project plans, workflows, architecture, and other structural questions through the bundled `diagram-design` skill. The chat displays drawn SVG inside the existing HTML preview card; Mermaid source is not rendered as a diagram here. Keep diagrams concise and inline when they clarify the answer, and omit them for simple replies. Catalogue and library indexes are maintained with the bundled skill files.
+
 Sources: [Appllama app design](https://github.com/Appllama/appllama-skills/tree/main/skills/appllama-app-design-skill), [UX Usability Foundations](https://github.com/hueyexe/frontend-agent-skills/tree/main/ux-usability-foundations), and [UI Visual Composition](https://github.com/hueyexe/frontend-agent-skills/tree/main/ui-visual-composition). Their MIT license files ship beside each skill.
 
 ## Current implementation boundary
