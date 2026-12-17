@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.244 (vc336): baked OpenCode pairing too (opencode-origin + opencode-token session slots, minted fresh per build) alongside the vc312 baked Powers pairing; installs auto-pair both links. -->
+<!-- Nova Combine 15.5.246 (vc338): baked OpenCode pairing too (opencode-origin + opencode-token session slots, minted fresh per build) alongside the vc312 baked Powers pairing; installs auto-pair both links. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="337"
-    android:versionName="15.5.245">
+    android:versionCode="338"
+    android:versionName="15.5.246">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
