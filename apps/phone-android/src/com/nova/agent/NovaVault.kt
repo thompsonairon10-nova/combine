@@ -369,8 +369,13 @@ object NovaVault {
      * chain, turn dispatch, brain-card adoption) read this,
      * never plainKey-non-empty, for provider slots.
      */
-    fun keyUsable(slot: String): Boolean =
-        plainKey(slot).isNotEmpty() && !keyDead(slot)
+    fun keyUsable(slot: String): Boolean {
+        if (plainKey(slot).isEmpty()) return false
+        val dead = deadRecord(slot) ?: return true
+        // A provider rejection may be temporary. Retry after five minutes;
+        // the normal successful-call path clears the recorded failure.
+        return System.currentTimeMillis() - dead.second >= 5 * 60 * 1000L
+    }
 
     /** The masked one-line key status for settings surfaces. */
     private val SLOT_LABELS = mapOf(

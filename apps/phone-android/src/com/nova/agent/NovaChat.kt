@@ -12515,6 +12515,7 @@ object NovaChat {
         val now = System.currentTimeMillis()
         val damped = ceiling && NovaBrains.talkCeilingToldToday(now)
         val lead = if (damped) "" else NovaFailureTell.brainFailureLine(cloudErr) + "\n\n"
+        NovaJournal.write("brain", "failure", cloudErr.take(300))
         if (ceiling && !damped) NovaBrains.markTalkCeilingTold(now)
         // AUTO-RESUME: the unavailable settle is the brain
         // road speaking, not an answer — a resume chain
