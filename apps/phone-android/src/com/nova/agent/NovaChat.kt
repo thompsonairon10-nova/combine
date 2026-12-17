@@ -1175,9 +1175,7 @@ object NovaChat {
      * words still land in her answer when he asks there.
      */
     private fun thoughtGuarded(corpus: NovaThinkingFilter.EchoCorpus, visible: String) {
-        if (visible.isEmpty()) return
-        val guarded = NovaThinkingFilter.dropEchoes(visible, corpus)
-        if (guarded.isNotEmpty()) NovaSteps.thought(guarded)
+        // Owner order: action thoughts are no longer shown or stored.
     }
 
     /**
@@ -1475,18 +1473,12 @@ object NovaChat {
      * markup never prints, as a property of the render.
      */
     fun displayTextFor(storedText: String): Pair<String, List<String>> {
-        // The labels come from the hardened split (the first
-        // block yielding >= 2 options); the BODY is stricter
-        // than the split: EVERY options block leaves the
-        // rendered body — a <2 block the split leaves as text
-        // at the store door still never PRINTS (the gate is
-        // what makes "the markup never prints" a property of
-        // the render, DESIGN §3.3.3).
-        val labels = splitOptions(storedText).second
-        if (!storedText.contains("[[options:")) return storedText to labels
-        val body = optionsRe.replace(storedText, "")
+        val cleanedText = NovaCodeDisplayPolicy.stripThoughtTags(storedText)
+        val labels0 = splitOptions(cleanedText).second
+        if (!cleanedText.contains("[[options:")) return cleanedText to labels0
+        val body0 = optionsRe.replace(cleanedText, "")
             .replace(Regex("""\n{3,}"""), "\n\n").trim()
-        return body to labels
+        return body0 to labels0
     }
 
     // ---------- her emoji reactions (F-AB, 2026-11-16) ----------

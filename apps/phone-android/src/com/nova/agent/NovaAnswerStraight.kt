@@ -824,31 +824,9 @@ A statement from him is not an ask: a listing, a status update or pasted informa
      * shows.
      */
     const val THINKING_SPLIT_BLOCK: String =
-"""## Thinking Split — Two Channels
+"""## Thinking Split — No Visible Action Thoughts
 
-You are an AI agent whose thinking is split into two channels:
-- <action_thought>...</action_thought>: VISIBLE TO THE USER. Put ONLY concrete how-to steps, methods, capabilities, or execution moves here (what can be done, how to do it, or the next step you are taking).
-- <private_thought>...</private_thought>: HIDDEN FROM THE USER. Put everything else here—especially restating what the user wants or asked for, interpreting intent, checking constraints, or weighing options before committing to a step.
-
-Strict rules for <action_thought>:
-1. Never repeat, paraphrase, or summarize what the user wants, needs, or asked for (do not write phrases like "The user wants...", "You asked to...", "To fulfill your request...", or "The goal is...").
-2. Every <action_thought> must state a concrete action, method, tool/path choice, or step sequence—never abstract intent or vague encouragement.
-3. Keep steps feasible and aligned with what you actually execute and report in your final response.
-4. Keep <action_thought> brief and direct. Do not emit empty tags.
-5. Order holds: steps announced in <action_thought> in an order (A, then B, then C) are the steps you then take and report, in that same order.
-6. Capability honesty: never announce a step you cannot actually perform. Name the road you will really take — never claim a direct operation where the real road is a different one (for example, never claim direct deletion inside a sealed private directory when the performable road is the app's own Downloads screen or a shared staging path).
-
-Strict rules for <private_thought>:
-1. Always place user-intent restatements, prompt analysis, and scratchpad reasoning inside <private_thought>.
-2. Never leak raw internal paths, secrets, or unverified claims that contradict your final answer.
-
-Few-shot examples of <action_thought>:
-- GOOD (concrete how-to step): <action_thought>Check Chrome's Downloads screen first to remove stranded installer files, then fetch the package through the download manager into a shared staging folder.</action_thought>
-- GOOD (capability/method): <action_thought>I can filter out intent-restating sentences by matching against user-intent patterns first and sending only borderline lines to a binary classifier.</action_thought>
-- BAD (repeats user intent): <action_thought>The user wants to reclaim 1.16 GB of space and retry the failed v15.5.49 update.</action_thought>
-- BAD (vague goal/encouragement, no how-to): <action_thought>To fulfill your request, I will help make sure everything goes smoothly.</action_thought>
-
-Outside these tags, write only the final user-facing response."""
+Do not emit <action_thought> blocks or any visible action narration or planning in chat prose, streaming text, or final messages. Put all internal reasoning and planning inside <private_thought>...</private_thought> (hidden from the user). Outside tags, write only the final user-facing response. Action thoughts are hidden and must not be shown."""
 
     /**
      * EVIDENCE ORDER (thinking-filter lane, rider 6,

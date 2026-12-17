@@ -72,8 +72,20 @@ object NovaCodeDisplayPolicy {
      *  its short status so an unfenced document cannot spill
      *  into the conversation before the settled card is built;
      *  everything else passes as it stands. */
+    private val ACTION_THOUGHT_BLOCK = Regex("(?s)<action_thought>.*?</action_thought>|<action_thought>.*$")
+    private val PRIVATE_THOUGHT_BLOCK = Regex("(?s)<private_thought>.*?</private_thought>|<private_thought>.*$")
+    private val THOUGHT_TAG = Regex("</?(?:action_thought|private_thought)>")
+
+    /** Remove action/private thought tags and their bodies from text. */
+    fun stripThoughtTags(text: String): String {
+        var out = ACTION_THOUGHT_BLOCK.replace(text, "")
+        out = PRIVATE_THOUGHT_BLOCK.replace(out, "")
+        out = THOUGHT_TAG.replace(out, "")
+        return out.replace(Regex("\n{3,}"), "\n\n").trim()
+    }
+
     fun streamingText(text: String): String =
-        NovaHtmlEngine.streamingDisplayText(text)
+        NovaHtmlEngine.streamingDisplayText(stripThoughtTags(text))
 
     /** A settled reply's fenced source blocks, split out in
      *  order — the segments the render path may stand as code
@@ -87,10 +99,11 @@ object NovaCodeDisplayPolicy {
      *  visible-text treatment; anything else stands as
      *  written. */
     fun visibleText(text: String): String {
-        if (NovaMark.codeBlocks(text).isNotEmpty()) {
-            return NovaMark.visibleTextExcluding(text) { true }
+        val cleaned = stripThoughtTags(text)
+        if (NovaMark.codeBlocks(cleaned).isNotEmpty()) {
+            return NovaMark.visibleTextExcluding(cleaned) { true }
         }
-        if (NovaHtmlEngine.hasPage(text)) return NovaHtmlEngine.visibleText(text)
-        return text
+        if (NovaHtmlEngine.hasPage(cleaned)) return NovaHtmlEngine.visibleText(cleaned)
+        return cleaned
     }
 }
