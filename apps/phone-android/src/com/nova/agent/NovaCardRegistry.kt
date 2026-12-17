@@ -334,6 +334,85 @@ object NovaCardMotion {
      *  card's own children move, in order and with their
      *  layout params, into the inner block; nothing is added
      *  to or removed from the card's content. */
+
+
+    private val brandBlue = Color.rgb(59, 130, 246)
+    private val brandBlueLight = Color.rgb(96, 165, 250)
+    private val brandInk = Color.rgb(242, 246, 255)
+
+    private fun brandToken(act: NovaMainActivity): Drawable {
+        val disc = GradientDrawable()
+        disc.shape = GradientDrawable.OVAL
+        disc.setColors(intArrayOf(Color.rgb(30, 64, 175), Color.rgb(5, 10, 25)))
+        disc.setStroke(NovaUi.dp(act, 2), brandBlueLight)
+        val groove = GradientDrawable()
+        groove.shape = GradientDrawable.OVAL
+        groove.setColor(Color.TRANSPARENT)
+        groove.setStroke(NovaUi.dp(act, 1), Color.argb(170, 196, 181, 253))
+        val layers = LayerDrawable(arrayOf(disc, groove))
+        val inset = NovaUi.dp(act, 5)
+        layers.setLayerInset(1, inset, inset, inset, inset)
+        return layers
+    }
+
+    private fun brandInner(act: NovaMainActivity): Drawable {
+        val ground = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(7, 12, 26), Color.rgb(4, 7, 15))
+        )
+        ground.cornerRadius = NovaUi.dp(act, 12).toFloat()
+        ground.setStroke(NovaUi.dp(act, 1), Color.argb(130, 96, 165, 250))
+        return ground
+    }
+
+    private fun novaBrandCard(act: NovaMainActivity): Drawable {
+        fun dp(v: Int): Int = NovaUi.dp(act, v)
+        val body = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(17, 24, 48), Color.rgb(6, 10, 22), Color.rgb(2, 4, 10))
+        ).apply { cornerRadius = dp(20).toFloat() }
+        val frame = GradientDrawable()
+        frame.setColor(Color.TRANSPARENT)
+        frame.cornerRadius = dp(14).toFloat()
+        frame.setStroke(dp(1), Color.argb(180, 96, 165, 250))
+        val stripe = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(brandBlue, Color.rgb(245, 248, 255), Color.rgb(196, 181, 253))
+        )
+        stripe.cornerRadius = dp(2).toFloat()
+        val baseStrip = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(37, 99, 235), Color.rgb(30, 58, 138))
+        )
+        baseStrip.cornerRadius = dp(2).toFloat()
+        val edge = GradientDrawable()
+        edge.setColors(intArrayOf(brandBlueLight, brandBlue))
+        edge.cornerRadius = dp(2).toFloat()
+        val layers = LayerDrawable(arrayOf(body, frame, stripe, baseStrip, edge))
+        layers.setLayerInset(1, dp(9), dp(9), dp(9), dp(9))
+        layers.setLayerGravity(2, Gravity.TOP or Gravity.FILL_HORIZONTAL)
+        layers.setLayerHeight(2, dp(5))
+        layers.setLayerInsetLeft(2, dp(22)); layers.setLayerInsetRight(2, dp(22)); layers.setLayerInsetTop(2, dp(3))
+        layers.setLayerGravity(3, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL)
+        layers.setLayerHeight(3, dp(12))
+        layers.setLayerInsetLeft(3, dp(22)); layers.setLayerInsetRight(3, dp(22)); layers.setLayerInsetBottom(3, dp(3))
+        layers.setLayerGravity(4, Gravity.LEFT or Gravity.FILL_VERTICAL)
+        layers.setLayerWidth(4, dp(4))
+        layers.setLayerInsetTop(4, dp(14)); layers.setLayerInsetBottom(4, dp(14))
+        return layers
+    }
+
+    private var markCache: android.graphics.Bitmap? = null
+    private var markTried: Boolean = false
+    private fun novaMarkBitmap(act: NovaMainActivity): android.graphics.Bitmap? {
+        if (markTried) return markCache
+        markTried = true
+        markCache = try {
+            act.assets.open("nova-header-mark.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) { null }
+        return markCache
+    }
+
     fun applySkin(act: NovaMainActivity, kind: String, view: View): View {
         val skin = skinFor(kind)
         val root = view as? LinearLayout ?: LinearLayout(act).apply {
@@ -343,7 +422,8 @@ object NovaCardMotion {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        root.background = galleryCard(act, skin.accent)
+        val brand = kind == "decision"
+        root.background = if (brand) novaBrandCard(act) else galleryCard(act, skin.accent)
         root.setPadding(
             NovaUi.dp(act, 12), NovaUi.dp(act, 12),
             NovaUi.dp(act, 12), NovaUi.dp(act, 12)
@@ -363,7 +443,8 @@ object NovaCardMotion {
         val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, harlemCream, bold = true)
         tile.gravity = Gravity.CENTER
         tile.typeface = poster
-        tile.background = vinylToken(act, skin.accent)
+        if (brand) tile.setTextColor(brandInk)
+        tile.background = if (brand) brandToken(act) else vinylToken(act, skin.accent)
         val tileLp = LinearLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
         tileLp.rightMargin = NovaUi.dp(act, 9)
         header.addView(tile, tileLp)
@@ -378,11 +459,25 @@ object NovaCardMotion {
             NovaUi.dp(act, 10), NovaUi.dp(act, 4),
             NovaUi.dp(act, 10), NovaUi.dp(act, 4)
         )
-        pill.background = NovaUi.rounded(
+        pill.background = if (brand) NovaUi.rounded(
+            Color.rgb(15, 37, 82), 6, act, Color.argb(220, 96, 165, 250)
+        ) else NovaUi.rounded(
             harlemSignGreen, 6, act,
             Color.argb(220, 255, 248, 231)
         )
+        if (brand) pill.setTextColor(brandInk)
         header.addView(pill)
+        val mark = novaMarkBitmap(act)?.let { bmp ->
+            android.widget.ImageView(act).apply {
+                setImageBitmap(bmp)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            }
+        }
+        if (mark != null) {
+            val mlp = LinearLayout.LayoutParams(NovaUi.dp(act, 28), NovaUi.dp(act, 28))
+            mlp.leftMargin = NovaUi.dp(act, 7)
+            header.addView(mark, mlp)
+        }
         val headerLp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -392,7 +487,7 @@ object NovaCardMotion {
         if (root.childCount > 0) {
             val inner = LinearLayout(act)
             inner.orientation = LinearLayout.VERTICAL
-            inner.background = innerGround(act)
+            inner.background = if (brand) brandInner(act) else innerGround(act)
             inner.setPadding(
                 NovaUi.dp(act, 10), NovaUi.dp(act, 10),
                 NovaUi.dp(act, 10), NovaUi.dp(act, 10)
