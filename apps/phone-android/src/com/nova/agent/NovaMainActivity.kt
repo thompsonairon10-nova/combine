@@ -1665,7 +1665,11 @@ open class NovaMainActivity : Activity() {
     // Only public action summaries and conversation messages appear in Powers.
     private val pcTermProgressIds = mutableMapOf<String, MutableSet<String>>()
     private val pcTermLastFrame = mutableMapOf<String, String>()
-    private val pcTermLastUser = mutableMapOf<String, String>()
+    private val pcTermAssistantEchoes = NovaTerminalAssistantEchoSuppressor()
+    // A phone-sent message is painted locally before the Mac mirror echoes it.
+    // Keep a short, bounded per-session fingerprint window so duplicate mirror
+    // lines stay hidden even when the server replays the same echo more than once.
+    private val pcTermLocalEchoes = NovaTerminalEchoSuppressor()
     private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
 
 
@@ -1761,7 +1765,7 @@ open class NovaMainActivity : Activity() {
             pcTermModel.clear()
             pcTermProgressIds.remove(pcTermSessionId)
             pcTermLastFrame.remove(pcTermSessionId)
-            pcTermLastUser.remove(pcTermSessionId)
+            pcTermLocalEchoes.clear(pcTermSessionId)
             pcTermOut?.text = ""
             pcTermBubbleState = NovaTerminalBubble.finish()
             updatePcTermStepBubble()
@@ -2284,14 +2288,18 @@ open class NovaMainActivity : Activity() {
                     if (body.isNotEmpty()) {
                         pcTermModel.add(Pair(1, "$agent › $body"))
                         pcTermLastFrame[pcTermSessionId] = body.lineSequence().first()
+                        pcTermAssistantEchoes.remember(pcTermSessionId, body, android.os.SystemClock.uptimeMillis())
                     }
                 }
                 while (pcTermModel.size > 400) pcTermModel.removeAt(0)
                 return
             }
+            if (pcTermAssistantEchoes.shouldSuppress(
+                    pcTermSessionId, clean, android.os.SystemClock.uptimeMillis())) return
             if (clean.startsWith("Phone ›")) {
                 val body = pcTermStripHeading(clean).trim()
-                if (body.isNotEmpty() && pcTermLastUser.remove(pcTermSessionId) != body)
+                if (body.isNotEmpty() && !pcTermLocalEchoes.shouldSuppress(
+                        pcTermSessionId, body, android.os.SystemClock.uptimeMillis()))
                     pcTermModel.add(Pair(2, "You › $body"))
                 return
             }
@@ -2558,14 +2566,13 @@ open class NovaMainActivity : Activity() {
                     labels
                 ) { which ->
                     val cmd = commands.getOrNull(which) ?: return@showPcTermSearchDialog
-                    val session = pcTermSessionId
                     val label = labels[which]
-                    val routed = if (session == "powers") {
-                        if (cmd == "/local") "[ctrl] model local"
-                        else "[ctrl] model openrouter " + cmd.removePrefix("/openrouter ")
-                    } else cmd
+                    // The picker controls Mac Powers from every terminal tab.
+                    // Send the existing Powers slash command into its canonical
+                    // session; shell tabs must never consume model-selection text.
+                    val routed = cmd
                     Thread {
-                        val sent = NovaPcTerminal.termSend(this, routed, session)
+                        val sent = NovaPcTerminal.termSend(this, routed, "powers")
                         runOnUiThread {
                             appendPcTerm(if (sent) "⛭ model requested → $label\n"
                                 else "[model selection not sent — Powers terminal is unreachable]\n")
@@ -2692,13 +2699,14 @@ open class NovaMainActivity : Activity() {
         val session = pcTermSessionId
         if (pcTermIsConversation()) {
             pcTermLastFrame.remove(session)
-            pcTermLastUser[session] = line.lineSequence().first()
+            pcTermLocalEchoes.remember(session, line, android.os.SystemClock.uptimeMillis())
             pcTermModel.add(Pair(2, "You › $line"))
             renderPcTerm()
         } else appendPcTerm("❯ $line\n")
         Thread {
             val ok = NovaPcTerminal.termSend(this, line, session)
             if (!ok) runOnUiThread {
+                pcTermLocalEchoes.forget(session, line)
                 pcTermBubbleState = NovaTerminalBubble.finish()
                 updatePcTermStepBubble()
                 if (pcTermSessionId == session && pcTermIsConversation()) {
@@ -7945,6 +7953,8 @@ open class NovaMainActivity : Activity() {
     private var chatItems: List<NovaChatListModel.Item> = emptyList()
     private var chatItemsChatId: String = ""
     private var chatMsgById: Map<Long, JSONObject> = emptyMap()
+    private val pendingActionCardRise = mutableSetOf<Long>()
+    private val risenActionCardIds = LinkedHashSet<Long>()
     private var chatContentRangeSeen = -1
     // vc93 A2-13: the dead MESSAGE_BLOCK_GAP_DP constant is
     // DELETED — it claimed a 24dp inter-block gap (12 + 12)
@@ -7953,8 +7963,6 @@ open class NovaMainActivity : Activity() {
     // setPadding site in messageView, which is now the only
     // statement of the number.
 
-    private val pendingActionCardRise = mutableSetOf<Long>()
-    private val risenActionCardIds = LinkedHashSet<Long>()
     /** Land dictated text in the composer (her Whisper
      *  ear's landing): append
      *  to the draft — dictation must never silently eat words
@@ -8738,16 +8746,8 @@ open class NovaMainActivity : Activity() {
         // here touches the view's scroll state at all.
         val input = chatModelInput(msgs, turnLive)
         val newItems = NovaChatListModel.buildItems(input)
-        val ops = NovaChatListModel.diff(chatItemsChatId, chatItems, input.chatId, newItems)
-        chatItems = newItems
-        chatItemsChatId = input.chatId
-        chatAdapter?.applyOps(ops)
-        // vc214 amendment §STEPS: the rail's pace scheduler —
-        // while the STEPS item stands and a line is still to
-        // land, one delayed render is kept for the next
-        // landing instant (the stamp keeps a burst of renders
         val sameChat = chatItemsChatId == input.chatId
-        // from queueing duplicates). The render it fires is
+        val ops = NovaChatListModel.diff(chatItemsChatId, chatItems, input.chatId, newItems)
         if (!sameChat) {
             pendingActionCardRise.clear()
             risenActionCardIds.clear()
@@ -8766,6 +8766,14 @@ open class NovaMainActivity : Activity() {
                 }
             }
         }
+        chatItems = newItems
+        chatItemsChatId = input.chatId
+        chatAdapter?.applyOps(ops)
+        // vc214 amendment §STEPS: the rail's pace scheduler —
+        // while the STEPS item stands and a line is still to
+        // land, one delayed render is kept for the next
+        // landing instant (the stamp keeps a burst of renders
+        // from queueing duplicates). The render it fires is
         // the ordinary chat render; the item's version folds
         // the visible-line count, so the landing lands as the
         // item's Change and nothing else moves.
@@ -9285,14 +9293,6 @@ open class NovaMainActivity : Activity() {
     // Owner order 2026-12-13: cards OFF in chat - plain rows now, no skin/surface.
     private fun styledCard(kind: String, view: View): View = view
 
-    private fun buildChatItemView(item: NovaChatListModel.Item): View {
-        val built = when (item.kind) {
-            NovaChatListModel.Kind.HELLO -> {
-                // Appearance build: buildItems no longer emits
-                // HELLO (the empty-chat greeting line is removed
-                // — owner order 2026-11-24 13:56 EST); the arm
-                // stands so the kind's id space stays valid, and
-                // binds an empty view if a stale item ever came.
     private fun isActionChatItem(item: NovaChatListModel.Item): Boolean {
         if (item.kind in setOf(
                 NovaChatListModel.Kind.ASK, NovaChatListModel.Kind.MANNER,
@@ -9309,6 +9309,14 @@ open class NovaMainActivity : Activity() {
         ).any { key -> message.optJSONObject(key) != null }
     }
 
+    private fun buildChatItemView(item: NovaChatListModel.Item): View {
+        val built = when (item.kind) {
+            NovaChatListModel.Kind.HELLO -> {
+                // Appearance build: buildItems no longer emits
+                // HELLO (the empty-chat greeting line is removed
+                // — owner order 2026-11-24 13:56 EST); the arm
+                // stands so the kind's id space stays valid, and
+                // binds an empty view if a stale item ever came.
                 View(this)
             }
             NovaChatListModel.Kind.MESSAGE -> {
@@ -9419,6 +9427,8 @@ open class NovaMainActivity : Activity() {
                 diffBox
             }
         }
+        if (pendingActionCardRise.remove(item.id)) NovaCards.raiseActionCard(this, built)
+        return built
     }
 
     /**
@@ -9427,8 +9437,6 @@ open class NovaMainActivity : Activity() {
      * standing state renderChat reconciles. The per-message
      * version stamp is the only per-row work, and it is
      * arithmetic over fields messageView would read anyway —
-        if (pendingActionCardRise.remove(item.id)) NovaCards.raiseActionCard(this, built)
-        return built
      * no tokenization, no decoding, no view construction
      * (the Stage A caches keep even a bind's cost down).
      */
@@ -9760,14 +9768,6 @@ open class NovaMainActivity : Activity() {
      *  unchanged: website URLs and bare domains open the
      *  browser, phone numbers the dialer, emails the mail
      *  client, on BOTH sides' bodies. */
-    private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
-        // vc206 (Section D): every chat body size rides his font
-        // scale through this seam (NovaSettingsLook.fontScale;
-        // 1.0 = today's exact sizes, the default).
-        val tv = NovaUi.text(this, s, sizeSp * NovaSettingsLook.fontScale(), color)
-        tv.setTextIsSelectable(true)
-        tv.setLineSpacing(0f, lineHeightMult)
-        if (markedUp) {
     private fun chatLinkSpan(target: String): android.text.style.ClickableSpan = object : android.text.style.ClickableSpan() {
         override fun onClick(widget: View) {
             if (target.startsWith("copy-command:")) {
@@ -9816,6 +9816,14 @@ open class NovaMainActivity : Activity() {
         return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
     }
 
+    private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
+        // vc206 (Section D): every chat body size rides his font
+        // scale through this seam (NovaSettingsLook.fontScale;
+        // 1.0 = today's exact sizes, the default).
+        val tv = NovaUi.text(this, s, sizeSp * NovaSettingsLook.fontScale(), color)
+        tv.setTextIsSelectable(true)
+        tv.setLineSpacing(0f, lineHeightMult)
+        if (markedUp) {
             // vc88 CHANGE 23(i): HER messages render through
             // NovaMark — her **bold** and [label](url) markup
             // become spans and no marker survives as literal
@@ -9836,6 +9844,9 @@ open class NovaMainActivity : Activity() {
             val spanned = markedBodyCache[s.length * 31 + s.hashCode()] ?: NovaMark.apply(s).also {
                 markedBodyCache[s.length * 31 + s.hashCode()] = it
             }
+            // Links open their matching app; recognized inline terminal commands
+            // copy for safe pasting and never execute from a chat tap.
+            val hasLinks = activateChatLinks(spanned, s)
             tv.text = spanned
             if (hasLinks) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -9844,9 +9855,6 @@ open class NovaMainActivity : Activity() {
             return tv
         }
         val links = NovaLinkify.findLinks(s)
-            // Links open their matching app; recognized inline terminal commands
-            // copy for safe pasting and never execute from a chat tap.
-            val hasLinks = activateChatLinks(spanned, s)
         if (links.isNotEmpty()) {
             val spanned = android.text.SpannableString(s)
             for (span in links) {
@@ -9941,24 +9949,24 @@ open class NovaMainActivity : Activity() {
             sb.setSpan(android.text.style.ForegroundColorSpan(NovaTheme.syntaxColor(run.kind)),
                 run.start, run.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
+        if (terminalBlock) {
+            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         body.text = sb
         body.setTextIsSelectable(true)
+        if (terminalBlock) {
+            body.setLinkTextColor(NovaTheme.linkInk())
+            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
         val scroll = android.widget.ScrollView(this)
         scroll.addView(body)
         box.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 200)))
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
-        if (terminalBlock) {
-            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
         row.setPadding(0, NovaUi.dp(this, 8), 0, 0)
         row.minimumHeight = NovaUi.dp(this, 40)
-        if (terminalBlock) {
-            body.setLinkTextColor(NovaTheme.linkInk())
-            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
-        }
         fun pill(label: String, act: () -> Unit) {
             val v = NovaUi.text(this, label, 12f, theme.muted)
             v.background = borderedPillDrawable()

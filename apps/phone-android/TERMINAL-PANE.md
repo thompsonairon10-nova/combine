@@ -1,7 +1,7 @@
 # Nova phone terminal pane
 
-The phone source in this directory follows the local Nova v15.5.222
-(vc314) project. The native terminal pane displays Powers and shell
+The phone source in this directory follows the local Nova v15.5.238
+(vc330) project. The native terminal pane displays Powers and shell
 session tabs. The PC terminal remains the source of mirrored output.
 
 ## History behavior
@@ -13,6 +13,13 @@ session tabs. The PC terminal remains the source of mirrored output.
   The cursor advances after the corresponding lines are applied.
 - Failed polls retry from the last accepted cursor. A fresh poll shows
   the recent tail; a detected server clear resets the local cursor.
+- Phone-sent conversation lines render locally once. Matching `Phone ›`
+  mirror echoes are suppressed per session for 30 seconds, including
+  repeated frames. Clearing the session clears its echo state.
+- The model picker always targets the Mac Powers session from any phone
+  terminal tab. It sends the existing `/openrouter` or `/local` command;
+  the Mac stores the selection and applies it to the next Powers request.
+  Shell tabs and Nova's main chat model remain separate.
 
 ## Verification
 
@@ -22,7 +29,8 @@ From the Combine root, run:
 python3 apps/phone-android/tests/test_phone_terminal_history_contract.py
 ```
 
-These four source checks cover lifecycle wiring. Kotlin compilation
+These six source checks cover lifecycle and model-picker wiring. The terminal
+echo suppressor has a host-side fixture. Kotlin compilation
 also checks the synchronized source against the Nova Android toolchain.
 Rendering and reconnection require device verification.
 

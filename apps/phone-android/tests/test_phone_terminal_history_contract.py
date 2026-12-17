@@ -43,6 +43,21 @@ class TerminalHistoryContract(unittest.TestCase):
         self.assertIn("pcTermGen++", body)
         self.assertIn("pcTermStashCurrent()", body)
 
+    def test_phone_message_echo_is_suppressed_by_session(self):
+        self.assertIn("pcTermLocalEchoes.remember(session, line", SOURCE)
+        self.assertIn("pcTermLocalEchoes.shouldSuppress(", SOURCE)
+        self.assertIn("pcTermSessionId, body", SOURCE)
+        self.assertIn("pcTermLocalEchoes.clear(pcTermSessionId)", SOURCE)
+
+    def test_assistant_plain_text_echo_is_hidden_after_chat_frame(self):
+        self.assertIn("pcTermAssistantEchoes.remember(pcTermSessionId, body", SOURCE)
+        self.assertIn("pcTermAssistantEchoes.shouldSuppress(", SOURCE)
+
+    def test_model_picker_always_targets_mac_powers_session(self):
+        body = section("private fun showPcTermModels()", "private fun showPcTermCommands()")
+        self.assertIn('NovaPcTerminal.termSend(this, routed, "powers")', body)
+        self.assertNotIn("[ctrl] model", body)
+
 
 if __name__ == "__main__":
     unittest.main()

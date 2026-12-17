@@ -17,7 +17,7 @@ import { execFile, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { randomBytes } from 'node:crypto';
-import { parseSharedModelCommand, writeTerminalModelSelection } from '../cli/nova-terminal-model.mjs';
+import { applySharedModelCommand } from '../cli/nova-terminal-model.mjs';
 
 const STORE = process.env.NOVA_STORE || join(homedir(), '.nova-cli');
 const TOKEN_FILE = join(STORE, 'term-token.txt');
@@ -206,12 +206,14 @@ export async function startNovaTermSync({ runLine, termLinesSince }) {
         const sh = sessId === 'powers' ? null : shellSessions.get(sessId);
         const pt = sessId === 'powers' ? null : powersTabs.get(sessId);
         if (sessId !== 'powers' && !sh && !pt) return send(res, 404, { error: 'Unknown session.' });
+        // The phone's model picker targets the canonical Mac Powers session
+        // from every tab. Keep the shared selection file current for the main
+        // REPL and spawned Powers tabs; shell tabs never receive this control.
+        if (sessId === 'powers' || pt) {
+          applySharedModelCommand(join(homedir(), '.nova-cli'), line);
+        }
         if (pt) {
           if (pt.dead || !pt.child) return send(res, 503, { error: 'This Powers session ended — start a new one with + New.' });
-          // Phone model picks are shared by every Powers tab and the Mac REPL.
-          // Save before forwarding so the next request cannot restore an older choice.
-          const selected = parseSharedModelCommand(line);
-          if (selected) writeTerminalModelSelection(join(homedir(), '.nova-cli'), selected.provider, selected.model);
           pt.child.stdin.write(line + '\n');
         } else if (sh) await runShell(sh, line); else await enqueue(line);
         return send(res, 200, { ok: true });

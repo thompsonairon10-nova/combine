@@ -47,3 +47,12 @@ export function parseSharedModelCommand(line) {
   const model = /^(auto|easy|recommended|default|free|pick)$/i.test(match[1]) ? 'openrouter/free' : match[1];
   return validateTerminalModel('openrouter', model);
 }
+
+// Apply only an explicit, validated model command from the phone Powers
+// terminal. The caller decides which Powers session receives the command.
+export function applySharedModelCommand(store, line) {
+  const selection = parseSharedModelCommand(line);
+  return selection
+    ? writeTerminalModelSelection(store, selection.provider, selection.model)
+    : null;
+}

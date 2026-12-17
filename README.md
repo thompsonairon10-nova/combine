@@ -166,14 +166,20 @@ See [Phone and Mac routing](PHONE-MAC-ROUTING.md) for ADB selection, accessibili
 
 ## Shared Powers Terminal model
 
-The main Powers tab and additional Powers tabs use the shared Mac Powers model
-selection. Choosing an OpenRouter model or Mac local model in a phone Powers
-tab saves that selection on the Mac. Following Powers sessions read it before
-their next request. Nova's main chat model and shell tabs remain separate.
+The phone terminal's model picker sends the Mac Powers CLI's existing
+`/openrouter` or `/local` command to the canonical Powers session, regardless
+of which phone tab is selected. The terminal service writes the validated
+selection to `terminal-model-selection.json`; the main REPL and spawned Powers
+tabs apply it before their next request. It does not change Nova's main chat
+model or run slash commands in shell tabs. In-flight replies keep their model.
 
-The Mac terminal sync service and any previously started Powers tab processes
-must load the updated code before this behavior applies. A saved selection
-does not verify access to the model provider.
+In Mac Terminal, `/models [filter]` opens the model picker in the current
+terminal. Use arrow/PageUp/PageDown and Enter, or click a row twice to select;
+Escape cancels. `/commands [search]` lists every catalogued slash command and
+tool alias, filtering by command name or description.
+
+Phone-sent messages are shown locally once. Matching `Phone ›` mirror echoes
+are suppressed per session for 30 seconds, even if a mirror frame repeats.
 
 ## Recovery and temporary previews
 
@@ -226,3 +232,7 @@ includes the local PATH repair for Codex and `rg`, the verification-evidence
 formatter, and the source files imported by the runtime. The recovery budget
 is four failed attempts after an alternative, matching Nova-Powers-CLI.
 Existing pairing data was unchanged.
+
+### Chat ADB controls
+
+“Turn ADB on” and “Turn ADB off” address both USB and wireless debugging through the existing chat automation approval gate. Nova requires its existing Android WRITE_SECURE_SETTINGS grant, reads each setting back, and reports partial failures. No permission is granted automatically; Android protected prompts remain intact. Saved pairing records and PC-link configuration are not edited. Settings readback does not prove transport connectivity. Live device toggling remains unverified.

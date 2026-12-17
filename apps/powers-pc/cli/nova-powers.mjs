@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { previewSource } from './nova-sandbox.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
+import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
 import { readTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
 import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nova-terminal-step.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
@@ -10,7 +11,7 @@ import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
  * NOVA-POWERS · SISTER'S LOCAL TOOL SUITE
  */
 import { createInterface } from 'node:readline';
-import { execFile, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, unlinkSync, appendFileSync, statSync,} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir, freemem, totalmem, loadavg, availableParallelism } from 'node:os';
@@ -276,7 +277,7 @@ export function printNovaPowersBoot() {
   const cols = termCols();
   const hash = gitShortHash();
   const versionLine = `Nova Powers · PC terminal · stable · local${hash ? ' ' + hash : ''}`;
-  const hint = 'Commands: /models /model <id> /openrouter /local /status /save /busy /queue | skills | phone status | debug state | pc ps | browser open <url> | app create <name> | /gemini start|stop|status | /rag <query> | /route <task> | /learn | /antigravity | /opencode | /hermes | /help | exit';
+  const hint = 'Commands: /commands [search] /models /model <id> /openrouter /local /status /save /busy /queue | skills | phone status | debug state | pc ps | browser open <url> | app create <name> | /gemini start|stop|status | /rag <query> | /route <task> | /learn | /antigravity | /opencode | /hermes | /help | exit';
   if (!isThemeFancy()) {
     console.log('\nNOVA-POWERS');
     console.log(versionLine);
@@ -824,50 +825,23 @@ async function interactiveModelPick(items, rl, selectedId = '') {
   if (!items?.length || !(process.stdin.isTTY || force)) return undefined;
   const itemsFile = join(STORE, 'picker-items.json');
   const resultFile = join(STORE, 'picker-result.json');
-  const pidFile = resultFile + '.pid';
   const dbg = (m) => { try { if (process.env.NOVA_PICKER_DEBUG) writeFileSync(join(STORE, 'picker-debug.log'), m + '\n', { flag: 'a' }); } catch {} };
   try {
     writeFileSync(itemsFile, JSON.stringify({ items: items.map(m => ({ id: m.id, isFree: !!m.isFree, context: m.context || 0 })), selectedId }));
     writeFileSync(resultFile, '');
-    writeFileSync(pidFile, '');
   } catch { return undefined; }
   try { rl?.pause?.(); } catch {}
-  let launched = false;
   try {
-    dbg('parent: launching picker window');
+    dbg('parent: launching picker in current terminal');
     await new Promise(res => {
       let done = false;
-      const finish = () => { if (!done) { done = true; clearInterval(iv); res(); } };
+      const finish = () => { if (!done) { done = true; res(); } };
       try {
-        const ch = execFile('cmd.exe', ['/c', 'start', 'Nova Powers model picker', process.execPath, process.argv[1], '--nova-model-picker', itemsFile, resultFile], { windowsHide: false }, () => {});
-        ch.on('error', () => finish());
-      } catch { return finish(); }
-      const t0 = Date.now();
-      const iv = setInterval(() => {
-        try { if (readFileSync(resultFile, 'utf8').trim()) return finish(); } catch {}
-        try {
-          const pid = Number(readFileSync(pidFile, 'utf8'));
-          if (pid) {
-            launched = true;
-            try { process.kill(pid, 0); } catch (err) { if (err?.code !== 'EPERM') return finish(); }
-          }
-        } catch {}
-        if (!launched && Date.now() - t0 > 8000) return finish();
-        if (Date.now() - t0 > 600000) finish();
-      }, 200);
+        const ch = spawn(process.execPath, [process.argv[1], '--nova-model-picker', itemsFile, resultFile], { stdio: 'inherit' });
+        ch.once('error', finish);
+        ch.once('exit', (code) => { dbg('parent: terminal picker exited code=' + (code ?? 0)); finish(); });
+      } catch { finish(); }
     });
-    dbg('parent: window phase done launched=' + launched);
-    let resultEmpty = true;
-    try { resultEmpty = !readFileSync(resultFile, 'utf8').trim(); } catch {}
-    if (resultEmpty && !launched) {
-      dbg('parent: falling back to inherited-stdio child');
-      await new Promise(res => {
-        try {
-          const ch = execFile(process.execPath, [process.argv[1], '--nova-model-picker', itemsFile, resultFile], { stdio: 'inherit', windowsHide: false }, (err) => { dbg('parent: inherit child exited code=' + (err?.code ?? 0)); res(); });
-          ch.on('error', () => res());
-        } catch { res(); }
-      });
-    }
   } finally {
     try { rl?.resume?.(); } catch {}
   }
@@ -876,7 +850,7 @@ async function interactiveModelPick(items, rl, selectedId = '') {
     if (r?.id) return items.find(m => m.id === r.id) || { id: r.id };
     if (r?.cancelled) return null;
   } catch {}
-  return launched ? null : undefined;
+  return undefined;
 }
 
 async function printOpenRouterModels(filter = '', opts = {}) {
@@ -1151,6 +1125,7 @@ export async function callLLM(messages, maxTokens = 1200, { localOnly = false, m
   return text.trim();
 }
 
+import { superpowersPrompt } from './nova-superpowers.mjs';
 const SYSTEM_PROMPT = `You are Sister, running locally with Nova's own tools and skill files.
 
 Runtime routing: ${process.platform === 'darwin' ? 'This computer is the owner’s Mac. Use macOS shell commands through run_command and macOS computer actions. Do not assume Windows or PowerShell is available.' : 'Use the detected operating system for computer commands.'} For Android over ADB, first call phone_debug devices, then phone_debug state to verify the actual authorized device. Use phone_debug for supported ADB operations even when Nova hands and eyes is off. Do not ask the owner to enable accessibility for a task that authorized ADB can perform. The NovaLink connection is separate; phone_link status checks it, and phone_link task can request a screen read from Nova. A visual capture requires the existing approval. Never reconnect or re-pair to fix a read. Never change pairing or connection settings to troubleshoot a read.
@@ -2843,6 +2818,7 @@ async function runSisterRequestInner(input, opts = {}) {
   try { if (conversation[0]?.role === 'system') conversation[0].content += preferenceBlock(); } catch {}
   onConversation(conversation);
   conversation.push({ role: 'user', content: input });
+  const workflow = superpowersPrompt(input);
   try { SisterMind.ensureSession?.('nova-powers'); } catch {}
   try {
     if (conversation[0]?.role === 'system' && !String(conversation[0].content || '').includes('[Memory brief')) {
@@ -2918,21 +2894,24 @@ async function runSisterRequestInner(input, opts = {}) {
     // model emits structured tool_calls; we execute them directly.
     // Any failure (provider rejects tools, local model) falls back
     // to the text ```action protocol below.
+    const turnMessages = workflow
+      ? [{ ...conversation[0], content: conversation[0].content + workflow }, ...conversation.slice(1)]
+      : conversation;
     let reply; let nativeCalls = [];
     if (allowTools && !localMode) {
       try {
         const _provider = { localOnly: false, modelOverride: orModel, level: policy().effort, signal, onToken: opts.onToken };
-        const _trimmed = await fitContext(conversation, _provider, policy().contextTokens);
+        const _trimmed = await fitContext(turnMessages, _provider, policy().contextTokens);
         throwIfAborted();
         const _r = await callLLM(_trimmed, policy().outputTokens, { ..._provider, tools: TOOL_DEFS });
         reply = _r.text;
         nativeCalls = Array.isArray(_r.toolCalls) ? _r.toolCalls : [];
       } catch (e) {
         if (signal?.aborted) throw e;
-        reply = await requestLLM(conversation, 4000);
+        reply = await requestLLM(turnMessages, 4000);
       }
     } else {
-      reply = await requestLLM(conversation, 4000);
+      reply = await requestLLM(turnMessages, 4000);
     }
     // Accept both ```action and ```json tool blocks (small local models often emit the latter).
     const actionMatches = [...reply.matchAll(/```(?:action|json)\s*([\s\S]*?)\s*```/g)]
@@ -3550,12 +3529,24 @@ export async function handleInput(input, rl = null, opts = {}) {
       console.log([
         'Commands — session: /status /jobs /busy /queue /steer /interrupt /stop /clear',
         'model: /models /model <id> /pick <n> /level /save /provider /openrouter /local',
+        'catalog: /commands [search] — every supported slash command and tool alias',
         'memory: /rag <q> /learn /memory recall|search|remember',
         'routing: /route <task> /live /gemini start|stop|status',
         'view: /theme /banner /logo /help',
         'typed (no slash): skills · phone status · debug state · pc ps · browser open <url> · app create <name>',
         'agents: /antigravity /opencode /hermes — status|ask|new|send|metadata',
       ].join('\n'));
+      return;
+    }
+    if (cmd === 'commands' || cmd === 'command') {
+      const filter = rest.toLowerCase().trim();
+      const all = terminalCommandCatalog();
+      const matches = filter
+        ? all.filter(item => item.command.toLowerCase().includes(filter) || item.description.toLowerCase().includes(filter))
+        : all;
+      console.log(`\n${CY}${B}Powers slash commands${R} ${D}· ${matches.length}/${all.length}${filter ? ` · search: ${filter}` : ''}${R}`);
+      for (const item of matches) console.log(` ${ICE}${item.command.padEnd(24)}${R} ${D}${item.description}${R}`);
+      console.log(`${D}Search with /commands <word>.${R}\n`);
       return;
     }
     if (cmd === 'provider' || cmd === 'p') { await handleProviderCommand('provider ' + rest); return; }

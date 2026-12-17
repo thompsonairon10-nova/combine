@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseSharedModelCommand, validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText } from '../nova-terminal-model.mjs';
+import { applySharedModelCommand, parseSharedModelCommand, validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText } from '../nova-terminal-model.mjs';
 
 test('model selection validates input and survives a local read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nova-model-test-'));
@@ -32,4 +32,16 @@ test('explicit phone tab model switches resolve to the shared selection', () => 
   assert.deepEqual(parseSharedModelCommand('/local'), { provider: 'local', model: '' });
   assert.deepEqual(parseSharedModelCommand('/or free'), { provider: 'openrouter', model: 'openrouter/free' });
   for (const line of ['/models', '/openrouter', 'hello', '/openrouter bad;command']) assert.equal(parseSharedModelCommand(line), null);
+});
+
+test('phone Powers model commands update the shared selection only when valid', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nova-shared-model-test-'));
+  try {
+    const selected = applySharedModelCommand(dir, '/openrouter z-ai/glm-5.3-flash');
+    assert.deepEqual(readTerminalModelSelection(dir), selected);
+    assert.equal(selected.model, 'z-ai/glm-5.3-flash');
+    assert.equal(applySharedModelCommand(dir, '/models'), null);
+    const unchanged = readTerminalModelSelection(dir);
+    assert.deepEqual(unchanged, selected);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
