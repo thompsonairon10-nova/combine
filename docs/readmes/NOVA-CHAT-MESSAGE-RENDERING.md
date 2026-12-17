@@ -1,0 +1,27 @@
+# Nova chat message rendering
+
+This note documents the Nova phone conversation renderer in Combine and its standalone source counterpart. The source copies can diverge; update and review each repository independently.
+
+## Message content and links
+
+Both user and Nova message bodies use the same link policy. Web URLs and recognized bare domains open with `ACTION_VIEW`; phone numbers open the dialer without placing a call; email addresses open a mail client. Street addresses matching the conservative street-number-and-suffix pattern and clearly labeled business names open a Google Maps search. Business labels include `Business:`, `Company:`, `Restaurant:`, `Store:`, `Shop:`, `Hotel:`, `Clinic:`, and `Provider:`. Unlabeled ordinary names are not guessed to be businesses.
+
+Assistant Markdown links and recognized links in streamed text use the same dispatcher as settled messages. Links use the chat link color without an underline. If no app can open a link, the app shows a short toast.
+
+## Commands and source code
+
+Terminal commands are never executed by tapping a chat message. A recognized one-line terminal command inside inline code, or in a code block that the existing display policy has allowed to appear, copies to the clipboard for the owner to paste. Code blocks remain hidden unless requested under `NovaCodeDisplayPolicy`; the source is not inserted as raw text in ordinary replies.
+
+## Thoughts and action cards
+
+The in-chat thinking box is not rendered. The chat model receives `stepsVersion = 0L`, so live step narration does not appear in the conversation. Stored step records are not removed by this presentation setting.
+
+Approval, preference, size, device-proof, and message-carried choice/action cards remain in the conversation. When a supported action item is newly inserted or first becomes an action-bearing message, its whole row rises from below the chat viewport and fades in over about one second. Existing history does not animate when switching chats, and a row animates only once per chat session. Approval and preference cards use the existing rounded panel surface.
+
+## Source locations
+
+- `apps/phone-android/src/com/nova/agent/NovaMainActivity.kt`: message spans, safe link dispatch, action-item detection and animation binding.
+- `apps/phone-android/src/com/nova/agent/NovaLinkify.kt`: pure link and terminal-command recognition.
+- `apps/phone-android/src/com/nova/agent/NovaCards.kt`: action-item entrance animation and approval/preference surfaces.
+
+The standalone implementation is under `~/nova/project/src/com/nova/agent/` and follows the same behavior while retaining standalone build wiring.

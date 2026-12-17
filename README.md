@@ -132,6 +132,8 @@ See the [generic wording audit](docs/readmes/GENERIC-WORDING-AUDIT.md) for findi
 
 See the [Graphify source guide](GRAPHIFY-SOURCE-GUIDE.md) for the source graph and refresh instructions.
 
+See [Nova chat message rendering](docs/readmes/NOVA-CHAT-MESSAGE-RENDERING.md) for message links, code visibility, and action-card motion.
+
 See [compiled documents and text fallback](docs/readmes/COMPILED-DOCUMENTS.md) for the index and refresh instructions.
 
 ### Powers conversation

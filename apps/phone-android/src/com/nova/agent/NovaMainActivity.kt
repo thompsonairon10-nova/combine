@@ -7953,6 +7953,8 @@ open class NovaMainActivity : Activity() {
     // setPadding site in messageView, which is now the only
     // statement of the number.
 
+    private val pendingActionCardRise = mutableSetOf<Long>()
+    private val risenActionCardIds = LinkedHashSet<Long>()
     /** Land dictated text in the composer (her Whisper
      *  ear's landing): append
      *  to the draft — dictation must never silently eat words
@@ -8744,7 +8746,26 @@ open class NovaMainActivity : Activity() {
         // while the STEPS item stands and a line is still to
         // land, one delayed render is kept for the next
         // landing instant (the stamp keeps a burst of renders
+        val sameChat = chatItemsChatId == input.chatId
         // from queueing duplicates). The render it fires is
+        if (!sameChat) {
+            pendingActionCardRise.clear()
+            risenActionCardIds.clear()
+        } else {
+            val candidates = linkedSetOf<Int>()
+            for (op in ops) when (op) {
+                is NovaChatListModel.Op.Insert -> for (i in op.at until (op.at + op.count).coerceAtMost(newItems.size)) candidates += i
+                is NovaChatListModel.Op.Change -> for (i in op.at until (op.at + op.count).coerceAtMost(newItems.size)) candidates += i
+                else -> Unit
+            }
+            for (i in candidates) {
+                val item = newItems.getOrNull(i) ?: continue
+                if (isActionChatItem(item) && risenActionCardIds.add(item.id)) {
+                    pendingActionCardRise += item.id
+                    while (risenActionCardIds.size > 256) risenActionCardIds.remove(risenActionCardIds.first())
+                }
+            }
+        }
         // the ordinary chat render; the item's version folds
         // the visible-line count, so the landing lands as the
         // item's Change and nothing else moves.
@@ -9265,13 +9286,29 @@ open class NovaMainActivity : Activity() {
     private fun styledCard(kind: String, view: View): View = view
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
-        return when (item.kind) {
+        val built = when (item.kind) {
             NovaChatListModel.Kind.HELLO -> {
                 // Appearance build: buildItems no longer emits
                 // HELLO (the empty-chat greeting line is removed
                 // — owner order 2026-11-24 13:56 EST); the arm
                 // stands so the kind's id space stays valid, and
                 // binds an empty view if a stale item ever came.
+    private fun isActionChatItem(item: NovaChatListModel.Item): Boolean {
+        if (item.kind in setOf(
+                NovaChatListModel.Kind.ASK, NovaChatListModel.Kind.MANNER,
+                NovaChatListModel.Kind.SIZE, NovaChatListModel.Kind.DEVICEPROOF
+            )) return true
+        if (item.kind != NovaChatListModel.Kind.MESSAGE) return false
+        val message = chatMsgById[item.id] ?: return false
+        val options = message.optJSONArray("options")
+        if (options != null && options.length() > 0) return true
+        return arrayOf(
+            "card", "installCard", "calendarCard", "jobCard", "agentMailCard",
+            "connectorCard", "linksCard", "deliver", "htmlCard", "bookCard",
+            "bookFlowCard", "attachment"
+        ).any { key -> message.optJSONObject(key) != null }
+    }
+
                 View(this)
             }
             NovaChatListModel.Kind.MESSAGE -> {
@@ -9350,9 +9387,11 @@ open class NovaMainActivity : Activity() {
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                val streamSpanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
+                val visibleStream = NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText)
+                val streamSpanned = NovaMark.apply(visibleStream)
+                val streamHasLinks = activateChatLinks(streamSpanned, visibleStream)
                 streamTv.text = streamSpanned
-                if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
+                if (streamHasLinks) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
                     streamTv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
                 }
@@ -9388,6 +9427,8 @@ open class NovaMainActivity : Activity() {
      * standing state renderChat reconciles. The per-message
      * version stamp is the only per-row work, and it is
      * arithmetic over fields messageView would read anyway —
+        if (pendingActionCardRise.remove(item.id)) NovaCards.raiseActionCard(this, built)
+        return built
      * no tokenization, no decoding, no view construction
      * (the Stage A caches keep even a bind's cost down).
      */
@@ -9535,7 +9576,7 @@ open class NovaMainActivity : Activity() {
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
-            stepsVersion = stepsVersion,
+            stepsVersion = 0L,
             showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
         )
     }
@@ -9727,6 +9768,54 @@ open class NovaMainActivity : Activity() {
         tv.setTextIsSelectable(true)
         tv.setLineSpacing(0f, lineHeightMult)
         if (markedUp) {
+    private fun chatLinkSpan(target: String): android.text.style.ClickableSpan = object : android.text.style.ClickableSpan() {
+        override fun onClick(widget: View) {
+            if (target.startsWith("copy-command:")) {
+                val command = target.removePrefix("copy-command:")
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val executable = command.trim().removePrefix("\$ ").removePrefix("❯ ")
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Terminal command", executable))
+                android.widget.Toast.makeText(this@NovaMainActivity, "Command copied — paste it into your terminal to run.", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            val action = when {
+                target.startsWith("tel:") -> Intent.ACTION_DIAL
+                target.startsWith("mailto:") -> Intent.ACTION_SENDTO
+                else -> Intent.ACTION_VIEW
+            }
+            try {
+                startActivity(Intent(action, android.net.Uri.parse(target)))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(this@NovaMainActivity, "No app is available to open that link.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        override fun updateDrawState(ds: android.text.TextPaint) {
+            ds.color = NovaTheme.linkInk()
+            ds.isUnderlineText = false
+        }
+    }
+
+    private fun activateChatLinks(spanned: android.text.SpannableStringBuilder, source: String): Boolean {
+        for (urlSpan in spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java)) {
+            val start = spanned.getSpanStart(urlSpan)
+            val end = spanned.getSpanEnd(urlSpan)
+            val target = urlSpan.url
+            spanned.removeSpan(urlSpan)
+            if (start >= 0 && end > start) spanned.setSpan(chatLinkSpan(target), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        for (plan in NovaMark.spanPlan(source)) {
+            if (plan.kind != "code" || plan.block || plan.start < 0 || plan.end > spanned.length || plan.end <= plan.start) continue
+            val command = spanned.subSequence(plan.start, plan.end).toString()
+            if (spanned.getSpans(plan.start, plan.end, android.text.style.ClickableSpan::class.java).isEmpty() &&
+                NovaLinkify.isTerminalCommand(command)
+            ) {
+                spanned.setSpan(chatLinkSpan("copy-command:" + command), plan.start, plan.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
+    }
+
             // vc88 CHANGE 23(i): HER messages render through
             // NovaMark — her **bold** and [label](url) markup
             // become spans and no marker survives as literal
@@ -9748,18 +9837,21 @@ open class NovaMainActivity : Activity() {
                 markedBodyCache[s.length * 31 + s.hashCode()] = it
             }
             tv.text = spanned
-            if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
+            if (hasLinks) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
                 tv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
             }
             return tv
         }
         val links = NovaLinkify.findLinks(s)
+            // Links open their matching app; recognized inline terminal commands
+            // copy for safe pasting and never execute from a chat tap.
+            val hasLinks = activateChatLinks(spanned, s)
         if (links.isNotEmpty()) {
             val spanned = android.text.SpannableString(s)
             for (span in links) {
                 spanned.setSpan(
-                    android.text.style.URLSpan(span.target),
+                    chatLinkSpan(span.target),
                     span.start, span.end,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
@@ -9857,8 +9949,16 @@ open class NovaMainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 200)))
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
+        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
+        if (terminalBlock) {
+            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         row.setPadding(0, NovaUi.dp(this, 8), 0, 0)
         row.minimumHeight = NovaUi.dp(this, 40)
+        if (terminalBlock) {
+            body.setLinkTextColor(NovaTheme.linkInk())
+            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
         fun pill(label: String, act: () -> Unit) {
             val v = NovaUi.text(this, label, 12f, theme.muted)
             v.background = borderedPillDrawable()

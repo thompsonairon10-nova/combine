@@ -19,10 +19,31 @@ import org.json.JSONObject
  */
 object NovaCards {
 
+    /** Lift a newly surfaced action item from below the visible chat area. */
+    fun raiseActionCard(act: NovaMainActivity, card: View) {
+        card.animate().cancel()
+        card.alpha = 0f
+        card.translationY = (act.resources.displayMetrics.heightPixels * 0.72f).coerceAtLeast(NovaUi.dp(act, 240).toFloat())
+        card.post {
+            if (!card.isAttachedToWindow) {
+                card.alpha = 1f
+                card.translationY = 0f
+                return@post
+            }
+            card.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(1_050L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .start()
+        }
+    }
+
     fun askCard(act: NovaMainActivity, ask: NovaGate.PendingAsk): View {
         val t = act.theme
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(act, 16)
         card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, 8)
@@ -131,6 +152,7 @@ object NovaCards {
         val t = act.theme
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(act, 16)
         card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, 8)

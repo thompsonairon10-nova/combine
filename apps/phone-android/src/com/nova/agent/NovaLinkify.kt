@@ -36,7 +36,7 @@ package com.nova.agent
  */
 object NovaLinkify {
 
-    enum class Kind { WEB, PHONE, EMAIL }
+    enum class Kind { WEB, PHONE, EMAIL, ADDRESS, BUSINESS }
 
     /** One tappable span: [start, end) over the source text. */
     data class LinkSpan(val start: Int, val end: Int, val kind: Kind, val target: String)
@@ -191,6 +191,19 @@ object NovaLinkify {
             """|\d{10,11}"""
     )
 
+    // Conservative street-address matcher. It requires a street number and
+    // recognized street suffix so ordinary numbered lists and dates stay plain.
+    private val ADDRESS_RE = Regex(
+        """(?<![A-Za-z0-9/\\])\d{1,6}\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\.?\s+)?[A-Za-z0-9][A-Za-z0-9.'’\-]*(?:\s+[A-Za-z0-9][A-Za-z0-9.'’\-]*){0,4}\s+(?:St(?:reet)?|Ave(?:nue)?|Rd|Road|Blvd|Boulevard|Dr(?:ive)?|Ln|Lane|Ct|Court|Cir(?:cle)?|Hwy|Highway|Pkwy|Parkway|Pl(?:ace)?|Ter(?:race)?|Way|Trl|Trail|Sq(?:uare)?)\.?(?:,\s*[A-Za-z][A-Za-z .'-]{1,50})?(?:,\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?""",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Business names are linkified when clearly labeled. Web result cards
+    // already link their titles directly to the source page.
+    private val BUSINESS_RE = Regex(
+        """(?i)\b(?:business|company|restaurant|store|shop|hotel|clinic|provider)\s*:\s*([^\n,;]{2,80})"""
+    )
+
     private val DATE_LIKE_RE = Regex("""^\d{4}[-.]\d{1,2}[-.]\d{1,2}$|^\d{1,2}[-.]\d{1,2}[-.]\d{4}$""")
 
     /** All tappable spans in [text], sorted by start, never overlapping. */
@@ -252,6 +265,24 @@ object NovaLinkify {
             candidates += LinkSpan(start, end, Kind.PHONE, target)
         }
 
+        for (m in ADDRESS_RE.findAll(text)) {
+            val start = m.range.first
+            var end = m.range.last + 1
+            end = trimEnd(text, start, end)
+            if (end <= start || !boundaryOk(text, start, end) || insidePathToken(text, start)) continue
+            val address = text.substring(start, end)
+            candidates += LinkSpan(start, end, Kind.ADDRESS, mapsTarget(address))
+        }
+
+        for (m in BUSINESS_RE.findAll(text)) {
+            val group = m.groups[1] ?: continue
+            val raw = text.substring(group.range.first, group.range.last + 1)
+            val name = raw.trim().trimEnd('.', ':')
+            if (name.length < 2) continue
+            val start = group.range.first + raw.indexOf(name)
+            candidates += LinkSpan(start, start + name.length, Kind.BUSINESS, mapsTarget(name))
+        }
+
         // Overlap resolution: longest first (ties: earliest
         // start, then WEB before EMAIL before PHONE), greedily
         // keep spans that overlap nothing already kept.
@@ -266,6 +297,20 @@ object NovaLinkify {
         }
         return kept.sortedBy { it.start }
     }
+
+    /** True for a short, explicit shell/terminal command rendered as inline code. */
+    fun isTerminalCommand(value: String): Boolean {
+        val command = value.trim().removePrefix("\$ ").removePrefix("❯ ")
+        return command.length in 2..240 && TERMINAL_COMMAND_RE.containsMatchIn(command)
+    }
+
+    private val TERMINAL_COMMAND_RE = Regex(
+        """(?i)^\s*(?:adb|fastboot|git|gh|npm|npx|node|python3?|pip3?|brew|gradle|\./gradlew|bash|sh|zsh|cd|ls|pwd|cat|rg|grep|curl|wget|open|pm|settings|am|cmd|chmod|chown|sqlite3|jq|find|mkdir|cp|mv|rm|docker|podman|launchctl|kill|ps|sudo)\b"""
+    )
+
+    private fun mapsTarget(query: String): String =
+        "https://www.google.com/maps/search/?api=1&query=" +
+            java.net.URLEncoder.encode(query.trim(), "UTF-8")
 
     /**
      * Trim trailing sentence punctuation a match may have
