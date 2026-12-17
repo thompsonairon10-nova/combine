@@ -48,7 +48,7 @@ object NovaBakedKeys {
      *  REMOVED with their providers — a build can no longer
      *  bake a key for a provider that has no door. */
     private val BAKED_SLOTS: Set<String> = setOf(
-        "nova-router", "openrouter", "google", "elevenlabs", "pair-host", "link-secret", "opencode-origin", "opencode-token"
+        "nova-router", "openrouter", "google", "opencode", "elevenlabs", "pair-host", "link-secret", "opencode-origin", "opencode-token"
     )
 
     /**

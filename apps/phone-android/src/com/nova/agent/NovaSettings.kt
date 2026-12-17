@@ -85,7 +85,7 @@ object NovaSettings {
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
         Category("appearance", "Appearance", "Your icon and colour, theme, her picture size", "ic_step_eye", "◐"),
-        Category("keys", "Providers API", "Keys are built in — the sections, the models, the local brain", "ic_step_terminal", "⚿"),
+        Category("keys", "Providers API", "Choose models from Google, OpenRouter, or OpenCode", "ic_step_terminal", "⚿"),
         // BUILD 31 §TABS-OUT (owner's 👍 on the preview,
         // 2026-12-02 20:49 EST): the "voice" category (Voice
         // and Avatar) is REMOVED — its Category entry stood

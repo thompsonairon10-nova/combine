@@ -343,9 +343,15 @@ object NovaSettingsPicker {
      *  pick, on a store carried from an earlier build) maps
      *  to "" — no tab claims it, honestly. */
     const val TAB_OPENROUTER = "openrouter"
+    const val TAB_GOOGLE = "google"
+    const val TAB_OPENCODE = "opencode"
 
     /** The tab a running system opens on: the one system (and every cloud door) lives on the OpenRouter page — the only tab now. (vc212: the Local tab leaves with the local brain; before it there were two tabs only, owner 2026-11-22. A stored "local" system normalises to the cloud pick in NovaBrains.pick, so no running system maps anywhere else.) */
-    fun tabForSystem(system: String): String = TAB_OPENROUTER
+    fun tabForSystem(system: String): String = when (system) {
+        "google", "gemini" -> TAB_GOOGLE
+        "opencode" -> TAB_OPENCODE
+        else -> TAB_OPENROUTER
+    }
 
     /** A row's price line: the catalogue's own price
      *  (priceChip), or the plain note where the catalogue
@@ -819,14 +825,16 @@ object NovaSettingsPicker {
         // on. A running system with no tab here (tabForSystem
         // == "") marks none — no tab claims a system it is
         // not.
-        if (pageTab != TAB_OPENROUTER) {
+        if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE, TAB_OPENCODE)) {
             pageTab = tabForSystem(NovaBrains.activeSystem()).ifEmpty { TAB_OPENROUTER }
         }
         val runningTab = tabForSystem(NovaBrains.activeSystem())
         val tabRow = LinearLayout(act)
         tabRow.orientation = LinearLayout.HORIZONTAL
         for ((key, label) in listOf(
-            TAB_OPENROUTER to "OpenRouter"
+            TAB_OPENROUTER to "OpenRouter",
+            TAB_GOOGLE to "Google",
+            TAB_OPENCODE to "OpenCode"
         )) {
             val mark = when {
                 key == runningTab -> " · ON"
@@ -870,7 +878,11 @@ object NovaSettingsPicker {
         // vc212: the Local tab's page (localPage) is removed
         // with the local brain — the OpenRouter page is the
         // picker's one page now.
-        providerPage(act, inner, refresh)
+        when (pageTab) {
+            TAB_GOOGLE -> directProviderPage(act, inner, "google", refresh)
+            TAB_OPENCODE -> directProviderPage(act, inner, "opencode", refresh)
+            else -> providerPage(act, inner, refresh)
+        }
 
         // ---------- refresh discipline (design §8.3) ----------
         // First picker open per process, and any open whose
@@ -1115,6 +1127,63 @@ object NovaSettingsPicker {
      * armed (the Gemini key is baked in; its door stands,
      * and it fails honestly with no key in the build).
      */
+    private fun directProviderPage(
+        act: NovaMainActivity, inner: LinearLayout, provider: String, refresh: () -> Unit
+    ) {
+        NovaScreens.mutedText(act, inner, when (provider) {
+            "google" -> "Google Gemini models available to Nova. Models that support chat are shown here."
+            else -> "OpenCode Console models for this workspace, including free and paid chat models."
+        })
+        val entries = if (provider == "google") {
+            NovaBrains.googleEntries(act).filter { it.category == "chat_text" && it.status != "shutdown" }
+        } else {
+            NovaOpenCodeConsole.entries(act)
+        }
+        val keyReady = NovaVault.keyUsable(provider)
+        if (!keyReady) NovaScreens.mutedText(act, inner,
+            if (provider == "google") "Google's built-in key isn't available in this build." else "The OpenCode Console key isn't baked into this build yet.")
+        if (provider == "opencode") {
+            NovaScreens.secondaryButton(act, inner, "Refresh OpenCode models") {
+                Thread {
+                    val note = NovaOpenCodeConsole.refresh(act)
+                    act.runOnUiThread {
+                        statusNote = note
+                        refresh()
+                    }
+                }.start()
+            }
+        }
+        if (entries.isEmpty()) {
+            NovaScreens.mutedText(act, inner, if (provider == "opencode")
+                "No cached OpenCode models yet. Refresh to load the Console catalog."
+            else "No Google chat models are in the current catalog.")
+        }
+        val (pickedProvider, pickedModel) = NovaBrains.pick()
+        for (entry in entries) {
+            val restrictedFree = provider == "opencode" && !NovaOpenCodeConsole.isSelectable(entry.id)
+            val enabled = keyReady && !restrictedFree
+            val subParts = mutableListOf<String>()
+            if (provider == "opencode") subParts.add(entry.name.let {
+                NovaOpenCodeConsole.entries(act).firstOrNull { model -> model.id == entry.id }?.let { model ->
+                    if (restrictedFree) "${model.detail} · unavailable in Nova" else model.detail
+                } ?: "OpenCode Console model"
+            }) else subParts.add("Google Gemini")
+            val checked = pickedProvider == provider && pickedModel == entry.id
+            modelRow(act, inner, entry.name + if (checked) " · ON" else "",
+                subParts.joinToString(" · "),
+                if (entry.priceClass != null) listOf(priceChip(entry) ?: "") else emptyList(),
+                checked = checked, enabled = enabled) {
+                if (restrictedFree) {
+                    statusNote = "This free model is only available inside the OpenCode app; choose a paid or Go model for Nova."
+                    refresh()
+                } else if (keyReady) {
+                    NovaBrains.setPick(provider, entry.id)
+                    refresh()
+                }
+            }
+        }
+    }
+
     private fun providerPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         val keyMissing = !NovaBrains.routerCanRun()
         val entries = NovaBrains.orEntries(act)
