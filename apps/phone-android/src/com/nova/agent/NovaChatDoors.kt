@@ -5438,17 +5438,6 @@ object NovaChatDoors {
             return "Not run: I could not reach her Linux because reading Nova's app context failed — ${e.javaClass.simpleName}: ${e.message ?: "no message given"} (the context is set when Nova's face initialises, so Nova's face has not initialised in this process). Nothing was run."
         }
 
-        // Combine 166 wiring spec (core change): paired PC
-        // Powers terminal is the DEFAULT door; on-device Linux
-        // below is fallback only. PC unreachable/timeout/refused
-        // returns null and the existing executor runs unchanged.
-        val pcResult = try { NovaPcTerminal.runOnPc(ctx, command) } catch (e: Exception) { null }
-        if (pcResult != null) {
-            settleStep(step, true, "Ran in the PC Powers terminal")
-            NovaJournal.logAction("A command ran in the paired PC Powers terminal", "done")
-            return pcResult
-        }
-
         // Builder readiness, in the builder's own words — the
         // phone-builder door's wording mirrored: name the
         // state, name the ONE next step, send nothing. vc95:
