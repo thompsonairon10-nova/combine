@@ -1,6 +1,6 @@
 # combine — Nova Phone ⇄ Nova-Powers, one project
 
-The phone source is at vc336 / 15.5.244. The Powers CLI source snapshot
+The phone source is at vc337 / 15.5.245. The Powers CLI source snapshot
 is under `apps/powers-pc/cli/`, alongside the existing PC server and
 terminal-sync components. Both sides include the adaptive runtime memory
 skill. See [the runtime record](docs/readmes/ADAPTIVE-RUNTIME.md).
@@ -229,7 +229,7 @@ APK toolchain as `r8-9.1.57.jar`; see Google's [Kotlin/D8/R8 compatibility table
 
 ## December 16 source audit
 
-The combined phone manifest now mirrors Nova vc336 (15.5.244). The Powers CLI mirror
+The combined phone manifest now mirrors Nova vc337 (15.5.245). The Powers CLI mirror
 includes the local PATH repair for Codex and `rg`, the verification-evidence
 formatter, and the source files imported by the runtime. The recovery budget
 is four failed attempts after an alternative, matching Nova-Powers-CLI.

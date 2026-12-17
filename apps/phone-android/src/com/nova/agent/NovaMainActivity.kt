@@ -8794,6 +8794,7 @@ open class NovaMainActivity : Activity() {
         chatItems = newItems
         chatItemsChatId = input.chatId
         chatAdapter?.applyOps(ops)
+        syncActionSheet()
         // vc214 amendment §STEPS: the rail's pace scheduler —
         // while the STEPS item stands and a line is still to
         // land, one delayed render is kept for the next
@@ -9326,6 +9327,7 @@ open class NovaMainActivity : Activity() {
             )) return true
         if (item.kind != NovaChatListModel.Kind.MESSAGE) return false
         val message = chatMsgById[item.id] ?: return false
+        if (sheetActionFor(message) != null) return false
         val options = message.optJSONArray("options")
         if (options != null && options.length() > 0) return true
         return arrayOf(
@@ -9333,6 +9335,88 @@ open class NovaMainActivity : Activity() {
             "connectorCard", "linksCard", "deliver", "htmlCard", "bookCard",
             "bookFlowCard", "attachment"
         ).any { key -> message.optJSONObject(key) != null }
+    }
+
+
+    private var actionSheetOverlay: FrameLayout? = null
+    private var actionSheetHost: FrameLayout? = null
+    private var actionSheetMessageId: String? = null
+
+    private fun sheetActionFor(m: JSONObject): JSONObject? {
+        if (m.optString("chosenOption", "").isNotEmpty()) return null
+        val card = m.optJSONObject("card")
+        if (card != null && card.optString("kind", "") == "decision") {
+            val payload = card.optJSONObject("payload") ?: JSONObject()
+            if (NovaCardRegistry.decisionOptions(payload).size >= 2) return card
+        }
+        if (!NovaCardRegistry.ownsDecisionRider(m)) {
+            val options = m.optJSONArray("options") ?: return null
+            if (options.length() < 2) return null
+            val labels = (0 until options.length()).mapNotNull { i ->
+                options.optString(i, "").trim().takeIf { it.isNotEmpty() }
+            }
+            if (labels.size >= 2) return NovaCardRegistry.decisionRider("Your call", labels)
+        }
+        return null
+    }
+
+    private fun hideActionSheet() {
+        actionSheetMessageId = null
+        actionSheetHost?.removeAllViews()
+        actionSheetOverlay?.visibility = View.GONE
+    }
+
+    private fun syncActionSheet() {
+        if (screen != "chat" || !::root.isInitialized) {
+            hideActionSheet()
+            return
+        }
+        val msgs = NovaChat.messages()
+        var target: JSONObject? = null
+        var rider: JSONObject? = null
+        for (i in msgs.length() - 1 downTo 0) {
+            val m = msgs.optJSONObject(i) ?: continue
+            val card = sheetActionFor(m)
+            if (card != null) { target = m; rider = card; break }
+        }
+        if (target == null || rider == null) { hideActionSheet(); return }
+        val id = target.optString("id")
+        if (id == actionSheetMessageId && actionSheetOverlay?.visibility == View.VISIBLE) return
+        showActionSheet(target, rider, id)
+    }
+
+    private fun showActionSheet(message: JSONObject, rider: JSONObject, id: String) {
+        val overlay = actionSheetOverlay ?: FrameLayout(this).also { ov ->
+            ov.setBackgroundColor(android.graphics.Color.argb(0x66, 0, 0, 0))
+            ov.isClickable = true
+            ov.visibility = View.GONE
+            root.addView(ov, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            actionSheetOverlay = ov
+        }
+        val host = actionSheetHost ?: FrameLayout(this).also { h ->
+            overlay.addView(h, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
+                leftMargin = NovaUi.dp(this@NovaMainActivity, 6)
+                rightMargin = NovaUi.dp(this@NovaMainActivity, 6)
+                bottomMargin = NovaUi.dp(this@NovaMainActivity, 8)
+            })
+            actionSheetHost = h
+        }
+        host.removeAllViews()
+        val card = NovaCardRegistry.render(this, rider.optString("kind", "decision"),
+            rider.optJSONObject("payload") ?: JSONObject(), message) ?: run { hideActionSheet(); return }
+        host.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        actionSheetMessageId = id
+        overlay.visibility = View.VISIBLE
+        overlay.alpha = 0f
+        host.animate().cancel()
+        host.translationY = resources.displayMetrics.heightPixels.toFloat()
+        host.alpha = 0f
+        host.post {
+            if (!host.isAttachedToWindow) { host.alpha = 1f; host.translationY = 0f; return@post }
+            host.animate().translationY(0f).alpha(1f).setDuration(4_500L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
+            overlay.animate().alpha(1f).setDuration(1_600L).start()
+        }
     }
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
@@ -11039,7 +11123,7 @@ open class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card rides a note
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
@@ -11090,7 +11174,7 @@ open class NovaMainActivity : Activity() {
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
                 val noteUni = m.optJSONObject("card")
-                if (noteUni != null) {
+                if (noteUni != null && sheetActionFor(m) == null) {
                     val cv = NovaCardRegistry.render(this, noteUni.optString("kind", ""), noteUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
@@ -11424,7 +11508,7 @@ open class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card can also ride
                 // one of her own messages (the nova_calendar
                 // tool's "show" action) — same rider, same
@@ -11458,7 +11542,7 @@ open class NovaMainActivity : Activity() {
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
                 val herUni = m.optJSONObject("card")
-                if (herUni != null) {
+                if (herUni != null && sheetActionFor(m) == null) {
                     val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
