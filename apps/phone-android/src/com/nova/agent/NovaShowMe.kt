@@ -45,12 +45,19 @@ object NovaShowMe {
     )
 
     private val MOTION_TERMS = listOf(
-        "motion", "animate", "animation", "transition", "gesture", "scroll effect", "easing"
+        "motion", "motions", "animate", "animated", "animation", "animations",
+        "transition", "transitions", "gesture", "gestures", "scroll effect", "scroll effects", "easing"
     )
 
     private val REVIEW_TERMS = listOf(
-        "audit", "review", "critique", "check", "inspect", "find issue", "find bug", "improve", "polish", "refine"
+        "audit", "review", "critique", "check", "inspect", "find issue", "find issues",
+        "find bug", "find bugs", "improve", "improving", "polish", "polishing", "refine", "refinement"
     )
+
+    private fun containsDesignTerm(text: String, term: String): Boolean {
+        val pattern = term.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
+        return Regex("\\b$pattern\\b").containsMatchIn(text.lowercase())
+    }
 
     /** True when a user asks Nova to build or modify a visual web/app artifact. */
     fun isWebBuild(text: String): Boolean {
@@ -58,24 +65,18 @@ object NovaShowMe {
         val t = text.lowercase()
         val buildVerb = listOf("build", "create", "make", "design", "write", "code", "update", "change", "redesign", "improve", "modify", "add", "fix", "review", "audit", "check", "animate")
             .any { Regex("\\b$it\\b").containsMatchIn(t) }
-        val artifact = WEB_BUILD_TERMS.any { term ->
-            val pattern = term.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
-            Regex("\\b$pattern\\b").containsMatchIn(t)
-        }
+        val artifact = WEB_BUILD_TERMS.any { containsDesignTerm(t, it) }
         return buildVerb && artifact
     }
 
     /** True when the visual request targets a mobile app interface. */
-    fun isAppDesignTask(text: String): Boolean = APP_DESIGN_TERMS.any { term ->
-        val pattern = term.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
-        Regex("\\b$pattern\\b").containsMatchIn(text.lowercase())
-    }
+    fun isAppDesignTask(text: String): Boolean = APP_DESIGN_TERMS.any { containsDesignTerm(text, it) }
 
     /** True when the visual web task is specifically about motion. */
-    fun isMotionTask(text: String): Boolean = MOTION_TERMS.any { text.lowercase().contains(it) }
+    fun isMotionTask(text: String): Boolean = MOTION_TERMS.any { containsDesignTerm(text, it) }
 
     /** True when the user asks for review or refinement of an existing UI. */
-    fun isReviewTask(text: String): Boolean = REVIEW_TERMS.any { text.lowercase().contains(it) }
+    fun isReviewTask(text: String): Boolean = REVIEW_TERMS.any { containsDesignTerm(text, it) }
 
     /** His cue phrases, lowercased — matched as substrings
      *  of his folded text, the plain family of "show me" /
