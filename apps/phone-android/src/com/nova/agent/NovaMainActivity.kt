@@ -11177,7 +11177,7 @@ open class NovaMainActivity : Activity() {
                 val sourceRequested = m.optBoolean("sourceRequested", false)
                 val diffsRequested = m.optBoolean("diffsRequested", false)
                 val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
-                val herBlocks = if (sourceRequested) allSourceBlocks else emptyList()
+                val herBlocks = emptyList<NovaMark.Seg>()
                 val herHtmlRider = m.optJSONObject("htmlCard")
                 val herText = when {
                     isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
