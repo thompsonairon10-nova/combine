@@ -1377,6 +1377,8 @@ function journalAdbResult(tool, action, result) {
   return {
     ok,
     action,
+    output: details,
+    ...(result?.path ? { path: result.path } : {}),
     summary: `${tool} ${action} ${ok ? 'completed' : 'failed'}. Full ADB output is in the local Powers journal${journalEntry ? ` (${journalEntry})` : ''}.`,
     journalEntry,
   };

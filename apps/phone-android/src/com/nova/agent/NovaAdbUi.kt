@@ -112,7 +112,8 @@ object NovaAdbUi {
             ?: return "BLOCKED: ADB could not verify a focused editable field."
         if (focused.reserved != "none") return "BLOCKED: This is a protected field; enter its value directly on the phone."
         val encoded = text.replace(" ", "%s")
-        val result = run(ctx, adb("shell input text " + NovaLinuxCore.shellQuote(encoded)))
+        // The local Linux shell and the Android shell each consume one layer.
+        val result = run(ctx, adb("shell input text " + NovaLinuxCore.shellQuote(NovaLinuxCore.shellQuote(encoded))))
         return if (result != null) "OK: Text entered through ADB; verify it on screen." else "BLOCKED: ADB typing failed."
     }
 
