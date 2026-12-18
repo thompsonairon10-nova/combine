@@ -525,9 +525,8 @@ $("#panelBack").addEventListener("click",closeAll);
 $("#settingsBack").addEventListener("click",()=>$("#leftPanel").classList.remove("settings-open"));
 $("#novaSettingsBtn").addEventListener("click",()=>{$("#leftPanel").classList.add("settings-open");$("#settingsView").scrollTop=0;if(window.__novaWtLoad)window.__novaWtLoad();if(pcHost&&!MODELS.length)probeBridge();});
 let activeFeature="";
-$$('.novaTabRow[data-tab="book"],.novaTabRow[data-tab="video"]').forEach(x=>x.remove());
 function showFeature(kind){
- activeFeature=kind;$("#featureTitle").textContent=({ideas:"Ideas",goals:"Goals",feeds:"Feeds"})[kind]||kind;
+ activeFeature=kind;$("#featureTitle").textContent=({ideas:"Ideas",goals:"Goals",feeds:"Feeds",book:"Book",video:"Video"})[kind]||kind;
  $("#featureInput").placeholder=kind==="ideas"?"Add an idea":"Add a goal";
  $("#featureAdd").hidden=!(kind==="ideas"||kind==="goals");
  $("#featurePage").hidden=false;loadFeature();
@@ -538,14 +537,20 @@ function loadFeature(){if(!activeFeature||!window.NovaPhoneTerm||!NovaPhoneTerm.
   const list=d.items||[];$("#featureItems").innerHTML=list.length?list.slice().reverse().map(x=>'<div class="featureItem '+(x.done?'done':'')+'"><span class="featureText">'+esc(x.title||x.text||x.name||"")+'</span><button data-feature="toggle" data-id="'+esc(x.id||"")+'">'+(x.done?'Reopen':'Done')+'</button><button data-feature="delete" data-id="'+esc(x.id||"")+'">Delete</button></div>').join(""):'<div class="featureEmpty">Nothing here yet.</div>';
  }else if(activeFeature==="feeds"){
   const c=d.cache||{},items=c.items||[];$("#featureItems").innerHTML='<p class="featureEmpty">Feed cache: '+esc(d.state||"EMPTY")+(c.digest&&c.digest.headline?" · "+esc(c.digest.headline):"")+'</p><button data-feature="refresh">Refresh feeds</button>'+ (items.length?items.map(x=>'<article class="featureItem"><div><b>'+esc(x.title||"Untitled")+'</b><p>'+esc(x.sourceLabel||"")+' · '+esc(x.excerpt||"")+'</p><a href="'+esc(x.url||"#")+'">Open source</a></div></article>').join(""):'<p class="featureEmpty">No cached feed stories yet.</p>');
+ }else if(activeFeature==="book"){
+  $("#featureAdd").hidden=false;$("#featureAdd").innerHTML='<input id="bookName" placeholder="Customer name" required><input id="bookCompany" placeholder="Company"><button>Add</button>';
+  const p=d.profile||{},list=d.customers||[];$("#featureItems").innerHTML='<p class="featureEmpty">'+esc(p.businessName||"Book")+' · '+list.length+' customers</p>'+(list.length?list.map(x=>'<article class="featureItem"><div><b>'+esc(x.name||"Customer")+'</b><p>'+esc(x.company||"")+' · '+esc((x.emails||[]).join(", "))+'</p></div></article>').join(""):'<p class="featureEmpty">No customers saved yet.</p>');
+ }else if(activeFeature==="video"){
+  const list=d.jobs||[];$("#featureItems").innerHTML='<form id="videoAsk" class="featureAdd"><input id="videoPrompt" placeholder="Describe a video"><button>Ask Nova</button></form>'+(list.length?list.map(x=>{const g={};(x.gates||[]).forEach(a=>g[a.key]=a.state);return '<article class="featureItem"><div><b>'+esc(x.prompt||"Video job")+'</b><p>'+esc(x.status||"")+'</p>'+(g.cut_list==="waiting"?'<button data-feature="approve-cut" data-id="'+esc(x.id)+'">Approve cut list</button>':'')+(g.cut_list==="approved"&&g.post==="waiting"?'<button data-feature="pick" data-id="'+esc(x.id)+'">'+(x.picked?'Remove upload choice':'Choose for upload')+'</button><button data-feature="approve-post" data-id="'+esc(x.id)+'">Approve post</button>':'')+'<button data-feature="redo" data-id="'+esc(x.id)+'">Send back for changes</button></div></article>'}).join(""):'<p class="featureEmpty">No video jobs yet.</p>');
+  const form=$("#videoAsk");if(form)form.addEventListener("submit",e=>{e.preventDefault();const text=$("#videoPrompt").value.trim();const r=JSON.parse(NovaPhoneTerm.featureAction("video","ask","",text));if(r.ok){$("#featurePage").hidden=true;NovaPhoneTerm.openNative("chat","");}else addStep("failing","Video request not sent",r.error||"Unavailable")});
  }
  }catch(e){$("#featureItems").innerHTML='<div class="featureEmpty">Could not load this page: '+esc(e.message||"unavailable")+'</div>'}}
 $("#featureBack").addEventListener("click",()=>{$("#featurePage").hidden=true;activeFeature="";$$('.novaTabRow').forEach(x=>x.classList.toggle('sel',x.dataset.tab==='chat'));});
-$("#featureAdd").addEventListener("submit",e=>{e.preventDefault();try{const v=$("#featureInput").value.trim();if(!v)return;const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,"add","",v));if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not save item",x.message||"The phone did not save it.")}});
+$("#featureAdd").addEventListener("submit",e=>{e.preventDefault();try{let r;if(activeFeature==="book"){r=JSON.parse(NovaPhoneTerm.featureAction("book","addCustomer","",JSON.stringify({name:$("#bookName").value,company:$("#bookCompany").value})));}else{const v=$("#featureInput").value.trim();if(!v)return;r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,"add","",v));}if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not save item",x.message||"The phone did not save it.")}});
 $("#featureItems").addEventListener("click",e=>{const b=e.target.closest("[data-feature]");if(!b)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,b.dataset.feature,b.dataset.id,""));if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not update item",x.message||"The phone did not save it.")}});
 $$('.novaTabRow').forEach(b=>b.addEventListener("click",()=>{
  const tab=b.dataset.tab;
- if(["ideas","goals","feeds"].includes(tab)){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
+ if(["ideas","goals","feeds","book","video"].includes(tab)){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
  $("#featurePage").hidden=true;activeFeature="";
  $$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();
  if(tab==="live"){$("#sideChatsEmpty").textContent="Live — talk with her, live, on the phone.";return;}
