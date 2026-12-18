@@ -126,7 +126,6 @@ object NovaSlashRegistry {
         "list_resources" to Meta("mcplist", "Connected accounts", "List MCP resources", "List MCP resources: {args}", "which server (optional)"),
         "search_marketplace" to Meta("marketplace", "Skills", "The skills marketplace", "In the marketplace: {args}", "what to find"),
         "self_evolve" to Meta("evolve", "Linux & building", "Her self-evolution bench", "Self-evolution: {args}", "what to try"),
-        "adversarial_verify" to Meta("verify", "Chat", "Adversarial verify — check a claim hard", "Verify this hard: {args}", "what to check"),
         "bus_sync" to Meta("bus", "Chat", "The bus to the PC (Sister's road)", "Bus: {args}", "status, pair, switch or sync"),
         // vc218 §ENGINE-WIRING (F1): the engines door's
         // curation, added with the tool like every door

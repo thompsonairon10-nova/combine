@@ -9637,16 +9637,6 @@ object NovaChat {
                 }
                 out
             }
-            "adversarial_verify" -> {
-                // LEVEL 5 Lane F (2026-11-29): the adversarial
-                // swarm gate's tool door — the executor is
-                // runAdversarialVerifyTool (the gate core is
-                // NovaSwarmGate; its verifiers run on the
-                // shipped worker road beside runRosterWorker).
-                // executeWorkerTool gains NO adversarial_verify
-                // branch: a worker never gates other workers.
-                runAdversarialVerifyTool(ctx, args)
-            }
             "bus_sync" -> {
                 // LEVEL 5 Lane F (2026-11-29): the shared
                 // consciousness bus — the executor is
@@ -10735,47 +10725,8 @@ object NovaChat {
                 "chat", "roster",
                 "Roster agents settled: ${results.count { it.ok }} of ${results.size} returned a result; failures, if any, are named in their fold slots."
             )
-            // LEVEL 5 Lane F (2026-11-29): THE ADVERSARIAL
-            // SWARM GATE — before a staffed job's results
-            // stand in the deciding fold, a DIFFERENT worker
-            // checks each one (NovaSwarmGate). Standing parts
-            // fold as verified; a rejected part is named in
-            // its slot with the verifier's reason, never
-            // silently passed. His switch governs: off, the
-            // fold is the shipped fold, untouched. A gate
-            // that cannot run names the results UNVERIFIED
-            // in the fold itself — never a silent pass, and
-            // never a broken turn.
-            var gateNote = ""
-            val gatedFold = if (NovaSwarmGate.gateEnabled() && results.any { it.ok }) {
-                try {
-                    val gateEntries = assets.entries() + swarmShapeEntries()
-                    val gateCounter = java.util.concurrent.atomic.AtomicInteger(1000)
-                    val outcome = NovaSwarmGate.verifyParts(
-                        results,
-                        gateEntries.map { it.slug }
-                    ) { subs ->
-                        RosterExecutor.execute(
-                            subs, gateEntries, swarmLoadText(),
-                            swarmVerifierRunner(ctx, gateCounter),
-                            poolSize = minOf(3, subs.size)
-                        )
-                    }
-                    val gateReport = NovaSwarmGate.reportFor(outcome)
-                    NovaJournal.write("chat", "swarm-gate", gateReport)
-                    gateNote = "\n\n$gateReport Rejected parts above do NOT stand — do not use them as results; name the rejection where it matters."
-                    NovaSwarmGate.foldText(outcome)
-                } catch (e: Exception) {
-                    NovaJournal.write(
-                        "chat", "swarm-gate",
-                        "The swarm gate could not run: ${e.message} — the workers' results in this fold are UNVERIFIED."
-                    )
-                    gateNote = "\n\nThe adversarial swarm gate could not run (${e.message ?: e.javaClass.simpleName}) — the results above are UNVERIFIED; do not treat them as checked."
-                    RosterExecutor.foldText(results)
-                }
-            } else {
-                RosterExecutor.foldText(results)
-            }
+            val gatedFold = RosterExecutor.foldText(results)
+            val gateNote = ""
             // vc84: the head specialist's own learned skills (the
             // learning loop's attach) ride under the fold — the
             // core skill first, then topic matches.
@@ -11093,63 +11044,6 @@ object NovaChat {
     /** The sub-agent pool: bounded at 3, the roster
      *  executor's own pool bound. */
     private val subAgentPool = java.util.concurrent.Executors.newFixedThreadPool(3)
-
-    /** Every sub-agent result passes the owner's swarm gate
-     *  before it is stored or folded into a later workflow step.
-     *  With the switch off, results remain explicitly unverified.
-     *  Gate failures fail closed for successful worker output. */
-    private fun gateWorkerResults(
-        ctx: NovaTurnContext,
-        results: List<RosterExecutor.WorkerResult>
-    ): List<RosterExecutor.WorkerResult> {
-        if (results.isEmpty()) return results
-        if (!NovaSwarmGate.gateEnabled()) {
-            return results.map { part ->
-                if (!part.ok || part.text.startsWith("UNVERIFIED:")) part
-                else part.copy(text = "UNVERIFIED: the adversarial swarm gate is switched off.\n${part.text}")
-            }
-        }
-        val entries = try { NovaRosterAssets(appCtx).entries() + swarmShapeEntries() }
-            catch (e: Exception) { emptyList() }
-        val candidates = entries.map { it.slug }
-        val checked = ArrayList<RosterExecutor.WorkerResult>(results.size)
-        val counter = java.util.concurrent.atomic.AtomicInteger(20_000)
-        for (chunk in results.chunked(NovaSwarmGate.MAX_PARTS)) {
-            val outcome = try {
-                NovaSwarmGate.verifyParts(chunk, candidates) { subtasks ->
-                    RosterExecutor.execute(
-                        subtasks, entries, swarmLoadText(),
-                        swarmVerifierRunner(ctx, counter),
-                        poolSize = minOf(3, subtasks.size.coerceAtLeast(1))
-                    )
-                }
-            } catch (e: Exception) {
-                NovaJournal.write("chat", "swarm-gate", "The sub-agent result gate could not run: ${e.message} — successful worker results are UNVERIFIED and do not stand.")
-                checked.addAll(chunk.map { part ->
-                    if (!part.ok) part else part.copy(
-                        ok = false,
-                        text = "REJECTED: the adversarial verifier could not run; this result does not stand.\n${part.text}"
-                    )
-                })
-                continue
-            }
-            val report = NovaSwarmGate.reportFor(outcome)
-            NovaJournal.write("chat", "swarm-gate", report)
-            for (item in outcome.checked) {
-                val part = item.part
-                val verdict = item.verdict
-                checked.add(when {
-                    !part.ok -> part
-                    verdict?.pass == true -> part.copy(text = "VERIFIED by ${verdict.verifierName}.\n${part.text}")
-                    else -> part.copy(
-                        ok = false,
-                        text = "REJECTED by ${verdict?.verifierName ?: "the gate"}: ${verdict?.reason ?: "no verdict"}. This result does not stand.\n${part.text}"
-                    )
-                })
-            }
-        }
-        return checked
-    }
 
     /** Script-language bots are read-only worker seats, not
      *  shell programs. Their natural-language script and design
@@ -11824,7 +11718,7 @@ object NovaChat {
                     subAgentRunner(ctx, run) { subtasks.indexOf(it) },
                     poolSize = minOf(3, subtasks.size)
                 )
-                val results = gateWorkerResults(ctx, rawResults)
+                val results = rawResults
                 for ((i, r) in results.withIndex()) {
                     run.addPart(r)
                     val step = steps.getOrNull(i)
@@ -11893,7 +11787,7 @@ object NovaChat {
                     val rawPart = RosterExecutor.WorkerResult(
                         "step-${index + 1}", r.name, stepDef.task, r.ok, r.text
                     )
-                    val part = gateWorkerResults(ctx, listOf(rawPart)).first()
+                    val part = rawPart
                     run.addPart(part)
                     part.copy(slug = "step-${index + 1}")
                 }
@@ -12256,146 +12150,6 @@ object NovaChat {
      *  as the call's result — a worker NEVER blocks on a UI
      *  gate from a pool thread. */
     // ---------- LEVEL 5 Lane F: the gate + the bus ----------
-
-    /** Defined-shape entries from her store, in Lane A's
-     *  stated shape (the subagentShapes.v1 root:
-     *  {"shapes": {slug: {name, division, instructions}}})
-     *  — read directly here so the gate's verifier pool
-     *  carries her shapes beside the shipped roster,
-     *  exactly as Lane A's runtime merges them into the
-     *  roster entries. */
-    private fun swarmShapeEntries(): List<NovaRoster.Entry> {
-        val root = try {
-            NovaStore.settings().optJSONObject("subagentShapes.v1")
-        } catch (e: Exception) {
-            null
-        } ?: return emptyList()
-        val shapes = root.optJSONObject("shapes") ?: return emptyList()
-        val out = ArrayList<NovaRoster.Entry>()
-        val keys = shapes.keys()
-        var i = 0
-        while (keys.hasNext()) {
-            val slug = keys.next()
-            val o = shapes.optJSONObject(slug) ?: continue
-            val instructions = o.optString("instructions", "")
-            val firstLine = instructions.lineSequence().firstOrNull { it.isNotBlank() }?.take(120) ?: ""
-            out.add(
-                NovaRoster.Entry(
-                    rank = 1000 + i,
-                    name = o.optString("name", slug),
-                    slug = slug,
-                    division = o.optString("division", "Sub-agents"),
-                    description = "A sub-agent shape defined in her own store: $firstLine"
-                )
-            )
-            i++
-        }
-        return out.sortedBy { it.slug }
-    }
-
-    /** A defined shape's document, from her store — the
-     *  gate's loader serves it where the executor asks
-     *  for "roster/<slug>.md", as Lane A's design states. */
-    private fun swarmShapeDoc(slug: String): String? {
-        val root = try {
-            NovaStore.settings().optJSONObject("subagentShapes.v1")
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        val o = root.optJSONObject("shapes")?.optJSONObject(slug) ?: return null
-        return o.optString("instructions", "").ifBlank { null }
-    }
-
-    private fun gateAssetText(path: String): String? = try {
-        appCtx.assets.open(path).bufferedReader(Charsets.UTF_8).readText()
-    } catch (e: Exception) {
-        null
-    }
-
-    /** The gate's document loader: a defined shape's
-     *  document comes from her store; a shipped slug's
-     *  from the assets, raw — [NovaRoster.instructionsFor]
-     *  does its own reading of what the loader returns. */
-    private fun swarmLoadText(): (String) -> String? = { path ->
-        val slug = path.removePrefix(NovaRoster.FILE_PREFIX).removeSuffix(".md")
-        if (slug.startsWith("agent-")) swarmShapeDoc(slug) else gateAssetText(path)
-    }
-
-    /** A worker runner for verifier workers: the shipped
-     *  worker road ([runRosterWorker]) re-entered under
-     *  the parent turn, with worker indices drawn from a
-     *  high counter so a verifier's tool-call ids never
-     *  collide with the staffing workers' own. */
-    private fun swarmVerifierRunner(
-        ctx: NovaTurnContext,
-        counter: java.util.concurrent.atomic.AtomicInteger
-    ): RosterExecutor.WorkerRunner =
-        RosterExecutor.WorkerRunner { st, entry, instructions ->
-            val idx = counter.getAndIncrement()
-            NovaTurnRegistry.withCurrent(ctx) {
-                NovaSteps.withOwner(ctx.turnId) {
-                    runRosterWorker(ctx, st, entry, instructions, idx)
-                }
-            }
-        }
-
-    private fun runAdversarialVerifyTool(ctx: NovaTurnContext, args: JSONObject): String {
-        val action = args.optString("action", "").trim().lowercase()
-        return when (action) {
-            "status" -> NovaSwarmGate.statusText()
-            "switch" -> {
-                val on = args.optString("state", "").trim().lowercase() == "on"
-                NovaSwarmGate.setGateEnabled(on)
-                NovaJournal.write(
-                    "chat", "swarm-gate",
-                    "The adversarial swarm gate was switched ${if (on) "ON" else "OFF"} from the tool door."
-                )
-                if (on) {
-                    "The adversarial swarm gate is ON: a sub-agent's result now stands only when a different worker has checked it and passed it."
-                } else {
-                    "The adversarial swarm gate is OFF: sub-agent results land unverified until it is switched on again."
-                }
-            }
-            "verify" -> runAdversarialVerify(ctx, args)
-            else -> "Unknown adversarial_verify action \"$action\" — the actions are verify, status and switch."
-        }
-    }
-
-    private fun runAdversarialVerify(ctx: NovaTurnContext, args: JSONObject): String {
-        if (!NovaSwarmGate.gateEnabled()) {
-            return "Not verified — the adversarial swarm gate is switched OFF (your switch). Nothing was checked, and nothing here is called verified. Switch it on with adversarial_verify (action switch, state on)."
-        }
-        val partsJson = args.optJSONArray("parts")
-            ?: return "Not verified — adversarial_verify needs its parts: one object per worker result, each with agent, task and result."
-        val (parts, error) = NovaSwarmGate.parsePartsArg(partsJson)
-        if (parts == null) return "Not verified — $error"
-        val assets = NovaRosterAssets(appCtx)
-        val entries = assets.entries() + swarmShapeEntries()
-        val named = ArrayList<String>()
-        args.optJSONArray("verifiers")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                arr.optString(i, "").trim().ifEmpty { null }?.let { named.add(it) }
-            }
-        }
-        val candidates = if (named.isNotEmpty()) named else entries.map { it.slug }
-        val step = NovaSteps.emit(
-            "tool", "agents", "Adversarial swarm gate", "",
-            tell = "I'm having other workers check this work before it stands.",
-            doing = "Verifying worker results"
-        )
-        val counter = java.util.concurrent.atomic.AtomicInteger(1000)
-        val outcome = NovaSwarmGate.verifyParts(parts, candidates) { subs ->
-            RosterExecutor.execute(
-                subs, entries, swarmLoadText(),
-                swarmVerifierRunner(ctx, counter),
-                poolSize = minOf(3, subs.size)
-            )
-        }
-        val report = NovaSwarmGate.reportFor(outcome)
-        NovaJournal.write("chat", "swarm-gate", report)
-        if (outcome.allStanding) step.done() else step.fail(NovaFailureTell.clip(report, 240))
-        return report + "\n\n" + NovaSwarmGate.foldText(outcome)
-    }
 
     private fun busStoreDir(): java.io.File =
         NovaStore.storeFile(appCtx).parentFile ?: java.io.File(appCtx.filesDir, NovaStore.STORE_DIR)

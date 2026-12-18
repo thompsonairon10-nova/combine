@@ -444,7 +444,6 @@ object NovaAgentPerms {
         // gate's and the bus's reading actions — status changes
         // nothing; verifying, switching, pairing and syncing
         // are work.
-        "adversarial_verify" to setOf("status"),
         "bus_sync" to setOf("status")
     )
 

@@ -1286,17 +1286,6 @@ object NovaSettings {
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, on)
             refresh()
         }
-        val swarmCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, swarmCard, "Her workers", 15f)
-        NovaScreens.switchRow(
-            act, swarmCard,
-            "Swarm gate",
-            NovaSwarmGate.statusText(),
-            NovaSwarmGate.gateEnabled()
-        ) { on ->
-            NovaSwarmGate.setGateEnabled(on)
-            refresh()
-        }
         // THE RECORDS CARD — census-only entries: named,
         // what each refuses, and NO switch (the no-fake-
         // switches rule: no seam, no switch).

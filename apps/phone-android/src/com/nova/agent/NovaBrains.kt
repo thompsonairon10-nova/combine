@@ -1309,7 +1309,7 @@ object NovaBrains {
         // bus — appended at the END in that order, the shipped
         // order of the existing names untouched (the standing
         // append rule). 58 tools in all on this tree (56 + 2).
-        "adversarial_verify", "bus_sync"
+        "bus_sync"
         // vc211 §J + §F-REVISED (owner orders, 2026-11-30
         // 20:57 + 21:00 EST): the marketing tool is OUT
         // whole (RP-211-8) and the diff_files tool added by
@@ -1440,7 +1440,7 @@ object NovaBrains {
                 // verifying a swarm's work and crossing to the
                 // PC are deciding acts; workers run on the
                 // sealed read-only set, never on this one.
-                "adversarial_verify", "bus_sync",
+                "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
                 "engines"
             ) + NovaConnectorTools.connectedToolNames()
@@ -1462,7 +1462,7 @@ object NovaBrains {
                 "call_mcp_tool", "read_resource", "list_resources", "search_marketplace",
                 // LEVEL 5 Lane F (build 107 freeze, 2026-11-30):
                 // as on PLANNING above.
-                "adversarial_verify", "bus_sync",
+                "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
                 "engines"
             ) + NovaConnectorTools.connectedToolNames()
@@ -1582,7 +1582,6 @@ object NovaBrains {
         "search_marketplace" -> NovaMarketplace.toolOaSearchMarketplace()
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): the
         // gate + bus declarations live in NovaSwarmGate / NovaBus.
-        "adversarial_verify" -> NovaSwarmGate.oaVerifyTool()
         "bus_sync" -> NovaBus.oaBusTool()
         // vc211 §J + §F-REVISED: the marketing + diff_files
         // declarations are OUT with their tools (RP-211-8/9).
@@ -1659,7 +1658,6 @@ object NovaBrains {
         "list_resources" -> NovaMcp.toolGListResources()
         "search_marketplace" -> NovaMarketplace.toolGSearchMarketplace()
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): as the OA form above.
-        "adversarial_verify" -> NovaSwarmGate.gVerifyTool()
         "bus_sync" -> NovaBus.gBusTool()
         // vc211 §J + §F-REVISED: as the OA form above.
         else -> null
@@ -1744,7 +1742,6 @@ object NovaBrains {
         .put(NovaSelfEvolveDoor.oaSelfEvolveTool())
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): appended at the END,
         // the shipped order untouched (the standing rule).
-        .put(NovaSwarmGate.oaVerifyTool())
         .put(NovaBus.oaBusTool())
         // MARKETING ENGINE (build 109 freeze, owner order
         // 2026-11-29): appended at the END, the shipped order
@@ -1829,7 +1826,6 @@ object NovaBrains {
         // the shipped order untouched (the standing rule).
         .put(NovaSelfEvolveDoor.gSelfEvolveTool())
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): as the OA form above.
-        .put(NovaSwarmGate.gVerifyTool())
         .put(NovaBus.gBusTool())
         // MARKETING ENGINE (build 109 freeze, owner order
         // 2026-11-29): as the OA form above.
