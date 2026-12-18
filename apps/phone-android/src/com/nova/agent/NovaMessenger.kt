@@ -348,7 +348,7 @@ object NovaMessenger {
             return null to fail("Messenger is not installed on this phone (package $MESSENGER_PACKAGE was not found). Install Facebook Messenger, then ask me again.")
         }
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }

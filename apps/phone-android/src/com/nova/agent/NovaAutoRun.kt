@@ -1758,6 +1758,10 @@ object NovaAutoRun {
      *  [foregroundPackageProvider] seam, when set, wins. */
     fun currentPackage(): String? {
         foregroundPackageProvider?.let { return try { it() } catch (e: Exception) { null } }
+        try {
+            val ctx = NovaChat.appCtx
+            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.foregroundPackage(ctx)
+        } catch (_: Exception) { }
         return try {
             val svc = NovaAccessibilityService.getInstance() ?: return null
             svc.rootInActiveWindow?.packageName?.toString()?.takeIf { it.isNotEmpty() }

@@ -67,9 +67,6 @@ object NovaSelfDrive {
     /** Her own package — the only foreground this tool drives. */
     const val OWN_PACKAGE: String = "com.nova.agent"
 
-    /** NovaStore settings key holding the self-drive manner:
-     *  true = LIVE (default), false = HEADLESS. */
-    const val MANNER_KEY: String = "selfDriveLive"
 
     /** The drive loop's step bound — it stops rather than
      *  wandering (the phone-hands bound). */
@@ -99,33 +96,6 @@ object NovaSelfDrive {
             headless.any { it in w } -> Manner.HEADLESS
             live.any { it in w } -> Manner.LIVE
             else -> if (savedLive) Manner.LIVE else Manner.HEADLESS
-        }
-    }
-
-    /** The saved manner (Settings switch; default LIVE). */
-    fun savedLive(): Boolean = try {
-        NovaStore.settings().optBoolean(MANNER_KEY, true)
-    } catch (e: Exception) {
-        true
-    }
-
-    /** The Settings switch's write (live-switches build,
-     *  2026-11-26): the self-drive manner's ONE writer, on its
-     *  OWN key — the two-switch design of the owner's record
-     *  (his correction, 2026-11-26 20:01 EST) keeps this road's
-     *  manner separate from the phone-hands road's
-     *  (NovaPhoneHands.setSavedLive writes a different key in a
-     *  different store); neither write ever touches the other
-     *  road's setting, and neither is the accessibility grant,
-     *  which no code writes at all. Saved now, like the switch
-     *  it replaces on the Voice page wrote it. */
-    fun setSavedLive(on: Boolean) {
-        try {
-            NovaStore.settings().put(MANNER_KEY, on)
-            NovaStore.saveNow()
-        } catch (e: Exception) {
-            // A failed save never breaks the settings page; the
-            // re-render still shows the stored value.
         }
     }
 
@@ -363,9 +333,22 @@ object NovaSelfDrive {
         "My hands are off — \"Nova hands and eyes\" is not enabled, so I can't touch the screen yet. " +
             "I can open the Accessibility Settings page for you; the switch itself is your tap, because Android reserves it for every app."
 
-    /** The service, or null when her hands are off. */
-    private fun service(): NovaAccessibilityService? =
-        if (NovaAccessibilityService.isEnabled()) NovaAccessibilityService.getInstance() else null
+    /** ADB hands for Nova's own foreground window. */
+    private class AdbHands(private val ctx: Context) {
+        fun readScreenStructured(): String? = NovaAdbUi.readStructured(ctx)
+        fun clickTextAny(words: String): String = words.split(',').asSequence()
+            .map { NovaAdbUi.clickText(ctx, it.trim()) }.firstOrNull { it.startsWith("OK") }
+            ?: "BLOCKED: no visible target matched"
+        fun tap(x: Int, y: Int): Boolean = NovaAdbUi.tap(ctx, x, y)
+        fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean = NovaAdbUi.swipe(ctx, x1, y1, x2, y2, ms)
+        fun setText(label: String, text: String): String = NovaAdbUi.typeText(ctx, label, text)
+        fun global(action: Int): Boolean = if (action == android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) NovaAdbUi.key(ctx, 4) else false
+    }
+
+    private fun service(): AdbHands? = try {
+        val ctx = NovaChat.appCtx
+        if (NovaAdbUi.connected(ctx)) AdbHands(ctx) else null
+    } catch (_: Exception) { null }
 
     /** A fresh structured read of her own foreground, parsed —
      *  null when the read failed (UNWATCHED, never an empty
@@ -381,10 +364,11 @@ object NovaSelfDrive {
     private fun readOwn(): ReadOutcome {
         val svc = service() ?: return ReadOutcome.NoHands
         val pkg = try {
-            NovaAutoRun.currentPackage()
+            NovaAdbUi.foregroundPackage(NovaChat.appCtx)
         } catch (e: Exception) {
             null
         }
+        if (pkg == null) return ReadOutcome.Failed
         if (pkg != null && pkg != OWN_PACKAGE) return ReadOutcome.OtherApp(pkg)
         val raw = try {
             svc.readScreenStructured()
@@ -422,7 +406,7 @@ object NovaSelfDrive {
      * the service's setText for type. The gate runs BEFORE
      * this is called (see [guarded]).
      */
-    private fun actuate(svc: NovaAccessibilityService, fields: List<NovaAutoRun.FieldLine>, target: Target, action: String, text: String): String {
+    private fun actuate(svc: AdbHands, fields: List<NovaAutoRun.FieldLine>, target: Target, action: String, text: String): String {
         val field = fields.firstOrNull { it.idx == target.idx }
             ?: return "BLOCKED: the target \"${target.label}\" is no longer on the screen — nothing was touched."
         return try {
@@ -514,7 +498,7 @@ object NovaSelfDrive {
     fun runSelfDriveTool(args: JSONObject, ctx: Context?, turnWords: String, stopRequested: (() -> Boolean)? = null): String {
         if (ctx == null) return "BLOCKED: no application context in this turn — I can't drive my app from here."
         val action = args.optString("action", "")
-        val manner = resolveManner(savedLive(), turnWords)
+        val manner = resolveManner(savedLive = true, words = turnWords)
         return when (action) {
             "read" -> readText(readOwn())
             "tap", "long_press" -> {

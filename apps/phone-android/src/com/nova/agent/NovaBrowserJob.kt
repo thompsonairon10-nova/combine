@@ -1596,13 +1596,10 @@ object NovaBrowserJobTool {
         private var savedUsernameFilled = false
         private var savedPasswordFilled = false
 
-        private fun svc(): NovaAccessibilityService? =
-            if (NovaAccessibilityService.isEnabled()) NovaAccessibilityService.getInstance() else null
-
         override fun read(): NovaBrowserJob.Read? {
-            val s = svc() ?: return null
+            val bridge = NovaBridgeHost.bridge ?: return null
             val raw = try {
-                s.readScreenStructured()
+                bridge.readScreenStructured()
             } catch (e: Exception) {
                 null
             } ?: return null
@@ -1629,13 +1626,9 @@ object NovaBrowserJobTool {
         }
 
         override fun tap(field: NovaAutoRun.FieldLine): Boolean {
-            val s = svc() ?: return false
+            val bridge = NovaBridgeHost.bridge ?: return false
             return try {
-                val words = (field.label + " " + field.text).split(Regex("""\s+"""))
-                    .map { it.trim() }.filter { it.length > 1 }
-                val viaText = if (words.isNotEmpty()) s.clickTextAny(words.joinToString(",")) else null
-                if (viaText != null && !viaText.startsWith("BLOCKED")) true
-                else s.tap(field.centreX(), field.centreY())
+                bridge.tap(field.centreX(), field.centreY()).startsWith("OK")
             } catch (e: Exception) {
                 false
             }
@@ -1646,9 +1639,9 @@ object NovaBrowserJobTool {
          *  two elements can carry the same words, and the agent
          *  browser's contract is to act on the one it resolved. */
         override fun tapElement(element: NovaAgentBrowser.Element): Boolean {
-            val s = svc() ?: return false
+            val bridge = NovaBridgeHost.bridge ?: return false
             return try {
-                s.tap(element.field.centreX(), element.field.centreY())
+                bridge.tap(element.field.centreX(), element.field.centreY()).startsWith("OK")
             } catch (e: Exception) {
                 false
             }
@@ -1666,7 +1659,7 @@ object NovaBrowserJobTool {
         }
 
         override fun type(field: NovaAutoRun.FieldLine, value: String, credential: Boolean): Boolean {
-            val s = svc() ?: return false
+            val bridge = NovaBridgeHost.bridge ?: return false
             return try {
                 val label = field.label.ifBlank { field.text }
                 if (credential) {
@@ -1675,7 +1668,7 @@ object NovaBrowserJobTool {
                     val door = NovaAutoRun.Hands(NovaBridgeHost.bridge).fillCredential(label, value)
                     !door.startsWith("BLOCKED")
                 } else {
-                    !s.setText(label, value).startsWith("BLOCKED")
+                    bridge.typeText(label, value).startsWith("OK")
                 }
             } catch (e: Exception) {
                 false
@@ -1715,9 +1708,9 @@ object NovaBrowserJobTool {
         }
 
         override fun scrollDown(): Boolean {
-            val s = svc() ?: return false
+            val bridge = NovaBridgeHost.bridge ?: return false
             return try {
-                s.swipe(500, 1400, 500, 600, 350)
+                bridge.swipe(500, 1400, 500, 600).startsWith("OK")
             } catch (e: Exception) {
                 false
             }
@@ -1837,6 +1830,7 @@ object NovaBrowserJobTool {
         }
 
         override fun chooseUpload(displayName: String): Boolean {
+            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.clickText(ctx, displayName).startsWith("OK")
             val s = if (NovaAccessibilityService.isEnabled()) {
                 NovaAccessibilityService.getInstance()
             } else {
@@ -2121,7 +2115,7 @@ object NovaBrowserJobTool {
             return "That job has a structured road — ${road.first}: ${road.second}. " +
                 "I did not drive the browser for it; put the job to me through that road instead."
         }
-        if (!NovaAccessibilityService.isEnabled()) return NovaBrowserJob.handsOffLine(browser)
+        if (!NovaAdbUi.connected(ctx)) return NovaBrowserJob.handsOffLine(browser)
         if (!isInstalled(ctx, browser.packageName)) return NovaBrowserJob.missingBrowserLine(browser)
         val foreground = try {
             NovaAutoRun.currentPackage()

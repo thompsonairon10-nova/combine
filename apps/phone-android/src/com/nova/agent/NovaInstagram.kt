@@ -509,7 +509,7 @@ object NovaInstagram {
             return null to fail("Instagram is not installed on this phone (package $INSTAGRAM_PACKAGE was not found, and no launcher app named “$INSTAGRAM_LABEL” matched). Install Instagram, then ask me again.")
         }
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }

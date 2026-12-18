@@ -378,7 +378,7 @@ object NovaFacebook {
             return null to fail("Facebook is not installed on this phone (package $FACEBOOK_PACKAGE was not found, and no launcher app named “$FACEBOOK_LABEL” matched). Install Facebook, then ask me again.")
         }
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }

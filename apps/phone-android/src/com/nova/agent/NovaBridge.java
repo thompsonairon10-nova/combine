@@ -867,23 +867,19 @@ public class NovaBridge {
     // ---------- Hands: gestures ----------
     @JavascriptInterface
     public String tap(int x, int y) {
-        String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().tap(x, y);
+        boolean ok = NovaAdbUi.INSTANCE.tap(activity, x, y);
         return ok ? ("OK: Tapped at " + x + ", " + y + ".") : "BLOCKED: Tap gesture was cancelled by Android.";
     }
 
     @JavascriptInterface
     public String swipe(int x1, int y1, int x2, int y2) {
-        String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().swipe(x1, y1, x2, y2, 350);
+        boolean ok = NovaAdbUi.INSTANCE.swipe(activity, x1, y1, x2, y2, 350);
         return ok ? ("OK: Swiped from " + x1 + "," + y1 + " to " + x2 + "," + y2 + ".") : "BLOCKED: Swipe gesture was cancelled by Android.";
     }
 
     @JavascriptInterface
     public String clickText(String text) {
-        String need = needHands(); if (need != null) return need;
-        if (text == null || text.trim().isEmpty()) return "BLOCKED: Tell me what text to tap, e.g. 'tap on Settings'.";
-        return NovaAccessibilityService.getInstance().clickText(text.trim());
+        return NovaAdbUi.INSTANCE.clickText(activity, text == null ? "" : text, false);
     }
 
     // Exact-text sibling of clickText (S3 closure, B1): the service
@@ -892,31 +888,19 @@ public class NovaBridge {
     // AMBIGUOUS: and taps nothing, exactly one is tapped (OK:).
     @JavascriptInterface
     public String clickTextExact(String text) {
-        String need = needHands(); if (need != null) return need;
-        if (text == null || text.trim().isEmpty()) return "BLOCKED: Tell me what text to tap, e.g. 'tap on Settings'.";
-        // Null-guard, same pattern as typeText/readScreenStructured:
-        // the service can unbind between needHands() and this call.
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the tap could run \u2014 turn it back on, then ask again.";
-        return svc.clickTextExact(text.trim());
+        return NovaAdbUi.INSTANCE.clickText(activity, text == null ? "" : text, true);
     }
 
     // ---------- Eyes ----------
     @JavascriptInterface
     public String readScreen() {
-        String need = needHands(); if (need != null) return need;
-        return NovaAccessibilityService.getInstance().readScreen();
+        String read = NovaAdbUi.INSTANCE.readStructured(activity);
+        return read == null ? "BLOCKED: ADB could not read the current screen." : read;
     }
 
     @JavascriptInterface
     public String typeText(String label, String text) {
-        String need = needHands(); if (need != null) return need;
-        if (text == null) return "BLOCKED: There is no text to type.";
-        // Null-guard: isEnabled() was true a moment ago, but the
-        // service can still unbind before this call — never NPE.
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the typing could run — turn it back on, then ask again.";
-        return svc.setText(label == null ? "" : label, text);
+        return NovaAdbUi.INSTANCE.typeText(activity, label == null ? "" : label, text == null ? "" : text);
     }
 
     /* SCOPED CREDENTIAL ENTRY (Phone-2; owner law 2026-11-15 15:39 EST):
@@ -961,10 +945,8 @@ public class NovaBridge {
 
     @JavascriptInterface
     public String readScreenStructured() {
-        String need = needHands(); if (need != null) return need;
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the screen could be read — turn it back on, then ask again.";
-        return svc.readScreenStructured();
+        String read = NovaAdbUi.INSTANCE.readStructured(activity);
+        return read == null ? "BLOCKED: ADB could not read the current screen." : read;
     }
 
     /* SELF-VIEW (self-view lane, 2026-11-23): the eyes turned
