@@ -38,6 +38,7 @@ import org.json.JSONObject
  *    carried bridge doors (start/stop/read/deleteVoiceNote).
  */
 object NovaChat {
+
     private val groupMainChatByRun = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val groupModeChatIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
@@ -45,9 +46,12 @@ object NovaChat {
         if (chatId.isBlank() || text.isBlank()) return
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (_: Exception) { emptyList() }
         val name = NovaGroupChat.nameFor(speaker, shapes)
-        appendMessage("nova", text, JSONObject().put("groupSpeaker", name).put("groupSpeakerId", speaker), chatId)
+        appendMessage(
+            "nova", text,
+            JSONObject().put("groupSpeaker", name).put("groupSpeakerId", speaker),
+            chatId
+        )
     }
-
     @Volatile lateinit var appCtx: Context
     @Volatile var onTranscriptChanged: (() -> Unit)? = null
 
@@ -6703,6 +6707,18 @@ object NovaChat {
             } catch (e: Exception) {
                 ""
             }
+            // Any build order previews itself in chat by default;
+            // the owner's "show me" cue is an extra presentation
+            // preference, never a prerequisite for a live preview.
+            val buildPreviewBlock = try {
+                if (NovaShowMe.isWebBuild(userText) ||
+                    NovaChatDoors.builderOrderKind(userText, userText.lowercase()) == NovaChatDoors.BuilderOrder.BUILD
+                ) {
+                    NovaShowMe.BUILD_PREVIEW_PROMPT
+                } else ""
+            } catch (e: Exception) {
+                ""
+            }
             // BUILD 69 (in-hand rule): the per-turn decision —
             // when this ask names a pull already in THIS chat
             // and no re-read exception stands, the prompt
@@ -6729,21 +6745,8 @@ object NovaChat {
                 ""
             }
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
-            // Any build order previews itself in chat by default;
-            // the owner's "show me" cue is an extra presentation
-            // preference, never a prerequisite for a live preview.
-            val buildPreviewBlock = try {
-                if (NovaShowMe.isWebBuild(userText) ||
-                    NovaChatDoors.builderOrderKind(userText, userText.lowercase()) == NovaChatDoors.BuilderOrder.BUILD
-                ) {
-                    NovaShowMe.BUILD_PREVIEW_PROMPT
-                } else ""
-            } catch (e: Exception) {
-                ""
-            }
             val system = NovaContext.systemPrompt(actx) + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
-
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
@@ -11282,7 +11285,8 @@ object NovaChat {
         null
     }
 
-    /** Main-chat group mode: dispatch each explicit @mention to its own route. */
+    /** Main-chat group mode: only a named participant receives the line.
+     * The user's line and each settled answer land in the active chat. */
     fun postGroupMessageToChat(text: String, chatId: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
@@ -11293,41 +11297,68 @@ object NovaChat {
             appendMessage("note", "Mention one or more group members with @ to route this message: @OpenCode, @Antigravity, @Hermes, @Powers, or @Codex.", chatId = chatId)
             return
         }
-        val task = Regex("(?i)@(Antigravity|Hermes|Codex|OpenCode|Powers)\\b").replace(trimmed, "").trim()
+        val task = Regex("(?i)@(Antigravity|Hermes|Codex|OpenCode|Powers)\\b")
+            .replace(trimmed, "").trim()
         if (task.isEmpty()) {
             appendMessage("note", "Add the task after the @mention so the named agent has something to answer.", chatId = chatId)
             return
         }
-        for (speaker in mentions) when (speaker) {
-            NovaGroupChat.SPEAKER_OPENCODE -> {
-                NovaGroupChat.mirrorOpenCodeToMainChat(chatId)
-                postGroupMessage("@OpenCode $task", chatId)
+        for (speaker in mentions) {
+            when (speaker) {
+                NovaGroupChat.SPEAKER_OPENCODE -> {
+                    NovaGroupChat.mirrorOpenCodeToMainChat(chatId)
+                    postGroupMessage("@OpenCode $task", chatId)
+                }
+                NovaGroupChat.SPEAKER_PC -> {
+                    NovaLink.sendPcJob(task, chatId) { result ->
+                        if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = chatId)
+                    }
+                }
+                "antigravity", "hermes", NovaGroupChat.SPEAKER_CODEX ->
+                    routeMainChatAgentMention(speaker, task, chatId)
             }
-            NovaGroupChat.SPEAKER_PC -> NovaLink.sendPcJob(task, chatId) { result ->
-                if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = chatId)
-            }
-            "antigravity", "hermes", NovaGroupChat.SPEAKER_CODEX -> routeMainChatAgentMention(speaker, task, chatId)
         }
     }
 
+    /** Route the three external CLI agents through Nova-Powers' real MCP
+     *  adapters. Their returned text is authored by that named agent and
+     *  gets the same colored speaker metadata used by the other group seats. */
     private fun routeMainChatAgentMention(speaker: String, task: String, chatId: String) {
         Thread({
-            val displayName = when (speaker) { "antigravity" -> "Antigravity"; "hermes" -> "Hermes"; else -> "Codex" }
+            val displayName = when (speaker) {
+                "antigravity" -> "Antigravity"
+                "hermes" -> "Hermes"
+                else -> "Codex"
+            }
             val tool: String
             val arguments = JSONObject()
             when (speaker) {
-                "antigravity" -> { tool = "nova_powers_antigravity"; arguments.put("action", "ask").put("prompt", task).put("sandbox", true).put("timeoutMs", 90000) }
-                "hermes" -> { tool = "nova_powers_hermes"; arguments.put("action", "ask").put("prompt", task).put("timeoutMs", 90000) }
-                else -> { tool = "nova_powers_capabilities"; arguments.put("action", "run_assistant").put("assistant", "codex").put("task", task).put("timeout", 90000) }
+                "antigravity" -> {
+                    tool = "nova_powers_antigravity"
+                    arguments.put("action", "ask").put("prompt", task).put("sandbox", true).put("timeoutMs", 90000)
+                }
+                "hermes" -> {
+                    tool = "nova_powers_hermes"
+                    arguments.put("action", "ask").put("prompt", task).put("timeoutMs", 90000)
+                }
+                else -> {
+                    tool = "nova_powers_capabilities"
+                    arguments.put("action", "run_assistant").put("assistant", "codex")
+                        .put("task", task).put("timeout", 90000)
+                }
             }
             val result = try {
-                val args = JSONObject().put("server", NovaMcp.SISTER_SERVER).put("tool", tool).put("arguments", arguments)
+                val args = JSONObject().put("server", NovaMcp.SISTER_SERVER)
+                    .put("tool", tool).put("arguments", arguments)
                 val refusal = NovaMcp.approvalRefusal(NovaMcp.SISTER_SERVER, tool, args)
                 refusal ?: NovaMcp.runCallMcpToolTool(args)
-            } catch (e: Exception) { "MCP call failed — ${e.message ?: e.javaClass.simpleName}." }
+            } catch (e: Exception) {
+                "MCP call failed — ${e.message ?: e.javaClass.simpleName}."
+            }
             val answer = groupExternalAgentAnswer(result, displayName)
-            appendMessage("nova", "From $displayName: $answer", JSONObject().put("groupSpeaker", displayName).put("groupSpeakerId", speaker), chatId)
-        }, "nova-group-$speaker").apply { isDaemon = true }.start()
+            val extra = JSONObject().put("groupSpeaker", displayName).put("groupSpeakerId", speaker)
+            appendMessage("nova", "From $displayName: $answer", extra, chatId)
+        }, "nova-group-${speaker}").apply { isDaemon = true }.start()
     }
 
     private fun groupExternalAgentAnswer(raw: String, name: String): String {
@@ -11335,7 +11366,8 @@ object NovaChat {
         if (value.isEmpty()) return "$name returned no text."
         val json = try { JSONObject(value) } catch (_: Exception) { null } ?: return value
         val body = json.optJSONObject("result") ?: json.optJSONObject("structuredContent") ?: json
-        for (field in listOf("text", "response", "answer", "output", "stdout", "error")) {
+        val fields = listOf("text", "response", "answer", "output", "stdout", "error")
+        for (field in fields) {
             val candidate = body.optString(field, "").trim()
             if (candidate.isNotEmpty() && candidate != "null") return candidate
         }
@@ -11688,7 +11720,9 @@ object NovaChat {
                 if (p.text.isBlank()) continue
                 val answer = p.text.trim()
                 NovaGroupChat.append(dir, speaker, answer, now + i)
-                if (!mainChatId.isNullOrBlank()) appendGroupChatAnswer(mainChatId, speaker, answer)
+                if (!mainChatId.isNullOrBlank()) {
+                    appendGroupChatAnswer(mainChatId, speaker, answer)
+                }
             }
             // Jobs whose parts never stood settle with the
             // run's own state word — stopped when the run
@@ -12410,7 +12444,8 @@ object NovaChat {
                     NovaBus.saveBus()
                     NovaBus.journalBus("switch", NovaBus.switchJournalLine(on))
                     if (on) {
-                        "The bus switch is ON — the road to the paired PC is open. Run a crossing with bus_sync (action sync)."
+                        NovaBus.requestAutoSync()
+                        "The bus switch is ON — vault changes now cross automatically when Nova is online. You can still ask for bus_sync action sync to cross now."
                     } else {
                         "The bus switch is OFF — the road is closed and nothing crosses."
                     }
@@ -12439,6 +12474,7 @@ object NovaChat {
                     nowMs = System.currentTimeMillis()
                 )
                 NovaBus.saveBus()
+                NovaMemoryVault.refreshIndex(dir)
                 outcome.report
             }
             else -> "Unknown bus_sync action \"$action\" — the actions are status, pair, unpair, switch and sync."

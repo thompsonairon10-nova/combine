@@ -10,6 +10,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -17,6 +20,8 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
     private var wireless = false
     private var generation = 0
     private var running = false
+    private var probeExecutor: ExecutorService? = null
+    private var probeTask: Future<*>? = null
     private val poll = Runnable { probe() }
     private val expired = Runnable { display(false, false) }
 
@@ -47,6 +52,12 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         generation++
         removeCallbacks(poll)
         removeCallbacks(expired)
+        if (!visible) {
+            probeTask?.cancel(true)
+            probeTask = null
+            probeExecutor?.shutdownNow()
+            probeExecutor = null
+        }
         computer = false
         wireless = false
         contentDescription = if (visible) "Checking connections" else "Connections disconnected"
@@ -59,7 +70,10 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         val ticket = generation
         val server = NovaMcp.findServer(NovaMcp.loadServers(), NovaMcp.SISTER_SERVER)
         postDelayed(expired, 8000)
-        Thread({
+        val executor = probeExecutor ?: Executors.newSingleThreadExecutor { work ->
+            Thread(work, "NovaConnectionStatus").apply { isDaemon = true }
+        }.also { probeExecutor = it }
+        probeTask = executor.submit {
             val result = runCatching {
                 requireNotNull(server)
                 val ips = JSONArray()
@@ -81,12 +95,13 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
             }.getOrNull()
             post {
                 if (ticket == generation && running) {
+                    probeTask = null
                     removeCallbacks(expired)
                     display(result != null, result?.optBoolean("wireless") == true)
                     postDelayed(poll, 3000)
                 }
             }
-        }, "NovaConnectionStatus").apply { isDaemon = true }.start()
+        }
     }
 
     override fun onDraw(c: Canvas) {

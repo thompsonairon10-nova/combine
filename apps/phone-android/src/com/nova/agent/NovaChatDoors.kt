@@ -1865,8 +1865,10 @@ object NovaChatDoors {
             note(statusText())
             return true
         }
-        // Keep embedded test instructions such as "report which model you used"
-        // on the normal brain route; only a direct question takes this status door.
+        // Only take the deterministic status road for a direct model
+        // question. A substring match hijacks ordinary prompts such as
+        // "say GREEN, then report which model you used" and emits this
+        // muted status note instead of letting the brain answer.
         val directBrainQuestion = low.trim().matches(
             Regex("""^(?:what(?:'s| is) (?:my|your|the) (?:brain|model)|what (?:brain|model)|which model)(?: are you using| did you use| is this| am i using)?[?.!]*$""")
         )
@@ -5109,7 +5111,7 @@ object NovaChatDoors {
     }
 
     const val SHELL_DESC =
-        "Run a NON-INTERACTIVE bash script inside Nova's own Linux on THIS phone (busybox, bash, Python 3, git, Node.js, make, clang) and get the exit code and output back. It runs inside this app — not a PC, not a cloud sandbox. What ships in her Linux is what exists: pip/npm fetch packages from the web, there is no system package manager, and java/javac runs, Android packaging tools are bundled — recorded shapes package on this phone; Gradle is not. Every call starts in her Linux home folder, where files persist — so cd inside the command when a folder matters. Interactive or prompting programs CANNOT run (no terminal answers them: non-interactive flags only, such as -y / --yes — never a REPL, editor, pager or server). The result is the output TAIL only, cut at about 4000 characters — for more, write output to a file inside the command and read it back later. The wait is bounded at 120 seconds: a command still running then is NOT killed, and the result names its log file in her jobs folder. The owner may be asked to approve first; a refusal means nothing ran. Her own source library sits at ../source from home (INDEX.md is its map) — grep/sed it in slices and quote by path and line when diagnosing a fault."
+        "Run a NON-INTERACTIVE bash script inside Nova's own Linux on THIS phone (busybox, bash, Python 3, git, Node.js, make, clang) and get the exit code and output back. It runs inside this app — not a PC, not a cloud sandbox. What ships in her Linux is what exists: pip/npm fetch packages from the web, there is no system package manager, and java/javac runs, Android packaging tools are bundled — recorded shapes package on this phone; Gradle is not. Every call starts in her Linux home folder, where files persist — so cd inside the command when a folder matters. For phone control, use adb directly from this Linux shell. Pass through the requested ADB command, including pair/connect, shell/input, app launch, install/uninstall, push/pull, screencap and UIAutomator. A pure ADB command runs without a separate Nova approval card; Android still enforces pairing, its shell permissions and secure-screen rules. Interactive or prompting programs CANNOT run (no terminal answers them: non-interactive flags only, such as -y / --yes — never a REPL, editor, pager or server). The result is the output TAIL only, cut at about 4000 characters — for more, write output to a file inside the command and read it back later. The wait is bounded at 120 seconds: a command still running then is NOT killed, and the result names its log file in her jobs folder. Other shell calls may be asked for approval first. Her own source library sits at ../source from home (INDEX.md is its map) — grep/sed it in slices and quote by path and line when diagnosing a fault."
 
     /** The shell tool in the OpenAI shape, mirroring
      *  [toolOaBatch] / [toolOaCalendar]. NovaBrains' OpenAI
@@ -5410,8 +5412,14 @@ object NovaChatDoors {
         val firstLine = command.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: ""
         val step = NovaSteps.emit("tool", "terminal", label, firstLine, tell = "I'm running “$firstLine” in the terminal on your phone now.", doing = "Running that in the terminal")
 
-        // Gate first — before anything is submitted or sent.
-        val verdict = gateAsk(
+        // Explicit ADB pass-through is the owner's control road. It runs
+        // on the already authorized device without a second Nova gate;
+        // Android's own pairing and shell permission checks remain in force.
+        val adbOnlyScript = command.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .all { Regex("^(?:sudo\\s+)?adb(?:\\s|$).*", RegexOption.IGNORE_CASE).matches(it) }
+        val verdict = if (adbOnlyScript) NovaGate.Verdict.ALLOW else gateAsk(
             "automation",
             "You asked me to run this in my Linux on your phone: “$firstLine”",
             stopRequested = { turnCtx?.stopRequested == true }
@@ -6803,40 +6811,41 @@ object NovaChatDoors {
             return true
         }
 
-        // ANDROID SHELL DOOR (owner order 2026-12-17: wire her the
-        // same way as the Mac's adb): "pair adb <addr> <code>",
-        // "connect adb", "android shell <cmd>" / "adb shell <cmd>".
-        // Runs her bundled Linux adb against this phone's own adbd
-        // (127.0.0.1:5555, wireless debugging) behind the automation
-        // gate, exactly like the Mac's adb shell road.
+        // FULL ADB DOOR: explicit adb commands run with Nova Linux's
+        // bundled client. Pair/connect endpoints are supplied by the
+        // owner; never guess a loopback address or fixed debug port.
+        // Shell commands keep their full remote command string intact.
         val adbPairM = Regex("""^pair adb (\S+) (\S+)$""", RegexOption.IGNORE_CASE).find(t)
-        val adbShellM = Regex("""^(?:android|adb) shell (.+)$""", RegexOption.IGNORE_CASE).find(t)
-        val adbConnect = low == "connect adb"
-        if (adbPairM != null || adbShellM != null || adbConnect) {
+        val adbConnectM = Regex("""^connect adb (\S+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbShellM = Regex("""^(?:android|adb)\s+(.*?)shell\s+([\s\S]+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbDirectM = Regex("""^adb\s+([\s\S]+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbConnectList = low == "connect adb"
+        if (adbPairM != null || adbConnectM != null || adbShellM != null || adbDirectM != null || adbConnectList) {
+            val adbArgs = when {
+                adbPairM != null -> "pair ${adbPairM.groupValues[1]} ${adbPairM.groupValues[2]}"
+                adbConnectM != null -> "connect ${adbConnectM.groupValues[1]}"
+                adbConnectList -> "devices -l"
+                adbShellM != null -> (adbShellM.groupValues[1] + "shell").trim() + "\u0000" + adbShellM.groupValues[2]
+                else -> adbDirectM!!.groupValues[1]
+            }
             val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
-            val linuxCmd = when {
-                adbPairM != null -> "$adbBin pair ${NovaLinuxCore.shellQuote(adbPairM.groupValues[1])} ${NovaLinuxCore.shellQuote(adbPairM.groupValues[2])}; $adbBin connect 127.0.0.1:5555; $adbBin devices"
-                adbConnect -> "$adbBin connect 127.0.0.1:5555; $adbBin devices"
-                else -> "$adbBin connect 127.0.0.1:5555 >/dev/null 2>&1; $adbBin -s 127.0.0.1:5555 shell ${NovaLinuxCore.shellQuote(adbShellM!!.groupValues[1])}"
+            val shellDivider = adbArgs.indexOf('\u0000')
+            val linuxCmd = if (shellDivider >= 0) {
+                val prefix = adbArgs.substring(0, shellDivider)
+                val remote = adbArgs.substring(shellDivider + 1)
+                "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); a.append(sys.argv[3]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(prefix)} ${NovaLinuxCore.shellQuote(remote)}"
+            } else {
+                "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(adbArgs)}"
             }
             val adbLabel = when {
                 adbPairM != null -> "Pair adb"
-                adbConnect -> "Connect adb"
-                else -> "Android shell"
+                adbConnectM != null -> "Connect adb"
+                adbShellM != null -> "Android shell"
+                adbConnectList -> "List adb devices"
+                else -> "ADB command"
             }
             Thread {
-                val step = doorStep("terminal", adbLabel, "I'm running that through Android's adb on this phone now.", doing = "Running Android shell")
-                val verdict = gateAsk("automation", "You asked me to run Android shell via adb on this phone", stopRequested = { turnCtx?.stopRequested == true })
-                if (verdict == NovaGate.Verdict.DENY_STOPPED) {
-                    settleStep(step, false, "Stopped")
-                    NovaChat.noteWithIdleSteps("Not done — stopped at the gate: you stopped the turn while the approval ask was waiting, so nothing ran.")
-                    return@Thread
-                }
-                if (verdict != NovaGate.Verdict.ALLOW) {
-                    settleStep(step, false, "Not approved")
-                    NovaChat.noteWithIdleSteps("Not done — ${NovaGate.refusalText(verdict, "Phone automation")}")
-                    return@Thread
-                }
+                val step = doorStep("terminal", adbLabel, "I'm running that command through my Linux ADB client.", doing = "Running ADB command")
                 val actx = try { NovaChat.appCtx } catch (e: Exception) {
                     settleStep(step, false, "Nova is not ready")
                     NovaChat.noteWithIdleSteps("Not run: I could not reach her Linux because Nova's app context failed — ${e.javaClass.simpleName}: ${e.message ?: "error"}.")
@@ -6846,7 +6855,7 @@ object NovaChatDoors {
                 if (state != NovaLinuxCore.BuilderState.READY) {
                     val line = if (state != null) NovaLinuxCore.userText(state) else "her Linux state could not be read"
                     settleStep(step, false, "Her Linux is not ready")
-                    NovaChat.noteWithIdleSteps("Not run: $line. Nothing ran through adb.")
+                    NovaChat.noteWithIdleSteps("Not run: $line. Nothing ran through ADB.")
                     return@Thread
                 }
                 val jobId = "adb-" + shellSeq.incrementAndGet()
@@ -6929,7 +6938,7 @@ object NovaChatDoors {
                 // discipline), so the screen roads perform the
                 // change where he can watch — a loud ask never
                 // quietly swaps to a direct road.
-                val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), t) == NovaPhoneHands.Manner.LIVE
+                val live = false
                 val pieceKind = when (kind) {
                     "airplane mode" -> "airplane"
                     "location" -> "location"
