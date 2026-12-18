@@ -143,8 +143,8 @@ object NovaBrowserJob {
      * HANDS_OFF_LINE text byte-for-byte.
      */
     fun handsOffLine(browser: Browser): String =
-        "BLOCKED: my hands are off — the accessibility switch is not on, so I can't drive ${browser.displayName}. " +
-            "Turn Nova on under Settings > Accessibility, then ask me again. Nothing was touched."
+        "BLOCKED: my hands are off — ADB is not connected, so I can't drive ${browser.displayName}. " +
+            "Reconnect through Wireless debugging, then ask me again. Nothing was touched."
 
     /**
      * The not-installed line for [browser], pure (owner's
@@ -1545,8 +1545,8 @@ object NovaBrowserJobTool {
         )
 
     private const val HANDS_OFF_LINE: String =
-        "BLOCKED: my hands are off — the accessibility switch is not on, so I can't drive Chrome. " +
-            "Turn Nova on under Settings > Accessibility, then ask me again. Nothing was touched."
+        "BLOCKED: my hands are off — ADB is not connected, so I can't drive Chrome. " +
+            "Reconnect through Wireless debugging, then ask me again. Nothing was touched."
 
     /** Whether [packageName] is installed on this phone. */
     private fun isInstalled(ctx: android.content.Context, packageName: String): Boolean {
@@ -1829,20 +1829,8 @@ object NovaBrowserJobTool {
             )
         }
 
-        override fun chooseUpload(displayName: String): Boolean {
-            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.clickText(ctx, displayName).startsWith("OK")
-            val s = if (NovaAccessibilityService.isEnabled()) {
-                NovaAccessibilityService.getInstance()
-            } else {
-                null
-            } ?: return false
-            return try {
-                val result = s.clickTextAny(displayName)
-                result != null && !result.startsWith("BLOCKED")
-            } catch (e: Exception) {
-                false
-            }
-        }
+        override fun chooseUpload(displayName: String): Boolean =
+            NovaAdbUi.connected(ctx) && NovaAdbUi.clickText(ctx, displayName).startsWith("OK")
     }
 
     /** The planner over the Hands pick (the "learner" role —

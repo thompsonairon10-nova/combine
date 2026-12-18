@@ -383,7 +383,7 @@ object NovaFacebook {
             false
         }
         if (!acc) {
-            return null to fail("Facebook: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Facebook. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Facebook: ADB is disconnected — reconnect through Wireless debugging before controlling the app.")
         }
         return (b to pkg) to null
     }

@@ -330,8 +330,7 @@ object NovaSelfDrive {
      *  off, so she can't touch the phone yet — plus the offer.
      *  Never manual instructions for doing the task by hand. */
     const val HANDS_OFF_LINE: String =
-        "My hands are off — \"Nova hands and eyes\" is not enabled, so I can't touch the screen yet. " +
-            "I can open the Accessibility Settings page for you; the switch itself is your tap, because Android reserves it for every app."
+        "ADB is not connected to this phone. Reconnect through Wireless debugging and ask again."
 
     /** ADB hands for Nova's own foreground window. */
     private class AdbHands(private val ctx: Context) {
@@ -342,7 +341,7 @@ object NovaSelfDrive {
         fun tap(x: Int, y: Int): Boolean = NovaAdbUi.tap(ctx, x, y)
         fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean = NovaAdbUi.swipe(ctx, x1, y1, x2, y2, ms)
         fun setText(label: String, text: String): String = NovaAdbUi.typeText(ctx, label, text)
-        fun global(action: Int): Boolean = if (action == android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) NovaAdbUi.key(ctx, 4) else false
+        fun global(action: Int): Boolean = if (action == 1) NovaAdbUi.key(ctx, 4) else false
     }
 
     private fun service(): AdbHands? = try {
@@ -552,7 +551,7 @@ object NovaSelfDrive {
             }
             "back" -> {
                 val svc = service() ?: return HANDS_OFF_LINE
-                if (svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)) {
+                if (svc.global(1)) {
                     "Went back in my own app."
                 } else {
                     "BLOCKED: the back action did not land."
@@ -648,7 +647,7 @@ object NovaSelfDrive {
                 }
                 is Decision.Back -> {
                     val svc = service() ?: return HANDS_OFF_LINE
-                    svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    svc.global(1)
                     lastFields = fields
                     lastTargetIdentity = ""
                     lastNavigates = true

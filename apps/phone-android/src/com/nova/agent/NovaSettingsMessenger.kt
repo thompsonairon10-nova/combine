@@ -53,13 +53,13 @@ object NovaSettingsMessenger {
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         appInstalled && accessibilityOn -> "Connected — Nova drives Messenger in its own app"
         !appInstalled -> "Not connected — Messenger is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — ADB is disconnected; reconnect through Wireless debugging"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -112,13 +112,7 @@ object NovaSettingsMessenger {
      *  (Settings.ACTION_ACCESSIBILITY_SETTINGS, the same
      *  action NovaBridge.openSettingsScreen("accessibility")
      *  fires). */
-    fun openAccessibilitySettings(act: NovaMainActivity) {
-        try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (e: Exception) {
-            NovaChat.surfaceNote("Could not open accessibility settings: ${e.message}")
-        }
-    }
+
 
     /** Open Messenger itself, through the bridge, by its
      *  shipped package constant. */
@@ -156,7 +150,7 @@ object NovaSettingsMessenger {
         subtitle = "Nova drives Messenger in its own app — no API key, no password, nothing to paste",
         steps = listOf(
             "Install/open Messenger and sign in yourself — Nova never types passwords",
-            "Turn on Nova's accessibility service",
+            "Connect ADB through Wireless debugging",
             "Nova verifies the road live"
         ),
         doorState = { doorState() },
@@ -166,10 +160,7 @@ object NovaSettingsMessenger {
                 doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
                 !appInstalled() ->
                     NovaConnectorCard.markFailed("Messenger is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> {
-                    openAccessibilitySettings(act)
-                    NovaConnectorCard.markFailed("accessibility is off — I opened Accessibility settings; turn Nova on there, come back and tap Connect again, and I'll verify the road live.")
-                }
+                !accessibilityOn() -> NovaConnectorCard.markFailed("ADB is disconnected — reconnect through Wireless debugging, then tap Connect again.")
                 else -> NovaConnectorCard.markConnected()
             }
         }
@@ -194,11 +185,7 @@ object NovaSettingsMessenger {
             "Foreground only: reads and sends happen with Messenger open on screen — there are no background reads and no sync. Visible only: she reads what a screen shows, with a bounded number of scrolls for older messages — no complete history export and no analytics. The unread view is the phone's captured notification record, not a read of Messenger itself. If Messenger is signed out or asks for an identity check, that is a stop: sign in yourself (Nova never types passwords or codes), then she picks up from there. Sends happen one at a time, at a human pace."
         )
         NovaScreens.section(act, inner, "Set up")
-        if (!acc) {
-            NovaScreens.secondaryButton(act, inner, "Open accessibility settings") {
-                openAccessibilitySettings(act)
-            }
-        }
+
         if (installed) {
             NovaScreens.secondaryButton(act, inner, "Open Messenger") {
                 openApp(act)

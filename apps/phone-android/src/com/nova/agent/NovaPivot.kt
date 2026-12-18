@@ -152,7 +152,7 @@ object NovaPivot {
         // itself names the chip; Android reserves the enable
         // step to him, she walks him to it.
         Wall.HANDS_OFF -> listOf(
-            "I walk you to the enable step, where you turn on “Nova hands and eyes” — that switch is yours alone under Android's rules"
+            "I can continue once ADB is connected through Wireless debugging"
         )
         // Backing: the NovaBridge permission-denied family —
         // the cure (grant in Settings) rides in the wall

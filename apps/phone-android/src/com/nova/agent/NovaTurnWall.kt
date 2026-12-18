@@ -413,9 +413,9 @@ object NovaTurnWall {
 
     private fun reportBase(kind: String, detail: String = ""): String = when (kind) {
         ACCESSIBILITY_OFF ->
-            "I stopped on that one: accessibility is off on this phone, so my hands can't tap or type. Say the word and I'll open the Accessibility Settings page for you — the switch tap itself is yours, because Android keeps that tap for you. Ask me again once it's on — I won't keep retrying against that wall."
+            "I stopped on that one: ADB is disconnected, so I cannot control the phone screen. Reconnect through Wireless debugging and ask again — I won't keep retrying against that wall."
         HANDS_UNBOUND ->
-            "I stopped on that one: your switch for my hands is on, but Android hasn't connected them — an update can leave them that way, and retrying won't change it. Say the word and I'll open the Accessibility page for you; one off-and-on of the switch reconnects me. I won't keep retrying against that wall."
+            "I stopped on that one: ADB is disconnected. Reconnect through Wireless debugging. I won't keep retrying against that wall."
         LINUX_NOT_SET_UP -> {
             // vc107 F2 carry-over (see the file header):
             // where the result carries the ladder's own

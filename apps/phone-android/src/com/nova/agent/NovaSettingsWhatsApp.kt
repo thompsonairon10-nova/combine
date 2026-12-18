@@ -45,7 +45,7 @@ object NovaSettingsWhatsApp {
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -77,7 +77,7 @@ object NovaSettingsWhatsApp {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "WhatsApp has no connected driver in this build. Installing WhatsApp or enabling accessibility does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
+            "WhatsApp has no connected driver in this build. Installing WhatsApp or connecting ADB does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())

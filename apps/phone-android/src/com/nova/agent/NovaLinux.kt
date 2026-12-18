@@ -1174,7 +1174,7 @@ object NovaLinuxCore {
         val env = LinkedHashMap<String, String>()
         env["PREFIX"] = prefix
         env["HOME"] = home
-        env["PATH"] = "$prefix/bin:$prefix/lib/jvm/java-17-openjdk/bin:/system/bin:$prefix/$ANDROID_TOOLS_REL/bin"
+        env["PATH"] = "$prefix/usr/local/bin:$prefix/bin:$prefix/lib/jvm/java-17-openjdk/bin:/system/bin:$prefix/$ANDROID_TOOLS_REL/bin"
         env["JAVA_HOME"] = "$prefix/lib/jvm/java-17-openjdk"
         env["LD_LIBRARY_PATH"] = "$prefix/lib"
         env["PYTHONHOME"] = prefix

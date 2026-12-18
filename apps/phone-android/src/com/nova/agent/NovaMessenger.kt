@@ -353,7 +353,7 @@ object NovaMessenger {
             false
         }
         if (!acc) {
-            return null to fail("Messenger: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Messenger. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Messenger: ADB is disconnected — reconnect through Wireless debugging before controlling the app.")
         }
         return b to null
     }

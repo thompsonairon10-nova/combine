@@ -23,7 +23,7 @@ object NovaAdbUi {
         return null
     }
 
-    private fun adb(args: String): String = "\"\$APK_TOOLS_HOME/bin/adb\" $args"
+    private fun adb(args: String): String = "adb $args"
 
     fun connected(ctx: Context): Boolean = run(ctx, adb("get-state"))?.lineSequence()?.any { it.trim() == "device" } == true
 
@@ -76,12 +76,41 @@ object NovaAdbUi {
         run(ctx, adb("shell input swipe $x1 $y1 $x2 $y2 $ms")) != null
     fun key(ctx: Context, code: Int): Boolean = run(ctx, adb("shell input keyevent $code")) != null
 
+    fun openNotifications(ctx: Context): Boolean = run(ctx, adb("shell cmd statusbar expand-notifications")) != null
+    fun openQuickSettings(ctx: Context): Boolean = run(ctx, adb("shell cmd statusbar expand-settings")) != null
+    fun forceStop(ctx: Context, packageName: String): Boolean {
+        if (!packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) return false
+        return run(ctx, adb("shell am force-stop $packageName")) != null
+    }
+    fun screenshotBase64(ctx: Context): String? {
+        val output = run(ctx, adb("exec-out screencap -p") + " | base64 | tr -d '\\n'") ?: return null
+        val encoded = Regex("[A-Za-z0-9+/=]{1000,}").find(output)?.value ?: return null
+        if (encoded.length >= 8_000_000) return null
+        val png = try { android.util.Base64.decode(encoded, android.util.Base64.DEFAULT) } catch (_: Exception) { return null }
+        val bitmap = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
+        val jpeg = java.io.ByteArrayOutputStream()
+        if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, jpeg)) return null
+        return android.util.Base64.encodeToString(jpeg.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+    fun peekText(ctx: Context, needle: String): String {
+        val fields = NovaAutoRun.parseStructured(readStructured(ctx))
+        val matches = fields.filter { it.label.contains(needle, true) || it.text.contains(needle, true) }
+        return when (matches.size) { 0 -> "NOTFOUND: No visible target matches $needle."; 1 -> "OK: ${matches[0].label} ${matches[0].text}".trim(); else -> "AMBIGUOUS: More than one visible target matches $needle." }
+    }
+    fun textAtPoint(ctx: Context, x: Int, y: Int): String {
+        val fields = NovaAutoRun.parseStructured(readStructured(ctx))
+        val f = fields.filter { x in it.bounds[0]..it.bounds[2] && y in it.bounds[1]..it.bounds[3] }.minByOrNull { (it.bounds[2]-it.bounds[0]) * (it.bounds[3]-it.bounds[1]) }
+        return f?.let { (it.label + " " + it.text).trim() } ?: ""
+    }
     fun typeText(ctx: Context, label: String, text: String): String {
         if (text.isEmpty()) return "BLOCKED: No text to type."
         if (label.isNotBlank()) {
             val focus = clickText(ctx, label)
             if (!focus.startsWith("OK")) return focus
         }
+        val focused = NovaAutoRun.parseStructured(readStructured(ctx)).firstOrNull { it.editable && it.focused }
+            ?: return "BLOCKED: ADB could not verify a focused editable field."
+        if (focused.reserved != "none") return "BLOCKED: This is a protected field; enter its value directly on the phone."
         val encoded = text.replace(" ", "%s")
         val result = run(ctx, adb("shell input text " + NovaLinuxCore.shellQuote(encoded)))
         return if (result != null) "OK: Text entered through ADB; verify it on screen." else "BLOCKED: ADB typing failed."

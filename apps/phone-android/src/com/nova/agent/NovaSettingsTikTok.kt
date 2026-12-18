@@ -45,7 +45,7 @@ object NovaSettingsTikTok {
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -77,7 +77,7 @@ object NovaSettingsTikTok {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "TikTok has no connected driver in this build. Installing TikTok or enabling accessibility does not give Nova a working TikTok action route; this page will stay Not connected until one is implemented."
+            "TikTok has no connected driver in this build. Installing TikTok or connecting ADB does not give Nova a working TikTok action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())

@@ -1192,9 +1192,7 @@ object NovaChatDoors {
             "wi fi" to "wifi",
             "wifi" to "wifi",
             "gps" to "location",
-            "nova hands" to "nova-hands",
-            "your hands" to "nova-hands",
-            "nfc" to "nfc",
+                                    "nfc" to "nfc",
             "data" to "mobile data"
         )
 
@@ -2353,7 +2351,7 @@ object NovaChatDoors {
     fun capabilityText(): String {
         val b = bridge()
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }
@@ -2363,7 +2361,7 @@ object NovaChatDoors {
         lines.add("• Personality: one blended voice — best-friend warmth, wit, sass, professional polish, romantic warmth and seriousness, all at once and always on. There is no mode to switch and nothing to set.")
         lines.add("• Build apps right on this phone in my own Linux (the Phone builder): ${phoneBuilderStateLine()} — say “build … on my phone”, or ask “phone builder status” and I'll name its state and walk through the setup here in chat.")
         lines.add("• PC link: ${pcLinkStatus()}")
-        lines.add("• Hands on this phone: ${if (acc) "accessibility is on — I can tap, type, swipe and read screens" else "accessibility is OFF — taps and typing are unavailable until you turn it on in Settings"}; screenshots, calls, texts, calendar, contacts and notifications through the doors you granted.")
+        lines.add("• Hands on this phone: ${if (acc) "ADB is connected — I can tap, type, swipe and read the visible screen" else "ADB is disconnected — reconnect through Wireless debugging"}; screenshots, calls, texts, calendar, contacts and notifications through the doors you granted.")
         lines.add("• Memory, goals, ideas, reminders, designs (EGM) and your files — all saved on this phone.")
         lines.add("• Context: my context compressor is automatic, always-on machinery (the Hermes system) — when a chat's carried history grows past its threshold it folds the older part into a brief by itself; it is not a tool I call. The chat menu also offers Compact (fold now) and Clear (empty the chat) — neither touches my long-term memories. Settings has a Memory page (add, edit, delete — every save is a timestamped snapshot) and a Rollback page (my timestamped saves — pick one to roll back to).")
         lines.add("• Reminders in your own words (“remind me tomorrow at 9”, “every weekday at 8”) — timed ones are tracked, alarmed through Android and given a background wake, so they fire while Nova is closed; say “my reminders” or “cancel reminder N” to manage them.")
@@ -6915,17 +6913,7 @@ object NovaChatDoors {
                     NovaChat.noteWithIdleSteps("Not done — ${NovaGate.refusalText(verdict, "Phone automation")}")
                     return@Thread
                 }
-                if (kind == "nova-hands") {
-                    val result = try {
-                        NovaHandsControl.setHands(NovaChat.appCtx, on)
-                    } catch (e: Exception) {
-                        "Nova hands unchanged: Nova was not ready to reach its own settings — ${e.javaClass.simpleName}: ${e.message ?: "error"}."
-                    }
-                    settleStep(step, result.startsWith("OK:"), result)
-                    NovaJournal.logAction("Nova hands toggle requested from chat", result)
-                    NovaChat.noteWithIdleSteps(result)
-                    return@Thread
-                }
+
                 // THE DIRECT ROADS, ON THE QUIET MANNER ONLY
                 // (the supplement — both roads ship for the
                 // whole switch class, and the manner is his

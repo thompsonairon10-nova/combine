@@ -1757,15 +1757,8 @@ object NovaAutoRun {
      *  null when hands/eyes are off or no window is active. The
      *  [foregroundPackageProvider] seam, when set, wins. */
     fun currentPackage(): String? {
-        foregroundPackageProvider?.let { return try { it() } catch (e: Exception) { null } }
-        try {
-            val ctx = NovaChat.appCtx
-            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.foregroundPackage(ctx)
-        } catch (_: Exception) { }
-        return try {
-            val svc = NovaAccessibilityService.getInstance() ?: return null
-            svc.rootInActiveWindow?.packageName?.toString()?.takeIf { it.isNotEmpty() }
-        } catch (e: Exception) { null }
+        foregroundPackageProvider?.let { return try { it() } catch (_: Exception) { null } }
+        return try { NovaAdbUi.foregroundPackage(NovaChat.appCtx) } catch (_: Exception) { null }
     }
 
     /** True while [run] holds its app-scope lock: it names a
@@ -2477,8 +2470,8 @@ object NovaAutoRun {
             "and no reason was carried back over the bridge"
         return when (handsEnabled) {
             null -> base
-            true -> "$base. The state I can read at the settle: Nova's hands and eyes (accessibility) read ENABLED, so the empty return came from the bridge call itself, not from the accessibility switch being off"
-            false -> "$base. The state I can read at the settle: Nova's hands and eyes (accessibility) read OFF — that is the wall to clear first"
+            true -> "$base. The state I can read at the settle: ADB reads CONNECTED, so the empty return came from the bridge call itself, not from the accessibility switch being off"
+            false -> "$base. The state I can read at the settle: ADB reads DISCONNECTED — that is the wall to clear first"
         }
     }
 
@@ -2486,7 +2479,7 @@ object NovaAutoRun {
      *  state read from the bridge itself for hands tools. */
     private fun noResult(b: NovaBridge, a: Action, detail: String): String {
         val hands = if (a.tool in HANDS_RESULT_TOOLS) {
-            try { b.isAccessibilityEnabled() } catch (e: Exception) { null }
+            try { b.isAdbConnected() } catch (e: Exception) { null }
         } else {
             null
         }

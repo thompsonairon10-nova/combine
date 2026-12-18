@@ -847,53 +847,6 @@ object NovaSettings {
      * until this build; a grant lives with the permissions,
      * so it stands here only, now.
      */
-    private fun handsGrantCard(act: NovaMainActivity, inner: LinearLayout) {
-        // THE STATE READ (direct-doors supplement, 2026-11-23 —
-        // defect (a) of the loud road): this card used to read
-        // the service's instance-only isEnabled flag — this
-        // process's static instance alone — so with the owner's
-        // switch ON but the service unbound after an update,
-        // the card reported OFF (the 49/50 misread). The card
-        // reads NovaPhoneHands.handsState() — the live system
-        // state in three honest positions: connected,
-        // switched-on-but-not-connected, and off.
-        val handsState = try {
-            NovaPhoneHands.handsState()
-        } catch (e: Exception) {
-            NovaPhoneHands.HandsState.OFF
-        }
-        val card = NovaScreens.v14Card(act, inner)
-        cardHeadWithPill(
-            act, card, "Her hands (accessibility)",
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED -> "ON" to NovaScreens.PillTone.ON
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND -> "ON — NOT CONNECTED" to NovaScreens.PillTone.WARN
-                NovaPhoneHands.HandsState.OFF -> "OFF" to NovaScreens.PillTone.OFF
-            }
-        )
-        NovaScreens.bodyText(
-            act, card,
-            "Lets Nova tap, type, swipe and read screens on this phone through Android's accessibility service. Android's own page opens from here; the grant is your tap."
-        )
-        NovaScreens.bodyText(
-            act, card,
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED ->
-                    "Nova hands and eyes is on — she can tap, type, swipe and read this phone's screens, and flip its settings, when you ask her to."
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND ->
-                    "Nova hands and eyes is switched ON but not connected — the service itself isn't running right now (it may have stopped, or Android hasn't reconnected it since an update), so she can't tap yet. The button below opens Android's Accessibility Settings; one off-and-on of the switch reconnects her, and that tap is yours."
-                NovaPhoneHands.HandsState.OFF ->
-                    "Nova hands and eyes is off — she can't touch this phone's screens or flip its settings yet. The button opens Android's Accessibility Settings; the switch there is yours to tap, because Android keeps that grant for you. She will never turn it on for herself."
-            }
-        )
-        NovaScreens.secondaryButton(act, card, "Open accessibility settings") {
-            try {
-                act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                NovaChat.surfaceNote("Could not open Accessibility Settings: ${e.message}")
-            }
-        }
-    }
 
     /**
      * PHONE HANDS (2026-11-21; manner form per the owner's
@@ -1144,7 +1097,7 @@ object NovaSettings {
             NovaSelfDrive.setSavedLive(on)
             refresh()
         }
-        handsGrantCard(act, inner)
+        NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
         // the section below is the form that last stood in
