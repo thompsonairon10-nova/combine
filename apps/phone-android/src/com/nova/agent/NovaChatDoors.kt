@@ -1865,8 +1865,13 @@ object NovaChatDoors {
             note(statusText())
             return true
         }
-        if (low.contains("what brain") || low.contains("which model") || low.contains("what model")) {
-            note(brainText())
+        // Keep embedded test instructions such as "report which model you used"
+        // on the normal brain route; only a direct question takes this status door.
+        val directBrainQuestion = low.trim().matches(
+            Regex("""^(?:what(?:'s| is) (?:my|your|the) (?:brain|model)|what (?:brain|model)|which model)(?: are you using| did you use| is this| am i using)?[?.!]*$""")
+        )
+        if (directBrainQuestion) {
+            NovaChat.appendMessage("nova", brainText())
             return true
         }
         // vc212 (owner order 2026-12-01): the vc88 local-models

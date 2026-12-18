@@ -4,26 +4,17 @@ package com.nova.agent
  *  has already shown that assistant message in the Powers conversation. */
 class NovaTerminalAssistantEchoSuppressor(
     private val windowMs: Long = 30_000L,
-    private val maxLines: Int = 50,
-    private val maxSessions: Int = 64,
-    private val maxLineLength: Int = 2000
+    private val maxLines: Int = 50
 ) {
     private data class Pending(val lines: MutableList<String>, val expiresAt: Long)
-    private val pending = LinkedHashMap<String, Pending>()
+    private val pending = mutableMapOf<String, Pending>()
 
     @Synchronized
     fun remember(session: String, text: String, nowMs: Long) {
         val lines = text.lineSequence().map(::normalize).filter(String::isNotEmpty)
-            .take(maxLines.coerceAtLeast(1))
-            .map { it.take(maxLineLength.coerceAtLeast(1)) }
-            .toMutableList()
-        pending.remove(session)
-        if (lines.isNotEmpty()) {
-            pending[session] = Pending(lines, nowMs + windowMs.coerceAtLeast(1L))
-            while (pending.size > maxSessions.coerceAtLeast(1)) {
-                pending.remove(pending.keys.first())
-            }
-        }
+            .take(maxLines.coerceAtLeast(1)).toMutableList()
+        if (lines.isEmpty()) pending.remove(session)
+        else pending[session] = Pending(lines, nowMs + windowMs.coerceAtLeast(1L))
     }
 
     /** Consumes only the matching next mirror line, so unrelated terminal
@@ -35,7 +26,7 @@ class NovaTerminalAssistantEchoSuppressor(
             pending.remove(session)
             return false
         }
-        val line = normalize(mirrorLine).take(maxLineLength.coerceAtLeast(1))
+        val line = normalize(mirrorLine)
         if (line.isEmpty()) return false
         if (item.lines.firstOrNull() != line) {
             // Interleaved step/status lines are pass-through; keep the pending

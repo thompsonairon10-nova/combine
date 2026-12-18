@@ -16,11 +16,15 @@ Terminal commands are never executed by tapping a chat message. Raw source code,
 
 A reply containing an HTML page is previewed in place from the assistant message. The settle-time delivery hook does not save that HTML into Downloads or post a second preview note. A real APK build still publishes its APK and shows its install card through the existing build-output path. Explicit artifact-delivery flows remain separate from previewing.
 
+## Main-chat group replies
+
+In Group mode, messages remain in the main conversation and only explicitly `@mentioned` participants receive them. Multiple mentions dispatch once to each named participant. Replies show the participant name and stable color; see [main chat group routing](GROUP-CHAT-ROUTING.md) for the route details.
+
 ## Thoughts and action cards
 
 The in-chat thinking box is not rendered. The chat model receives `stepsVersion = 0L`, so live step narration does not appear in the conversation. Stored step records are not removed by this presentation setting.
 
-Approval, preference, size, device-proof, and message-carried choice/action cards remain in the conversation. When a supported action item is newly inserted or first becomes an action-bearing message, its whole row rises from below the chat viewport and fades in over about one second. Existing history does not animate when switching chats, and a row animates only once per chat session. Approval and preference cards use the existing rounded panel surface.
+Approval, preference, size, device-proof, and message-carried choice/action cards remain in the conversation. Decision/choice cards render in a bottom-attached sheet that rises over the chat; the inline action row is hidden while active and stays removed after the choice is completed or dismissed. Other supported action items rise from below the chat viewport and fade in over about one second. Existing history does not animate when switching chats, and a row animates only once per chat session. Approval and preference cards use the existing rounded panel surface.
 
 ## Source locations
 

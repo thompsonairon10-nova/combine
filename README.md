@@ -134,6 +134,8 @@ See the [Graphify source guide](GRAPHIFY-SOURCE-GUIDE.md) for the source graph a
 
 See [Nova chat message rendering](docs/readmes/NOVA-CHAT-MESSAGE-RENDERING.md) for message links, code visibility, and action-card motion.
 
+See [main chat group routing](docs/readmes/GROUP-CHAT-ROUTING.md) for mention-only routing to Powers, OpenCode, Antigravity, Hermes, and Codex.
+
 See [compiled documents and text fallback](docs/readmes/COMPILED-DOCUMENTS.md) for the index and refresh instructions.
 
 ### Powers conversation

@@ -430,40 +430,40 @@ object NovaLocation {
         return classify(true, fresh, System.currentTimeMillis())
     }
 
-    /** One bounded current fix, or null. GPS when the fine grant
-     *  is held, network otherwise. */
+    /** One bounded current fix, or null. Fused first on API 31+
+     *  (the provider used by newer Samsung builds), then the
+     *  permission-appropriate classic provider within the same timeout. */
     private fun currentFix(ctx: Context): Fix? {
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        val provider =
-            if (hasFinePermission(ctx)) LocationManager.GPS_PROVIDER
-            else LocationManager.NETWORK_PROVIDER
+        val providers = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 31) providers.add(LocationManager.FUSED_PROVIDER)
+        providers.add(if (hasFinePermission(ctx)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER)
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(CURRENT_FIX_TIMEOUT_MS)
+        if (Build.VERSION.SDK_INT >= 30) {
+            for (provider in providers) {
+                val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+                if (remainingMs <= 0) break
+                val ref = AtomicReference<Location?>(null)
+                val latch = CountDownLatch(1)
+                val signal = CancellationSignal()
+                try {
+                    lm.getCurrentLocation(
+                        provider, signal,
+                        { r -> r.run() },
+                        { loc: Location? -> ref.set(loc); latch.countDown() }
+                    )
+                } catch (_: Exception) {
+                    continue
+                }
+                val done = try { latch.await(remainingMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
+                if (!done) try { signal.cancel() } catch (_: Exception) { }
+                ref.get()?.let { return toFix(it) }
+            }
+            return null
+        }
+        val provider = providers.last()
         val ref = AtomicReference<Location?>(null)
         val latch = CountDownLatch(1)
-        if (Build.VERSION.SDK_INT >= 30) {
-            val signal = CancellationSignal()
-            try {
-                lm.getCurrentLocation(
-                    provider, signal,
-                    { r -> r.run() },
-                    { loc: Location? ->
-                        ref.set(loc)
-                        latch.countDown()
-                    }
-                )
-            } catch (e: Exception) {
-                return null
-            }
-            val done = try {
-                latch.await(CURRENT_FIX_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            } catch (e: Exception) {
-                false
-            }
-            if (!done) {
-                try { signal.cancel() } catch (e: Exception) { }
-                return null
-            }
-            return ref.get()?.let { toFix(it) }
-        }
         // Pre-30: single update on a dedicated looper thread.
         val listener = object : LocationListener {
             override fun onLocationChanged(loc: Location) {

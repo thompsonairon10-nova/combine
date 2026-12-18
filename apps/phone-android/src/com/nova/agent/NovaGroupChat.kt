@@ -63,6 +63,7 @@ object NovaGroupChat {
     const val SPEAKER_YOU = "you"
     const val SPEAKER_NOVA = "nova"
     const val SPEAKER_PC = "pc"
+    const val SPEAKER_CODEX = "codex"
 
     /** vc220 (build 29): the OpenCode seat — one member
      *  of the room, fronting the designated coding
@@ -84,6 +85,14 @@ object NovaGroupChat {
     @Volatile
     var threadVersion: Long = 0L
         private set
+    @Volatile var mainChatMirrorId: String? = null
+        private set
+    @Volatile private var mainChatMirrorUntilMs: Long = 0L
+
+    fun mirrorOpenCodeToMainChat(chatId: String) {
+        mainChatMirrorId = chatId.takeIf { it.isNotBlank() }
+        mainChatMirrorUntilMs = System.currentTimeMillis() + 10 * 60 * 1000L
+    }
 
     data class Participant(val id: String, val name: String, val color: Int)
 
@@ -152,15 +161,21 @@ object NovaGroupChat {
         0x7A9A3D, 0xB03A5B, 0x3D8A8A, 0x9A7B2D, 0x5B6ABF
     )
 
-    fun colorFor(speaker: String): Int = when (speaker) {
-        SPEAKER_YOU -> 0x9AA5B1
-        SPEAKER_NOVA -> 0x4C8DFF
-        SPEAKER_PC -> 0x3FA7A0
-        SPEAKER_OPENCODE -> 0x7A8699
-        else -> {
+    fun colorFor(speaker: String): Int {
+        val id = speaker.trim().lowercase()
+        return when {
+            id == SPEAKER_YOU -> 0x9AA5B1
+            id == SPEAKER_NOVA -> 0x4C8DFF
+            id == SPEAKER_PC || id == "powers" -> 0x3FA7A0
+            id == SPEAKER_OPENCODE || id == "open-code" -> 0x7A67C7
+            id == "antigravity" || id == "agent-antigravity" -> 0xD58A35
+            id == "hermes" || id == "agent-hermes" -> 0xD05B78
+            id == SPEAKER_CODEX || id == "agent-codex" -> 0x4384B8
+            else -> {
             var h = 0
             for (c in speaker) h = (h * 31 + c.code) and 0x7fffffff
             AGENT_PALETTE[h % AGENT_PALETTE.size]
+            }
         }
     }
 
@@ -179,8 +194,9 @@ object NovaGroupChat {
     fun nameFor(speaker: String, shapes: List<NovaSubAgents.Shape>, botNames: Map<String, String>): String = when (speaker) {
         SPEAKER_YOU -> "You"
         SPEAKER_NOVA -> "Nova"
-        SPEAKER_PC -> "PC"
+        SPEAKER_PC -> "Powers"
         SPEAKER_OPENCODE -> "OpenCode"
+        SPEAKER_CODEX -> "Codex"
         else -> if (speaker.startsWith("bot-")) {
             val botId = speaker.removePrefix("bot-")
             botNames[botId]
@@ -358,7 +374,13 @@ object NovaGroupChat {
         if (isMuted(SPEAKER_OPENCODE)) return false
         if (text.isBlank()) return false
         val ok = NovaBus.writeVaultNote(storeDir, noteFor(SPEAKER_OPENCODE, ts, text))
-        if (ok) threadVersion++
+        if (ok) {
+            threadVersion++
+            val chatId = mainChatMirrorId
+            if (!chatId.isNullOrBlank() && System.currentTimeMillis() <= mainChatMirrorUntilMs) {
+                NovaChat.appendGroupChatAnswer(chatId, SPEAKER_OPENCODE, text)
+            }
+        }
         return ok
     }
 
@@ -509,5 +531,23 @@ object NovaGroupChat {
             if (boundaryAfter(t, name.length)) return speaker
         }
         return null
+    }
+
+    /** Main chat group mode accepts explicit @mentions only. */
+    fun mainChatMentions(text: String, opencodeSeat: Boolean): List<String> {
+        val allowed = linkedMapOf(
+            "antigravity" to "antigravity",
+            "hermes" to "hermes",
+            "codex" to SPEAKER_CODEX,
+            "opencode" to SPEAKER_OPENCODE,
+            "powers" to SPEAKER_PC
+        )
+        val found = LinkedHashSet<String>()
+        for (m in Regex("@([A-Za-z][A-Za-z0-9_-]*)").findAll(text)) {
+            val speaker = allowed[m.groupValues[1].lowercase()] ?: continue
+            if (speaker == SPEAKER_OPENCODE && !opencodeSeat) continue
+            found.add(speaker)
+        }
+        return found.toList()
     }
 }
