@@ -18,7 +18,7 @@ import { resolveAdb } from './nova-adb-path.mjs';
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 
 const ADB_PATH = resolveAdb();
@@ -133,7 +133,7 @@ async function packageVersion(pkg) {
 
 function localPath(p) {
   if (!p) return '';
-  return isAbsolute(p) ? p : `${process.cwd()}\\${p}`;
+  return isAbsolute(p) ? p : resolve(p);
 }
 
 export const SisterPhoneDebug = {
@@ -273,7 +273,9 @@ export const SisterPhoneDebug = {
     const clean = String(value || '');
     if (!clean) return { ok: false, error: 'text needs a value.' };
     // adb input text treats spaces as %s and keeps shells out of it.
-    return adb(['shell', 'input', 'text', clean.replace(/\s+/g, '%s')]);
+    const encoded = clean.replace(/ /g, '%s');
+    const quoted = `'${encoded.replace(/'/g, `'\\''`)}'`;
+    return adb(['shell', 'input', 'text', quoted]);
   },
 
   async key(code) {
@@ -291,7 +293,7 @@ export const SisterPhoneDebug = {
     const from = String(remote || '').trim();
     if (!from) return { ok: false, error: 'pull needs a remote path.' };
     if (KEY_MATERIAL.test(from)) return { ok: false, error: 'Signing material cannot be pulled off the phone.' };
-    const to = localPath(local || `.\\${from.split('/').pop() || 'phone-file'}`);
+    const to = localPath(local || from.split('/').pop() || 'phone-file');
     const res = await adb(['pull', from, to], { timeout: 120_000 });
     return { ...res, path: to };
   },
