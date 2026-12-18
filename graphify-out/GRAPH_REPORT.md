@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `faa416d8`
+- Built from commit: `e9e9450d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -14105,16 +14105,16 @@ Nodes (17):
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `nova tool: shell` connect `nova tool: shell` to `ASCII Art Skill`, `nova tool: messenger`, `Element Format Reference`, `apps/powers-pc/cli/skills/INDEX.md`, `Sketch`, `Infographic Generator`, `nova-tool-catalog.mjs`, `DESIGN.md Skill`, `Simple English: Write Like an Aerospace Manual`, `powers tool: read_file`, `Agent Merge-Conflict Arbiter`, `Procedure`, `ast-grep`, `Stocks Skill`, `Publish Site`, `SDLC Review Skill`, `humanizer`, `System Atlas Skill`, `Obsidian Vault`, `Microsoft Office Skill`, `NovaLiveDiff`, `Sherlock OSINT Username Search`, `Test-Driven Development (TDD)`, `Design Catalog`, `Architecture Diagram Skill`, `Procedure`, `Dynamic Workflow Skill`, `ui-animation/SKILL.md`, `powers tool: git`, `AgentMail Skill`, `QMD — Query Markup Documents`, `PDF Skill`, `Darwinian Evolver`, `Grill Me`, `Simplify Code — Parallel Review & Cleanup`, `Hyperliquid Skill`, `Pretext Creative Demos`, `Pre-Commit Code Verification`, `RSS Feeds Skill`, `NovaBrains.kt`, `Reddit Reading Skill`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **What connects `NO_CHANGE`, `RE_RESOLVE`, `REPLAN` to the rest of the system?**
   _722 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `apps/powers-pc/cli/skills/INDEX.md` be split into smaller, more focused modules?**
   _Cohesion score 0.011735728774268327 - nodes in this community are weakly interconnected._
 - **Why does `nova tool: web_search` connect `nova tool: shell` to `apps/powers-pc/cli/skills/INDEX.md`, `nova tool: messenger`, `NovaBrains.kt`, `Workflow`, `Product Price Monitor`, `nova-tool-catalog.mjs`, `Commands`, `Competitor News Monitor`, `Dynamic Workflow Skill`, `lbo-model`, `powers tool: read_file`, `lm-evaluation-harness - LLM Benchmarking`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `NovaMainActivity.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.019604433818735056 - nodes in this community are weakly interconnected._
-- **Why does `powers tool: write_file` connect `apps/powers-pc/cli/skills/INDEX.md` to `lm-evaluation-harness - LLM Benchmarking`, `Research Paper Writing Pipeline`, `nova-tool-catalog.mjs`, `Agent Merge-Conflict Arbiter`, `Architecture Diagram Skill`, `Cloudflare Temporary Deploy Skill`, `Computer Use (universal, any-model, cross-platform)`, `Concept Diagrams`, `Spike`, `powers tool: read_file`, `Authoring Hermes-Agent Skills (in-repo)`, `README.md`, `System Atlas Skill`, `Infographic Generator`, `Watchers`, `Microsoft Office Skill`, `Steps`, `Pretext Creative Demos`, `Simple English: Write Like an Aerospace Manual`, `Manim Video Production Pipeline`, `Auteur Skill`, `ui-animation/SKILL.md`, `Element Format Reference`, `Article Illustrator`, `Grok Build CLI — Hermes Orchestration Guide`, `Sketch`, `QMD — Query Markup Documents`, `DESIGN.md Skill`, `Humanizer: Remove AI Writing Patterns`, `Obsidian Vault`, `Design Catalog`?**
+- **Why does `NovaChat` connect `NovaChat` to `NovaMainActivity.kt`, `NovaSubAgents`, `NovaBlockerLog`, `NovaSubAgents`, `NovaSkillsStore`, `tickChrome`, `NovaContextWindow`, `.runTurnBody`, `NovaPendingCapture`, `NovaLinux`, `.runTurnBody`, `NovaOAuthDoorEngine`, `NovaEngineWiring`, `.convert`, `NovaAutoResume`, `streamOpenAiShape`, `.convert`, `.saveNow`, `.settingsAction`, `.pollLoop`, `.sendInternal`, `.plainKey`, `.mutedText`, `.scanFolder`?**
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `NovaPresence` be split into smaller, more focused modules?**
   _Cohesion score 0.12762762762762764 - nodes in this community are weakly interconnected._
