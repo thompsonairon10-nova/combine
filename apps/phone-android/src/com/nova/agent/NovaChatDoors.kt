@@ -6798,6 +6798,87 @@ object NovaChatDoors {
             return true
         }
 
+        // ANDROID SHELL DOOR (owner order 2026-12-17: wire her the
+        // same way as the Mac's adb): "pair adb <addr> <code>",
+        // "connect adb", "android shell <cmd>" / "adb shell <cmd>".
+        // Runs her bundled Linux adb against this phone's own adbd
+        // (127.0.0.1:5555, wireless debugging) behind the automation
+        // gate, exactly like the Mac's adb shell road.
+        val adbPairM = Regex("""^pair adb (\S+) (\S+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbShellM = Regex("""^(?:android|adb) shell (.+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbConnect = low == "connect adb"
+        if (adbPairM != null || adbShellM != null || adbConnect) {
+            val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
+            val linuxCmd = when {
+                adbPairM != null -> "$adbBin pair ${NovaLinux.shellQuote(adbPairM.groupValues[1])} ${NovaLinux.shellQuote(adbPairM.groupValues[2])}; $adbBin connect 127.0.0.1:5555; $adbBin devices"
+                adbConnect -> "$adbBin connect 127.0.0.1:5555; $adbBin devices"
+                else -> "$adbBin connect 127.0.0.1:5555 >/dev/null 2>&1; $adbBin -s 127.0.0.1:5555 shell ${NovaLinux.shellQuote(adbShellM!!.groupValues[1])}"
+            }
+            val adbLabel = when {
+                adbPairM != null -> "Pair adb"
+                adbConnect -> "Connect adb"
+                else -> "Android shell"
+            }
+            Thread {
+                val step = doorStep("terminal", adbLabel, "I'm running that through Android's adb on this phone now.", doing = "Running Android shell")
+                val verdict = gateAsk("automation", "You asked me to run Android shell via adb on this phone", stopRequested = { turnCtx?.stopRequested == true })
+                if (verdict == NovaGate.Verdict.DENY_STOPPED) {
+                    settleStep(step, false, "Stopped")
+                    NovaChat.noteWithIdleSteps("Not done — stopped at the gate: you stopped the turn while the approval ask was waiting, so nothing ran.")
+                    return@Thread
+                }
+                if (verdict != NovaGate.Verdict.ALLOW) {
+                    settleStep(step, false, "Not approved")
+                    NovaChat.noteWithIdleSteps("Not done — ${NovaGate.refusalText(verdict, "Phone automation")}")
+                    return@Thread
+                }
+                val actx = try { NovaChat.appCtx } catch (e: Exception) {
+                    settleStep(step, false, "Nova is not ready")
+                    NovaChat.noteWithIdleSteps("Not run: I could not reach her Linux because Nova's app context failed — ${e.javaClass.simpleName}: ${e.message ?: "error"}.")
+                    return@Thread
+                }
+                val state = try { NovaLinux.currentState(actx) } catch (e: Exception) { null }
+                if (state != NovaLinuxCore.BuilderState.READY) {
+                    val line = if (state != null) NovaLinuxCore.userText(state) else "her Linux state could not be read"
+                    settleStep(step, false, "Her Linux is not ready")
+                    NovaChat.noteWithIdleSteps("Not run: $line. Nothing ran through adb.")
+                    return@Thread
+                }
+                val jobId = "adb-" + shellSeq.incrementAndGet()
+                val sent = try {
+                    NovaLinux.submitTermCommand(actx, linuxCmd, NovaLinux.homePath(actx), jobId)
+                } catch (e: Exception) { -1 }
+                if (sent <= 0) {
+                    settleStep(step, false, "Could not start")
+                    NovaChat.noteWithIdleSteps("Not run: her Linux would not start the adb command. Nothing ran.")
+                    return@Thread
+                }
+                var outcome: NovaLinuxCore.TermOutcome? = null
+                var stoppedWait = false
+                val deadline = System.currentTimeMillis() + SHELL_WAIT_MS
+                while (System.currentTimeMillis() < deadline) {
+                    try { Thread.sleep(SHELL_POLL_MS) } catch (e: InterruptedException) { stoppedWait = true; break }
+                    if (turnCtx?.stopRequested == true) { stoppedWait = true; break }
+                    val o = try { NovaLinux.pollTerm(actx, jobId) } catch (e: Exception) { null }
+                    if (o != null) {
+                        outcome = o
+                        if (o.state != NovaLinuxCore.TermState.RUNNING) break
+                    }
+                }
+                val tail = try { NovaLinux.readTermLogTail(actx, jobId) } catch (e: Exception) { "" }
+                val timedOut = stoppedWait || outcome == null || outcome.state == NovaLinuxCore.TermState.RUNNING
+                val ok = outcome?.state == NovaLinuxCore.TermState.OK
+                settleStep(step, ok, if (timedOut) "Still running — not killed" else if (ok) "Done" else "Failed")
+                NovaJournal.logAction(if (ok) "Android shell command finished" else "Android shell command ended without finishing", if (ok) "done" else "failed")
+                val body = tail.trim().take(3500).ifEmpty { "(no output)" }
+                NovaChat.noteWithIdleSteps(
+                    (if (ok) "Android shell output:\n" else "Android shell ended without finishing — output:\n") + body +
+                        if (timedOut) "\nStill running in her Linux — ask me to check again and I'll read its log." else ""
+                )
+            }.start()
+            return true
+        }
+
         // THE TOGGLE DOOR (grammar widened by the direct-doors
         // supplement, 2026-11-23 — defect (c)): the natural
         // forms reach the deterministic door now, not just
