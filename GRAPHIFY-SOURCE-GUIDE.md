@@ -4,7 +4,7 @@ The checked-in `graphify-out/graph.json` contains the source graph. Open `graphi
 
 ## Refresh
 
-Install Graphify locally, then run `bash tools/update-code-graph.sh` from the repository root. The script runs Graphify's code-only update and verifies the expected terminal-step symbols. It uses no API key and does not change MCP connections.
+Refresh the document catalog first with `python3 tools/build-document-index.py`; this rebuilds the document index, text bundle, and catalog assets from the current repository files. Then run `bash tools/update-code-graph.sh`. That script runs `graphify update . --force`, links skill/tool references, adds document relationships when the generated index exists, renders the skill graph, and checks expected terminal-step symbols. The refresh uses no API key and does not change MCP connections.
 
 Use `graphify explain NovaTerminalBubble` or `graphify explain terminalStepRecord` from the relevant repository root to inspect a symbol. Use `graphify query "How does the terminal step reach the phone?"` to explore related nodes. Graphify's extracted relationships are a navigation aid and should be checked against the source.
 

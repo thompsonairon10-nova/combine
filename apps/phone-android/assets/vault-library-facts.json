@@ -1,51 +1,51 @@
 {
  "knowledge": [
   {
-   "body": "Appium's stated job is to make the automation capabilities of many different platforms (mobile, desktop, TV, IoT) available under one cross-platform, standard API, reachable from any programming language.\n\nIt is an OpenJS Foundation Impact Project, Apache-2.0 licensed, and written in Node.js/JavaScript \u2014 at its core it is a specialised web server. Its founding bet is on a standard instead of a proprietary stack: it adopted Selenium/WebDriver's API, which became the W3C WebDriver specification, and extends it only through the spec's own extensibility mechanisms.\n\nA core principle is driving apps as shipped: because it relies on standard, vendor-provided automation APIs on each platform, the app under automation normally does not need to be recompiled or modified, and no test-only SDK has to be built into it \u2014 so the thing driven is the production app, not a special test build.\n\nThe core alone automates nothing. Appium is split into four parts: Core (the shared APIs), Drivers (per-platform connectivity), Clients (the API in each programming language), and Plugins (extensions to core behaviour).",
+   "body": "Appium's stated job is to make the automation capabilities of many different platforms (mobile, desktop, TV, IoT) available under one cross-platform, standard API, reachable from any programming language.\n\nIt is an OpenJS Foundation Impact Project, Apache-2.0 licensed, and written in Node.js/JavaScript — at its core it is a specialised web server. Its founding bet is on a standard instead of a proprietary stack: it adopted Selenium/WebDriver's API, which became the W3C WebDriver specification, and extends it only through the spec's own extensibility mechanisms.\n\nA core principle is driving apps as shipped: because it relies on standard, vendor-provided automation APIs on each platform, the app under automation normally does not need to be recompiled or modified, and no test-only SDK has to be built into it — so the thing driven is the production app, not a special test build.\n\nThe core alone automates nothing. Appium is split into four parts: Core (the shared APIs), Drivers (per-platform connectivity), Clients (the API in each programming language), and Plugins (extensions to core behaviour).",
    "family": "tools",
-   "l0": "Appium is an open-source, cross-platform UI-automation framework that drives native, hybrid, mobile-web and desktop apps through the standard WebDriver API \u2014 without the app being rebuilt or modified for it.",
+   "l0": "Appium is an open-source, cross-platform UI-automation framework that drives native, hybrid, mobile-web and desktop apps through the standard WebDriver API — without the app being rebuilt or modified for it.",
    "slug": "appium-what-it-is",
    "source": "appium/appium",
-   "title": "Appium \u2014 what it is"
+   "title": "Appium — what it is"
   },
   {
-   "body": "The chain is: test/automation code -> client library (official clients for Java, Python, Ruby and .NET C#, plus third-party clients) -> HTTP requests encoding WebDriver commands -> Appium server -> the driver for the target platform -> the platform's native automation machinery. Responses travel back the same way.\n\nBecause the protocol is HTTP, client and server do not have to be on the same computer; the server just has to be reachable on the network (default host 0.0.0.0, port 4723). The server can run parallel processes and parallel driver sessions within one process.\n\nThe server core is deliberately thin: the appium package, built on @appium/base-driver (the class every driver extends, which encapsulates the whole WebDriver protocol), @appium/http-server, @appium/schema, @appium/types and @appium/support. Drivers are pluggable Node.js modules installed and managed separately through the Extension CLI (driver install / list / update / uninstall); installing one registers the platform names it serves and the automationName that selects it. Plugins are the second extension kind \u2014 they change server behaviour without changing server code, are managed through the same CLI, but must be explicitly switched on at server start (--use-plugins=...).\n\nPlatform differences live entirely inside the driver: the same WebDriver command (find element, click, get source, screenshot) is implemented by each driver against its platform's own technology. Some commands are simply unsupported on some platforms, and drivers may add spec-compliant extension commands (including mobile: execute methods). Gestures are standardised the same way, through the W3C Actions API (virtual input sources; pointerMove / pointerDown / pointerUp / pause sequences).",
+   "body": "The chain is: test/automation code -> client library (official clients for Java, Python, Ruby and .NET C#, plus third-party clients) -> HTTP requests encoding WebDriver commands -> Appium server -> the driver for the target platform -> the platform's native automation machinery. Responses travel back the same way.\n\nBecause the protocol is HTTP, client and server do not have to be on the same computer; the server just has to be reachable on the network (default host 0.0.0.0, port 4723). The server can run parallel processes and parallel driver sessions within one process.\n\nThe server core is deliberately thin: the appium package, built on @appium/base-driver (the class every driver extends, which encapsulates the whole WebDriver protocol), @appium/http-server, @appium/schema, @appium/types and @appium/support. Drivers are pluggable Node.js modules installed and managed separately through the Extension CLI (driver install / list / update / uninstall); installing one registers the platform names it serves and the automationName that selects it. Plugins are the second extension kind — they change server behaviour without changing server code, are managed through the same CLI, but must be explicitly switched on at server start (--use-plugins=...).\n\nPlatform differences live entirely inside the driver: the same WebDriver command (find element, click, get source, screenshot) is implemented by each driver against its platform's own technology. Some commands are simply unsupported on some platforms, and drivers may add spec-compliant extension commands (including mobile: execute methods). Gestures are standardised the same way, through the W3C Actions API (virtual input sources; pointerMove / pointerDown / pointerUp / pause sequences).",
    "family": "tools",
    "l0": "Appium is an HTTP server: language-specific client libraries send W3C WebDriver commands over HTTP, the server routes each command to the installed driver for that platform, and the driver translates it into that platform's own automation technology.",
    "slug": "appium-webdriver-protocol",
    "source": "appium/appium",
-   "title": "Appium \u2014 the server + W3C WebDriver protocol"
+   "title": "Appium — the server + W3C WebDriver protocol"
   },
   {
-   "body": "UiAutomator2 is one of the official, Appium-team-maintained drivers. It is not vendored in the Appium repo \u2014 it lives in its own repository (appium-uiautomator2-driver) and is installed into a server with the Extension CLI under the official name uiautomator2, registering platformNames [\"Android\"] and the selecting automation name UiAutomator2. It targets Android applications (mobile, TV, Wear, XR, Automotive) in native, hybrid and mobile-web modes.\n\nThe driver is built from three technologies tied together: (a) Google's UiAutomator2 framework (Android's own UI-automation technology), (b) functions only available through ADB, and (c) functions only available via the Android SDK inside a helper app that runs on the device. Mapping the single WebDriver interface onto that mix is the driver's whole job. It follows the general two-halves driver shape: a Node.js half inside the Appium server that receives WebDriver commands, and an instrumentation-based on-device half exposing the accessibility/UI tree and actions, reached and managed over ADB.\n\nIts computer-side prerequisites underline where it lives: a running Appium server, the Android SDK with ANDROID_HOME set, a Java JDK with JAVA_HOME set, and a device or emulator prepared for development with USB debugging enabled, verified via adb devices.\n\nPrivileged Android operations surface as named, gated features rather than ambient power: the adb_shell feature must be opted into at server start with an insecure-feature flag, and from Appium 3 that flag must be scoped to the driver (uiautomator2:adb_shell, or *: for all drivers).",
+   "body": "UiAutomator2 is one of the official, Appium-team-maintained drivers. It is not vendored in the Appium repo — it lives in its own repository (appium-uiautomator2-driver) and is installed into a server with the Extension CLI under the official name uiautomator2, registering platformNames [\"Android\"] and the selecting automation name UiAutomator2. It targets Android applications (mobile, TV, Wear, XR, Automotive) in native, hybrid and mobile-web modes.\n\nThe driver is built from three technologies tied together: (a) Google's UiAutomator2 framework (Android's own UI-automation technology), (b) functions only available through ADB, and (c) functions only available via the Android SDK inside a helper app that runs on the device. Mapping the single WebDriver interface onto that mix is the driver's whole job. It follows the general two-halves driver shape: a Node.js half inside the Appium server that receives WebDriver commands, and an instrumentation-based on-device half exposing the accessibility/UI tree and actions, reached and managed over ADB.\n\nIts computer-side prerequisites underline where it lives: a running Appium server, the Android SDK with ANDROID_HOME set, a Java JDK with JAVA_HOME set, and a device or emulator prepared for development with USB debugging enabled, verified via adb devices.\n\nPrivileged Android operations surface as named, gated features rather than ambient power: the adb_shell feature must be opted into at server start with an insecure-feature flag, and from Appium 3 that flag must be scoped to the driver (uiautomator2:adb_shell, or *: for all drivers).",
    "family": "tools",
    "l0": "For Android, the UiAutomator2 driver is the per-platform half of Appium: a computer-side driver that reaches the device over ADB and leans on Google's UiAutomator2 framework plus an on-device helper app to read the UI tree and perform actions.",
    "slug": "appium-uiautomator2-driver",
    "source": "appium/appium",
-   "title": "Appium \u2014 the UiAutomator2 driver stack (Android)"
+   "title": "Appium — the UiAutomator2 driver stack (Android)"
   },
   {
-   "body": "A session is created with a Create Session request (HTTP POST /session) carrying capabilities: key-value pairs (any JSON type) that describe the session wanted. The server answers with a unique session ID; commands are then session-scoped URLs, e.g. POST /session/:sessionId/element for Find Element, and Delete Session ends it. Disconnecting mid-work does not by itself end a session \u2014 it must be explicitly deleted.\n\nCapabilities follow the W3C WebDriver capabilities model. The small standard set (browserName, browserVersion, platformName) is not enough for app automation, so Appium adds vendor-prefixed extension capabilities under the appium: namespace \u2014 chiefly appium:automationName (which driver to use), appium:udid (which specific device), and appium:app (path to the installable app); the many appium: values can also be grouped under a single appium:options object. A worked example from the repo's quickstart (Python): platformName 'Android', automationName 'uiautomator2', deviceName 'Android', appPackage 'com.android.settings', appActivity '.Settings' \u2014 platform, driver, device, and the app (by package + activity rather than a file path) are all named up front, before any command is sent.\n\nCapabilities are fixed for the life of the session: once the session has started they cannot be changed; behaviour a driver allows to change mid-session goes through a separate Settings API instead. Session creation is idempotency-aware, listing existing sessions to attach to one is a deliberate gated feature (in Appium 3: GET /appium/sessions behind the session_discovery flag), and WebDriver BiDi is an opt-in extra switched on per session with the standard webSocketUrl capability.\n\nThe transferable discipline (why this node files under skills): declare the target declaratively up front in a small fixed key set, fix that declaration for the life of one bounded unit of work, scope every action to that unit, and close it explicitly.",
+   "body": "A session is created with a Create Session request (HTTP POST /session) carrying capabilities: key-value pairs (any JSON type) that describe the session wanted. The server answers with a unique session ID; commands are then session-scoped URLs, e.g. POST /session/:sessionId/element for Find Element, and Delete Session ends it. Disconnecting mid-work does not by itself end a session — it must be explicitly deleted.\n\nCapabilities follow the W3C WebDriver capabilities model. The small standard set (browserName, browserVersion, platformName) is not enough for app automation, so Appium adds vendor-prefixed extension capabilities under the appium: namespace — chiefly appium:automationName (which driver to use), appium:udid (which specific device), and appium:app (path to the installable app); the many appium: values can also be grouped under a single appium:options object. A worked example from the repo's quickstart (Python): platformName 'Android', automationName 'uiautomator2', deviceName 'Android', appPackage 'com.android.settings', appActivity '.Settings' — platform, driver, device, and the app (by package + activity rather than a file path) are all named up front, before any command is sent.\n\nCapabilities are fixed for the life of the session: once the session has started they cannot be changed; behaviour a driver allows to change mid-session goes through a separate Settings API instead. Session creation is idempotency-aware, listing existing sessions to attach to one is a deliberate gated feature (in Appium 3: GET /appium/sessions behind the session_discovery flag), and WebDriver BiDi is an opt-in extra switched on per session with the standard webSocketUrl capability.\n\nThe transferable discipline (why this node files under skills): declare the target declaratively up front in a small fixed key set, fix that declaration for the life of one bounded unit of work, scope every action to that unit, and close it explicitly.",
    "family": "skills",
-   "l0": "All Appium work happens inside a session: the client opens one by sending a set of capabilities \u2014 platformName, appium:automationName (e.g. UiAutomator2), device and app identifiers \u2014 and every later command is addressed to that session's ID until the session is deleted.",
+   "l0": "All Appium work happens inside a session: the client opens one by sending a set of capabilities — platformName, appium:automationName (e.g. UiAutomator2), device and app identifiers — and every later command is addressed to that session's ID until the session is deleted.",
    "slug": "appium-session-capabilities",
    "source": "appium/appium",
-   "title": "Appium \u2014 the session / capabilities model"
+   "title": "Appium — the session / capabilities model"
   },
   {
-   "body": "The UI half maps to Nova's accessibility hands. Appium's driver reads the device's UI/accessibility tree, finds elements by locator (XPath over the tree, accessibility id, text), and acts on element references \u2014 click, get text, get source \u2014 plus coordinate gestures expressed as standardised action sequences. That is the same shape as her hands road: perceive the tree first, address a named element, then gesture \u2014 never blind coordinates first.\n\nThe privileged half maps to Nova's helper. The UiAutomator2 driver gets its beyond-the-UI power from ADB and from an on-device helper app, and exposes shell-level ability only as a named, explicitly enabled feature (adb_shell, scoped per driver from Appium 3). That mirrors her split: ordinary driving through the UI road, shell-identity work through the privileged helper road, with the powerful road named and gated rather than ambient \u2014 and never silently swapped for the other road when one fails.\n\nThe boundary, stated plainly: Appium's server is a computer-side program. The server and the driver's Node.js half run on a computer; the phone is reached from outside, over ADB, and the on-device component exists only as the driver's far end. Nova's roads invert that: her perception, decision and both driving roads all live on the phone itself, with no computer, no ADB session and no external server in the loop. She must not model herself as an Appium server on the phone \u2014 the topology does not transfer.\n\nWhat she does take is the know, in three parts: (1) the UI-tree command vocabulary \u2014 find element / click element / get element text / get page source / screenshot, element references instead of raw coordinates, gestures as explicit timed action sequences; (2) session discipline \u2014 one bounded unit of work, opened deliberately, every command scoped to it, state fixed at open, an explicit close; (3) capability naming \u2014 describing a target declaratively before acting (platform, automation/driver name, device identity, app by package + activity) in a small fixed key set before the first command.\n\nOne more transferable caution: in a stacked system (client -> server -> driver -> on-device half -> OS framework), a failure can sit in any layer, and proxying can mean the code you are reading is not the code that ran. Her own fault reports should likewise name which layer \u2014 perception, hands, helper, or the target app \u2014 actually failed.",
+   "body": "The UI half maps to Nova's accessibility hands. Appium's driver reads the device's UI/accessibility tree, finds elements by locator (XPath over the tree, accessibility id, text), and acts on element references — click, get text, get source — plus coordinate gestures expressed as standardised action sequences. That is the same shape as her hands road: perceive the tree first, address a named element, then gesture — never blind coordinates first.\n\nThe privileged half maps to Nova's helper. The UiAutomator2 driver gets its beyond-the-UI power from ADB and from an on-device helper app, and exposes shell-level ability only as a named, explicitly enabled feature (adb_shell, scoped per driver from Appium 3). That mirrors her split: ordinary driving through the UI road, shell-identity work through the privileged helper road, with the powerful road named and gated rather than ambient — and never silently swapped for the other road when one fails.\n\nThe boundary, stated plainly: Appium's server is a computer-side program. The server and the driver's Node.js half run on a computer; the phone is reached from outside, over ADB, and the on-device component exists only as the driver's far end. Nova's roads invert that: her perception, decision and both driving roads all live on the phone itself, with no computer, no ADB session and no external server in the loop. She must not model herself as an Appium server on the phone — the topology does not transfer.\n\nWhat she does take is the know, in three parts: (1) the UI-tree command vocabulary — find element / click element / get element text / get page source / screenshot, element references instead of raw coordinates, gestures as explicit timed action sequences; (2) session discipline — one bounded unit of work, opened deliberately, every command scoped to it, state fixed at open, an explicit close; (3) capability naming — describing a target declaratively before acting (platform, automation/driver name, device identity, app by package + activity) in a small fixed key set before the first command.\n\nOne more transferable caution: in a stacked system (client -> server -> driver -> on-device half -> OS framework), a failure can sit in any layer, and proxying can mean the code you are reading is not the code that ran. Her own fault reports should likewise name which layer — perception, hands, helper, or the target app — actually failed.",
    "family": "skills",
-   "l0": "Appium splits phone-driving into a UI-tree-and-gesture half and a privileged shell-command half reached over ADB from a computer \u2014 Nova has the same two halves, but both live on the phone itself, so what she takes from Appium is the vocabulary and discipline, not the architecture.",
+   "l0": "Appium splits phone-driving into a UI-tree-and-gesture half and a privileged shell-command half reached over ADB from a computer — Nova has the same two halves, but both live on the phone itself, so what she takes from Appium is the vocabulary and discipline, not the architecture.",
    "slug": "appium-mapping-to-nova",
    "source": "appium/appium",
-   "title": "Appium \u2014 the mapping to Nova's own roads"
+   "title": "Appium — the mapping to Nova's own roads"
   }
  ],
  "languages": [
   {
    "evidence": [
     "Her own source is Kotlin-first: 182 .kt files in the carried source library.",
-    "Android shelf: **Phone-side rule (owner, 2026-11-21):** every source in the ten is phone-side \u2014 Android"
+    "Android shelf: **Phone-side rule (owner, 2026-11-21):** every source in the ten is phone-side — Android"
    ],
    "name": "Kotlin",
    "pointers": [
@@ -81,7 +81,7 @@
   {
    "evidence": [
     "Her Linux carries the clang-21 / gcc toolchains (cc, gcc, clang in usr/bin).",
-    "CS shelf: computer science in the classic breadth \u2014 algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
+    "CS shelf: computer science in the classic breadth — algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
    ],
    "name": "C",
    "pointers": [
@@ -92,7 +92,7 @@
   {
    "evidence": [
     "Her Linux carries clang++ / g++ and libc++_shared in the payload.",
-    "CS shelf: computer science in the classic breadth \u2014 algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
+    "CS shelf: computer science in the classic breadth — algorithms & data structures, programming languages & compilers, operating systems & systems code, networks, databases, and software-engineering fundamentals"
    ],
    "name": "C++",
    "pointers": [
@@ -103,7 +103,7 @@
   {
    "evidence": [
     "Her Linux carries node as a shipped tool (see the node tool note).",
-    "Web shelf: web development \u2014 JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
+    "Web shelf: web development — JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
    ],
    "name": "JavaScript",
    "pointers": [
@@ -113,7 +113,7 @@
   },
   {
    "evidence": [
-    "Web shelf: web development \u2014 JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
+    "Web shelf: web development — JavaScript/TypeScript, Node.js, front-end frameworks and browser-facing code, web back-ends and APIs, web tooling and the npm ecosystem"
    ],
    "name": "TypeScript",
    "pointers": [
@@ -123,7 +123,7 @@
   },
   {
    "evidence": [
-    "iOS shelf: the other phone side \u2014 Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
+    "iOS shelf: the other phone side — Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
    ],
    "name": "Swift",
    "pointers": [
@@ -133,7 +133,7 @@
   },
   {
    "evidence": [
-    "iOS shelf: the other phone side \u2014 Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
+    "iOS shelf: the other phone side — Swift/Objective-C app bugs, Apple-platform failures, Swift language/compiler bugs, iOS crash and performance failures"
    ],
    "name": "Objective-C",
    "pointers": [
@@ -167,121 +167,121 @@
  "layouts": [
   {
    "doc": "docs/product/autonomous-reply.md",
-   "lead": "Owner orders: voice call 2026-11-23 07:11\u201307:14 EST. Build 58.",
+   "lead": "Owner orders: voice call 2026-11-23 07:11–07:14 EST. Build 58.",
    "name": "Autonomous reply",
    "slug": "autonomous-reply"
   },
   {
    "doc": "docs/product/book-skills-docs.md",
    "lead": "Nova carries three kinds of written material, and they are not",
-   "name": "Book, skills and docs \u2014 how they fit together",
+   "name": "Book, skills and docs — how they fit together",
    "slug": "book-skills-docs"
   },
   {
    "doc": "docs/product/book.md",
-   "lead": "The Book is Nova's customer book: one record per customer, kept for the business her owner runs. It is her fifth tab \u2014 Chat \u00b7 Ideas \u00b7 Goals \u00b7 Feeds \u00b7 **Book** \u2014 and it is worked as much in chat as in its tab: the book is",
-   "name": "The Book \u2014 her customer book",
+   "lead": "The Book is Nova's customer book: one record per customer, kept for the business her owner runs. It is her fifth tab — Chat · Ideas · Goals · Feeds · **Book** — and it is worked as much in chat as in its tab: the book is",
+   "name": "The Book — her customer book",
    "slug": "book"
   },
   {
    "doc": "docs/product/browser.md",
    "lead": "Nova has two web tools in this build (vc93): `web_search` and `web_fetch`. Both are brain-callable tools in her turn loop, on every provider route, and each use is entered as a step in her internal record under the steps",
-   "name": "Her browser \u2014 web search and web reading",
+   "name": "Her browser — web search and web reading",
    "slug": "browser"
   },
   {
    "doc": "docs/product/chat.md",
-   "lead": "Chat is where she and her owner talk. This is the chat component's document: where the messages live, how they get there, and the one mutation they can undergo after they land \u2014 an edit, made in place, with its record ke",
-   "name": "Chat \u2014 her messages, and the one way they change",
+   "lead": "Chat is where she and her owner talk. This is the chat component's document: where the messages live, how they get there, and the one mutation they can undergo after they land — an edit, made in place, with its record ke",
+   "name": "Chat — her messages, and the one way they change",
    "slug": "chat"
   },
   {
    "doc": "docs/product/connection.md",
-   "lead": "Since vc102 (v15.5.15), Nova on the phone can connect to her computer face \u2014 her IDE body on her owner's PC. The connection was removed in vc73 by her owner's order of 2026-11-18 and restored in this build by the owner's",
-   "name": "The connection \u2014 her road to her computer face",
+   "lead": "Since vc102 (v15.5.15), Nova on the phone can connect to her computer face — her IDE body on her owner's PC. The connection was removed in vc73 by her owner's order of 2026-11-18 and restored in this build by the owner's",
+   "name": "The connection — her road to her computer face",
    "slug": "connection"
   },
   {
    "doc": "docs/product/documents-home.md",
    "lead": "Her documents are her .md documents, hers to read and the owner's to edit:",
-   "name": "Documents home \u2014 her .md documents",
+   "name": "Documents home — her .md documents",
    "slug": "documents-home"
   },
   {
    "doc": "docs/product/feeds.md",
-   "lead": "The Feeds tab (Chat \u00b7 Ideas \u00b7 Goals \u00b7 **Feeds** \u00b7 Book) gathers news and social posts from public sources and shows them as story cards. Everything on it is real or is labelled as not available \u2014 nothing is invented to f",
-   "name": "Feeds \u2014 her news tab",
+   "lead": "The Feeds tab (Chat · Ideas · Goals · **Feeds** · Book) gathers news and social posts from public sources and shows them as story cards. Everything on it is real or is labelled as not available — nothing is invented to f",
+   "name": "Feeds — her news tab",
    "slug": "feeds"
   },
   {
    "doc": "docs/product/help-and-support.md",
-   "lead": "Chat is home. The tabs are Chat, Ideas, Goals, Feeds and Book. Her SOUL.md \u2014 the document that says who she is \u2014 opens from the chat page's Open menu (the SOUL.md entry); her memory lives in Settings \u203a Memory. Settings i",
+   "lead": "Chat is home. The tabs are Chat, Ideas, Goals, Feeds and Book. Her SOUL.md — the document that says who she is — opens from the chat page's Open menu (the SOUL.md entry); her memory lives in Settings › Memory. Settings i",
    "name": "Help & support",
    "slug": "help-and-support"
   },
   {
    "doc": "docs/product/ide.md",
-   "lead": "Nova has two bodies: her phone body, and her computer body. On the computer, she does not use an IDE \u2014 she **is** the IDE. Her IDE face is her computer body: her chat, her terminal, her files, her memory and her work sur",
-   "name": "Her IDE face \u2014 she is the IDE on the computer",
+   "lead": "Nova has two bodies: her phone body, and her computer body. On the computer, she does not use an IDE — she **is** the IDE. Her IDE face is her computer body: her chat, her terminal, her files, her memory and her work sur",
+   "name": "Her IDE face — she is the IDE on the computer",
    "slug": "ide"
   },
   {
    "doc": "docs/product/image-generation.md",
-   "lead": "Nova makes pictures. When her owner asks for one in chat, she makes it herself \u2014 in the turn, with her `generate_image` tool \u2014 and hands it over in the thread, the way she places a call or sends a text. The picture is no",
-   "name": "Making pictures \u2014 her image door",
+   "lead": "Nova makes pictures. When her owner asks for one in chat, she makes it herself — in the turn, with her `generate_image` tool — and hands it over in the thread, the way she places a call or sends a text. The picture is no",
+   "name": "Making pictures — her image door",
    "slug": "image-generation"
   },
   {
    "doc": "docs/product/link.md",
    "lead": "The one connection between phone Nova and her computer face was",
-   "name": "The one connection \u2014 removed in vc73, restored in vc102",
+   "name": "The one connection — removed in vc73, restored in vc102",
    "slug": "link"
   },
   {
    "doc": "docs/product/models-and-picker.md",
-   "lead": "The model picker lives in Settings \u203a **Providers API** (the surface's name of record, the owner's order, 2026-11-22 05:24 EST \u2014 it replaces \"Provider & model\" wherever the owner sees it). There is **ONE model system**. T",
+   "lead": "The model picker lives in Settings › **Providers API** (the surface's name of record, the owner's order, 2026-11-22 05:24 EST — it replaces \"Provider & model\" wherever the owner sees it). There is **ONE model system**. T",
    "name": "Her models and the model picker",
    "slug": "models-and-picker"
   },
   {
    "doc": "docs/product/monitor.md",
    "lead": "The Monitor is removed entire in this build. Its machinery (PC",
-   "name": "The Monitor \u2014 REMOVED in vc73",
+   "name": "The Monitor — REMOVED in vc73",
    "slug": "monitor"
   },
   {
    "doc": "docs/product/phone-settings.md",
-   "lead": "Phone settings is Nova's `phone_settings` tool: she reads how this phone's settings stand, and she turns a setting on or off when her owner asks. The settings are the seven connectivity kinds \u2014 Wi-Fi, Bluetooth, Airplane",
-   "name": "Phone settings \u2014 her hands, her eyes, and the state read back",
+   "lead": "Phone settings is Nova's `phone_settings` tool: she reads how this phone's settings stand, and she turns a setting on or off when her owner asks. The settings are the seven connectivity kinds — Wi-Fi, Bluetooth, Airplane",
+   "name": "Phone settings — her hands, her eyes, and the state read back",
    "slug": "phone-settings"
   },
   {
    "doc": "docs/product/steps-and-thinking.md",
-   "lead": "Her steps stand in two places, and only two: as the live doing-line under the chat header/logo while she works, and as her internal record of the run. Inside the chat there are no step blocks at all \u2014 while she works the",
-   "name": "Her steps \u2014 the form, as amended",
+   "lead": "Her steps stand in two places, and only two: as the live doing-line under the chat header/logo while she works, and as her internal record of the run. Inside the chat there are no step blocks at all — while she works the",
+   "name": "Her steps — the form, as amended",
    "slug": "steps-and-thinking"
   },
   {
    "doc": "docs/product/themes.md",
-   "lead": "Since vc99, Nova has two complete themes \u2014 her light theme and her dark theme \u2014 set down by her owner on 2026-11-19, value for value. They are the same face in two colourings: identical layouts, dimensions, typography, s",
-   "name": "Themes \u2014 her light theme and her dark theme",
+   "lead": "Since vc99, Nova has two complete themes — her light theme and her dark theme — set down by her owner on 2026-11-19, value for value. They are the same face in two colourings: identical layouts, dimensions, typography, s",
+   "name": "Themes — her light theme and her dark theme",
    "slug": "themes"
   },
   {
    "doc": "docs/product/updates.md",
    "lead": "What changed in each version, in plain words. Nova carries this",
-   "name": "Nova \u2014 update record",
+   "name": "Nova — update record",
    "slug": "updates"
   },
   {
    "doc": "docs/product/voice.md",
-   "lead": "On first open she answers on the one model system, running on her built-in key, before any setup (see the sections, router.md). A chat he speaks into is still a chat: dictating into the chat, talking through a chat \u2014 all",
-   "name": "Her voice \u2014 dictation and spoken replies",
+   "lead": "On first open she answers on the one model system, running on her built-in key, before any setup (see the sections, router.md). A chat he speaks into is still a chat: dictating into the chat, talking through a chat — all",
+   "name": "Her voice — dictation and spoken replies",
    "slug": "voice"
   },
   {
    "doc": "docs/product/wallet.md",
-   "lead": "Settings \u203a Wallet carries four sign-in doors: Stripe, Link, Shop Pay and PayPal (PayPal joined in vc92, mirroring the three shipped doors \u2014 its own state, sign-in and vault slot).",
+   "lead": "Settings › Wallet shows the PayPal credential card. Stripe, payment-provider Link and Shop Pay credential cards were removed from this build; saved values are not exposed through those retired cards.",
    "name": "Wallet",
    "slug": "wallet"
   }
