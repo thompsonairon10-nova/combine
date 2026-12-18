@@ -4,7 +4,8 @@ package com.nova.agent
  *  has already shown that assistant message in the Powers conversation. */
 class NovaTerminalAssistantEchoSuppressor(
     private val windowMs: Long = 30_000L,
-    private val maxLines: Int = 50
+    private val maxLines: Int = 50,
+    private val maxSessions: Int = 100
 ) {
     private data class Pending(val lines: MutableList<String>, val expiresAt: Long)
     private val pending = mutableMapOf<String, Pending>()
@@ -14,7 +15,14 @@ class NovaTerminalAssistantEchoSuppressor(
         val lines = text.lineSequence().map(::normalize).filter(String::isNotEmpty)
             .take(maxLines.coerceAtLeast(1)).toMutableList()
         if (lines.isEmpty()) pending.remove(session)
-        else pending[session] = Pending(lines, nowMs + windowMs.coerceAtLeast(1L))
+        else {
+            if (session !in pending) {
+                while (pending.size >= maxSessions.coerceAtLeast(1)) {
+                    pending.remove(pending.keys.first())
+                }
+            }
+            pending[session] = Pending(lines, nowMs + windowMs.coerceAtLeast(1L))
+        }
     }
 
     /** Consumes only the matching next mirror line, so unrelated terminal

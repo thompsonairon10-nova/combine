@@ -7,7 +7,8 @@ package com.nova.agent
  */
 class NovaTerminalEchoSuppressor(
     private val windowMs: Long = 30_000L,
-    private val maxEntriesPerSession: Int = 100
+    private val maxEntriesPerSession: Int = 100,
+    private val maxSessions: Int = 100
 ) {
     private val recent = mutableMapOf<String, LinkedHashMap<String, Long>>()
 
@@ -15,6 +16,11 @@ class NovaTerminalEchoSuppressor(
     fun remember(session: String, text: String, nowMs: Long) {
         val key = keyOf(text)
         if (key.isEmpty()) return
+        if (session !in recent) {
+            while (recent.size >= maxSessions.coerceAtLeast(1)) {
+                recent.remove(recent.keys.first())
+            }
+        }
         val entries = recent.getOrPut(session) { linkedMapOf() }
         entries.entries.removeAll { it.value <= nowMs }
         entries[key] = nowMs + windowMs.coerceAtLeast(1L)
