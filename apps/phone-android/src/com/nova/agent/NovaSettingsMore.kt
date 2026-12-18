@@ -103,7 +103,7 @@ object NovaSettingsMore {
         // editor for her MCP server list — the list NovaMcp
         // reads on every MCP call.
         NovaScreens.section(act, inner, "MCP servers")
-        mcpServersSection(act, inner, refresh)
+        mcpServersSection(act, inner, refresh, showDroidShortcut = false)
     }
 
     /** A plain text field for the MCP editor, in the Agents
@@ -141,7 +141,12 @@ object NovaSettingsMore {
      *  is set. Every edit writes through NovaMcp.saveServers
      *  and re-renders from the store, so the page never shows
      *  a list that is not the stored list. */
-    private fun mcpServersSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+    private fun mcpServersSection(
+        act: NovaMainActivity,
+        inner: LinearLayout,
+        refresh: () -> Unit,
+        showDroidShortcut: Boolean = true
+    ) {
         NovaScreens.bodyText(
             act, inner,
             "Servers that speak MCP — the open tool protocol. She reads this list on every MCP call, so an edit here lands on her next call. A server needs an http(s) address; a token is optional and is only ever sent to that server as its sign-in."
@@ -149,14 +154,20 @@ object NovaSettingsMore {
         NovaScreens.section(act, inner, "Droid phone control")
         NovaScreens.bodyText(
             act, inner,
-            "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+            if (showDroidShortcut) {
+                "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+            } else {
+                "To prepare a Droid MCP server, use the Prepare Droid connection button on the Connections page."
+            }
         )
-        NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
-            mcpNameDraft = NovaMcp.DROID_SERVER_NAME
-            mcpUrlDraft = NovaMcp.DROID_MCP_URL
-            mcpTokenDraft = ""
-            mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
-            refresh()
+        if (showDroidShortcut) {
+            NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
+                mcpNameDraft = NovaMcp.DROID_SERVER_NAME
+                mcpUrlDraft = NovaMcp.DROID_MCP_URL
+                mcpTokenDraft = ""
+                mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
+                refresh()
+            }
         }
         val servers = NovaMcp.loadServers()
         if (servers.isEmpty()) {
@@ -235,7 +246,7 @@ object NovaSettingsMore {
     fun mcpDoorSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.section(act, inner, "MCP servers")
         NovaScreens.bodyText(act, inner, mcpDoorStatusLine(NovaMcp.loadServers().size))
-        mcpServersSection(act, inner, refresh)
+        mcpServersSection(act, inner, refresh, showDroidShortcut = true)
     }
 
 
