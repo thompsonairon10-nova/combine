@@ -516,100 +516,6 @@ object NovaCardMotion {
         return root
     }
 
-    private fun sheetSummary(kind: String, payload: JSONObject, message: JSONObject): String {
-        val lines = mutableListOf("Nova card · " + kind)
-        val q = payload.optString("question", "")
-        if (q.isNotEmpty()) lines.add(q)
-        val opts = decisionOptions(payload)
-        if (opts.isNotEmpty()) opts.forEachIndexed { i, o -> lines.add("${i + 1}. " + o) }
-        val body = NovaCodeDisplayPolicy.visibleText(message.optString("text", ""))
-        if (body.isNotBlank()) lines.add(body.take(1000))
-        return lines.joinToString("\n")
-    }
-
-    private fun descendantTexts(v: View, out: MutableList<String>) {
-        if (v is TextView && v.text.isNotEmpty()) out.add(v.text.toString())
-        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) descendantTexts(v.getChildAt(i), out)
-    }
-
-    /**
-     * The card source's sheet entry point: the normal registry card,
-     * with download/copy/close controls in its own header row and a
-     * guaranteed title + option body, seated in ONE bottom sheet
-     * surface (no extra strip or frame layer around it).
-     */
-    fun renderSheet(
-        act: NovaMainActivity,
-        kind: String,
-        payload: JSONObject,
-        message: JSONObject,
-        onDismiss: () -> Unit
-    ): View? {
-        val card = render(act, kind, payload, message) ?: return null
-        val root = card as? LinearLayout ?: return card
-        // Guaranteed body: if the skinned card somehow carries no
-        // option labels, seat a direct title + options body in its
-        // inner block (last child) or the root itself.
-        if (kind == "decision") {
-            val opts = decisionOptions(payload)
-            val texts = mutableListOf<String>()
-            descendantTexts(root, texts)
-            if (opts.isNotEmpty() && texts.none { it in opts }) {
-                val hostBody = (root.getChildAt(root.childCount - 1) as? LinearLayout) ?: root
-                val title = NovaUi.text(act, payload.optString("question", "").trim().ifEmpty { "Your call" }, 15f, act.theme.text, bold = true)
-                title.maxLines = 10
-                title.ellipsize = android.text.TextUtils.TruncateAt.END
-                hostBody.addView(title)
-                val row = LinearLayout(act)
-                row.orientation = LinearLayout.HORIZONTAL
-                row.setPadding(0, NovaUi.dp(act, 8), 0, 0)
-                val messageId = message.optString("id", "")
-                for ((i, label) in opts.withIndex()) {
-                    val b = NovaUi.button(act, label, primary = i == 0) {
-                        if (decisionAnswerRoad(messageId) == "chooseOption") {
-                            NovaChat.chooseOption(messageId, label)
-                        } else {
-                            NovaChat.sendUser(label)
-                        }
-                    }
-                    val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    if (i > 0) lp.leftMargin = NovaUi.dp(act, 8)
-                    row.addView(b, lp)
-                }
-                hostBody.addView(row)
-            }
-        }
-        // Controls in the card's own header row (first child).
-        val header = root.getChildAt(0) as? LinearLayout
-        if (header != null) {
-            val summary = sheetSummary(kind, payload, message)
-            fun iconButton(iconName: String, glyph: String, desc: String, actBtn: () -> Unit) {
-                val hit = FrameLayout(act)
-                hit.contentDescription = desc
-                hit.isClickable = true
-                hit.isFocusable = true
-                val icon = NovaUi.lineIcon(act, iconName, 16, act.theme.muted)
-                val visual: View = icon ?: NovaUi.text(act, glyph, 16f, act.theme.muted)
-                if (visual is TextView) visual.gravity = Gravity.CENTER
-                hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(act, 20), NovaUi.dp(act, 20), Gravity.CENTER))
-                hit.setOnClickListener { actBtn() }
-                NovaUi.pressClean(hit)
-                val lp = LinearLayout.LayoutParams(NovaUi.dp(act, 32), NovaUi.dp(act, 32))
-                lp.leftMargin = NovaUi.dp(act, 6)
-                header.addView(hit, lp)
-            }
-            iconButton("ic_line_download", "⤓", "Download card") {
-                NovaCards.downloadCardText(act, "nova-card-" + System.currentTimeMillis() + ".txt", summary)
-            }
-            iconButton("ic_step_copy", "⧉", "Copy card") {
-                NovaCards.copyCardText(act, "Nova card", summary)
-            }
-            iconButton("ic_line_close", "✕", "Close card") { onDismiss() }
-        }
-        (root.layoutParams as? LinearLayout.LayoutParams)?.height = LinearLayout.LayoutParams.WRAP_CONTENT
-        return card
-    }
-
     /** The spring entrance every card root takes. */
     fun applyEntrance(v: View) {
         v.scaleX = ENTER_SCALE_FROM
@@ -943,6 +849,100 @@ object NovaCardRegistry {
             else -> return null
         }
         return NovaCardMotion.applySkin(act, kind, view)
+    }
+
+    private fun sheetSummary(kind: String, payload: JSONObject, message: JSONObject): String {
+        val lines = mutableListOf("Nova card · " + kind)
+        val q = payload.optString("question", "")
+        if (q.isNotEmpty()) lines.add(q)
+        val opts = decisionOptions(payload)
+        if (opts.isNotEmpty()) opts.forEachIndexed { i, o -> lines.add("${i + 1}. " + o) }
+        val body = NovaCodeDisplayPolicy.visibleText(message.optString("text", ""))
+        if (body.isNotBlank()) lines.add(body.take(1000))
+        return lines.joinToString("\n")
+    }
+
+    private fun descendantTexts(v: View, out: MutableList<String>) {
+        if (v is TextView && v.text.isNotEmpty()) out.add(v.text.toString())
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) descendantTexts(v.getChildAt(i), out)
+    }
+
+    /**
+     * The card source's sheet entry point: the normal registry card,
+     * with download/copy/close controls in its own header row and a
+     * guaranteed title + option body, seated in ONE bottom sheet
+     * surface (no extra strip or frame layer around it).
+     */
+    fun renderSheet(
+        act: NovaMainActivity,
+        kind: String,
+        payload: JSONObject,
+        message: JSONObject,
+        onDismiss: () -> Unit
+    ): View? {
+        val card = render(act, kind, payload, message) ?: return null
+        val root = card as? LinearLayout ?: return card
+        // Guaranteed body: if the skinned card somehow carries no
+        // option labels, seat a direct title + options body in its
+        // inner block (last child) or the root itself.
+        if (kind == "decision") {
+            val opts = decisionOptions(payload)
+            val texts = mutableListOf<String>()
+            descendantTexts(root, texts)
+            if (opts.isNotEmpty() && texts.none { it in opts }) {
+                val hostBody = (root.getChildAt(root.childCount - 1) as? LinearLayout) ?: root
+                val title = NovaUi.text(act, payload.optString("question", "").trim().ifEmpty { "Your call" }, 15f, act.theme.text, bold = true)
+                title.maxLines = 10
+                title.ellipsize = android.text.TextUtils.TruncateAt.END
+                hostBody.addView(title)
+                val row = LinearLayout(act)
+                row.orientation = LinearLayout.HORIZONTAL
+                row.setPadding(0, NovaUi.dp(act, 8), 0, 0)
+                val messageId = message.optString("id", "")
+                for ((i, label) in opts.withIndex()) {
+                    val b = NovaUi.button(act, label, primary = i == 0) {
+                        if (decisionAnswerRoad(messageId) == "chooseOption") {
+                            NovaChat.chooseOption(messageId, label)
+                        } else {
+                            NovaChat.sendUser(label)
+                        }
+                    }
+                    val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    if (i > 0) lp.leftMargin = NovaUi.dp(act, 8)
+                    row.addView(b, lp)
+                }
+                hostBody.addView(row)
+            }
+        }
+        // Controls in the card's own header row (first child).
+        val header = root.getChildAt(0) as? LinearLayout
+        if (header != null) {
+            val summary = sheetSummary(kind, payload, message)
+            fun iconButton(iconName: String, glyph: String, desc: String, actBtn: () -> Unit) {
+                val hit = FrameLayout(act)
+                hit.contentDescription = desc
+                hit.isClickable = true
+                hit.isFocusable = true
+                val icon = NovaUi.lineIcon(act, iconName, 16, act.theme.muted)
+                val visual: View = icon ?: NovaUi.text(act, glyph, 16f, act.theme.muted)
+                if (visual is TextView) visual.gravity = Gravity.CENTER
+                hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(act, 20), NovaUi.dp(act, 20), Gravity.CENTER))
+                hit.setOnClickListener { actBtn() }
+                NovaUi.pressClean(hit)
+                val lp = LinearLayout.LayoutParams(NovaUi.dp(act, 32), NovaUi.dp(act, 32))
+                lp.leftMargin = NovaUi.dp(act, 6)
+                header.addView(hit, lp)
+            }
+            iconButton("ic_line_download", "⤓", "Download card") {
+                NovaCards.downloadCardText(act, "nova-card-" + System.currentTimeMillis() + ".txt", summary)
+            }
+            iconButton("ic_step_copy", "⧉", "Copy card") {
+                NovaCards.copyCardText(act, "Nova card", summary)
+            }
+            iconButton("ic_line_close", "✕", "Close card") { onDismiss() }
+        }
+        (root.layoutParams as? LinearLayout.LayoutParams)?.height = LinearLayout.LayoutParams.WRAP_CONTENT
+        return card
     }
 
     // ---------- shared card furniture (the NovaCards idiom) ----------
