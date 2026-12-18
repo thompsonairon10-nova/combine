@@ -958,11 +958,13 @@ public class NovaBridge {
 
     @JavascriptInterface
     public String takeScreenshot() {
-        new Thread(() -> {
+        new Thread(new Runnable() {
+            @Override public void run() {
             String base64Jpeg = NovaAdbUi.INSTANCE.screenshotBase64(activity);
             if (base64Jpeg == null) { fireNative("native.message", "ADB could not capture this screen."); return; }
             js("window.NovaNative&&window.NovaNative.onScreenshot('" + base64Jpeg + "')");
             fireNative("screenshot", base64Jpeg);
+            }
         }, "NovaAdbScreenshot").start();
         return "OK: ADB screen capture started; the result will arrive separately.";
     }

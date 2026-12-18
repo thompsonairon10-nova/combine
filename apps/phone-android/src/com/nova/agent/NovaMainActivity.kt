@@ -774,7 +774,8 @@ open class NovaMainActivity : Activity() {
      *  the same landing as the Group tab's tap. */
     fun openGroupPanelDoor() {
         if (screen != "chat") show("chat")
-        openGroupPanel()
+        groupChatModeOn = true
+        refreshGroupBtn()
     }
 
     /** vc213 §ICONS: the share menu's Group row — the
@@ -782,7 +783,9 @@ open class NovaMainActivity : Activity() {
      *  close when open), reached from inside the share
      *  icon's menu. The sheet's machinery is unchanged. */
     fun toggleGroupPanelDoor() {
-        if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
+        if (screen != "chat") show("chat")
+        groupChatModeOn = !groupChatModeOn
+        refreshGroupBtn()
     }
 
     // ---- vc225 §PANEL-PHONE-ICON: the call pill ----
@@ -4226,7 +4229,7 @@ open class NovaMainActivity : Activity() {
             }
             val text = gInput.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
-                NovaChat.postGroupMessage(text)
+                NovaChat.postGroupMessageToChat(text, NovaChat.activeChat().optString("id"))
                 gInput.setText("")
                 refreshGroupPanel(scrollToEnd = true)
             }
@@ -5825,10 +5828,7 @@ open class NovaMainActivity : Activity() {
                     if (newest != null && newest.ts > groupSeenWatermark) {
                         if (NovaGroupChat.memberArrivalPops(newest.speaker)) {
                             groupSeenWatermark = newest.ts
-                            groupUnread = 0
-                            openGroupPanel()
-                            val dm = newest.dmMember
-                            if (dm != null) openDmView(dm)
+                            groupUnread++
                             refreshGroupBtn()
                         } else {
                             groupSeenWatermark = newest.ts

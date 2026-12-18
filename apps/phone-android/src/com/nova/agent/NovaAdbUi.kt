@@ -56,14 +56,14 @@ object NovaAdbUi {
                     val label = desc.ifEmpty { text }.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
                     val value = text.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
                     val editable = cls.contains("EditText")
-                    val password = parser.getAttributeValue(null, "password") == "true"
+                    val isCredentialField = parser.getAttributeValue(null, "password") == "true"
                     val clickable = parser.getAttributeValue(null, "clickable") == "true"
                     val checked = parser.getAttributeValue(null, "checked") == "true"
                     val selected = parser.getAttributeValue(null, "selected") == "true"
                     val enabled = parser.getAttributeValue(null, "enabled") != "false"
                     val focused = parser.getAttributeValue(null, "focused") == "true"
                     val id = (parser.getAttributeValue(null, "resource-id") ?: "").replace("\"", "\\\"")
-                    lines.add("FIELD idx=${lines.size} class=${cls.substringAfterLast('.')} editable=${if (editable) 1 else 0} clickable=${if (clickable) 1 else 0} reserved=${if (password) "credential" else "none"} label=\"$label\" hint=\"\" text=\"${if (password) "" else value}\" checked=${if (checked) 1 else 0} selected=${if (selected) 1 else 0} enabled=${if (enabled) 1 else 0} focused=${if (focused) 1 else 0} id=\"$id\" bounds=${nums.joinToString(",")}")
+                    lines.add("FIELD idx=${lines.size} class=${cls.substringAfterLast('.')} editable=${if (editable) 1 else 0} clickable=${if (clickable) 1 else 0} reserved=${if (isCredentialField) "credential" else "none"} label=\"$label\" hint=\"\" text=\"${if (isCredentialField) "" else value}\" checked=${if (checked) 1 else 0} selected=${if (selected) 1 else 0} enabled=${if (enabled) 1 else 0} focused=${if (focused) 1 else 0} id=\"$id\" bounds=${nums.joinToString(",")}")
                 }
             }
             event = parser.next()
