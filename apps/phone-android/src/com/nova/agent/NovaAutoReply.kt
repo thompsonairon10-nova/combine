@@ -845,6 +845,8 @@ object NovaAutoReply {
             }
         }
         if (!journal(ctx, "sent", n, incoming, sent)) journalFailedNote(ctx)
+        NovaActivityLedger.record("autonomous-reply", JSONObject().put("app", n.app)
+            .put("sender", n.sender).put("incoming", n.text).put("reply", sent).put("status", "sent"))
         // A confirmed send may reveal a capability gap or repeat
         // use case. Reflect privately into Nova's tabs; never copy
         // the sender, incoming text, or sent reply into that record.
@@ -872,7 +874,11 @@ object NovaAutoReply {
         writeStyleProfile(ctx, rules, samples)
         val corrections = (vaultCorrections(ctx) + rules.styleNotes).distinct()
         val prompt = NovaAutoReplyCore.draftPrompt(n, corrections, samples, aboutFacts())
-        val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", prompt))
+        NovaActivityLedger.record("incoming-message", JSONObject().put("app", n.app)
+            .put("sender", n.sender).put("text", n.text))
+        val activity = NovaActivityLedger.recent(40).toString()
+        val enriched = prompt + "\n\nRecent activity known inside Nova (context only; do not disclose unrelated private details in the reply):\n" + activity
+        val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", enriched))
         val reply = NovaBrains.sendSyncForRole(ctx, "autoreply", NovaAutoReplyCore.DRAFT_SYSTEM, msgs, withTools = false)
         if (reply.error != null) null else reply.text?.trim()?.ifEmpty { null }
     } catch (e: Exception) {
