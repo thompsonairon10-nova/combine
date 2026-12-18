@@ -175,7 +175,7 @@ object NovaPivot {
         // NovaBridge dictation leg: no recognizer on this
         // device — NONE.
         Wall.DICTATION_ABSENT -> emptyList()
-        // ADB screen reader screenshot leg: below
+        // NovaAccessibilityService screenshot leg: below
         // API 30 there is no screenshot road — NONE.
         Wall.SCREENSHOT_UNSUPPORTED -> emptyList()
         // NovaBridge flashlight leg: the phone reports no

@@ -2550,6 +2550,21 @@ class NovaPhoneTermBridge(
                     NovaPhoneHands.setSavedLive(on)
                     ok("Show her work live " + if (on) "on" else "off")
                 }
+                "openAccessibility" -> {
+                    var opened = false
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    act.runOnUiThread {
+                        try {
+                            act.startActivity(Intent(
+                                android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            opened = true
+                        } catch (e: Exception) { }
+                        latch.countDown()
+                    }
+                    latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    if (opened) ok("Accessibility Settings open — the switch there is yours to tap")
+                    else err("Could not open Accessibility Settings")
+                }
                 "bluetoothAsk" -> {
                     ensurePhoneChat()?.let { return err(it) }
                     var fired = try { NovaBluetoothAdapter.askGrant() }

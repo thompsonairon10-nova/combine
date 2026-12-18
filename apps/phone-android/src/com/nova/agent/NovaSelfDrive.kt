@@ -10,7 +10,8 @@ import org.json.JSONObject
  * LIVE the in-app default).
  *
  * One operation-enum tool, `self_drive`, over the shipped
- * paired ADB client in Nova Linux, scoped to HER OWN package: the inward turn of her
+ * accessibility service (NovaAccessibilityService — "Nova hands
+ * and eyes"), scoped to HER OWN package: the inward turn of her
  * phone-hands discipline. Where the phone-hands build (its own
  * lane, freezing ahead of this one) drives OTHER apps, this
  * tool drives only Nova's own face — opens her side panel, taps
@@ -325,9 +326,12 @@ object NovaSelfDrive {
 
     // ---------- live legs ----------
 
-    /** ADB is the sole phone-screen control road. */
+    /** The hands-off line, the phone-hands form: her hands are
+     *  off, so she can't touch the phone yet — plus the offer.
+     *  Never manual instructions for doing the task by hand. */
     const val HANDS_OFF_LINE: String =
-        "ADB is not connected to this phone, so I can't read or control the screen. Reconnect it through Wireless debugging and ask again."
+        "My hands are off — \"Nova hands and eyes\" is not enabled, so I can't touch the screen yet. " +
+            "I can open the Accessibility Settings page for you; the switch itself is your tap, because Android reserves it for every app."
 
     /** ADB hands for Nova's own foreground window. */
     private class AdbHands(private val ctx: Context) {
@@ -338,7 +342,7 @@ object NovaSelfDrive {
         fun tap(x: Int, y: Int): Boolean = NovaAdbUi.tap(ctx, x, y)
         fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean = NovaAdbUi.swipe(ctx, x1, y1, x2, y2, ms)
         fun setText(label: String, text: String): String = NovaAdbUi.typeText(ctx, label, text)
-        fun global(action: Int): Boolean = if (action == 1) NovaAdbUi.key(ctx, 4) else false
+        fun global(action: Int): Boolean = if (action == android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) NovaAdbUi.key(ctx, 4) else false
     }
 
     private fun service(): AdbHands? = try {
@@ -548,7 +552,7 @@ object NovaSelfDrive {
             }
             "back" -> {
                 val svc = service() ?: return HANDS_OFF_LINE
-                if (svc.global(1)) {
+                if (svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)) {
                     "Went back in my own app."
                 } else {
                     "BLOCKED: the back action did not land."
@@ -644,7 +648,7 @@ object NovaSelfDrive {
                 }
                 is Decision.Back -> {
                     val svc = service() ?: return HANDS_OFF_LINE
-                    svc.global(1)
+                    svc.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
                     lastFields = fields
                     lastTargetIdentity = ""
                     lastNavigates = true

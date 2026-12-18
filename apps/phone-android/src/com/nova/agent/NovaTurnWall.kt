@@ -162,7 +162,7 @@ object NovaFailureTell {
 object NovaTurnWall {
 
     // Wall kinds (stable strings; the registry keys on them).
-    const val ACCESSIBILITY_OFF: String = "adb-disconnected"
+    const val ACCESSIBILITY_OFF: String = "accessibility-off"
     // Sharpening freeze (2026-11-22, defects (a)+(b)): the
     // hands are switched ON in the system but the service is
     // not connected (an update can leave it unbound) — a
@@ -258,9 +258,26 @@ object NovaTurnWall {
         // is not connected — read BEFORE the off leg, because
         // the unbound lines speak of accessibility and of the
         // switch being on, and must never be read as OFF.
-        if (t.contains("adb is not connected") || t.contains("adb is disconnected")) return ACCESSIBILITY_OFF
-        // Accessibility control was removed. Only the paired ADB
-        // connection can open the phone-screen action road.
+        if (t.contains("not connected") &&
+            (t.contains("hands") || t.contains("accessibility"))
+        ) return HANDS_UNBOUND
+        // Accessibility: her hands are off — named with the
+        // off/not-enabled truth, not a bare mention.
+        // Sharpening freeze: her OWN shipped hands-off wordings
+        // join the pattern set — "isn't turned on" (the
+        // phone_hands HANDS_OFF_LINE and the bridge's needHands
+        // line both use it) matched NO leg before this freeze,
+        // so the wall never registered at the first hit and the
+        // turn kept calling into it (his phone, 49: "I kept
+        // going into a wall"). "hands are off" is the bridge
+        // line's own opening.
+        if (t.contains("accessibility") &&
+            (t.contains("accessibility is off") || t.contains("accessibility off") ||
+                t.contains("not enabled") || t.contains("isn't on") ||
+                t.contains("is not on") || t.contains("turn on accessibility") ||
+                t.contains("enable accessibility") || t.contains("isn't turned on") ||
+                t.contains("is not turned on") || t.contains("hands are off"))
+        ) return ACCESSIBILITY_OFF
         // Her Linux's own state lines (NovaLinuxCore
         // .userText, carried verbatim in shell/build results).
         if (t.contains("linux isn't set up") || t.contains("linux is not set up")) {
@@ -396,9 +413,9 @@ object NovaTurnWall {
 
     private fun reportBase(kind: String, detail: String = ""): String = when (kind) {
         ACCESSIBILITY_OFF ->
-            "I stopped there: ADB is not connected to this phone. Reconnect it through Wireless debugging, then ask again. Nova does not switch to Accessibility."
+            "I stopped on that one: accessibility is off on this phone, so my hands can't tap or type. Say the word and I'll open the Accessibility Settings page for you — the switch tap itself is yours, because Android keeps that tap for you. Ask me again once it's on — I won't keep retrying against that wall."
         HANDS_UNBOUND ->
-            "I stopped there: ADB is not connected to this phone. Reconnect it through Wireless debugging, then ask again. Nova does not switch to Accessibility."
+            "I stopped on that one: your switch for my hands is on, but Android hasn't connected them — an update can leave them that way, and retrying won't change it. Say the word and I'll open the Accessibility page for you; one off-and-on of the switch reconnects me. I won't keep retrying against that wall."
         LINUX_NOT_SET_UP -> {
             // vc107 F2 carry-over (see the file header):
             // where the result carries the ladder's own

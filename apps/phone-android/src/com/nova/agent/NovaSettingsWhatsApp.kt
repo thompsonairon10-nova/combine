@@ -19,7 +19,7 @@ import android.widget.LinearLayout
  *    this door holds NO vault slot and NO credential, and
  *    no API door is faked for it.
  *  - No WhatsApp driver is shipped. App presence and the
- *    ADB connection alone does not count as a driver.
+ *    accessibility toggle do not count as a connection.
  *  - App presence resolves through the bridge's NOTFOUND
  *    presence check on the canonical package id
  *    (com.whatsapp; the business build
@@ -39,13 +39,13 @@ object NovaSettingsWhatsApp {
     @Suppress("UNUSED_PARAMETER")
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         !appInstalled -> "Not connected — WhatsApp is not installed"
-        else -> "Not connected — this build has no WhatsApp driver; app installation and ADB connectivity alone do not connect it"
+        else -> "Not connected — this build has no WhatsApp driver; app installation and accessibility alone do not connect it"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAdbUi.connected(NovaChat.appCtx)
+        NovaAccessibilityService.isEnabled()
     } catch (e: Exception) {
         false
     }
@@ -77,7 +77,7 @@ object NovaSettingsWhatsApp {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "WhatsApp has no connected driver in this build. Installing WhatsApp or ADB connectivity does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
+            "WhatsApp has no connected driver in this build. Installing WhatsApp or enabling accessibility does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())

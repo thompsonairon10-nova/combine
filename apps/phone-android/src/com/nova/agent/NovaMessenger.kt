@@ -14,7 +14,7 @@ import org.json.JSONObject
  *
  * Mechanism: there is no Messenger API on this phone. Nova works
  * Messenger (package [MESSENGER_PACKAGE], com.facebook.orca) with
- * her own paired ADB screen control, exactly like every other app:
+ * her own accessibility hands, exactly like every other app:
  * openApp → readScreenStructured → NovaAutoRun.parseStructured →
  * the PURE extraction core below → clickText / typeText / tap /
  * swipe through the EXISTING NovaBridge methods. No method was
@@ -37,7 +37,7 @@ import org.json.JSONObject
  * because they have no dispatch branch; a model tool does.
  *
  * HONEST FAILURES — named plainly, never fabricated: Messenger
- * not installed; ADB not connected; bridge not
+ * not installed; accessibility service not enabled; bridge not
  * ready; Messenger showing a login/checkpoint wall; conversation
  * not found; composer/send control not found; send not verified.
  * A result only claims what a screen read actually showed.
@@ -59,7 +59,7 @@ object NovaMessenger {
     // ================= schema builders =================
 
     const val MESSENGER_TOOL_DESC =
-        "Work Facebook Messenger on THIS phone with Nova's paired ADB screen control. Actions: \"conversations\" (the live app's list: names, last-message snippets, unread markers); \"read_thread\" (the conversation named by \"contact\": its visible messages in order, scrolling up for older ones — \"scrolls\", default 2, max 5); \"send\" (send \"message\" to the conversation named by \"contact\" — through the Calls & texts approval first: asks unless Calls & texts is Free, refused when Never; success is claimed only when the sent message is seen on screen afterwards); \"unread\" (the phone's captured notification record, newest first). Failures are reported honestly by name (not installed, ADB disconnected, login wall, conversation not found, send not verified) — relay them, never invent a conversation or a message."
+        "Work Facebook Messenger on THIS phone with Nova's accessibility hands. Actions: \"conversations\" (the live app's list: names, last-message snippets, unread markers); \"read_thread\" (the conversation named by \"contact\": its visible messages in order, scrolling up for older ones — \"scrolls\", default 2, max 5); \"send\" (send \"message\" to the conversation named by \"contact\" — through the Calls & texts approval first: asks unless Calls & texts is Free, refused when Never; success is claimed only when the sent message is seen on screen afterwards); \"unread\" (the phone's captured notification record, newest first). Failures are reported honestly by name (not installed, accessibility off, login wall, conversation not found, send not verified) — relay them, never invent a conversation or a message."
 
     fun toolOaMessenger(): JSONObject = JSONObject()
         .put("type", "function")
@@ -100,7 +100,7 @@ object NovaMessenger {
     // ================= pure extraction core =================
     // Everything in this section is Android-free: inputs are the
     // raw structured-screen string exactly as
-    // NovaAdbUi.readStructured() returns it
+    // NovaAccessibilityService.readScreenStructured() returns it
     // ("OK: structured screen read" + FIELD lines — parsed by the
     // shipped NovaAutoRun.parseStructured / FIELD_RE) or the
     // notification inbox JSONArray. Host-fixture provable.
@@ -353,7 +353,7 @@ object NovaMessenger {
             false
         }
         if (!acc) {
-            return null to fail("Messenger: ADB is not connected — Nova cannot read or control Messenger until the phone is reconnected through Wireless debugging.")
+            return null to fail("Messenger: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Messenger. Turn on Nova in Android Settings › Accessibility, then ask again.")
         }
         return b to null
     }

@@ -600,7 +600,7 @@ public class NovaNotificationListener extends NotificationListenerService {
 
     /* v11.1.1 (G2-m2): set when the getActiveNotifications() QUERY
        itself fails (throws, or returns null) — mirrors the
-       traversalFailed pattern in ADB screen reader so callers
+       traversalFailed pattern in NovaAccessibilityService so callers
        can distinguish "the query failed" from "searched the list and
        the notification is not there", which a bare null return from
        findByKey used to conflate. Reset at the start of every query. */

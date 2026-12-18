@@ -300,6 +300,19 @@
                 <data android:scheme="com.nova.agent" android:path="/powers" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".NovaAccessibilityService"
+            android:label="Nova hands and eyes"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/nova_accessibility_service" />
+        </service>
+
         <!-- v11 Scope B (full phone control): reads/manages the
              notification shade (list, dismiss, inline reply) once the
              user grants Nova "Notification access". Expected in the

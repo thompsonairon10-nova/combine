@@ -1,5 +1,6 @@
 package com.nova.agent
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -13,13 +14,13 @@ import java.util.concurrent.TimeUnit
  * PHONE HANDS (owner charter 2026-11-21 21:16 EST; LIVE rider
  * 2026-11-21 21:22 EST; AUTOMATION-PICK rider 2026-11-21 21:27
  * EST): Nova's general hand on this phone's screen, as a model
- * tool over the shipped ADB screen driver.
+ * tool over the shipped NovaAccessibilityService.
  *
  * Why this file exists — the defect of record (owner screenshot,
  * 2026-11-21 21:14 EST, 15.5.43): asked "Turn off Bluetooth" in
  * chat, she answered "I can't turn Bluetooth off from this chat"
  * and handed him manual instructions. Her hands were real
- * (ADB screen driver ships, declared, and drives Messenger
+ * (NovaAccessibilityService ships, declared, and drives Messenger
  * / Facebook / Instagram), and the toggle tool was real
  * (NovaPhoneTools.phone_settings) — but neither rode the chat
  * tool seats (NovaBrains.toolNamesForSeat sent phone_settings
@@ -63,7 +64,7 @@ object NovaPhoneHands {
     enum class Manner { QUIET, LIVE }
 
     /** The summary's char cap — the structured read's own cap
-     *  (ADB screen driver.readScreenStructured: 120 nodes /
+     *  (NovaAccessibilityService.readScreenStructured: 120 nodes /
      *  6,000 chars), carried, not re-invented. */
     const val SUMMARY_CAP = 6000
 
@@ -81,7 +82,7 @@ object NovaPhoneHands {
      *  plain line + the offer. The switch tap is the owner's
      *  because Android reserves it to him; she opens the page. */
     const val HANDS_OFF_LINE =
-        "ADB is not connected to your phone, so I can't read or control its screen right now. Pair or reconnect the phone in Wireless debugging, then ask again."
+        "My hands are off right now — 'Nova hands and eyes' isn't turned on in Accessibility Settings, so I can't touch your phone yet. Say the word and I'll open that Settings page for you; the switch itself is yours to tap, because Android keeps that tap for you."
 
     /** The enabled-but-unbound answer form (sharpening freeze,
      *  2026-11-22, defect (a)): the owner's switch IS on — the
@@ -92,7 +93,8 @@ object NovaPhoneHands {
      *  HANDS_OFF_LINE so the two states can never be conflated
      *  again (his phone, 49: she reported "off" with the switch
      *  on, and he corrected her — his word stands). */
-    const val HANDS_UNBOUND_LINE = HANDS_OFF_LINE
+    const val HANDS_UNBOUND_LINE =
+        "My hands are switched on — 'Nova hands and eyes' is on but not connected: the service itself isn't running right now (it may have stopped or crashed, or Android hasn't reconnected it since the update), so I can't tap yet. Say the word and I'll open the Accessibility page for you; one off-and-on of the switch reconnects me, and that tap is yours. I stopped there rather than keep retrying against that wall."
 
     /** Her hands' state, read from the system's truth, never
      *  from one process-local flag alone: CONNECTED (the service
@@ -101,7 +103,20 @@ object NovaPhoneHands {
      *  process), OFF (the system holds the switch off). */
     enum class HandsState { CONNECTED, ENABLED_UNBOUND, OFF }
 
-    fun handsState(): HandsState = if (svc() != null) HandsState.CONNECTED else HandsState.OFF
+    fun handsState(): HandsState {
+        if (svc() != null) return HandsState.CONNECTED
+        val ctx = try {
+            NovaChat.appCtx
+        } catch (t: Throwable) {
+            null
+        }
+        val enabled = ctx != null && try {
+            NovaAccessibilityService.systemEnabled(ctx)
+        } catch (t: Throwable) {
+            false
+        }
+        return if (enabled) HandsState.ENABLED_UNBOUND else HandsState.OFF
+    }
 
     /** The one line for a hands call that found no connected
      *  service — the line follows the SYSTEM's state, so a false
@@ -672,7 +687,7 @@ object NovaPhoneHands {
     // ================= schemas =================
 
     const val PHONE_HANDS_DESC =
-        "Use the paired ADB client in Nova Linux to read and control the phone's foreground screen. Actions: \"read\" (visible screen as numbered targets), \"tap\" / \"long_press\", \"type\", \"swipe\", \"back\", \"home\", \"open_app\", \"drive\". If ADB is disconnected, stop and report that; do not switch to Accessibility. Report only actions actually performed and verified."
+        "Nova's accessibility service for screen reads and tasks that ADB cannot perform. For opening, reading, tapping or typing in another app, prefer the ADB client in Nova Linux; do not answer with live/watch narration instead of the requested action. Use phone_hands only when its service is needed and ADB cannot do the job. Actions: \"read\" (foreground screen as numbered targets), \"tap\" / \"long_press\", \"type\", \"swipe\", \"back\", \"home\", \"open_app\", \"drive\", \"open_hands_settings\". Report only actions actually performed and verified."
 
     private fun oaEnum(vararg values: String): JSONObject = NovaToolSchema.oaEnum(*values)
 
@@ -687,7 +702,7 @@ object NovaPhoneHands {
     fun toolOaPhoneHands(): JSONObject = oaTool(
         "phone_hands", PHONE_HANDS_DESC,
         JSONObject()
-            .put("action", oaEnum("read", "tap", "long_press", "type", "swipe", "back", "home", "open_app", "drive"))
+            .put("action", oaEnum("read", "tap", "long_press", "type", "swipe", "back", "home", "open_app", "drive", "open_hands_settings"))
             .put("target", JSONObject().put("type", "string").put("description", "The words on the control or field — for tap, long_press and type."))
             .put("text", JSONObject().put("type", "string").put("description", "What to type — for type."))
             .put("direction", oaEnum("up", "down", "left", "right"))
@@ -699,7 +714,7 @@ object NovaPhoneHands {
     fun toolGPhoneHands(): JSONObject = gTool(
         "phone_hands", PHONE_HANDS_DESC,
         JSONObject()
-            .put("action", gEnum("read", "tap", "long_press", "type", "swipe", "back", "home", "open_app", "drive"))
+            .put("action", gEnum("read", "tap", "long_press", "type", "swipe", "back", "home", "open_app", "drive", "open_hands_settings"))
             .put("target", JSONObject().put("type", "STRING"))
             .put("text", JSONObject().put("type", "STRING"))
             .put("direction", gEnum("up", "down", "left", "right"))
@@ -712,33 +727,11 @@ object NovaPhoneHands {
 
     private data class LegResult(val ok: Boolean, val text: String)
 
-    private class AdbHands(private val ctx: Context) {
-        fun readScreenStructured(): String? = NovaAdbUi.readStructured(ctx)
-        fun getServiceGeneration(): Long = 0L
-        fun isCurrentGeneration(generation: Long): Boolean = generation == 0L && NovaAdbUi.connected(ctx)
-        fun consumeInterruptHalt(): Boolean = false
-        fun switchStateNear(label: String): Boolean? = NovaAutoRun.parseStructured(readScreenStructured())
-            .firstOrNull { it.label.equals(label, true) }?.checked
-        fun tap(x: Int, y: Int): Boolean = NovaAdbUi.tap(ctx, x, y)
-        fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean = NovaAdbUi.swipe(ctx, x1, y1, x2, y2, ms)
-        fun setText(label: String, value: String): String {
-            val field = NovaAutoRun.parseStructured(readScreenStructured()).firstOrNull {
-                it.editable && it.reserved == "none" && (it.label.equals(label, true) || it.hint.equals(label, true))
-            } ?: return "BLOCKED: editable field not found"
-            if (!tap(field.centreX(), field.centreY())) return "BLOCKED: field could not be focused"
-            return NovaAdbUi.typeText(ctx, "", value)
-        }
-        fun global(action: Int): Boolean = when (action) {
-            1 -> NovaAdbUi.key(ctx, 4)
-            2 -> NovaAdbUi.key(ctx, 3)
-            else -> false
-        }
+    private fun svc(): NovaAccessibilityService? = try {
+        NovaAccessibilityService.getInstance()
+    } catch (t: Throwable) {
+        null
     }
-
-    private fun svc(): AdbHands? = try {
-        val ctx = NovaChat.appCtx
-        if (NovaAdbUi.connected(ctx)) AdbHands(ctx) else null
-    } catch (_: Exception) { null }
 
     private fun capLabel(cap: String): String =
         NovaGate.CAPS.firstOrNull { it.first == cap }?.second ?: cap
@@ -804,7 +797,7 @@ object NovaPhoneHands {
 
     /** One fresh structured read, or null when the read itself
      *  was refused (BLOCKED) — never read as an empty screen. */
-    private fun freshFields(s: AdbHands): List<NovaAutoRun.FieldLine>? {
+    private fun freshFields(s: NovaAccessibilityService): List<NovaAutoRun.FieldLine>? {
         val raw = try {
             s.readScreenStructured()
         } catch (t: Throwable) {
@@ -825,10 +818,26 @@ object NovaPhoneHands {
         }
     }
 
+    private fun openAccessibilitySettings(): LegResult {
+        val ctx = try {
+            NovaChat.appCtx
+        } catch (t: Throwable) {
+            null
+        } ?: return LegResult(false, "I couldn't open Accessibility Settings from here — my app face isn't up. Open Settings › Accessibility › Installed apps and turn on 'Nova hands and eyes'.")
+        return try {
+            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+            LegResult(true, "I opened Accessibility Settings for you — 'Nova hands and eyes' is the switch. That tap is yours: Android keeps it for you, for every app.")
+        } catch (t: Throwable) {
+            LegResult(false, "I couldn't open Accessibility Settings (${t.message ?: t.javaClass.simpleName}). It lives at Settings › Accessibility › Installed apps — 'Nova hands and eyes' is the switch.")
+        }
+    }
+
     // ---------- executors (shared by the atomic actions and
     // ---------- the drive loop; every one re-reads first) ----------
 
-    private fun execRead(s: AdbHands): LegResult {
+    private fun execRead(s: NovaAccessibilityService): LegResult {
         val raw = try {
             s.readScreenStructured()
         } catch (t: Throwable) {
@@ -841,7 +850,7 @@ object NovaPhoneHands {
         }
     }
 
-    private fun execTapLike(s: AdbHands, action: String, target: String, stopRequested: (() -> Boolean)? = null): LegResult {
+    private fun execTapLike(s: NovaAccessibilityService, action: String, target: String, stopRequested: (() -> Boolean)? = null): LegResult {
         val generation = s.getServiceGeneration()
         val fields = freshFields(s) ?: return LegResult(false, "BLOCKED: I couldn't read the screen just now, so I won't tap blind. Nothing was touched.")
         val res = resolveTarget(fields, target)
@@ -884,7 +893,7 @@ object NovaPhoneHands {
         return LegResult(true, "${if (action == "tap") "Tapped" else "Long-pressed"} \"$name\" on the screen in front of you.$statePart")
     }
 
-    private fun execType(s: AdbHands, target: String, text: String): LegResult {
+    private fun execType(s: NovaAccessibilityService, target: String, text: String): LegResult {
         if (target.isBlank()) return LegResult(false, "type needs a target — the field's label.")
         val fields = freshFields(s) ?: return LegResult(false, "BLOCKED: I couldn't read the screen just now, so I won't type blind. Nothing was typed.")
         val res = resolveTarget(fields, target)
@@ -904,7 +913,7 @@ object NovaPhoneHands {
         return LegResult(!r.startsWith("BLOCKED"), r)
     }
 
-    private fun execSwipe(s: AdbHands, direction: String): LegResult {
+    private fun execSwipe(s: NovaAccessibilityService, direction: String): LegResult {
         val fields = freshFields(s)
         var w = 1080
         var h = 2400
@@ -924,8 +933,11 @@ object NovaPhoneHands {
         return LegResult(ok, if (ok) "Swiped the screen $dir." else "Not done: the swipe did not land.")
     }
 
-    private fun execGlobal(s: AdbHands, action: String): LegResult {
-        val ok = s.global(if (action == "back") 1 else 2)
+    private fun execGlobal(s: NovaAccessibilityService, action: String): LegResult {
+        val ok = s.global(
+            if (action == "back") AccessibilityService.GLOBAL_ACTION_BACK
+            else AccessibilityService.GLOBAL_ACTION_HOME
+        )
         return LegResult(ok, if (ok) {
             if (action == "back") "Went back." else "Went to the home screen."
         } else {
@@ -1036,7 +1048,7 @@ object NovaPhoneHands {
      * at Main's head is therefore the model that
      * drives. No model id is named here.
      */
-    private fun runDrive(s: AdbHands, goal: String, stopRequested: (() -> Boolean)? = null): LegResult {
+    private fun runDrive(s: NovaAccessibilityService, goal: String, stopRequested: (() -> Boolean)? = null): LegResult {
         if (goal.isBlank()) return LegResult(false, "drive needs a goal — the job in plain words.")
         val ctx = try {
             NovaChat.appCtx
@@ -1064,7 +1076,7 @@ object NovaPhoneHands {
         }
     }
 
-    private fun runDriveLoop(s: AdbHands, goal: String, kb: JSONObject, ctx: Context, stopRequested: (() -> Boolean)? = null): LegResult {
+    private fun runDriveLoop(s: NovaAccessibilityService, goal: String, kb: JSONObject, ctx: Context, stopRequested: (() -> Boolean)? = null): LegResult {
         // vc216 §STOP-FIX (a): the turn's stop hook, checked at
         // EVERY step boundary below — before the screen read,
         // before the brain is asked, before a touch lands, and
@@ -1277,13 +1289,44 @@ object NovaPhoneHands {
                 "swipe" -> "I'm swiping the screen for you now."
                 "open_app" -> "I'm opening ${args.optString("app", "")} for you now."
                 "drive" -> "I'm driving the screen to do that for you now — my automation brain is at the wheel."
+                "open_hands_settings" -> "I'm opening the Accessibility Settings page for you now."
                 else -> "I'm putting my hands to work for you now."
             },
             doing = "Working the phone's screen"
         ) {
+            if (action == "open_hands_settings") return@runHands openAccessibilitySettings()
             // vc216 §STOP-FIX (a): a stop already standing when
             // the tool is called means her hands never move.
             if (driveStopped(stopRequested)) return@runHands LegResult(false, driveStopLine(0))
+            val adbCtx = try { NovaChat.appCtx } catch (_: Exception) { null }
+            if (adbCtx != null && NovaAdbUi.connected(adbCtx) && action != "drive") {
+                val raw = NovaAdbUi.readStructured(adbCtx)
+                    ?: return@runHands LegResult(false, "BLOCKED: ADB could not read the current screen.")
+                val fields = NovaAutoRun.parseStructured(raw)
+                when (action) {
+                    "read" -> return@runHands LegResult(true, summarize(fields, raw.contains("TRUNCATED")))
+                    "tap", "long_press", "type" -> {
+                        val resolved = resolveTarget(fields, target)
+                        val field = resolved.field ?: return@runHands LegResult(false, resolved.blocked ?: "BLOCKED: no target resolved.")
+                        proveTarget(fields, field, action, target)?.let { return@runHands LegResult(false, it) }
+                        if (action == "type") {
+                            if (!field.editable || field.reserved != "none") return@runHands LegResult(false, "BLOCKED: This is not an ordinary editable field.")
+                            if (!NovaAdbUi.tap(adbCtx, field.centreX(), field.centreY())) return@runHands LegResult(false, "BLOCKED: ADB could not focus the field.")
+                            val result = NovaAdbUi.typeText(adbCtx, "", args.optString("text", ""))
+                            return@runHands LegResult(result.startsWith("OK"), result)
+                        }
+                        classifyConsequential(action, field.label, field.text)?.let { cap ->
+                            gateRefusal(cap, "${if (action == "tap") "Tap" else "Long-press"} \"${field.label.ifBlank { field.text }}\" on this phone's screen", stopRequested)?.let { refusal ->
+                                return@runHands LegResult(false, refusal)
+                            }
+                        }
+                        val ok = if (action == "tap") NovaAdbUi.tap(adbCtx, field.centreX(), field.centreY())
+                            else NovaAdbUi.swipe(adbCtx, field.centreX(), field.centreY(), field.centreX(), field.centreY(), 600)
+                        return@runHands LegResult(ok, if (ok) "ADB touched the resolved target; check the screen for the result." else "BLOCKED: ADB touch failed.")
+                    }
+                    "back", "home" -> return@runHands LegResult(NovaAdbUi.key(adbCtx, if (action == "back") 4 else 3), "ADB sent $action.")
+                }
+            }
             val s = svc() ?: return@runHands LegResult(false, handsWallLine())
             when (action) {
                 "read" -> execRead(s)
@@ -1293,7 +1336,7 @@ object NovaPhoneHands {
                 "back", "home" -> execGlobal(s, action)
                 "open_app" -> execOpenApp(args.optString("app", "").trim())
                 "drive" -> runDrive(s, args.optString("goal", "").trim(), stopRequested)
-                else -> LegResult(false, "Unknown phone_hands action \"$action\" — use read, tap, long_press, type, swipe, back, home, open_app or drive.")
+                else -> LegResult(false, "Unknown phone_hands action \"$action\" — use read, tap, long_press, type, swipe, back, home, open_app, drive or open_hands_settings.")
             }
         }
     }

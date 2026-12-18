@@ -404,6 +404,12 @@ object NovaVaultPhone {
             }
             grants.add(GrantFact(key, title, held, if (held == null) "the read did not settle" else "her grant machinery's live read", unlocks))
         }
+        grant("accessibility", "Her hands and eyes (accessibility)", "her hands: driving the phone's screens; her eyes: reading them") {
+            val flat = Settings.Secure.getString(
+                ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            ) ?: ""
+            flat.split(':').any { it.contains(ctx.packageName) }
+        }
         grant("notifications", "Notifications", "her alerts and the autonomous reply's ears") {
             androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
         }
