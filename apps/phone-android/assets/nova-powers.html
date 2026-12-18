@@ -368,6 +368,10 @@ body.show-think #termSheet .thinknav{display:block}
 #sheetPicker .prow2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 
 </style>
+<style>
+#featurePage{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--txt);overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+#featurePage[hidden]{display:none}#featurePage .featureHead{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto 22px}#featurePage h1{font-size:24px;margin:0;flex:1}#featurePage .featureBody{max-width:760px;margin:auto}#featurePage .featureAdd{display:flex;gap:8px;margin-bottom:20px}#featurePage input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px;color:var(--txt);font:inherit}#featurePage .featureItem{border-bottom:1px solid var(--line);padding:14px 2px;display:flex;align-items:flex-start;gap:10px}#featurePage .featureItem.done .featureText{text-decoration:line-through;color:var(--dim)}#featurePage .featureText{flex:1;white-space:pre-wrap;line-height:1.5}#featurePage button{background:var(--panel);border:1px solid var(--line2);color:var(--txt);border-radius:10px;padding:9px 12px;font:inherit}#featurePage .featureEmpty{color:var(--dim);padding:18px 2px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -385,7 +389,7 @@ body.show-think #termSheet .thinknav{display:block}
   </div>
   <div class="panelScroll" id="settingsView">
    <button class="novaBack" id="settingsBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-   
+
 
    <div class="wt-head">
     <div class="wt-eyebrow">NOVA</div>
@@ -404,7 +408,7 @@ body.show-think #termSheet .thinknav{display:block}
     <button class="row" id="autoLinkToggle" aria-pressed="true"><span class="ic">⇄</span><span>Droid paired<small id="autoLinkState">on — this Droid stays paired, baked code links up by itself · off = unpaired, manual only</small></span><span class="novaSwitch on" id="autoLinkSwitch"></span></button>
     <div class="empty" id="pairState">Not paired. Start Nova-Powers on the PC, enter its LAN address, connect. Offline until then — nothing faked.</div>
    </div>
-  
+
   </div>
   <div class="museAcct"><span class="av">H</span><span class="who"><b>Harlem</b><span>Nova Powers</span></span><button class="novaCircle" id="novaSettingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span>Settings</span></button></div>
  </aside>
@@ -445,6 +449,7 @@ body.show-think #termSheet .thinknav{display:block}
   <div class="empty" id="automationState">No automation state read — bridge offline.</div></div>
  </aside>
 </div>
+<section id="featurePage" hidden><div class="featureHead"><button id="featureBack" type="button">‹ Chat</button><h1 id="featureTitle"></h1><span></span></div><div class="featureBody"><form id="featureAdd" class="featureAdd"><input id="featureInput" aria-label="Add item"><button>Add</button></form><div id="featureItems"></div></div></section>
 <div class="scrim" id="scrim"></div>
 
 <section id="termSheet" aria-label="Terminal">
@@ -519,10 +524,30 @@ document.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx
 $("#panelBack").addEventListener("click",closeAll);
 $("#settingsBack").addEventListener("click",()=>$("#leftPanel").classList.remove("settings-open"));
 $("#novaSettingsBtn").addEventListener("click",()=>{$("#leftPanel").classList.add("settings-open");$("#settingsView").scrollTop=0;if(window.__novaWtLoad)window.__novaWtLoad();if(pcHost&&!MODELS.length)probeBridge();});
-$$(".novaTabRow").forEach(b=>b.addEventListener("click",()=>{
- 
- if(b.dataset.tab==="live"){$("#sideChatsEmpty").textContent="Live — talk with her, live, on the phone.";return;}
- $$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();}));
+let activeFeature="";
+function showFeature(kind){
+ activeFeature=kind;$("#featureTitle").textContent=kind==="ideas"?"Ideas":"Goals";
+ $("#featureInput").placeholder=kind==="ideas"?"Add an idea":"Add a goal";
+ $("#featurePage").hidden=false;loadFeature();
+}
+function loadFeature(){if(!activeFeature||!window.NovaPhoneTerm||!NovaPhoneTerm.featureState)return;
+ try{const d=JSON.parse(NovaPhoneTerm.featureState(activeFeature));if(!d.ok)throw Error(d.error||"Unavailable");
+ const list=d.items||[];$("#featureItems").innerHTML=list.length?list.slice().reverse().map(x=>'<div class="featureItem '+(x.done?'done':'')+'"><span class="featureText">'+esc(x.title||x.text||x.name||"")+'</span><button data-feature="toggle" data-id="'+esc(x.id||"")+'">'+(x.done?'Reopen':'Done')+'</button><button data-feature="delete" data-id="'+esc(x.id||"")+'">Delete</button></div>').join(""):'<div class="featureEmpty">Nothing here yet.</div>';
+ }catch(e){$("#featureItems").innerHTML='<div class="featureEmpty">Could not load this page: '+esc(e.message||"unavailable")+'</div>'}}
+$("#featureBack").addEventListener("click",()=>{$("#featurePage").hidden=true;activeFeature="";$$('.novaTabRow').forEach(x=>x.classList.toggle('sel',x.dataset.tab==='chat'));});
+$("#featureAdd").addEventListener("submit",e=>{e.preventDefault();const v=$("#featureInput").value.trim();if(!v)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,"add","",v));if(!r.ok)throw Error(r.error);$("#featureInput").value="";loadFeature()}catch(x){addStep("failing","Could not save item",x.message||"The phone did not save it.")}});
+$("#featureItems").addEventListener("click",e=>{const b=e.target.closest("[data-feature]");if(!b)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,b.dataset.feature,b.dataset.id,""));if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not update item",x.message||"The phone did not save it.")}});
+$$('.novaTabRow').forEach(b=>b.addEventListener("click",()=>{
+ const tab=b.dataset.tab;
+ if(tab==="ideas"||tab==="goals"){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
+ $("#featurePage").hidden=true;activeFeature="";
+ $$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();
+ if(tab==="live"){$("#sideChatsEmpty").textContent="Live — talk with her, live, on the phone.";return;}
+ if(window.NovaPhoneTerm&&NovaPhoneTerm.openNative){
+  try{const r=JSON.parse(NovaPhoneTerm.openNative(tab,""));if(!r.ok)addStep("failing","Could not open "+tab,r.error||"The screen did not open.");}
+  catch(e){addStep("failing","Could not open "+tab,"The phone navigation bridge did not answer.");}
+ }
+}));
 $("#novaSearchBox").addEventListener("input",e=>{const q=e.target.value.toLowerCase();
  $$(".novaTabRow").forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?"":"none");});
 $("#museNewChat").addEventListener("click",()=>{closeAll();STEPS=[];stepKeys.clear();stepsDismissed=false;renderSteps();
@@ -811,7 +836,7 @@ async function novaPowersCmd(){
  tprint('<span class="agent">⚕ Nova Powers</span>starting — auto-paired via baked code…');
  try{await pairPc(true);}catch(e){}
  try{await novaSession();}catch(e){}
- 
+
  tprint(bridgeOnline?'<span class="gold">Powers session live</span> — paired PC terminal first, steps in right panel.'
    :'<span class="gold">Powers face live</span> — PC not answering yet; her Linux terminal carries it, auto re-link stands.');
  addStep("verifying","Nova Powers started",bridgeOnline?"Paired session live.":"Face live, Linux road, auto re-link on.");}
@@ -1169,7 +1194,7 @@ function modelHTML(){
  var opts=(typeof MODELS!=="undefined"&&MODELS.length)?MODELS.map(function(m,i){return '<option value="'+i+'"'+(typeof model!=="undefined"&&model===m?' selected':'')+'>'+esc(m.name+(m.lvl?" · "+m.lvl:""))+'</option>'}).join(""):'<option value="">Bridge offline — no models read from PC</option>';
  var h=ctl("Model — same list as the chat-bar picker",'<select data-modelpick="1">'+opts+'</select>');
  if(LIVE){h+=ctl("Provider",sel("provider",[["nova-router","Nova router (OpenRouter sections)"],["openrouter","OpenRouter"],["google","Google"]],st.provider))+txt("orModel",st.orModel,"OpenRouter model")+txt("routerModel",st.routerModel,"Router model")+txt("googleModel",st.googleModel,"Google model");}
- 
+
  return h;
 }
 window.__wtRefreshModel=function(){var e=document.querySelector('[data-live="model"]');if(e)e.innerHTML=modelHTML()};
@@ -1183,7 +1208,7 @@ function liveHTML(k){
    if(c[0]==="purchases"&&ap.purchases==="always")return ctl(c[1],'<select disabled><option>Always ask — locked</option></select>');
    return ctl(c[1],sel("approvals."+c[0],[["free","Free"],["ask","Ask first"],["never","Never"]],ap[c[0]]))}).join("");
   case "notifications":return tog("notifications",st.notifications,"On — Nova may post notifications");
-  case "appearance":return ctl("Theme",sel("theme",[["dark","Dark"],["light","Light"],["system","System"]],st.theme))+ctl("Her picture size (dp)",'<input type="number" min="24" max="96" data-set="avatarSize" value="'+esc(st.avatarSize||44)+'">')+txt("userName",st.userName,"Your name")+txt("novaName",st.novaName,"Her name");
+  case "appearance":return ctl("Theme",sel("theme",[["dark","Dark"],["light","Light"]],st.theme))+ctl("Her picture size (dp)",'<input type="number" min="24" max="96" data-set="avatarSize" value="'+esc(st.avatarSize||44)+'">')+txt("userName",st.userName,"Your name")+txt("novaName",st.novaName,"Her name");
   case "connectors":return txt("connectorDefault",st.connectorDefault,"Default connector")+txt("apiDefault",st.apiDefault,"Default API");
   case "devices":var d=LIVE.device||{};return note("Maker: "+(d.maker||"UNREAD")+" · Model: "+(d.model||"UNREAD")+" · Android: "+(d.android||"UNREAD")+" (SDK "+(d.sdk||"UNREAD")+")");
   case "link":return '<div data-pair-seat="1"></div>'+note("PC link "+(st.linkPaired?"paired":"not paired")+(st.linkHost?" — host "+st.linkHost:""));
