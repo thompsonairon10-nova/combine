@@ -371,9 +371,13 @@ public class NovaNotificationListener extends NotificationListenerService {
     }
 
     private String appLabel(String pkg) {
+        return appLabel(getApplicationContext(), pkg);
+    }
+
+    private static String appLabel(Context context, String pkg) {
         if (pkg == null || pkg.isEmpty()) return "";
         try {
-            PackageManager pm = getPackageManager();
+            PackageManager pm = context.getPackageManager();
             CharSequence label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
             return label == null ? pkg : label.toString();
         } catch (Exception e) {
@@ -397,7 +401,7 @@ public class NovaNotificationListener extends NotificationListenerService {
             if (rows == null) return;
             String pkg = Telephony.Sms.getDefaultSmsPackage(app);
             if (pkg == null || pkg.isEmpty()) pkg = "sms.inbox";
-            JSONObject rec = recordJson(pkg, "SMS", smsEventKey(address, body, whenMs),
+            JSONObject rec = recordJson(pkg, appLabel(app, pkg), smsEventKey(address, body, whenMs),
                     address.trim(), body.trim(), whenMs, "sms", false, false, false,
                     System.currentTimeMillis());
             rec.put("smsBroadcast", true);
@@ -408,6 +412,7 @@ public class NovaNotificationListener extends NotificationListenerService {
                 // this text first. Mark that same row; don't create
                 // a second inbox entry for the SMS broadcast.
                 twin.put("smsBroadcast", true);
+                offerSmsAutoReply(app, twin);
                 NovaStore.INSTANCE.saveSoon();
                 return;
             }
@@ -418,11 +423,31 @@ public class NovaNotificationListener extends NotificationListenerService {
                 // the journal; the account-sealed inbox is the
                 // content store.
                 NovaJournal.INSTANCE.write("sms-in", "captured", "A new SMS was captured in the signed-in account inbox.");
+                offerSmsAutoReply(app, rec);
             } else if ("updated".equals(outcome)) {
                 NovaStore.INSTANCE.saveSoon();
             }
         } catch (Exception e) {
             Log.w("NovaNotif", "incoming SMS capture failed", e);
+        }
+    }
+
+    /** Offer a broadcast-captured SMS to the same rule engine as
+     *  notification captures. Persist the offered marker first so
+     *  a later SMS-app notification cannot dispatch the same text
+     *  a second time. AutoReply enforces its master, allowlist,
+     *  never-line, and send-time recheck rules. */
+    private static void offerSmsAutoReply(Context context, JSONObject rec) {
+        if (context == null || rec == null) return;
+        try {
+            synchronized (rec) {
+                if (rec.optBoolean("smsAutoReplyOffered", false)) return;
+                rec.put("smsAutoReplyOffered", true);
+            }
+            NovaStore.INSTANCE.saveSoon();
+            NovaAutoReply.INSTANCE.onCaptured(context, rec, rec.optString("key", ""));
+        } catch (Exception e) {
+            Log.w("NovaNotif", "incoming SMS auto-reply hook failed", e);
         }
     }
 
@@ -461,7 +486,7 @@ public class NovaNotificationListener extends NotificationListenerService {
 
     /** Merge a later SMS-app notification into a row already captured
      *  from SMS_RECEIVED. Returns sms-added once so the existing
-     *  notification-based auto-reply route can still run exactly once. */
+     *  notification-based route can run if the SMS hook did not. */
     private static String mergeSmsNotification(JSONArray rows, JSONObject rec) {
         String pkg = rec.optString("pkg", "");
         if (pkg.isEmpty()) return null;
@@ -476,7 +501,8 @@ public class NovaNotificationListener extends NotificationListenerService {
             sms.put("smsNotificationSeen", true);
             sms.put("gone", false);
         } catch (Exception ignored) { }
-        return firstNotification ? "sms-added" : "updated";
+        return firstNotification && !sms.optBoolean("smsAutoReplyOffered", false)
+                ? "sms-added" : "updated";
     }
 
     private void capturePosted(StatusBarNotification sbn) {
@@ -534,7 +560,15 @@ public class NovaNotificationListener extends NotificationListenerService {
             // a failure in that piece never breaks capture.
             if ("added".equals(outcome) || "sms-added".equals(outcome)) {
                 try {
-                    NovaAutoReply.INSTANCE.onCaptured(getApplicationContext(), rec, sbn.getKey());
+                    if ("sms-added".equals(outcome)) {
+                        JSONObject smsTwin = findSmsTwin(inbox, rec, true);
+                        if (smsTwin != null) smsTwin.put("smsAutoReplyOffered", true);
+                        offerSmsAutoReply(getApplicationContext(), rec);
+                    } else if (isDefaultSmsPackage(getApplicationContext(), pkg)) {
+                        offerSmsAutoReply(getApplicationContext(), rec);
+                    } else {
+                        NovaAutoReply.INSTANCE.onCaptured(getApplicationContext(), rec, sbn.getKey());
+                    }
                 } catch (Exception ignored) { }
             }
             if ("added".equals(outcome) || "sms-added".equals(outcome)) {
@@ -559,6 +593,15 @@ public class NovaNotificationListener extends NotificationListenerService {
             }
         } catch (Exception e) {
             Log.w("NovaNotif", "inbound capture failed", e);
+        }
+    }
+
+    private static boolean isDefaultSmsPackage(Context context, String pkg) {
+        try {
+            String smsPkg = Telephony.Sms.getDefaultSmsPackage(context);
+            return smsPkg != null && !smsPkg.isEmpty() && smsPkg.equals(pkg);
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
