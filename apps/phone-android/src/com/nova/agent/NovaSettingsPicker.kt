@@ -1139,9 +1139,11 @@ object NovaSettingsPicker {
         } else {
             NovaOpenCodeConsole.entries(act)
         }
-        val keyReady = NovaVault.keyUsable(provider)
-        if (!keyReady) NovaScreens.mutedText(act, inner,
-            if (provider == "google") "Google's built-in key isn't available in this build." else "The OpenCode Console key isn't baked into this build yet.")
+        val keyPresent = NovaVault.plainKey(provider).isNotBlank()
+        if (!keyPresent) NovaScreens.mutedText(act, inner,
+            if (provider == "google") "Google's API key isn't baked into this build; its models can't answer yet." else "The OpenCode Console API key isn't baked into this build, so its catalog can't load.")
+        else if (!NovaVault.keyUsable(provider)) NovaScreens.mutedText(act, inner,
+            "This provider's key recently failed. You can choose a model; requests resume after the retry window.")
         if (provider == "opencode") {
             NovaScreens.secondaryButton(act, inner, "Refresh OpenCode models") {
                 Thread {
@@ -1161,7 +1163,7 @@ object NovaSettingsPicker {
         val (pickedProvider, pickedModel) = NovaBrains.pick()
         for (entry in entries) {
             val restrictedFree = provider == "opencode" && !NovaOpenCodeConsole.isSelectable(entry.id)
-            val enabled = keyReady && !restrictedFree
+            val enabled = keyPresent && !restrictedFree
             val subParts = mutableListOf<String>()
             if (provider == "opencode") subParts.add(entry.name.let {
                 NovaOpenCodeConsole.entries(act).firstOrNull { model -> model.id == entry.id }?.let { model ->
@@ -1176,7 +1178,7 @@ object NovaSettingsPicker {
                 if (restrictedFree) {
                     statusNote = "This free model is only available inside the OpenCode app; choose a paid or Go model for Nova."
                     refresh()
-                } else if (keyReady) {
+                } else if (keyPresent) {
                     NovaBrains.setPick(provider, entry.id)
                     refresh()
                 }

@@ -582,6 +582,8 @@ open class NovaMainActivity : Activity() {
      *  above the model bar; GONE unless the seat was tapped. */
     private var seatDrop: LinearLayout? = null
     private var modelDropProvider: String = "openrouter"
+    private var openCodeCatalogRefreshInFlight = false
+    private var openCodeCatalogAutoAttempted = false
     private var workLiveShown: Boolean? = null
     /** vc214 amendment §STEPS: the reveal instant a delayed
      *  render is currently scheduled for (0 = none) — the
@@ -9378,11 +9380,15 @@ open class NovaMainActivity : Activity() {
         val card = m.optJSONObject("card")
         val isDecisionCard = card?.optString("kind", "") == "decision" ||
             (m.optJSONArray("options")?.length() ?: 0) >= 2
-        return isDecisionCard && (id in dismissedSheetIds || m.optString("chosenOption").isNotEmpty())
+        return isDecisionCard && (
+            id in dismissedSheetIds ||
+                m.optBoolean("decisionActionDismissed") ||
+                m.optString("chosenOption").isNotEmpty()
+            )
     }
 
     private fun sheetActionFor(m: JSONObject): JSONObject? {
-        if (m.optString("id", "") in dismissedSheetIds) return null
+        if (m.optString("id", "") in dismissedSheetIds || m.optBoolean("decisionActionDismissed")) return null
         if (m.optString("chosenOption", "").isNotEmpty()) return null
         val card = m.optJSONObject("card")
         if (card != null && card.optString("kind", "") == "decision") {
@@ -9427,6 +9433,7 @@ open class NovaMainActivity : Activity() {
 
     private fun dismissActionSheet(id: String) {
         if (id.isNotEmpty()) dismissedSheetIds.add(id)
+        NovaChat.dismissDecisionAction(id)
         hideActionSheet()
         renderChat()
     }
@@ -12065,15 +12072,18 @@ open class NovaMainActivity : Activity() {
         if (modelDropProvider == "google") {
             val (pickedProvider, pickedModel) = NovaBrains.pick()
             val entries = NovaBrains.googleEntries(this).filter { it.category == "chat_text" && it.status != "shutdown" }
-            if (!NovaVault.keyUsable("google")) {
-                drop.addView(NovaUi.text(this, "Google's model key isn't baked into this build.", 12.5f, theme.muted))
+            val googleKeyPresent = NovaVault.plainKey("google").isNotBlank()
+            if (!googleKeyPresent) {
+                drop.addView(NovaUi.text(this, "Google's API key isn't baked into this build; its models can't answer yet.", 12.5f, theme.muted))
+            } else if (!NovaVault.keyUsable("google")) {
+                drop.addView(NovaUi.text(this, "Google's key recently failed. You can choose a model; requests resume after the retry window.", 12.5f, theme.muted))
             }
             if (entries.isEmpty()) {
                 drop.addView(NovaUi.text(this, "No Google chat models are available in the current catalog.", 13f, theme.muted))
             }
             for (entry in entries) {
                 val chosen = pickedProvider == "google" && pickedModel == entry.id
-                val keyReady = NovaVault.keyUsable("google")
+                val keyReady = googleKeyPresent
                 val row = NovaUi.text(this, entry.name + if (chosen) " · ON" else "", 14f,
                     if (!keyReady) theme.muted else if (chosen) NovaTheme.logoLabel() else theme.text, bold = chosen)
                 row.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8))
@@ -12086,10 +12096,26 @@ open class NovaMainActivity : Activity() {
             }
         } else if (modelDropProvider == "opencode") {
             val entries = NovaOpenCodeConsole.entries(this)
+            val consoleKeyPresent = NovaVault.plainKey(NovaOpenCodeConsole.KEY_SLOT).isNotBlank()
             if (entries.isEmpty()) {
                 drop.addView(NovaUi.text(this,
-                    if (NovaVault.plainKey(NovaOpenCodeConsole.KEY_SLOT).isEmpty()) "OpenCode Console key is not baked into this build." else "Refresh the OpenCode model list to load every available chat model.",
+                    if (!consoleKeyPresent) "OpenCode Console API key isn't baked into this build; its catalog can't load yet." else "Loading the OpenCode Console model list…",
                     13f, theme.muted))
+                if (consoleKeyPresent && !openCodeCatalogRefreshInFlight && !openCodeCatalogAutoAttempted) {
+                    openCodeCatalogAutoAttempted = true
+                    openCodeCatalogRefreshInFlight = true
+                    Thread {
+                        val note = NovaOpenCodeConsole.refresh(this)
+                        runOnUiThread {
+                            openCodeCatalogRefreshInFlight = false
+                            if (drop.visibility == View.VISIBLE && modelDropProvider == "opencode") {
+                                drop.visibility = View.GONE
+                                toggleSeatDrop()
+                                NovaJournal.write("chat", "model", note)
+                            }
+                        }
+                    }.start()
+                }
             }
             val (pickedProvider, pickedModel) = NovaBrains.pick()
             for (entry in entries) {

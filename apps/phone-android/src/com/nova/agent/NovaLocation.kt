@@ -439,6 +439,7 @@ object NovaLocation {
         if (Build.VERSION.SDK_INT >= 31) providers.add(LocationManager.FUSED_PROVIDER)
         providers.add(if (hasFinePermission(ctx)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER)
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(CURRENT_FIX_TIMEOUT_MS)
+        val fusedBudgetMs = (CURRENT_FIX_TIMEOUT_MS / 2).coerceAtLeast(1L)
         if (Build.VERSION.SDK_INT >= 30) {
             for (provider in providers) {
                 val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
@@ -455,7 +456,12 @@ object NovaLocation {
                 } catch (_: Exception) {
                     continue
                 }
-                val done = try { latch.await(remainingMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
+                val providerBudgetMs = if (provider == LocationManager.FUSED_PROVIDER) {
+                    minOf(remainingMs, fusedBudgetMs)
+                } else {
+                    remainingMs
+                }
+                val done = try { latch.await(providerBudgetMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
                 if (!done) try { signal.cancel() } catch (_: Exception) { }
                 ref.get()?.let { return toFix(it) }
             }

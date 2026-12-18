@@ -2111,6 +2111,21 @@ object NovaChat {
         sendUser(option)
     }
 
+    /** Persist dismissal on the chat message so recreation cannot
+     * restore its action surface as an inline transcript card. */
+    fun dismissDecisionAction(messageId: String): Boolean {
+        if (messageId.isBlank()) return false
+        val msgs = messages()
+        val target = (0 until msgs.length())
+            .mapNotNull { msgs.optJSONObject(it) }
+            .firstOrNull { it.optString("id") == messageId } ?: return false
+        if (!target.optBoolean("decisionActionDismissed")) {
+            target.put("decisionActionDismissed", true)
+            NovaStore.saveNow()
+        }
+        return true
+    }
+
     /**
      * Snapshot the live step list for attachment to a one-off
      * (outside-a-turn) action's confirmation message, then clear
@@ -11466,8 +11481,11 @@ object NovaChat {
                     val member = if (st.slug == novaSeatSlug) NovaGroupChat.SPEAKER_NOVA else st.slug
                     NovaRoomJobs.start(member, trimmed, System.currentTimeMillis())
                 }
-                val run = launchPartsRun(ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks)
-                if (!mainChatId.isNullOrBlank()) groupMainChatByRun[run.id] = mainChatId
+                val run = launchPartsRun(
+                    ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks
+                ) { created ->
+                    if (!mainChatId.isNullOrBlank()) groupMainChatByRun[created.id] = mainChatId
+                }
                 NovaRoomJobs.bindRun(run.id, jobIds)
                 // vc220 (build 29, OpenCode): the OpenCode
                 // seat — while the seat and his steering
@@ -11735,10 +11753,12 @@ object NovaChat {
         ctx: NovaTurnContext,
         kind: NovaSubAgents.Kind,
         title: String,
-        subtasks: List<RosterExecutor.Subtask>
+        subtasks: List<RosterExecutor.Subtask>,
+        onCreatedBeforeStart: (NovaSubAgents.Run) -> Unit = {}
     ): NovaSubAgents.Run {
         val run = NovaSubAgents.Registry.open(kind, title, System.currentTimeMillis())
         if (!startDurableSubAgentJob(ctx, run)) return run
+        onCreatedBeforeStart(run)
         val (censusEntries, _) = subAgentCensus()
         val steps = ArrayList<NovaSteps.Step?>()
         for (st in subtasks) {
