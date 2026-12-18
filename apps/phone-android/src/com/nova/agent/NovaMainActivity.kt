@@ -21,9 +21,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebSettings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
@@ -42,11 +39,8 @@ object NovaEvents {
 }
 
 /**
- * NovaMainActivity owns Nova's account, phone and native feature
- * lifecycles. The chat face is rendered from the bundled HTML/CSS
- * asset; its NovaPhoneTermBridge calls the same NovaChat and
- * settings doors used by the native screens. Feature destinations
- * remain native while they are migrated into the web face.
+ * NovaMainActivity owns Nova's account, phone, chat, and feature
+ * lifecycles. The app UI is rendered with native Android views.
  */
 open class NovaMainActivity : Activity() {
     companion object {
@@ -245,7 +239,6 @@ open class NovaMainActivity : Activity() {
 
     lateinit var theme: NovaTheme.Tokens
     private lateinit var root: FrameLayout
-    private var htmlFace: WebView? = null
     private lateinit var screenBox: LinearLayout
     private lateinit var topBar: LinearLayout
     private var connectionHeader: NovaConnectionHeader? = null
@@ -5190,7 +5183,6 @@ open class NovaMainActivity : Activity() {
         }
 
         setContentView(root)
-        attachHtmlChatFace()
         // vc59 (F3): request the first insets dispatch now the
         // face is attached, so the chrome padding lands with
         // the first frames instead of after a later relayout.
@@ -5289,52 +5281,6 @@ open class NovaMainActivity : Activity() {
         // NovaAssistIntake while no signed-in face existed
         // delivers now, through the same send funnel.
         deliverPendingAssist()
-    }
-
-    /** The bundled Nova HTML/CSS face is the visible chat surface.
-     *  This keeps this activity as the owner of account, phone and
-     *  chat lifecycles while the existing HTML uses the same native
-     *  chat/settings bridge as the Powers face. */
-    private fun attachHtmlChatFace() {
-        try {
-            htmlFace?.let { old -> (old.parent as? ViewGroup)?.removeView(old); old.destroy() }
-            val prefs = getSharedPreferences("nova_powers", MODE_PRIVATE)
-            val autoLink = prefs.getBoolean("auto_link", true)
-            var pcHost = prefs.getString("pc_host", "")?.trim().orEmpty()
-            if (pcHost.isEmpty() && autoLink) pcHost = NovaBakedKeys.keyFor("pair-host")
-            if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
-            val view = WebView(this)
-            htmlFace = view
-            view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            view.settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                cacheMode = WebSettings.LOAD_DEFAULT
-                mediaPlaybackRequiresUserGesture = false
-            }
-            val bridge = NovaPhoneTermBridge(this) { htmlFace }
-            view.addJavascriptInterface(bridge, "NovaPhoneTerm")
-            view.webViewClient = object : WebViewClient() {
-                override fun onPageFinished(v: WebView, url: String) {
-                    v.evaluateJavascript(
-                        "window.__NOVA_AUTO_LINK__=" + autoLink + ";" +
-                            "try{localStorage.setItem('novaAutoLink','" + (if (autoLink) "1" else "0") + "');}catch(e){}" +
-                            if (autoLink) "window.__NOVA_BAKED_PAIR__=" + JSONObject.quote(NovaPowersPaneActivity.BAKED_PAIR_CODE) + ";" else "",
-                        null)
-                    if (pcHost.isNotEmpty()) {
-                        val js = """(function(){var host=${JSONObject.quote(pcHost)};window.__NOVA_PC_HOST__=host;try{localStorage.setItem('novaPcHost',host)}catch(e){};var f=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return f(u,o)};var E=window.EventSource;window.EventSource=function(u){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return new E(u)}})();"""
-                        v.evaluateJavascript(js, null)
-                    }
-                    v.evaluateJavascript("window.__novaWtLoad&&window.__novaWtLoad()", null)
-                }
-            }
-            root.addView(view, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT))
-            view.loadUrl("file:///android_asset/nova-powers.html")
-        } catch (e: Exception) {
-            NovaLog.w("NovaMainActivity:htmlFace", e)
-        }
     }
 
     private val renderHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -6506,7 +6452,6 @@ open class NovaMainActivity : Activity() {
      */
     override fun onResume() {
         super.onResume()
-        try { htmlFace?.onResume() } catch (e: Exception) { }
         try { NovaStore.currentFile()?.parentFile?.let { NovaMemoryVault.requestIndexRefresh(it) } } catch (e: Exception) { }
         NovaBus.requestAutoSync()
         // BUILD 69 (mic road — the permission door checked by
@@ -6677,7 +6622,6 @@ open class NovaMainActivity : Activity() {
     }
 
     override fun onPause() {
-        try { htmlFace?.onPause() } catch (e: Exception) { }
         // vc93 A4-9: the chrome tick loop PAUSES with the face —
         // it no longer wakes every 150 ms while the activity is
         // backgrounded (its marker heartbeat is faceResumed-
@@ -6739,15 +6683,6 @@ open class NovaMainActivity : Activity() {
         faceEventsListener = null
         typingDotsView = null
         renderHandler.removeCallbacksAndMessages(null)
-        try {
-            htmlFace?.let { web ->
-                (web.parent as? ViewGroup)?.removeView(web)
-                web.removeJavascriptInterface("NovaPhoneTerm")
-                web.stopLoading()
-                web.destroy()
-            }
-        } catch (e: Exception) { }
-        htmlFace = null
         revealHandler.removeCallbacksAndMessages(null)
         voiceTickHandler.removeCallbacksAndMessages(null)
         thinkingTextHandler.removeCallbacksAndMessages(null)
@@ -7473,7 +7408,6 @@ open class NovaMainActivity : Activity() {
     }
 
     fun show(name: String, arg: String = "", cause: String = "") {
-        htmlFace?.visibility = if (name == "chat") View.VISIBLE else View.GONE
         // Defect-fix lane (defect 4, 2026-11-22): EVERY real
         // navigation is journaled with its cause — the kick-out
         // hunt reads this trail (an unexplained show() away
