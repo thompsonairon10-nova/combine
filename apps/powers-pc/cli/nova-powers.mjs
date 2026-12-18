@@ -1000,6 +1000,7 @@ export async function fitContext(items, provider = {}, budgetTokens = CONTEXT_TO
   const plainTrim = () => (system ? [system, ...rest.slice(keepFrom)] : rest.slice(keepFrom));
   if (!dropped.length || droppedTokens < 2000) return plainTrim();
   try {
+    const cacheKey = provider.cacheKey || items;
     let st = contextSummaries.get(cacheKey);
     if (!st || st.upto > keepFrom || st.prefix !== JSON.stringify(rest.slice(0, st.upto))) {
       st = { upto: 0, text: '', prefix: '' };
@@ -2900,7 +2901,7 @@ async function runSisterRequestInner(input, opts = {}) {
     let reply; let nativeCalls = [];
     if (allowTools && !localMode) {
       try {
-        const _provider = { localOnly: false, modelOverride: orModel, level: policy().effort, signal, onToken: opts.onToken };
+        const _provider = { localOnly: false, modelOverride: orModel, level: policy().effort, signal, onToken: opts.onToken, cacheKey: conversation };
         const _trimmed = await fitContext(turnMessages, _provider, policy().contextTokens);
         throwIfAborted();
         const _r = await callLLM(_trimmed, policy().outputTokens, { ..._provider, tools: TOOL_DEFS });

@@ -62,6 +62,52 @@ export async function wirelessStatus(addresses, adbRunner = readAdbStatus) {
   }
 }
 
+
+function execAdb(args, timeoutMs = 15000) {
+  return new Promise(resolve => runAdbProbe(statusAdb(), args, {timeout: timeoutMs, maxBuffer: 1048576, windowsHide: true, encoding: 'utf8'},
+    (error, stdout, stderr) => resolve({
+      code: error ? (typeof error.code === 'number' ? error.code : 1) : 0,
+      stdout: String(stdout || ''), stderr: String(stderr || '')
+    })));
+}
+
+export async function phoneSerial(runner = execAdb) {
+  const { stdout } = await runner(['devices']);
+  let fallback = '';
+  for (const line of String(stdout || '').split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts[1] !== 'device') continue;
+    if (!fallback) fallback = parts[0];
+    if (/^[0-9.]+:\d+$/.test(parts[0]) || /^emulator-\d+$/.test(parts[0]) || parts[0].includes(':')) return parts[0];
+  }
+  return fallback;
+}
+
+export async function androidShell(command, runner = execAdb) {
+  const cmd = String(command || '').trim();
+  if (!cmd) throw new Error('command required');
+  const serial = await phoneSerial(runner);
+  if (!serial) throw new Error('no authorized Android device found (adb devices)');
+  const r = await runner(['-s', serial, 'shell', cmd], 60000);
+  return { serial, code: r.code, stdout: String(r.stdout || '').slice(0, 20000), stderr: String(r.stderr || '').slice(0, 4000) };
+}
+
+const HANDS_SERVICE = 'com.nova.agent/com.nova.agent.NovaAccessibilityService';
+
+export async function setPhoneHands(on, runner = execAdb) {
+  const serial = await phoneSerial(runner);
+  if (!serial) throw new Error('no authorized Android device found (adb devices)');
+  const get = await runner(['-s', serial, 'shell', 'settings', 'get', 'secure', 'enabled_accessibility_services']);
+  let services = String(get.stdout || '').trim().split(':').map(s => s.trim()).filter(s => s && s !== 'null');
+  services = services.filter(s => !(s.startsWith('com.nova.agent/') && s.endsWith('.NovaAccessibilityService')));
+  if (on) services.push(HANDS_SERVICE);
+  await runner(['-s', serial, 'shell', 'settings', 'put', 'secure', 'enabled_accessibility_services', services.join(':')]);
+  await runner(['-s', serial, 'shell', 'settings', 'put', 'secure', 'accessibility_enabled', services.length ? '1' : '0']);
+  const after = await runner(['-s', serial, 'shell', 'settings', 'get', 'secure', 'enabled_accessibility_services']);
+  const text = String(after.stdout || '').trim();
+  return { serial, on: text.includes(HANDS_SERVICE), services: text };
+}
+
 import http from 'node:http';
 import { verificationEvidence } from './nova-verification-evidence.mjs';
 import crypto from 'node:crypto';
@@ -158,6 +204,8 @@ function mcpTools() {
   });
 
   return [
+    A('nova_android_shell','Android shell via adb','Run a shell command on the connected Android phone over wireless adb (the same road as the Mac terminal). Args: command/cmd.',{ command:{type:'string'}, cmd:{type:'string'} },[],{needsApproval:true}),
+    A('nova_set_hands','Turn Nova hands on/off','Enable or disable Nova\'s accessibility service (Nova hands) on the connected phone over adb secure settings, preserving other services. Args: on (boolean).',{ on:{type:'boolean'} },[],{needsApproval:true}),
     A('nova_powers_status','Nova-Powers PC tool status (read-only)','Discovery/status. Shows Nova-Powers is available as a PC MCP tool server and lists capabilities. Nova remains the assistant/active model.',{},[]),
     A('nova_powers_models','List Nova-Powers PC models (read-only)','Lists OpenRouter/local models configured on this PC for Nova-Powers tasks. Does NOT change Nova active model.',{ filter:{type:'string',description:'Optional filter (free,coder,gemini,claude)'}, limit:{type:'number',description:'Max models (default 40)'} },[]),
     A('nova_powers_list_tools','List all Nova-Powers tools (read-only)','Returns the full Nova-Powers tool/action catalog available on this PC.',{},[]),
@@ -415,6 +463,26 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
         approval: 'Consequential actions require explicit user approval in Nova before calling (pass approved:true after user approves that specific action).',
         note: 'MCP tool server only. Does not redirect messages or switch Nova active model.'
       }, null, 2) }] });
+    }
+
+    if (toolName === 'nova_android_shell') {
+      if (args.approved !== true) return approvalError(toolName);
+      try {
+        const r = await androidShell(args.command || args.cmd || '');
+        return reply({ isError: r.code !== 0, content: [{ type: 'text', text: JSON.stringify({ ok: r.code === 0, ...r }, null, 2) }] });
+      } catch (e) {
+        return reply({ isError: true, content: [{ type: 'text', text: `Android shell failed: ${e?.message || String(e)}` }] });
+      }
+    }
+
+    if (toolName === 'nova_set_hands') {
+      if (args.approved !== true) return approvalError(toolName);
+      try {
+        const r = await setPhoneHands(args.on === true);
+        return reply({ isError: r.on !== (args.on === true), content: [{ type: 'text', text: JSON.stringify({ ok: r.on === (args.on === true), ...r }, null, 2) }] });
+      } catch (e) {
+        return reply({ isError: true, content: [{ type: 'text', text: `Set Nova hands failed: ${e?.message || String(e)}` }] });
+      }
     }
 
     if (toolName === 'nova_powers_models') {

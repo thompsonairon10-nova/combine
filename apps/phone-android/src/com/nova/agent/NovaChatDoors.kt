@@ -6810,9 +6810,9 @@ object NovaChatDoors {
         if (adbPairM != null || adbShellM != null || adbConnect) {
             val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
             val linuxCmd = when {
-                adbPairM != null -> "$adbBin pair ${NovaLinux.shellQuote(adbPairM.groupValues[1])} ${NovaLinux.shellQuote(adbPairM.groupValues[2])}; $adbBin connect 127.0.0.1:5555; $adbBin devices"
+                adbPairM != null -> "$adbBin pair ${NovaLinuxCore.shellQuote(adbPairM.groupValues[1])} ${NovaLinuxCore.shellQuote(adbPairM.groupValues[2])}; $adbBin connect 127.0.0.1:5555; $adbBin devices"
                 adbConnect -> "$adbBin connect 127.0.0.1:5555; $adbBin devices"
-                else -> "$adbBin connect 127.0.0.1:5555 >/dev/null 2>&1; $adbBin -s 127.0.0.1:5555 shell ${NovaLinux.shellQuote(adbShellM!!.groupValues[1])}"
+                else -> "$adbBin connect 127.0.0.1:5555 >/dev/null 2>&1; $adbBin -s 127.0.0.1:5555 shell ${NovaLinuxCore.shellQuote(adbShellM!!.groupValues[1])}"
             }
             val adbLabel = when {
                 adbPairM != null -> "Pair adb"
