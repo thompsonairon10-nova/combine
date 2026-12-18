@@ -1234,12 +1234,6 @@ object NovaSettings {
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
             refresh()
         }
-        // Blocker narration is fixed to log-only; the dedicated
-        // Blockers page is the home for these records.
-        NovaScreens.section(act, inner, "Blocker narration")
-        val blockerMasterCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, blockerMasterCard, "Log only", 15f)
-        NovaScreens.mutedText(act, blockerMasterCard, "Blocker events are saved in Settings › Blockers. They do not appear in chat.")
         autoReplySection(act, inner, refresh)
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
         // the Agents section and the Master law book card are
