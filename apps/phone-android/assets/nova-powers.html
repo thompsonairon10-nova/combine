@@ -526,20 +526,30 @@ $("#settingsBack").addEventListener("click",()=>$("#leftPanel").classList.remove
 $("#novaSettingsBtn").addEventListener("click",()=>{$("#leftPanel").classList.add("settings-open");$("#settingsView").scrollTop=0;if(window.__novaWtLoad)window.__novaWtLoad();if(pcHost&&!MODELS.length)probeBridge();});
 let activeFeature="";
 function showFeature(kind){
- activeFeature=kind;$("#featureTitle").textContent=kind==="ideas"?"Ideas":"Goals";
+ activeFeature=kind;$("#featureTitle").textContent=({ideas:"Ideas",goals:"Goals",feeds:"Feeds",book:"Book",video:"Video"})[kind]||kind;
  $("#featureInput").placeholder=kind==="ideas"?"Add an idea":"Add a goal";
+ $("#featureAdd").hidden=!(kind==="ideas"||kind==="goals");
  $("#featurePage").hidden=false;loadFeature();
 }
 function loadFeature(){if(!activeFeature||!window.NovaPhoneTerm||!NovaPhoneTerm.featureState)return;
  try{const d=JSON.parse(NovaPhoneTerm.featureState(activeFeature));if(!d.ok)throw Error(d.error||"Unavailable");
- const list=d.items||[];$("#featureItems").innerHTML=list.length?list.slice().reverse().map(x=>'<div class="featureItem '+(x.done?'done':'')+'"><span class="featureText">'+esc(x.title||x.text||x.name||"")+'</span><button data-feature="toggle" data-id="'+esc(x.id||"")+'">'+(x.done?'Reopen':'Done')+'</button><button data-feature="delete" data-id="'+esc(x.id||"")+'">Delete</button></div>').join(""):'<div class="featureEmpty">Nothing here yet.</div>';
+ if(activeFeature==="ideas"||activeFeature==="goals"){
+  const list=d.items||[];$("#featureItems").innerHTML=list.length?list.slice().reverse().map(x=>'<div class="featureItem '+(x.done?'done':'')+'"><span class="featureText">'+esc(x.title||x.text||x.name||"")+'</span><button data-feature="toggle" data-id="'+esc(x.id||"")+'">'+(x.done?'Reopen':'Done')+'</button><button data-feature="delete" data-id="'+esc(x.id||"")+'">Delete</button></div>').join(""):'<div class="featureEmpty">Nothing here yet.</div>';
+ }else if(activeFeature==="feeds"){
+  const c=d.cache||{},items=c.items||[];$("#featureItems").innerHTML='<p class="featureEmpty">Feed cache: '+esc(d.state||"EMPTY")+(c.digest&&c.digest.headline?" · "+esc(c.digest.headline):"")+'</p><button data-feature="refresh">Refresh feeds</button>'+ (items.length?items.map(x=>'<article class="featureItem"><div><b>'+esc(x.title||"Untitled")+'</b><p>'+esc(x.sourceLabel||"")+' · '+esc(x.excerpt||"")+'</p><a href="'+esc(x.url||"#")+'">Open source</a></div></article>').join(""):'<p class="featureEmpty">No cached feed stories yet.</p>');
+ }else if(activeFeature==="book"){
+  const p=d.profile||{},list=d.customers||[];$("#featureItems").innerHTML='<p class="featureEmpty">'+esc(p.businessName||"Book")+' · '+list.length+' customers</p>'+(list.length?list.map(x=>'<article class="featureItem"><div><b>'+esc(x.name||"Customer")+'</b><p>'+esc(x.company||"")+' · '+esc(x.email||"")+'</p></div></article>').join(""):'<p class="featureEmpty">No customers yet. Start a Book setup or add a customer in chat.</p>');
+ }else if(activeFeature==="video"){
+  const list=d.jobs||[];$("#featureItems").innerHTML='<form id="videoAsk" class="featureAdd"><input id="videoPrompt" placeholder="Describe a video"><button>Ask Nova</button></form>'+(list.length?list.map(x=>'<article class="featureItem"><div><b>'+esc(x.prompt||"Video job")+'</b><p>'+esc(x.status||"")+'</p></div></article>').join(""):'<p class="featureEmpty">No video jobs yet.</p>');
+  const form=$("#videoAsk");if(form)form.addEventListener("submit",e=>{e.preventDefault();const text=$("#videoPrompt").value.trim();const r=JSON.parse(NovaPhoneTerm.featureAction("video","ask","",text));if(r.ok){$("#featurePage").hidden=true;NovaPhoneTerm.openNative("chat","");}else addStep("failing","Video request not sent",r.error||"Unavailable")});
+ }
  }catch(e){$("#featureItems").innerHTML='<div class="featureEmpty">Could not load this page: '+esc(e.message||"unavailable")+'</div>'}}
 $("#featureBack").addEventListener("click",()=>{$("#featurePage").hidden=true;activeFeature="";$$('.novaTabRow').forEach(x=>x.classList.toggle('sel',x.dataset.tab==='chat'));});
 $("#featureAdd").addEventListener("submit",e=>{e.preventDefault();const v=$("#featureInput").value.trim();if(!v)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,"add","",v));if(!r.ok)throw Error(r.error);$("#featureInput").value="";loadFeature()}catch(x){addStep("failing","Could not save item",x.message||"The phone did not save it.")}});
 $("#featureItems").addEventListener("click",e=>{const b=e.target.closest("[data-feature]");if(!b)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,b.dataset.feature,b.dataset.id,""));if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not update item",x.message||"The phone did not save it.")}});
 $$('.novaTabRow').forEach(b=>b.addEventListener("click",()=>{
  const tab=b.dataset.tab;
- if(tab==="ideas"||tab==="goals"){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
+ if(["ideas","goals","feeds","book","video"].includes(tab)){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
  $("#featurePage").hidden=true;activeFeature="";
  $$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();
  if(tab==="live"){$("#sideChatsEmpty").textContent="Live — talk with her, live, on the phone.";return;}
@@ -1250,7 +1260,7 @@ document.getElementById("wt-grid").addEventListener("click",function(e){
  if(window.addStep)addStep("settings",msg);
  loadLive();
 });
-window.__novaWtLoad=loadLive;render();loadLive();
+window.__novaWtLoad=function(){loadLive();if(activeFeature)loadFeature()};render();loadLive();
 })();
 </script>
 </body></html>
