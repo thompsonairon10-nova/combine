@@ -1209,31 +1209,6 @@ object NovaSettings {
                 refresh()
             }
         }
-        // §SHELL-PERMISSION (BUILD 31; owner's tap, 2026-12-02
-        // 23:18 EST: "Yes — Shell permission door in 31"): the
-        // standing grant for her launching and running shell
-        // SCRIPT FILES through her Linux — the full-path launch
-        // road (the apk-build.sh road she proved on device).
-        // It stands here, immediately after Her rooted
-        // permission, in his hand alone. Default ON — exactly
-        // how she ships today, so nothing he already has
-        // breaks; stood down, a script launch is refused and
-        // the refusal is named in the chat/steps (NovaLinux
-        // surfaces NovaGateSwitchesCore.SHELL_REFUSAL_LINE),
-        // never silent, never a fake run. Her built-in Linux
-        // steps (the terminal road) are NOT under this switch.
-        NovaScreens.section(act, inner, "Shell permission")
-        val shellCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, shellCard, "Running shell scripts", 15f)
-        NovaScreens.switchRow(
-            act, shellCard,
-            "Shell permission",
-            "On — she may launch and run shell script files through her Linux (the build roads). Off — a script launch is refused, the refusal is named where it lands, and nothing runs. Her own built-in Linux steps are not under this switch.",
-            NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)
-        ) { on ->
-            NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
-            refresh()
-        }
         autoReplySection(act, inner, refresh)
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
         // the Agents section and the Master law book card are

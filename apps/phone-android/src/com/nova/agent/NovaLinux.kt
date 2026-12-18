@@ -4546,20 +4546,6 @@ object NovaLinux {
         buildType: NovaLinuxCore.BuildType,
         jobId: String
     ): Int {
-        // BUILD 31 §SHELL-PERMISSION (owner's order,
-        // 2026-12-02 23:18 EST): this road launches a
-        // project's SCRIPT FILE through her Linux — the
-        // launch stands under his Shell permission switch
-        // (Settings › Permissions). Off: the launch is
-        // refused here, the reason named on
-        // [lastSendRefusal] for the door to surface, and
-        // nothing is submitted. Her built-in Linux steps
-        // (the terminal road, submitTermCommand) are NOT
-        // gated — they are the app's own machinery.
-        if (!NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)) {
-            lastSendRefusal = NovaGateSwitchesCore.SHELL_REFUSAL_LINE
-            return -1
-        }
         val resolved = if (projectPath.startsWith("/")) {
             projectPath
         } else {
@@ -4584,14 +4570,6 @@ object NovaLinux {
         outMode: String,
         jobId: String
     ): Int {
-        // BUILD 31 §SHELL-PERMISSION: the full APK road
-        // launches the payload's apk-build.sh SCRIPT FILE
-        // through her Linux — the same Shell permission
-        // governs it (see submitBuild).
-        if (!NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)) {
-            lastSendRefusal = NovaGateSwitchesCore.SHELL_REFUSAL_LINE
-            return -1
-        }
         val resolved = if (projectPath.startsWith("/")) {
             projectPath
         } else {

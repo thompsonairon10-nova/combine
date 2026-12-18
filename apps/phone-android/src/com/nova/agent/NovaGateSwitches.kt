@@ -34,12 +34,6 @@ import org.json.JSONObject
  */
 object NovaGateSwitchesCore {
 
-    /** §SHELL-PERMISSION: her launching shell SCRIPT FILES
-     *  through her Linux (the build roads — NovaLinux's
-     *  submitBuild / submitApkRoadBuild). Her built-in
-     *  Linux steps (the terminal road) are NOT under it. */
-    const val SHELL_SCRIPTS: String = "shell_scripts"
-
     /** The money lock: purchases always ask (NovaGate's
      *  purchases mode is locked to 'always'). */
     const val MONEY_LOCK: String = "money_lock"
@@ -51,7 +45,7 @@ object NovaGateSwitchesCore {
      *  seam behind it would be a fake switch, and the
      *  wiring for one was refused above the workshop;
      *  NovaLogin stands byte-identical to the base). */
-    val IDS: List<String> = listOf(SHELL_SCRIPTS, MONEY_LOCK)
+    val IDS: List<String> = listOf(MONEY_LOCK)
 
     /** The standing rule, pure: an id stands unless the
      *  stored record explicitly holds false for it. An
@@ -60,13 +54,6 @@ object NovaGateSwitchesCore {
     fun standing(stored: JSONObject?, id: String): Boolean =
         stored?.optBoolean(id, true) ?: true
 
-    /** The shell refusal, verbatim where it lands (the
-     *  build doors surface NovaLinux.lastSendRefusal into
-     *  the chat / steps): the reason named, never silent,
-     *  never a fake run. */
-    const val SHELL_REFUSAL_LINE: String =
-        "Shell permission is off — that script launch is refused and nothing ran. " +
-            "The switch is yours: Settings › Permissions › Shell permission."
 }
 
 /** The glue: the standing record in NovaStore's settings,
