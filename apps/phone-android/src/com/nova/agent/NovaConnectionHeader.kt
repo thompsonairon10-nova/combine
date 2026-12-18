@@ -26,7 +26,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
     private val expired = Runnable { display(false, false) }
 
     init {
-        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        gravity = Gravity.CENTER
         setTextColor(ink)
         textSize = 11f
         includeFontPadding = false
@@ -112,8 +112,8 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
         val d = resources.displayMetrics.density
         pen.alpha = 255
         c.save()
-        c.translate(width / 2f, height - 48*d)
-        c.scale(d,d)
+        c.translate(width / 2f, height / 2f)
+        c.scale(d * .55f, d * .55f)
         pen.strokeCap = Paint.Cap.ROUND
         pen.style = Paint.Style.STROKE
         pen.strokeWidth = 1.7f
