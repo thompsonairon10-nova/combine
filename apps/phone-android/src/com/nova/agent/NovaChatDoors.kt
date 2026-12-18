@@ -1192,6 +1192,8 @@ object NovaChatDoors {
             "wi fi" to "wifi",
             "wifi" to "wifi",
             "gps" to "location",
+            "nova hands" to "nova-hands",
+            "your hands" to "nova-hands",
             "nfc" to "nfc",
             "data" to "mobile data"
         )
@@ -6816,6 +6818,17 @@ object NovaChatDoors {
                 if (verdict != NovaGate.Verdict.ALLOW) {
                     settleStep(step, false, "Not approved")
                     NovaChat.noteWithIdleSteps("Not done — ${NovaGate.refusalText(verdict, "Phone automation")}")
+                    return@Thread
+                }
+                if (kind == "nova-hands") {
+                    val result = try {
+                        NovaHandsControl.setHands(NovaChat.appCtx, on)
+                    } catch (e: Exception) {
+                        "Nova hands unchanged: Nova was not ready to reach its own settings — ${e.javaClass.simpleName}: ${e.message ?: "error"}."
+                    }
+                    settleStep(step, result.startsWith("OK:"), result)
+                    NovaJournal.logAction("Nova hands toggle requested from chat", result)
+                    NovaChat.noteWithIdleSteps(result)
                     return@Thread
                 }
                 // THE DIRECT ROADS, ON THE QUIET MANNER ONLY
