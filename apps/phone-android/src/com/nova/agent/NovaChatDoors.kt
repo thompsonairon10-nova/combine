@@ -482,7 +482,7 @@ object NovaChatDoors {
     // machinery — provider keys are built in (NovaBakedKeys)
     // and are never entered anywhere. What survives is the
     // capture machinery for the KEPT service credentials
-    // (AgentMail + the Wallet doors), opened by those doors'
+    // (AgentMail + PayPal), opened by those doors'
     // own pages, plus the burn law's secure tab.
 
     /** A live /key capture: [slot] is the NovaVault slot the
@@ -572,21 +572,14 @@ object NovaChatDoors {
         // googlepass, googleclient, googlesecret, plaidclient,
         // plaidsecret — which name nothing either, unchanged.)
         "agentmail", "agentmail key" -> "agentmail"
-        // vc80 wallet kinds (the wallet doors' capture args):
-        // NovaVault carries the matching stripe/link/shoppay
-        // slots, so a wallet capture saves into its own slot
-        // through the same fail-closed storeKey as every key.
-        "stripe", "stripe key" -> "stripe"
-        "link", "stripe link", "link key" -> "link"
-        "shoppay", "shop pay", "shop-pay", "shop pay key" -> "shoppay"
-        // vc92 Lane H (P-18): the PayPal wallet door's capture kind.
+        // The Wallet keeps only the PayPal credential slot.
         "paypal", "pay pal", "paypal key" -> "paypal"
         else -> null
     }
 
     /**
      * Open a key capture (called by the kept doors' pages —
-     * the Wallet doors and the AgentMail door; vc118-A: the
+     * the PayPal Wallet door and the AgentMail door; vc118-A: the
      * /key slash dispatch that also called this is removed,
      * and provider args name nothing here any more): the
      * SECURE TAB rises in the
@@ -697,7 +690,7 @@ object NovaChatDoors {
             // A bare value: hold it in the label pending and
             // ask its service — the R-5 unlabelled flow.
             intakePending = IntakePending("label", "", value, "", System.currentTimeMillis(), 0)
-            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“AgentMail key”, “Stripe key”) or say “discard”, and I'll save it or drop it.")
+            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“AgentMail key”, “PayPal key”) or say “discard”, and I'll save it or drop it.")
             return true
         }
         notes.add("That didn't look like a key, so nothing was saved. Open the secure entry again from its door when you're ready.")

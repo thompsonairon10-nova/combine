@@ -406,8 +406,8 @@ object NovaStore {
         // exactly as they are, unread — never wiped.
         // vc80 (Settings & Setup): the restored pages' keys —
         // OpenAI/Anthropic provider keys + models, the vault
-        // backing fields for the vc80 slots (agentmail, stripe,
-        // link, shoppay), the Appearance picks (Light/Dark only),
+        // backing field for the vc80 slot (agentmail), the
+        // Appearance picks (Light/Dark only),
         // the AgentMail door's verified state, and the first-run
         // setup machine's state.
         // vc101: the one system's pick field (the system id
@@ -461,7 +461,7 @@ object NovaStore {
         // those names in an existing store stay exactly as
         // they are — a removal never wipes the owner's data;
         // the fields are simply never read or seeded again.
-        d.put("agentMailKey", ""); d.put("stripeKey", ""); d.put("linkKey", ""); d.put("shopPayKey", ""); d.put("payPalKey", "")
+        d.put("agentMailKey", ""); d.put("payPalKey", "")
         // vc118-B (Track C0): the connector doors' fields —
         // the five vault backing fields, each door's verified
         // flag (set ONLY by its live verify) and the identity

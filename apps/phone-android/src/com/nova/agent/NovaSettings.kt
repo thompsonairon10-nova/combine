@@ -81,7 +81,7 @@ object NovaSettings {
         Category("permissions", "Permissions", "What she asks before she acts", "ic_step_shield", "🛡"),
         // (owner, 2026-12-13: the Blockers tab is removed from
         // the Settings index; blocker logging itself stands.)
-        Category("wallet", "Wallet", "Stripe, Link and Shop Pay", "ic_step_package", "▦"),
+        Category("wallet", "Wallet", "PayPal", "ic_step_package", "▦"),
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
         Category("appearance", "Appearance", "Your icon and colour, theme, her picture size", "ic_step_eye", "◐"),
@@ -407,7 +407,7 @@ object NovaSettings {
         }
         "wallet" -> {
             val n = NovaSettingsWallet.keySavedCount()
-            "$n OF 4 KEYS SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
+            "$n OF 1 KEY SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
         }
         "credentials" -> {
             // A NON-mutating length read — the page's own

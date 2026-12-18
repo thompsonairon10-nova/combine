@@ -66,8 +66,8 @@ object NovaLink {
      *  default; a pairing code may name another). */
     const val DEFAULT_PORT = 17655
 
-    /** Vault slot for the pairing secret. NOTE: this is NOT
-     *  the existing "link" slot — that one is Stripe Link's. */
+    /** Vault slot for the pairing secret. It is separate from
+     *  the retired payment-provider Link slot. */
     const val VAULT_SLOT = "pc-link"
 
     private const val TAILSCALE_PACKAGE = "com.tailscale.ipn"

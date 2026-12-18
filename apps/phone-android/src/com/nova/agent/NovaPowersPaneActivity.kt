@@ -906,15 +906,9 @@ class NovaPhoneTermBridge(
         } catch (e: Exception) { }
         out.put("blockers", blockers)
 
-        // Wallet slots: saved/not + masked tail only.
+        // PayPal wallet slot: saved/not + masked tail only.
         val wallet = JSONArray()
         for ((slot, name, captureArg, note) in listOf(
-            arrayOf("stripe", "Stripe", "stripe",
-                "A Stripe key can be saved encrypted, but no Nova payment operation uses it in this build."),
-            arrayOf("link", "Link", "link",
-                "Link credentials are not usable by a Nova action in this build."),
-            arrayOf("shoppay", "Shop Pay", "shop pay",
-                "Shop Pay credentials are not usable by a Nova action in this build."),
             arrayOf("paypal", "PayPal", "paypal",
                 "PayPal credentials are not usable by a Nova action in this build.")
         )) {
@@ -2834,6 +2828,8 @@ class NovaPhoneTermBridge(
                     val captureArg = argStr(arg, "captureArg", "slot", "arg")
                     if (captureArg.isEmpty())
                         return err("which key? name the slot — nothing opened")
+                    if (captureArg.lowercase() !in setOf("paypal", "pay pal", "paypal key"))
+                        return err("Wallet key entry is available for PayPal only")
                     NovaChatDoors.beginKeyCapture(captureArg)
                     ok("Secure entry is open — enter the key on the secure tab in chat; it goes straight to the encrypted vault")
                 }
@@ -2856,11 +2852,7 @@ class NovaPhoneTermBridge(
                 "walletRemove" -> {
                     ensurePhoneChat()?.let { return err(it) }
                     val slot = argStr(arg, "slot")
-                    val name = when (slot) {
-                        "stripe" -> "Stripe"; "link" -> "Link"
-                        "shoppay" -> "Shop Pay"; "paypal" -> "PayPal"
-                        else -> return err("unknown wallet slot: $slot")
-                    }
+                    val name = if (slot == "paypal") "PayPal" else return err("unknown wallet slot: $slot")
                     NovaVault.removeKey(slot)
                     NovaJournal.logAction(
                         "Wallet key removed ($name) — the saved credential was removed",

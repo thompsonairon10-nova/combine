@@ -44,12 +44,8 @@ import java.util.List;
  * longer ships — NovaMigration's localStorage fallback now
  * no-ops safely when the asset is absent (every device of
  * record migrated natively through vc69–vc72). The OAuth
- * trampoline below stays live: the Settings › Wallet doors
- * consume the oauth.result event this door delivers (states
- * "nova-wallet-*"). (vc94 Order 12: the Google Workspace leg
- * that also consumed it is removed with the Google
- * connector; the trampoline itself serves Wallet and
- * stands.)
+ * trampoline below stays live for active connector flows;
+ * wallet credentials use the secure key-entry route.
  */
 public class MainActivity extends Activity {
     // v11.6 (default assistant): the system assistant-role dialog

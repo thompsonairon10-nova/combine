@@ -10,7 +10,7 @@ import org.json.JSONObject
  * NovaSettingsWallet — vc80 (charter 11b + 11c): the two
  * Settings pages T1's NovaSettings dispatch routes to here.
  *
- *  - [walletPage] — WALLET: four encrypted credential slots.
+ *  - [walletPage] — WALLET: PayPal's encrypted credential slot.
  *    A saved value is not a provider connection and does not
  *    enable payments in this build; the UI labels it KEY SAVED.
  *  - [credentialsPage] — SECURE CREDENTIALS: his website
@@ -25,7 +25,7 @@ import org.json.JSONObject
  *    own rule). Passwords are never journalled, never put
  *    in chat, never logged: journal lines name the site only.
  *
- * The payment slots are encrypted credential storage only. This build has no registered provider OAuth clients and no payment operation; the settings page labels stored values KEY SAVED, never CONNECTED. */
+ * PayPal is encrypted credential storage only. This build has no payment operation; the settings page labels a stored value KEY SAVED, never CONNECTED. */
 object NovaSettingsWallet {
 
     // ---------- Wallet ----------
@@ -38,9 +38,6 @@ object NovaSettingsWallet {
     )
 
     private val DOORS = listOf(
-        Door("stripe", "Stripe", "stripe", "A Stripe key can be saved encrypted, but no Nova payment operation uses it in this build."),
-        Door("link", "Link", "link", "Link credentials are not usable by a Nova action in this build."),
-        Door("shoppay", "Shop Pay", "shop pay", "Shop Pay credentials are not usable by a Nova action in this build."),
         Door("paypal", "PayPal", "paypal", "PayPal credentials are not usable by a Nova action in this build.")
     )
 
@@ -53,11 +50,11 @@ object NovaSettingsWallet {
     fun walletPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "These encrypted slots can hold credentials, but they are not live service connections: this build has no payment or checkout operation that uses them. Provider sign-in cannot return credentials without a registered OAuth client. A saved key is labeled KEY SAVED, never CONNECTED."
+            "This encrypted slot can hold a PayPal credential, but it is not a live service connection: this build has no payment or checkout operation that uses it. A saved key is labeled KEY SAVED, never CONNECTED."
         )
-        // vc130 (the approved Wallet form): each door is its
+        // vc130 (the approved Wallet form): PayPal has its
         // own card — name + status pill in the head, the
-        // state line, the note, and the door's buttons inside
+        // state line, the note, and the key-entry buttons inside
         // the card. The truth line above the cards stands
         // verbatim: no payment can be charged from the phone
         // in this build.

@@ -20,8 +20,8 @@ import org.json.JSONObject
  *
  * vc80 (Settings & Setup): six slots added by the Settings
  * restore — openai + anthropic (provider keys and provider
- * choice), agentmail (the Email connect door), stripe +
- * link + shoppay (the Wallet doors). Same fail-closed
+ * choice), agentmail (the Email connect door), and PayPal
+ * (the sole Wallet credential). Same fail-closed
  * semantics throughout.
  *
  * vc118-A (Track A §6.1): the brain-provider slots (google,
@@ -82,16 +82,14 @@ object NovaVault {
         "spotify" to "spotifyKey",
         "dropbox" to "dropboxKey",
         "zoom" to "zoomKey",
-        "stripe" to "stripeKey",
-        "link" to "linkKey",
-        "shoppay" to "shopPayKey",
-        // vc92 Lane H (P-18, 2026-11-19): the PayPal wallet door's slot, same fail-closed semantics.
+        // Wallet retains only the PayPal credential slot. Legacy
+        // Stripe / Link / Shop Pay fields are left in saved stores
+        // but are no longer seeded, mapped, or readable.
         "paypal" to "payPalKey",
         // vc102: the PC link's pairing secret (NovaLink) — the
         // raw secret from the NOVA1- pairing code, stored only
         // as an enc1: token here; only its SHA-256 ever leaves
-        // the phone. Deliberately NOT the "link" slot above:
-        // that one is Stripe Link's.
+        // the phone. Deliberately NOT a payment-provider slot.
         "pc-link" to "pcLinkSecret",
         // vc220 (build 29, OpenCode): the OpenCode session
         // token (NovaOpenCodeLink) — minted by HIS PC's
@@ -390,7 +388,7 @@ object NovaVault {
         "agentmail" to "AgentMail",
         // vc118-B (Track C0): the connector slots' labels.
         "github" to "GitHub", "plaid" to "Plaid", "spotify" to "Spotify", "dropbox" to "Dropbox", "zoom" to "Zoom",
-        "stripe" to "Stripe", "link" to "Link", "shoppay" to "Shop Pay", "paypal" to "PayPal",
+        "paypal" to "PayPal",
         // vc102: the PC link's pairing secret.
         "pc-link" to "PC link",
         // vc220 (build 29): the OpenCode session token.

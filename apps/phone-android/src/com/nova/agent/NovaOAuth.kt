@@ -14,14 +14,13 @@ import java.security.SecureRandom
  * design §4.4). The tree's redirect machinery already
  * exists (OAuthRedirect parses com.nova.agent:/oauth2redirect;
  * .MainActivity → NovaBridgeHost postbox → the NovaEvents
- * "oauth.result" broadcast, code/state/error positionally);
- * the Wallet doors are its only consumers today and no real
- * exchange ever ran on it. This file is the exchange:
+ * "oauth.result" broadcast, code/state/error positionally).
+ * Active connector doors use this exchange:
  *
  *   launch → per-attempt state (+ PKCE where the service
  *   supports it) → a pending-flow record in settings (one
- *   flow at a time, globally; 5-minute TTL, the shipped
- *   Wallet precedent) → ACTION_VIEW to the system browser
+ *   flow at a time, globally; 5-minute TTL) → ACTION_VIEW to
+ *   the system browser
  *   (there is no Custom Tab or WebView in her face, and the
  *   design keeps it that way) → the standing listener
  *   consumes ONLY a result whose state equals the pending
