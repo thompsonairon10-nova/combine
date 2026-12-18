@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicReference
  *    is bounded at 15 minutes. HUMAN-RESERVED (credential-field)
  *    surfaces never auto-resume on signal.
  *  - App-scope lock (INV-339): a run may lock to one app; the
- *    foreground package is read from the accessibility root and
+ *    foreground package is read from the ADB screen read and
  *    actions outside the scope are refused; deviations are judged
  *    and journalled, and a deviation onto a consequential
  *    (payment / credential) surface routes to a checkpoint. The
@@ -66,7 +66,7 @@ import java.util.concurrent.atomic.AtomicReference
  *  - Screen credential watch (INV-344): before any typing, the
  *    screen is read and screened. The authoritative signal is the
  *    structured read's reserved= flag, produced by the SAME
- *    HUMAN-RESERVED classifier NovaAccessibilityService enforces
+ *    HUMAN-RESERVED classifier ADB screen reader enforces
  *    in its set-text path — the two can never disagree. A visible
  *    credential / OTP / seed-phrase prompt stops typing and is
  *    reported; typing NEVER proceeds on an unread screen (a failed
@@ -1213,7 +1213,7 @@ object NovaAutoRun {
 
     /**
      * Screen the CURRENT screen for credential content. The
-     * structured reserved= flag (the accessibility classifier's own
+     * structured reserved= flag (the screen-field classifier's own
      * verdict) is authoritative; prompt-text phrases are the second
      * leg. Returns null when the screen reads clean.
      * A FAILED read returns a hit of kind "unreadable": callers
@@ -1668,7 +1668,7 @@ object NovaAutoRun {
      * read the flat screen text, and resolve point / click
      * identities for the point-risk gate. On device this seam is
      * UNSET (null) and every leg delegates to the real
-     * NovaBridge / accessibility service exactly as before. It
+     * NovaBridge / ADB screen control exactly as before. It
      * exists so the host fixture (tests/fixtures/BatchFixture.kt)
      * can drive the REAL engine — validation, gate, scope judge,
      * checkpoint, journal, settle — against a scripted device,
@@ -1688,7 +1688,7 @@ object NovaAutoRun {
 
     /** Foreground-package override for the same seam: when set,
      *  [currentPackage] returns its value instead of reading the
-     *  accessibility root. Null (the shipped state) = the real
+     *  ADB screen read. Null (the shipped state) = the real
      *  accessibility read. */
     @Volatile var foregroundPackageProvider: (() -> String?)? = null
 
@@ -1753,19 +1753,12 @@ object NovaAutoRun {
     // App-scope lock (INV-339)
     // ------------------------------------------------------------------
 
-    /** The foreground app's package, from the accessibility root —
+    /** The foreground app's package, from the ADB screen read —
      *  null when hands/eyes are off or no window is active. The
      *  [foregroundPackageProvider] seam, when set, wins. */
     fun currentPackage(): String? {
         foregroundPackageProvider?.let { return try { it() } catch (e: Exception) { null } }
-        try {
-            val ctx = NovaChat.appCtx
-            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.foregroundPackage(ctx)
-        } catch (_: Exception) { }
-        return try {
-            val svc = NovaAccessibilityService.getInstance() ?: return null
-            svc.rootInActiveWindow?.packageName?.toString()?.takeIf { it.isNotEmpty() }
-        } catch (e: Exception) { null }
+        return try { NovaAdbUi.foregroundPackage(NovaChat.appCtx) } catch (_: Exception) { null }
     }
 
     /** True while [run] holds its app-scope lock: it names a
@@ -2441,7 +2434,7 @@ object NovaAutoRun {
     }
 
     /** The tools whose bridge legs run through Nova's hands
-     *  and eyes (the accessibility service) — the ones for
+     *  and eyes (the ADB screen control) — the ones for
      *  which a settle can truthfully report the accessibility
      *  state it reads live. */
     private val HANDS_RESULT_TOOLS = setOf(
@@ -2477,8 +2470,8 @@ object NovaAutoRun {
             "and no reason was carried back over the bridge"
         return when (handsEnabled) {
             null -> base
-            true -> "$base. The state I can read at the settle: Nova's hands and eyes (accessibility) read ENABLED, so the empty return came from the bridge call itself, not from the accessibility switch being off"
-            false -> "$base. The state I can read at the settle: Nova's hands and eyes (accessibility) read OFF — that is the wall to clear first"
+            true -> "$base. The state I can read at the settle: ADB is connected, so the empty return came from the bridge call itself"
+            false -> "$base. ADB is disconnected, so no phone action could run"
         }
     }
 
@@ -2486,7 +2479,7 @@ object NovaAutoRun {
      *  state read from the bridge itself for hands tools. */
     private fun noResult(b: NovaBridge, a: Action, detail: String): String {
         val hands = if (a.tool in HANDS_RESULT_TOOLS) {
-            try { b.isAccessibilityEnabled() } catch (e: Exception) { null }
+            try { b.isAdbConnected() } catch (e: Exception) { null }
         } else {
             null
         }

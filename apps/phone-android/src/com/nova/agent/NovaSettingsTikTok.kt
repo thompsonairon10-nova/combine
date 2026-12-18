@@ -19,7 +19,7 @@ import android.widget.LinearLayout
  *    this door holds NO vault slot and NO credential, and
  *    no API door is faked for it.
  *  - No TikTok driver is shipped. App presence and the
- *    accessibility toggle do not count as a connection.
+ *    ADB connection alone does not count as a driver.
  *  - App presence resolves through the bridge's NOTFOUND
  *    presence check on the canonical package id
  *    (com.zhiliaoapp.musically; the regional build
@@ -39,13 +39,13 @@ object NovaSettingsTikTok {
     @Suppress("UNUSED_PARAMETER")
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         !appInstalled -> "Not connected — TikTok is not installed"
-        else -> "Not connected — this build has no TikTok driver; app installation and accessibility alone do not connect it"
+        else -> "Not connected — this build has no TikTok driver; app installation and ADB connectivity alone do not connect it"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -77,7 +77,7 @@ object NovaSettingsTikTok {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "TikTok has no connected driver in this build. Installing TikTok or enabling accessibility does not give Nova a working TikTok action route; this page will stay Not connected until one is implemented."
+            "TikTok has no connected driver in this build. Installing TikTok or ADB connectivity does not give Nova a working TikTok action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())

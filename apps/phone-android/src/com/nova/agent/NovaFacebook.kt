@@ -11,7 +11,7 @@ import org.json.JSONObject
  * the Facebook Graph API publishes to PAGES ONLY — personal-
  * profile posting was removed in 2018 and does not exist. This
  * build ships the DRIVING road only: Nova works Facebook with
- * her own accessibility hands through the EXISTING NovaBridge
+ * her own paired ADB screen control through the EXISTING NovaBridge
  * methods, in the shipped NovaMessenger shape — openApp →
  * readScreenStructured → parse → clickText / typeText / tap /
  * swipe. No method was added to NovaBridge.java, and this door
@@ -33,7 +33,7 @@ import org.json.JSONObject
  * is a SAMPLE of what the app chose to show, never the whole
  * feed; no complete exports, no analytics); a login/checkpoint
  * wall is a STOP (Nova never types passwords or codes — the
- * accessibility classifier refuses those fields); human pace,
+ * screen-field classifier refuses those fields); human pace,
  * one user's visible work per call, no bulk actions.
  *
  * Operations (Track E §6.5 census — 4 read / 4 write):
@@ -52,7 +52,7 @@ import org.json.JSONObject
  * "facebook" branch, in the messenger mould).
  *
  * HONEST FAILURES — named plainly, never fabricated: Facebook
- * not installed; accessibility service not enabled; bridge not
+ * not installed; ADB not connected; bridge not
  * ready; Facebook showing a login/checkpoint wall; post / Page
  * not found; composer or control not found; an action not
  * verified on screen afterwards.
@@ -152,7 +152,7 @@ object NovaFacebook {
     // ================= schema builders =================
 
     const val FACEBOOK_TOOL_DESC =
-        "Work Facebook on THIS phone by driving the Facebook app with Nova's accessibility hands. (The Facebook API publishes to Pages only, behind a Meta app and App Review that this build does not hold — personal Facebook exists only on this driving road.) Operations: \"profile_posts\" (your own profile timeline posts, as visible); \"feed\" (a SAMPLE of the feed the app renders — what Facebook chose to show on screen, never your whole feed); \"post_comments\" (visible comments under an opened post — pass \"post_text\", words from the post as shown, to find it); \"notifications\" (as visible); \"post_profile\" (post \"message\" to your own profile, through the “What's on your mind?” composer); \"post_page\" (post \"message\" to the Page named by \"page\", one you admin, through the same composer in that Page's context); \"comment\" (comment \"message\" on an opened post); \"react\" (tap Like on an opened post — Like only; other reactions need a long-press this road does not claim). Limits, stated plainly: foreground only — Facebook is open on screen while Nova works, there are no background reads; visible only — no complete history, no exports, no analytics; a login or checkpoint wall is a stop (sign in yourself first). Every write goes through the Calls & texts approval first and is claimed only when verified on screen afterwards. Failures are reported honestly by name — relay them, never invent a post, a comment or a reaction."
+        "Work Facebook on THIS phone by driving the Facebook app with Nova's paired ADB screen control. (The Facebook API publishes to Pages only, behind a Meta app and App Review that this build does not hold — personal Facebook exists only on this driving road.) Operations: \"profile_posts\" (your own profile timeline posts, as visible); \"feed\" (a SAMPLE of the feed the app renders — what Facebook chose to show on screen, never your whole feed); \"post_comments\" (visible comments under an opened post — pass \"post_text\", words from the post as shown, to find it); \"notifications\" (as visible); \"post_profile\" (post \"message\" to your own profile, through the “What's on your mind?” composer); \"post_page\" (post \"message\" to the Page named by \"page\", one you admin, through the same composer in that Page's context); \"comment\" (comment \"message\" on an opened post); \"react\" (tap Like on an opened post — Like only; other reactions need a long-press this road does not claim). Limits, stated plainly: foreground only — Facebook is open on screen while Nova works, there are no background reads; visible only — no complete history, no exports, no analytics; a login or checkpoint wall is a stop (sign in yourself first). Every write goes through the Calls & texts approval first and is claimed only when verified on screen afterwards. Failures are reported honestly by name — relay them, never invent a post, a comment or a reaction."
 
     fun toolOaFacebook(): JSONObject = JSONObject()
         .put("type", "function")
@@ -192,7 +192,7 @@ object NovaFacebook {
 
     // ================= pure extraction core =================
     // Android-free: inputs are the raw structured-screen string
-    // exactly as NovaAccessibilityService.readScreenStructured()
+    // exactly as NovaAdbUi.readStructured()
     // returns it, parsed by the shipped
     // NovaAutoRun.parseStructured. Host-fixture provable.
 
@@ -364,7 +364,7 @@ object NovaFacebook {
     // ---------- shared device legs (Messenger's shape) ----------
 
     /** Pre-flight: bridge → installed (resolved package) →
-     *  accessibility, each a distinct named failure. Returns
+     *  ADB availability, each a distinct named failure. Returns
      *  the bridge + the package to drive. */
     private fun readyBridge(fail: (String) -> String): Pair<Pair<NovaBridge, String>?, String?> {
         val b = bridge()
@@ -383,7 +383,7 @@ object NovaFacebook {
             false
         }
         if (!acc) {
-            return null to fail("Facebook: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Facebook. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Facebook: ADB is not connected — Nova cannot read or control Facebook until the phone is reconnected through Wireless debugging.")
         }
         return (b to pkg) to null
     }

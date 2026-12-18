@@ -847,53 +847,6 @@ object NovaSettings {
      * until this build; a grant lives with the permissions,
      * so it stands here only, now.
      */
-    private fun handsGrantCard(act: NovaMainActivity, inner: LinearLayout) {
-        // THE STATE READ (direct-doors supplement, 2026-11-23 —
-        // defect (a) of the loud road): this card used to read
-        // the service's instance-only isEnabled flag — this
-        // process's static instance alone — so with the owner's
-        // switch ON but the service unbound after an update,
-        // the card reported OFF (the 49/50 misread). The card
-        // reads NovaPhoneHands.handsState() — the live system
-        // state in three honest positions: connected,
-        // switched-on-but-not-connected, and off.
-        val handsState = try {
-            NovaPhoneHands.handsState()
-        } catch (e: Exception) {
-            NovaPhoneHands.HandsState.OFF
-        }
-        val card = NovaScreens.v14Card(act, inner)
-        cardHeadWithPill(
-            act, card, "Her hands (accessibility)",
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED -> "ON" to NovaScreens.PillTone.ON
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND -> "ON — NOT CONNECTED" to NovaScreens.PillTone.WARN
-                NovaPhoneHands.HandsState.OFF -> "OFF" to NovaScreens.PillTone.OFF
-            }
-        )
-        NovaScreens.bodyText(
-            act, card,
-            "Lets Nova tap, type, swipe and read screens on this phone through Android's accessibility service. Android's own page opens from here; the grant is your tap."
-        )
-        NovaScreens.bodyText(
-            act, card,
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED ->
-                    "Nova hands and eyes is on — she can tap, type, swipe and read this phone's screens, and flip its settings, when you ask her to."
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND ->
-                    "Nova hands and eyes is switched ON but not connected — the service itself isn't running right now (it may have stopped, or Android hasn't reconnected it since an update), so she can't tap yet. The button below opens Android's Accessibility Settings; one off-and-on of the switch reconnects her, and that tap is yours."
-                NovaPhoneHands.HandsState.OFF ->
-                    "Nova hands and eyes is off — she can't touch this phone's screens or flip its settings yet. The button opens Android's Accessibility Settings; the switch there is yours to tap, because Android keeps that grant for you. She will never turn it on for herself."
-            }
-        )
-        NovaScreens.secondaryButton(act, card, "Open accessibility settings") {
-            try {
-                act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                NovaChat.surfaceNote("Could not open Accessibility Settings: ${e.message}")
-            }
-        }
-    }
 
     /**
      * PHONE HANDS (2026-11-21; manner form per the owner's
@@ -1097,54 +1050,12 @@ object NovaSettings {
         // the QUIET / LIVE drive manner stands HERE, on the
         // Permissions page with her other permissions, as a
         // switch he can flip any time.
-        // LIVE-SWITCHES BUILD (2026-11-26, corrected build
-        // v2 under the owner's correction of record, 20:01
-        // EST): this section now carries the whole
-        // live/headless + grant story in one place, THREE
-        // cards, each its own thing (his two-switch design
-        // of record — "It should be two different things"):
-        //  1. the phone-hands manner switch ("Show her work
-        //     live", NovaPhoneHands.savedLive — the same key
-        //     the first-drive card writes and the Assistant
-        //     page's switch mirrors, so a flip anywhere is
-        //     the value every hands surface shows and the
-        //     very next hands job follows; it rules THIS
-        //     road only — the old text's claim on the whole
-        //     manner is dead);
-        //  2. the self-drive manner switch ("Drive her app
-        //     live", NovaSelfDrive.savedLive on its OWN key)
-        //     — moved here off the Voice page at this build;
-        //     it rules her driving her own app and nothing
-        //     else, and no flip of either manner switch ever
-        //     writes the other's key (guardrail G2);
-        //  3. the grant door ("Her hands (accessibility)",
-        //     see handsGrantCard) — a grant, not a manner:
-        //     it reads the live system state and writes
-        //     nothing at all (guardrail G1).
+        // Phone-work visibility and the accessibility grant
+        // are independent. ADB phone control does not depend
+        // on either this visibility switch or Nova's own-app
+        // driving mode.
         NovaScreens.section(act, inner, "On your phone")
-        val mannerCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
-        NovaScreens.switchRow(
-            act, mannerCard,
-            "Show her work live",
-            "On — Live: she performs the work on the real screen, step by step, where you can watch — even when a quieter road exists. Off — Quiet: the shortest honest road, and one line in chat says it's done. This switch rules this road only — her work on your phone; flip it any time, the next job follows it.",
-            NovaPhoneHands.savedLive()
-        ) { on ->
-            NovaPhoneHands.setSavedLive(on)
-            refresh()
-        }
-        val driveCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, driveCard, "Driving her own app", 15f)
-        NovaScreens.switchRow(
-            act, driveCard,
-            "Drive her app live",
-            "On — Live: when she drives her own app, you watch every tap on screen. Off — Headless: she drives without showing it and reports what she did. This switch rules this road only. Saying \u201cshow me\u201d or \u201cjust do it\u201d in an ask changes that drive only — this switch stays where you left it.",
-            NovaSelfDrive.savedLive()
-        ) { on ->
-            NovaSelfDrive.setSavedLive(on)
-            refresh()
-        }
-        handsGrantCard(act, inner)
+        NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
         // the section below is the form that last stood in

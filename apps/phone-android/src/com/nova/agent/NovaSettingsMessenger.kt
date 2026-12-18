@@ -9,7 +9,7 @@ import android.widget.LinearLayout
  * machinery already ships (NovaMessenger, vc86: conversations,
  * thread reads, the notification-record unread leg, and
  * gate-first sends verified on screen, all driven through
- * NovaAccessibilityService + the existing NovaBridge methods).
+ * paired ADB + the existing NovaBridge methods).
  * This door is that shipped tool's front: its state, its
  * explanation, its setup buttons. No new tool is built here
  * (the name `messenger_api` stays reserved, unused), and no
@@ -22,7 +22,7 @@ import android.widget.LinearLayout
  *    NO vault slot and NO credential.
  *  - [doorState] is a TWO-STATE truth over live machinery —
  *    CONNECTED when the driving road is live (Messenger is
- *    installed AND Nova's accessibility service is on),
+ *    installed AND Nova's ADB service is on),
  *    NOT_CONNECTED otherwise. The tri-state collapses
  *    honestly: there is no KEY_SAVED for a credential that
  *    does not exist, so NovaConnectorDoor.doorState (the
@@ -44,22 +44,22 @@ object NovaSettingsMessenger {
     // ---------- the two-state truth (pure seam, fixture-pinned) ----------
 
     /** CONNECTED exactly when the driving road is live: the
-     *  app installed AND accessibility on. Pure — the live
+     *  app installed AND ADB on. Pure — the live
      *  wrapper passes the two facts. */
-    fun doorState(appInstalled: Boolean, accessibilityOn: Boolean): String =
-        if (appInstalled && accessibilityOn) "CONNECTED" else "NOT_CONNECTED"
+    fun doorState(appInstalled: Boolean, adbConnected: Boolean): String =
+        if (appInstalled && adbConnected) "CONNECTED" else "NOT_CONNECTED"
 
     /** The honest status line for the two facts, pure. */
-    fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
-        appInstalled && accessibilityOn -> "Connected — Nova drives Messenger in its own app"
+    fun statusLine(appInstalled: Boolean, adbConnected: Boolean): String = when {
+        appInstalled && adbConnected -> "Connected — Nova drives Messenger in its own app"
         !appInstalled -> "Not connected — Messenger is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — ADB is disconnected; reconnect through Wireless debugging"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
-    private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+    private fun adbConnected(): Boolean = try {
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -75,13 +75,13 @@ object NovaSettingsMessenger {
     }
 
     fun doorState(): String = try {
-        doorState(appInstalled(), accessibilityOn())
+        doorState(appInstalled(), adbConnected())
     } catch (e: Exception) {
         "NOT_CONNECTED"
     }
 
     fun statusText(): String = try {
-        statusLine(appInstalled(), accessibilityOn())
+        statusLine(appInstalled(), adbConnected())
     } catch (e: Exception) {
         "Not connected — Messenger is not installed"
     }
@@ -99,26 +99,13 @@ object NovaSettingsMessenger {
             false
         }
         return if (bridgeUp) {
-            "The Messenger tool is live on this phone: its conversations, thread and send legs ride the accessibility service above; its unread leg reads the phone's captured notification record (which proves a notification arrived — not that a message is unread inside Messenger)."
+            "The Messenger tool is live on this phone: its conversations, thread and send legs ride the ADB service above; its unread leg reads the phone's captured notification record (which proves a notification arrived — not that a message is unread inside Messenger)."
         } else {
             "The Messenger tool is built in, but the phone bridge is not up right now — its legs report that honestly until Nova is fully open."
         }
     }
 
     // ---------- actions (the tree's existing idioms) ----------
-
-    /** Open Android's accessibility settings — the
-     *  NovaScreens/NovaSettings intent idiom
-     *  (Settings.ACTION_ACCESSIBILITY_SETTINGS, the same
-     *  action NovaBridge.openSettingsScreen("accessibility")
-     *  fires). */
-    fun openAccessibilitySettings(act: NovaMainActivity) {
-        try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (e: Exception) {
-            NovaChat.surfaceNote("Could not open accessibility settings: ${e.message}")
-        }
-    }
 
     /** Open Messenger itself, through the bridge, by its
      *  shipped package constant. */
@@ -146,17 +133,14 @@ object NovaSettingsMessenger {
      *  door's state through these lambdas — no fields, nothing
      *  is pasted on this road. Connect drives the one missing
      *  piece: already live → the card settles connected; the
-     *  app missing → the honest failure line; accessibility
-     *  off → it opens Accessibility settings and the card
-     *  stays actionable with the plain reason, so a second
-     *  Connect tap verifies the road live once he is back. */
+     *  app missing → the honest failure line; ADB disconnected → the card reports that ADB must be reconnected before the road can run. */
     val CARD_SPEC: CardSpec = CardSpec(
         connectorId = "messenger",
         title = "Messenger",
         subtitle = "Nova drives Messenger in its own app — no API key, no password, nothing to paste",
         steps = listOf(
             "Install/open Messenger and sign in yourself — Nova never types passwords",
-            "Turn on Nova's accessibility service",
+            "Connect the phone through Wireless debugging",
             "Nova verifies the road live"
         ),
         doorState = { doorState() },
@@ -166,10 +150,7 @@ object NovaSettingsMessenger {
                 doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
                 !appInstalled() ->
                     NovaConnectorCard.markFailed("Messenger is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> {
-                    openAccessibilitySettings(act)
-                    NovaConnectorCard.markFailed("accessibility is off — I opened Accessibility settings; turn Nova on there, come back and tap Connect again, and I'll verify the road live.")
-                }
+                !adbConnected() -> NovaConnectorCard.markFailed("ADB is not connected to this phone — reconnect it through Wireless debugging, then tap Connect again.")
                 else -> NovaConnectorCard.markConnected()
             }
         }
@@ -179,14 +160,14 @@ object NovaSettingsMessenger {
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         val installed = appInstalled()
-        val acc = accessibilityOn()
+
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())
         NovaScreens.mutedText(act, inner, machineryLine())
         NovaScreens.section(act, inner, "How this road works")
         NovaScreens.mutedText(
             act, inner,
-            "There is no API for a personal Messenger account — the Messenger Platform is businesses messaging customers through a Page, behind a server Nova does not have. The working road is the one already built into Nova: she drives the Messenger app itself with her accessibility hands. She reads your conversation list and threads from the screen, and a send asks first under your Calls & texts approval, then is claimed only when the sent message is seen on screen afterwards. There is no key and nothing to paste: the connection is the app, signed in, plus her hands turned on. This door is that tool's front — the tool itself already ships."
+            "There is no API for a personal Messenger account — the Messenger Platform is businesses messaging customers through a Page, behind a server Nova does not have. The working road is the one already built into Nova: she drives the Messenger app itself with her ADB screen control. She reads your conversation list and threads from the screen, and a send asks first under your Calls & texts approval, then is claimed only when the sent message is seen on screen afterwards. There is no key and nothing to paste: the connection is the app, signed in, plus ADB connected. This door is that tool's front — the tool itself already ships."
         )
         NovaScreens.section(act, inner, "The limits, plainly")
         NovaScreens.mutedText(
@@ -194,12 +175,7 @@ object NovaSettingsMessenger {
             "Foreground only: reads and sends happen with Messenger open on screen — there are no background reads and no sync. Visible only: she reads what a screen shows, with a bounded number of scrolls for older messages — no complete history export and no analytics. The unread view is the phone's captured notification record, not a read of Messenger itself. If Messenger is signed out or asks for an identity check, that is a stop: sign in yourself (Nova never types passwords or codes), then she picks up from there. Sends happen one at a time, at a human pace."
         )
         NovaScreens.section(act, inner, "Set up")
-        if (!acc) {
-            NovaScreens.secondaryButton(act, inner, "Open accessibility settings") {
-                openAccessibilitySettings(act)
-            }
-        }
-        if (installed) {
+if (installed) {
             NovaScreens.secondaryButton(act, inner, "Open Messenger") {
                 openApp(act)
             }

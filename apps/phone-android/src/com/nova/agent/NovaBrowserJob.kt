@@ -78,7 +78,7 @@ import org.json.JSONObject
  *
  * Host-pinned by Slot65BrowserFixture against scripted
  * hands; the live wiring at the bottom of this file rides
- * the shipped seams (accessibility service reads, the
+ * the shipped seams (ADB screen reads, the
  * AutoRun checkpoint, the Gate, the Hands-pick planner).
  */
 object NovaBrowserJob {
@@ -143,8 +143,7 @@ object NovaBrowserJob {
      * HANDS_OFF_LINE text byte-for-byte.
      */
     fun handsOffLine(browser: Browser): String =
-        "BLOCKED: my hands are off — the accessibility switch is not on, so I can't drive ${browser.displayName}. " +
-            "Turn Nova on under Settings > Accessibility, then ask me again. Nothing was touched."
+        "BLOCKED: ADB is not connected to this phone, so I can't drive ${browser.displayName}. Reconnect it through Wireless debugging and ask again. Nothing was touched."
 
     /**
      * The not-installed line for [browser], pure (owner's
@@ -1494,7 +1493,7 @@ object NovaBrowserJob {
 /**
  * The browser_job tool's live face. Everything here is binding,
  * not logic: the engine above is the job; this object connects
- * it to the accessibility service's reads, the Hands-pick
+ * it to ADB's screen reads, the Hands-pick
  * planner, NovaGate, and the NovaAutoRun checkpoint.
  *
  * The model never supplies a protected value. The live browser
@@ -1545,7 +1544,7 @@ object NovaBrowserJobTool {
         )
 
     private const val HANDS_OFF_LINE: String =
-        "BLOCKED: my hands are off — the accessibility switch is not on, so I can't drive Chrome. " +
+        "BLOCKED: my hands are off — the ADB connection is not on, so I can't drive Chrome. " +
             "Turn Nova on under Settings > Accessibility, then ask me again. Nothing was touched."
 
     /** Whether [packageName] is installed on this phone. */
@@ -1830,18 +1829,7 @@ object NovaBrowserJobTool {
         }
 
         override fun chooseUpload(displayName: String): Boolean {
-            if (NovaAdbUi.connected(ctx)) return NovaAdbUi.clickText(ctx, displayName).startsWith("OK")
-            val s = if (NovaAccessibilityService.isEnabled()) {
-                NovaAccessibilityService.getInstance()
-            } else {
-                null
-            } ?: return false
-            return try {
-                val result = s.clickTextAny(displayName)
-                result != null && !result.startsWith("BLOCKED")
-            } catch (e: Exception) {
-                false
-            }
+            return NovaAdbUi.connected(ctx) && NovaAdbUi.clickText(ctx, displayName).startsWith("OK")
         }
     }
 

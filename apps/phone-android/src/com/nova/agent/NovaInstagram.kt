@@ -15,7 +15,7 @@ import org.json.JSONObject
  * is NOT built in this build (it activates only where an account
  * qualifies, behind approvals this build does not hold). What
  * ships here is the DRIVING road, in the shipped NovaMessenger
- * shape: Nova works Instagram with her own accessibility hands
+ * shape: Nova works Instagram with her own paired ADB screen control
  * through the EXISTING NovaBridge methods — openApp →
  * readScreenStructured → parse → clickText / typeText / tap /
  * swipe. No method was added to NovaBridge.java, and this door
@@ -47,7 +47,7 @@ import org.json.JSONObject
  * "instagram" branch, in the messenger mould).
  *
  * HONEST FAILURES — named plainly, never fabricated: Instagram
- * not installed; accessibility service not enabled; bridge not
+ * not installed; ADB not connected; bridge not
  * ready; Instagram showing a login/checkpoint wall; thread /
  * post / photo not found; composer or control not found; an
  * action not verified on screen afterwards.
@@ -156,7 +156,7 @@ object NovaInstagram {
     // ================= schema builders =================
 
     const val INSTAGRAM_TOOL_DESC =
-        "Work Instagram on THIS phone by driving the Instagram app with Nova's accessibility hands — there is no personal-account Instagram API. Operations: \"profile\" (your own profile as visible: name, the counts as shown, visible posts with their captions as shown); \"post\" (an opened post: its caption and visible comments — pass \"post_text\", words from the post or its caption as shown, to find it); \"dm_inbox\" (the DM conversation list as visible); \"dm_thread\" (the DM conversation named by \"contact\": visible messages, bounded scrolls — \"scrolls\" default 2, max 5); \"notifications\" (as visible); \"dm_send\" (send \"message\" to the DM conversation named by \"contact\"); \"comment\" (comment \"message\" on an opened post); \"like\" (like an opened post); \"post_create\" (create a post from the photo named by \"photo\" with caption \"message\" — the fragile leg: a multi-screen flow that can break when Instagram redesigns a screen). Limits, stated plainly: foreground only — Instagram is open on screen while Nova works, there are no background reads; visible only — no complete history, no exports, no analytics; a login or checkpoint wall is a stop (sign in yourself first). Every write goes through the Calls & texts approval first and is claimed only when verified on screen afterwards. Failures are reported honestly by name — relay them, never invent a post, a comment or a message."
+        "Work Instagram on THIS phone by driving the Instagram app with Nova's paired ADB screen control — there is no personal-account Instagram API. Operations: \"profile\" (your own profile as visible: name, the counts as shown, visible posts with their captions as shown); \"post\" (an opened post: its caption and visible comments — pass \"post_text\", words from the post or its caption as shown, to find it); \"dm_inbox\" (the DM conversation list as visible); \"dm_thread\" (the DM conversation named by \"contact\": visible messages, bounded scrolls — \"scrolls\" default 2, max 5); \"notifications\" (as visible); \"dm_send\" (send \"message\" to the DM conversation named by \"contact\"); \"comment\" (comment \"message\" on an opened post); \"like\" (like an opened post); \"post_create\" (create a post from the photo named by \"photo\" with caption \"message\" — the fragile leg: a multi-screen flow that can break when Instagram redesigns a screen). Limits, stated plainly: foreground only — Instagram is open on screen while Nova works, there are no background reads; visible only — no complete history, no exports, no analytics; a login or checkpoint wall is a stop (sign in yourself first). Every write goes through the Calls & texts approval first and is claimed only when verified on screen afterwards. Failures are reported honestly by name — relay them, never invent a post, a comment or a message."
 
     fun toolOaInstagram(): JSONObject = JSONObject()
         .put("type", "function")
@@ -200,7 +200,7 @@ object NovaInstagram {
 
     // ================= pure extraction core =================
     // Android-free: inputs are the raw structured-screen string
-    // exactly as NovaAccessibilityService.readScreenStructured()
+    // exactly as NovaAdbUi.readStructured()
     // returns it, parsed by the shipped
     // NovaAutoRun.parseStructured. Host-fixture provable.
 
@@ -495,7 +495,7 @@ object NovaInstagram {
     // ---------- shared device legs (Messenger's shape) ----------
 
     /** Pre-flight: bridge → installed (resolved package) →
-     *  accessibility, each a distinct named failure. Returns
+     *  ADB availability, each a distinct named failure. Returns
      *  the bridge + the package to drive. */
     private fun readyBridge(fail: (String) -> String): Pair<Pair<NovaBridge, String>?, String?> {
         val b = bridge()
@@ -514,7 +514,7 @@ object NovaInstagram {
             false
         }
         if (!acc) {
-            return null to fail("Instagram: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Instagram. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Instagram: ADB is not connected — Nova cannot read or control Instagram until the phone is reconnected through Wireless debugging.")
         }
         return (b to pkg) to null
     }

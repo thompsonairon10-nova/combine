@@ -1,7 +1,6 @@
 package com.nova.agent;
 
 import android.Manifest;
-import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.app.UiModeManager;
@@ -67,7 +66,7 @@ import java.util.Map;
  * re-read could not confirm the field holds it — never read it as a
  * confirmed fill); the Apps and Contacts
  * sections carry their exact protocol comments. (Some methods return
- * other types: isAccessibilityEnabled() a boolean, loadData() raw JSON,
+ * other types: isAdbConnected() a boolean, loadData() raw JSON,
  * deviceInfo() a pipe-delimited string, readAssetText() file text,
  * deviceProfileJson() a JSON string.)
  */
@@ -123,26 +122,8 @@ public class NovaBridge {
         catch (Exception e) { return e.getMessage() == null ? e.toString() : e.getMessage(); }
     }
     private String needHands() {
-        if (!NovaAccessibilityService.isEnabled()) {
-            // SHARPENING FREEZE (2026-11-22, defect (a)): the
-            // instance read alone cannot tell WHY no service is
-            // connected. When the SYSTEM holds the switch on
-            // (the owner's phone, 49: enabled but unbound after
-            // the update), the line must say so — the old form
-            // claimed the switch was off, and he corrected her.
-            if (NovaAccessibilityService.systemEnabled(activity)) {
-                return "BLOCKED: My hands are switched on but not connected — 'Nova hands and eyes' IS turned on in Accessibility Settings, but the service itself is not running (it may have stopped or crashed, or an update left it unconnected), so the tapping routes can't run. Offer to open the Accessibility Settings page for him (phone_hands, open_hands_settings) so he can toggle it off and on to reconnect it; do not say the switch is off. Do not answer with instructions for him to change the setting by hand instead.";
-            }
-            // PHONE HANDS (2026-11-21): the old text named a
-            // settings chip that does not exist in
-            // the native face. The form of record now: one plain
-            // line + her offer to open the switch page (the
-            // phone_hands open_hands_settings action, or the
-            // Hands section of her Settings' assistant page).
-            // Never instructions for him to do the task by hand.
-            return "BLOCKED: My hands are off — 'Nova hands and eyes' isn't turned on in Accessibility Settings, so the tapping routes can't run. Offer to open the Accessibility Settings page for him (phone_hands, open_hands_settings); the switch itself is his tap, because Android keeps that tap for him. Do not answer with instructions for him to change the setting by hand instead.";
-        }
-        return null;
+        return NovaAdbUi.INSTANCE.connected(activity) ? null
+                : "BLOCKED: ADB is not connected to this phone. Reconnect it through Wireless debugging; Nova does not use Accessibility as a fallback.";
     }
     /* NATIVE REBUILD (fence F-7): typed native-event hook. When the
        bridge is hosted by the native Kotlin face (no live page), the
@@ -181,7 +162,7 @@ public class NovaBridge {
 
     // ---------- Accessibility ----------
     @JavascriptInterface
-    public boolean isAccessibilityEnabled() { return NovaAccessibilityService.isEnabled(); }
+    public boolean isAdbConnected() { return NovaAdbUi.INSTANCE.connected(activity); }
 
 
     @JavascriptInterface
@@ -854,15 +835,18 @@ public class NovaBridge {
 
     // ---------- Hands: global actions ----------
     private String global(int action, String label) {
-        String need = needHands();
-        if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().global(action);
+        boolean ok;
+        if (action == 3) ok = NovaAdbUi.INSTANCE.key(activity, 3);
+        else if (action == 4) ok = NovaAdbUi.INSTANCE.key(activity, 4);
+        else if (action == 187) ok = NovaAdbUi.INSTANCE.key(activity, 187);
+        else if (action == 0) ok = NovaAdbUi.INSTANCE.openNotifications(activity);
+        else ok = false;
         return ok ? ("OK: Did '" + label + "'.") : ("BLOCKED: Android refused the '" + label + "' action.");
     }
-    @JavascriptInterface public String home() { return global(AccessibilityService.GLOBAL_ACTION_HOME, "home"); }
-    @JavascriptInterface public String back() { return global(AccessibilityService.GLOBAL_ACTION_BACK, "back"); }
-    @JavascriptInterface public String recents() { return global(AccessibilityService.GLOBAL_ACTION_RECENTS, "recents"); }
-    @JavascriptInterface public String notifications() { return global(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS, "notifications"); }
+    @JavascriptInterface public String home() { return global(3, "home"); }
+    @JavascriptInterface public String back() { return global(4, "back"); }
+    @JavascriptInterface public String recents() { return global(187, "recents"); }
+    @JavascriptInterface public String notifications() { return global(0, "notifications"); }
 
     // ---------- Hands: gestures ----------
     @JavascriptInterface
@@ -904,7 +888,7 @@ public class NovaBridge {
     }
 
     /* SCOPED CREDENTIAL ENTRY (Phone-2; owner law 2026-11-15 15:39 EST):
-       the ONLY bridge door to NovaAccessibilityService.setTextScoped.
+       the ONLY bridge door to ADB credential typing is intentionally refused; saved credentials never enter a shell command.
        The scope is validated HERE, in native code: it must be exactly
        "job" (the value arrived in the owner's job envelope), "vault"
        (the value came from his saved vault) or "chat" (the value is
@@ -916,14 +900,7 @@ public class NovaBridge {
        itself to carry the scope. The value is never logged. */
     @JavascriptInterface
     public String typeTextCredential(String label, String text, String scope) {
-        String need = needHands(); if (need != null) return need;
-        if (text == null) return "BLOCKED: There is no text to type.";
-        if (!("job".equals(scope) || "vault".equals(scope) || "chat".equals(scope))) {
-            return "BLOCKED: A scoped credential fill needs its scope — where the value came from (job, vault or chat). Without one, the field stays yours to fill.";
-        }
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the typing could run — turn it back on, then ask again.";
-        return svc.setTextScoped(label == null ? "" : label, text, scope);
+        return "BLOCKED: ADB credential entry is unavailable. Enter the password directly on the phone; Nova will not put it in a shell command or log.";
     }
 
     /* PRESENCE CHECK (Phone-2, §8.7): is a package really installed?
@@ -955,10 +932,9 @@ public class NovaBridge {
        of the moment. Same guards as readScreenStructured. */
     @JavascriptInterface
     public String readOwnWindow() {
-        String need = needHands(); if (need != null) return need;
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before she could look at herself — turn it back on, then ask again.";
-        return svc.readOwnWindowStructured();
+        String pkg = NovaAdbUi.INSTANCE.foregroundPackage(activity);
+        if (!activity.getPackageName().equals(pkg)) return "BLOCKED: Nova's app is not the foreground screen.";
+        return readScreenStructured();
     }
 
     // Effected-node identity for a clickText needle (closure-3,
@@ -970,12 +946,8 @@ public class NovaBridge {
     // issuing the real clickText.
     @JavascriptInterface
     public String peekClickText(String text) {
-        String need = needHands(); if (need != null) return need;
         if (text == null || text.trim().isEmpty()) return "BLOCKED: Tell me what text to look for.";
-        // Null-guard, same pattern as textAtPoint below.
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the look could run — turn it back on, then ask again.";
-        return svc.peekClickText(text.trim());
+        return NovaAdbUi.INSTANCE.peekText(activity, text.trim());
     }
 
     // Text/description of the smallest node at a point (P-C,
@@ -984,27 +956,21 @@ public class NovaBridge {
     // text/description contains the point.
     @JavascriptInterface
     public String textAtPoint(int x, int y) {
-        String need = needHands(); if (need != null) return need;
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return "BLOCKED: Nova hands and eyes turned off before the point could be read — turn it back on, then ask again.";
-        return svc.textAtPoint(x, y);
+        return NovaAdbUi.INSTANCE.textAtPoint(activity, x, y);
     }
 
     @JavascriptInterface
     public String takeScreenshot() {
-        String need = needHands(); if (need != null) return need;
-        NovaAccessibilityService.getInstance().screenshot(new NovaAccessibilityService.ScreenshotCallback() {
-            @Override public void onResult(boolean success, String base64Jpeg, String message) {
-                if (success && base64Jpeg != null) {
-                    js("window.NovaNative&&window.NovaNative.onScreenshot('" + base64Jpeg + "')");
-                    fireNative("screenshot", base64Jpeg);
-                } else {
-                    js("window.NovaNative&&window.NovaNative.onNativeMessage('" + esc(message) + "')");
-                    fireNative("native.message", message);
-                }
+        new Thread(() -> {
+            String base64Jpeg = NovaAdbUi.INSTANCE.screenshotBase64(activity);
+            if (base64Jpeg == null) {
+                fireNative("native.message", "ADB could not capture this screen.");
+                return;
             }
-        });
-        return "OK: Taking a screenshot with my eyes - I will show it here in chat.";
+            js("window.NovaNative&&window.NovaNative.onScreenshot('" + base64Jpeg + "')");
+            fireNative("screenshot", base64Jpeg);
+        }, "NovaAdbScreenshot").start();
+        return "OK: ADB screen capture started; the result will arrive separately.";
     }
 
     // ---------- Device powers ----------
@@ -2282,7 +2248,7 @@ public class NovaBridge {
         try { o.put("notificationAccess", notificationAccessGranted()); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2094", swallowed); }
         try { o.put("writeSettings", Settings.System.canWrite(activity) ? "granted" : "not granted"); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2095", swallowed); }
         try { o.put("exactAlarms", NovaReminderReceiver.exactAlarmsAllowed(activity) ? "granted" : "not granted"); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2096", swallowed); }
-        try { o.put("accessibility", NovaAccessibilityService.isEnabled() ? "on" : "off"); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2097", swallowed); }
+        try { o.put("adbConnected", NovaAdbUi.INSTANCE.connected(activity)); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2097", swallowed); }
         return o.toString();
     }
 
@@ -2353,203 +2319,21 @@ public class NovaBridge {
         String display = PhoneControlSpec.displayNameFor(kind);
         if (display == null) return "BLOCKED: Unknown toggle kind '" + kind + "'.";
         String target = onOff(on);
-        Boolean cur = stateOf(kind);
-        if (cur != null && cur.booleanValue() == on) return "OK: " + display + " is already " + target + ".";
-
-        // vc206 (B1): leg (1b) — the DIRECT route through her
-        // privileged helper — stood here. It is REMOVED with
-        // the helper whole; the toggle travels the tapping
-        // routes below (and, in NovaPhoneTools' QUIET manner,
-        // the rooted settings flips and Bluetooth's adapter
-        // road, which are separate roads and stand untouched).
-
+        Boolean current = stateOf(kind);
+        if (current != null && current.booleanValue() == on) return "OK: " + display + " is already " + target + ".";
         String need = needHands();
         if (need != null) return need;
-        NovaAccessibilityService svc = NovaAccessibilityService.getInstance();
-        if (svc == null) return needHands();
-
-        // (3) Quick Settings tile route — the first of the tapping
-        // routes, reached when the direct route (1b) did not land.
-        // Steering 12 toggle
-        // discipline (v12.1, user evidence 2026-11-12): ACT ->
-        // SETTLE-WAIT -> SELF RE-READ, with the state re-read before
-        // EVERY tap and a bounded attempt count. A re-tap decision is
-        // made from a READ state, never blind: when the tile still
-        // reads the old state after the settle wait, tapping it again
-        // moves it toward the target — there is no blind flip-back
-        // risk, and nothing here refuses a re-tap on those grounds.
-        // If a panel read does not contain the target control at all,
-        // that is a perception failure to recover from — the next
-        // attempt re-opens the panel and re-locates the control —
-        // never a stopping reason by itself. A tapped-but-unverified
-        // tile does NOT end the flow here: it falls through to the
-        // alternate route, the kind's full Settings screen at (4).
-        boolean qsTapped = false;
-        boolean qsVerified = false;
-        boolean panelFound = false;
-        int tileAttempts = 0;
-        final int MAX_TILE_ATTEMPTS = 3;
-        for (int attempt = 1; attempt <= MAX_TILE_ATTEMPTS && !qsVerified; attempt++) {
-            // Re-read the state before EVERY tap: the decision below
-            // is made from this read, not from any earlier verdict.
-            Boolean before = stateOf(kind);
-            if (before != null && before.booleanValue() == on) { qsVerified = true; break; }
-            try {
-                // Open (or, on a recovery attempt, re-open) the panel.
-                svc.global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);
-                sleepMs(800);
-                String r = svc.clickTextAny(joinComma(PhoneControlSpec.synonymsFor(kind)));
-                if (r == null || !r.startsWith("OK:")) {
-                    // Missing-control recovery: this read of the panel
-                    // did not contain the target control. Not a stop:
-                    // the loop re-opens the panel and re-locates it.
-                    continue;
-                }
-                qsTapped = true;
-                tileAttempts = attempt;
-                sleepMs(900); // settle wait — then she re-reads herself
-                Boolean now = stateOf(kind);
-                if (now != null && now.booleanValue() == on) { qsVerified = true; break; }
-                if ("hotspot".equals(kind)) {
-                    String sw = svc.switchStateNear(joinComma(PhoneControlSpec.synonymsFor(kind)));
-                    if (target.equals(sw)) { qsVerified = true; break; }
-                    // An unreadable state is not a verdict either: the
-                    // loop re-reads before any further tap.
-                }
-                // vc103 perception fix: BEFORE this attempt is judged
-                // failed, READ THE SCREEN the tap actually left. On
-                // current One UI a tile tap can open a detail panel
-                // (device list + its own switch) instead of toggling —
-                // the shipped Bluetooth failure. If a panel/popup for
-                // this kind is now showing, work ITS switch (the
-                // switch widget near the kind's label), then verify
-                // by the same stateOf re-read that judges every
-                // attempt — the panel switch's own state never counts
-                // as verification (hotspot's existing switchStateNear
-                // oracle still applies, as above). A panel with no
-                // matching control changes nothing: the loop's next
-                // bounded attempt re-opens and re-locates, exactly as
-                // before, and the honest BLOCKED ends it.
-                String panelAct = svc.actuateSwitchInCurrentWindow(joinComma(PhoneControlSpec.synonymsFor(kind)));
-                if (panelAct != null && panelAct.startsWith("clicked")) {
-                    panelFound = true;
-                    sleepMs(700); // settle — then she re-reads herself
-                    Boolean afterPanel = stateOf(kind);
-                    if (afterPanel != null && afterPanel.booleanValue() == on) { qsVerified = true; break; }
-                    if ("hotspot".equals(kind) && afterPanel == null) {
-                        String sw2 = svc.switchStateNear(joinComma(PhoneControlSpec.synonymsFor(kind)));
-                        if (target.equals(sw2)) { qsVerified = true; break; }
-                    }
-                }
-            } catch (Exception swallowed) { NovaLog.w("NovaBridge:2220", swallowed); }
-        }
-        if (qsVerified) {
-            try { svc.global(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2223", swallowed); }
-            return qsTapped
-                ? "OK: " + display + " is now " + target + " — I tapped its Quick Settings tile and verified the change by re-reading the state myself."
-                : "OK: " + display + " is now " + target + " — verified by my own re-read of the state.";
-        }
-
-        // (4) The kind's full Settings screen — vc103: locate-then-
-        // actuate. The toggle itself is the SWITCH WIDGET near the
-        // kind's label (clickSwitchNear), not a text click on the
-        // label: a text click alone can land on a header/row that
-        // merely names the kind. clickTextAny still serves to
-        // open/locate when no switch sits near the label on the
-        // first screen (e.g. a row that navigates to the kind's own
-        // screen) — and the state is re-read BEFORE any follow-on
-        // actuation, so a locating tap that already toggled is never
-        // toggled back. Verification is the stateOf re-read, as on
-        // every route (hotspot's switchStateNear oracle included).
-        try {
-            String action = PhoneControlSpec.settingsActionFor(kind);
-            if (action != null && tryStart(new Intent(action))) {
-                sleepMs(1000);
-                String settingsCsv = joinComma(PhoneControlSpec.settingsSynonymsFor(kind));
-                boolean verified = false;
-                Boolean swPost = null;
-                try { swPost = svc.clickSwitchNear(settingsCsv); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2258a", swallowed); }
-                if (swPost != null) {
-                    sleepMs(700);
-                    Boolean now = stateOf(kind);
-                    verified = now != null && now.booleanValue() == on;
-                    if (!verified && "hotspot".equals(kind) && now == null) {
-                        String sw = svc.switchStateNear(settingsCsv);
-                        if (target.equals(sw)) verified = true;
-                    }
-                } else {
-                    String r = svc.clickTextAny(settingsCsv);
-                    if (r != null && r.startsWith("OK:")) {
-                        sleepMs(700);
-                        Boolean now = stateOf(kind);
-                        verified = now != null && now.booleanValue() == on;
-                        if (!verified && "hotspot".equals(kind) && now == null) {
-                            String sw = svc.switchStateNear(settingsCsv);
-                            if (target.equals(sw)) verified = true;
-                        }
-                        if (!verified) {
-                            Boolean swPost2 = null;
-                            try { swPost2 = svc.clickSwitchNear(settingsCsv); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2258b", swallowed); }
-                            if (swPost2 != null) {
-                                sleepMs(700);
-                                Boolean now2 = stateOf(kind);
-                                verified = now2 != null && now2.booleanValue() == on;
-                                if (!verified && "hotspot".equals(kind) && now2 == null) {
-                                    String sw = svc.switchStateNear(settingsCsv);
-                                    if (target.equals(sw)) verified = true;
-                                }
-                            }
-                        }
-                    }
-                }
-                // Unverified is not an ending: fall through to the
-                // remaining routes and the evidence-bearing failure
-                // at (6). She verifies herself; a failure is reported
-                // with its evidence, never handed to the owner to
-                // check.
-                if (verified) {
-                    Intent self = new Intent(Intent.ACTION_MAIN);
-                    self.setClassName(activity.getPackageName(), "com.nova.agent.NovaMainActivity");
-                    self.addCategory(Intent.CATEGORY_LAUNCHER);
-                    self.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                    try { activity.startActivity(self); } catch (Exception swallowed) { NovaLog.w("NovaBridge:2253", swallowed); }
-                    return "OK: " + display + " is now " + target + " — I changed it in Settings and verified the change.";
-                }
-            }
-        } catch (Exception swallowed) { NovaLog.w("NovaBridge:2258", swallowed); }
-
-        // (5) Settings.Panel kinds: the panel switch is the user's tap.
-        String panel = null;
-        if ("wifi".equals(kind) || "data".equals(kind)) panel = Settings.Panel.ACTION_INTERNET_CONNECTIVITY;
-        else if ("nfc".equals(kind)) panel = Settings.Panel.ACTION_NFC;
-        if (panel != null && Build.VERSION.SDK_INT >= 29) {
-            boolean opened = tryStart(new Intent(panel));
-            if (!opened && "wifi".equals(kind)) opened = tryStart(new Intent(Settings.Panel.ACTION_WIFI));
-            if (opened) {
-                Boolean now = stateOf(kind);
-                return "BLOCKED: I opened the " + display + " panel for you — tap the " + display + " switch there to turn it " + target + "; Android does not let me flip that switch directly. " + display + " is currently " + stateWord(now) + ".";
-            }
-        }
-
-        // (6) Honest failure: truthful and evidence-bearing — what
-        // was tried (the bounded tile attempts and the Settings route)
-        // and the state as last re-read by Nova herself. No owner
-        // asks: verification and completion are never handed back to
-        // the owner; the gap is stated plainly instead.
-        Boolean now = stateOf(kind);
-        String blocked = "BLOCKED: I tried every tile attempt (bounded retries, the state re-read by me before each tap) and the Settings screen route — the state currently reads " + stateWord(now) + " for " + display + ", not the " + target + " I was asked for (tile attempts used: " + tileAttempts + " of " + MAX_TILE_ATTEMPTS + ", last re-read by me just now).";
-        // vc103 evidence lines (the base text above is unchanged in
-        // strength; these only ADD what the new routes observed):
-        // the panel-found line when a tap's detail panel was found
-        // and its switch worked without the state verifying.
-        // vc206 (Section B1): the direct route's carried-evidence
-        // line stood here — the direct route is deleted with the
-        // helper, so no such evidence can ever be produced; the
-        // line is removed with its road.
-        if (panelFound) {
-            blocked += " A detail panel for " + display + " was found after a tap and I worked its own switch, but the state still did not verify.";
-        }
-        return blocked;
+        if (!NovaAdbUi.INSTANCE.openQuickSettings(activity))
+            return "BLOCKED: ADB could not open Quick Settings for " + display + ".";
+        sleepMs(700);
+        String tap = NovaAdbUi.INSTANCE.clickText(activity, joinComma(PhoneControlSpec.synonymsFor(kind)), false);
+        if (tap == null || !tap.startsWith("OK:"))
+            return "BLOCKED: ADB could not find a visible Quick Settings control for " + display + ".";
+        sleepMs(900);
+        Boolean after = stateOf(kind);
+        if (after != null && after.booleanValue() == on)
+            return "OK: " + display + " is now " + target + " — verified after the ADB screen action.";
+        return "BLOCKED: ADB tapped the visible " + display + " control, but Android's state did not verify as " + target + ".";
     }
 
     @JavascriptInterface public String toggleWifi(boolean on) { return toggleKind("wifi", on); }
@@ -2564,29 +2348,27 @@ public class NovaBridge {
     @JavascriptInterface
     public String lockScreen() {
         String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);
-        return ok ? "OK: Screen locked." : "BLOCKED: Android refused the lock screen action.";
+        boolean ok = NovaAdbUi.INSTANCE.key(activity, 223);
+        return ok ? "OK: Sent Android's sleep/lock key through ADB." : "BLOCKED: ADB could not send the sleep/lock key.";
     }
 
     @JavascriptInterface
     public String powerDialog() {
         String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG);
-        return ok ? "OK: Power dialog opened." : "BLOCKED: Android refused the power dialog action.";
+        return "BLOCKED: This build does not expose Android's power dialog through its ADB command set.";
     }
 
     @JavascriptInterface
     public String quickSettings() {
         String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);
+        boolean ok = NovaAdbUi.INSTANCE.openQuickSettings(activity);
         return ok ? "OK: Quick Settings is open — watch the tiles at the top." : "BLOCKED: Android refused the Quick Settings action.";
     }
 
     @JavascriptInterface
     public String splitScreen() {
         String need = needHands(); if (need != null) return need;
-        boolean ok = NovaAccessibilityService.getInstance().global(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);
-        return ok ? "OK: Split screen toggled." : "BLOCKED: Android refused the split screen action.";
+        return "BLOCKED: Split-screen control is not exposed by this build's ADB command set.";
     }
 
     /* v12.8: globalScreenshot() CUT — proven dead (no page caller,
@@ -2642,7 +2424,7 @@ public class NovaBridge {
     @JavascriptInterface
     public String openSettingsScreen(String which) {
         if (which == null || which.trim().isEmpty()) {
-            return "BLOCKED: Tell me which settings screen to open — one of: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd, display, darkmode, sound, battery, apps, developer, accessibility, notificationAccess, dndAccess, writeSettings, defaultApps, device.";
+            return "BLOCKED: Tell me which settings screen to open — one of: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd, display, darkmode, sound, battery, apps, developer, notificationAccess, dndAccess, writeSettings, defaultApps, device.";
         }
         String w = which.trim().toLowerCase(java.util.Locale.US);
         try {
@@ -2692,10 +2474,6 @@ public class NovaBridge {
                 if (tryStart(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))) return "OK: Opened the developer settings screen.";
                 return "BLOCKED: Developer options is not enabled on this phone yet — tap Build number 7 times in Settings > About phone first.";
             }
-            if ("accessibility".equals(w)) {
-                if (tryStart(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) return "OK: Opened the accessibility settings screen.";
-                return "BLOCKED: Android refused to open the accessibility settings screen.";
-            }
             if ("notificationaccess".equals(w)) {
                 if (tryStart(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))) return "OK: Opened the notificationAccess settings screen.";
                 return "BLOCKED: Android refused to open the notificationAccess settings screen.";
@@ -2716,7 +2494,7 @@ public class NovaBridge {
                 if (tryStart(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))) return "OK: Opened the device settings screen.";
                 return "BLOCKED: Android refused to open the device settings screen.";
             }
-            return "BLOCKED: I don't know a settings screen called '" + which.trim() + "'. Valid names: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd, display, darkmode, sound, battery, apps, developer, accessibility, notificationAccess, dndAccess, writeSettings, defaultApps, device.";
+            return "BLOCKED: I don't know a settings screen called '" + which.trim() + "'. Valid names: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd, display, darkmode, sound, battery, apps, developer, notificationAccess, dndAccess, writeSettings, defaultApps, device.";
         } catch (Exception e) {
             return "BLOCKED: Opening that settings screen failed: " + e.getMessage();
         }
@@ -2805,7 +2583,7 @@ public class NovaBridge {
                 } catch (Exception ignored) { }
             } else if (Build.VERSION.SDK_INT >= 33) np = hasPerm(Manifest.permission.POST_NOTIFICATIONS);
             o.put("notifPost", np);
-            o.put("accessibility", NovaAccessibilityService.isEnabled());
+            o.put("adbConnected", NovaAdbUi.INSTANCE.connected(activity));
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -3044,47 +2822,15 @@ public class NovaBridge {
         String pkg = sep >= 0 ? rest.substring(0, sep) : rest;
         String label = sep >= 0 ? rest.substring(sep + 1) : pkg;
         if (pkg.equals(activity.getPackageName())) return "BLOCKED: I won't force-stop myself.";
-        if (!NovaAccessibilityService.isEnabled()) return "BLOCKED: Force stop needs my hands and eyes (Accessibility) — I open the app's system info page and tap Force stop there, where you can watch. Turn on Nova Accessibility in Settings > Accessibility, then ask again.";
-        try {
-            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(i);
-            Thread.sleep(1400);
-            String tap = NovaAccessibilityService.getInstance().clickTextAny("Force stop");
-            if (tap == null || !tap.startsWith("OK:")) return "BLOCKED: I opened the info page for " + label + " but could not tap Force stop there — it may be greyed out (some system apps cannot be force-stopped).";
-            Thread.sleep(800);
-            String conf = NovaAccessibilityService.getInstance().clickTextAny("Force stop,OK");
-            Thread.sleep(400);
-            boolean confTapped = conf != null && conf.startsWith("OK:");
-            return "OK: I tapped Force stop for " + label + " on its system info page" + (confTapped ? " and tapped the confirmation Android showed." : " — no confirmation dialog appeared that I could tap, so check the page to be sure it stopped.");
-        } catch (Exception e) {
-            return "BLOCKED: Force stop failed for " + label + ": " + e.getMessage();
-        }
+        if (!NovaAdbUi.INSTANCE.forceStop(activity, pkg)) return "BLOCKED: ADB could not force-stop " + label + ".";
+        return "OK: ADB sent Android's force-stop command for " + label + ".";
     }
 
     @JavascriptInterface
     public String clearCacheApp(String appName) {
         String r = resolveAppForName(appName);
         if (!r.startsWith("PKG:")) return r;
-        String rest = r.substring(4);
-        int sep = rest.indexOf('\u0001');
-        String pkg = sep >= 0 ? rest.substring(0, sep) : rest;
-        String label = sep >= 0 ? rest.substring(sep + 1) : pkg;
-        if (!NovaAccessibilityService.isEnabled()) return "BLOCKED: Clearing a cache needs my hands and eyes (Accessibility) — I open the app's info page, tap Storage, then Clear cache, where you can watch. Turn on Nova Accessibility in Settings > Accessibility, then ask again.";
-        try {
-            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(i);
-            Thread.sleep(1400);
-            String tap = NovaAccessibilityService.getInstance().clickTextAny("Storage & cache,Storage");
-            if (tap == null || !tap.startsWith("OK:")) return "BLOCKED: I opened the info page for " + label + " but could not find its Storage entry to reach Clear cache.";
-            Thread.sleep(900);
-            String tap2 = NovaAccessibilityService.getInstance().clickTextAny("Clear cache");
-            if (tap2 == null || !tap2.startsWith("OK:")) return "BLOCKED: I opened Storage for " + label + " but could not tap Clear cache there.";
-            return "OK: I tapped Clear cache for " + label + " on its system Storage page.";
-        } catch (Exception e) {
-            return "BLOCKED: Clear cache failed for " + label + ": " + e.getMessage();
-        }
+        return "BLOCKED: Android does not expose a safe per-app cache-clear command through this ADB route. I will not use pm clear because that erases app data.";
     }
 
     @JavascriptInterface
