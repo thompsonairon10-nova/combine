@@ -33,6 +33,8 @@ object NovaJournal {
             )
             while (arr.length() > JOURNAL_CAP) arr.remove(0)
             NovaStore.saveSoon()
+            NovaActivityLedger.record("journal", JSONObject().put("category", kind)
+                .put("stage", stage).put("text", text))
         } catch (e: Exception) {
             // The journal must never take the product down.
         }
@@ -51,6 +53,7 @@ object NovaJournal {
             )
             while (arr.length() > ACTIONS_CAP) arr.remove(0)
             NovaStore.saveSoon()
+            NovaActivityLedger.record("action", JSONObject().put("status", status).put("text", text))
         } catch (e: Exception) {
         }
     }

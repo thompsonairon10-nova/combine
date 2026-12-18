@@ -4014,6 +4014,10 @@ object NovaChat {
             }
         }
         NovaStore.saveSoon()
+        if (kind == "user" || kind == "nova") {
+            NovaActivityLedger.record("message", JSONObject().put("chatId", chat.optString("id"))
+                .put("speaker", kind).put("text", finalText))
+        }
         onTranscriptChanged?.invoke()
         // AUTOMATION ENGINE (restored 2026-11-29): a landed
         // message is one of the engine's trigger kinds. The
@@ -10442,6 +10446,7 @@ object NovaChat {
             }
             val out = executeTool(ctx, call)
             callOut = out
+            NovaActivityLedger.recordTool(call.name, call.argsJson, out)
             // vc206 (Section A): her daemon rides
             // every tool call — the turn's first call opens
             // its job card (A3), the outcome feeds the loop

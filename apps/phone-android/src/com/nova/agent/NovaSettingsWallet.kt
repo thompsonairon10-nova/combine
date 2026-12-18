@@ -196,6 +196,8 @@ object NovaSettingsWallet {
             showBtn.setOnClickListener {
                 if (id.isNotEmpty()) {
                     if (shown) credShownIds.remove(id) else credShownIds.add(id)
+                    NovaActivityLedger.record("login-view", JSONObject().put("site", site)
+                        .put("action", if (shown) "hide" else "reveal"))
                     refresh()
                 }
             }
@@ -203,6 +205,7 @@ object NovaSettingsWallet {
             val editBtn = NovaScreens.styledButton(act)
             editBtn.text = "Edit"
             editBtn.setOnClickListener {
+                NovaActivityLedger.record("login-view", JSONObject().put("site", site).put("action", "edit-open"))
                 credEditingId = id
                 credArmedDeleteId = ""
                 refresh()

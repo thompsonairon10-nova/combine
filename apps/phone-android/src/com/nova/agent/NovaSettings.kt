@@ -1493,38 +1493,6 @@ object NovaSettings {
             refresh()
         }
         }
-        // His writing-pattern corrections + the voice bound.
-        val styleCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, styleCard, "Your writing pattern", 15f)
-        NovaScreens.mutedText(act, styleCard, "She learns how you write from your messages and from what you tell her, and mirrors that pattern in these replies. Your corrections below win over anything she infers; the living profile is a note in your memory vault (autoreply-writing-pattern) that you can read and correct there too.")
-        for (noteLine in rules.styleNotes) {
-            NovaScreens.bodyText(act, styleCard, noteLine, 14.5f)
-            NovaScreens.secondaryButton(act, styleCard, "Remove “$noteLine”") {
-                val cur = NovaAutoReply.loadRules()
-                NovaAutoReply.saveRules(cur.copy(styleNotes = cur.styleNotes - noteLine))
-                refresh()
-            }
-        }
-        val styleInput = NovaScreens.styledInput(act)
-        styleInput.hint = "A correction, in your words (e.g. keep replies under 10 words)"
-        styleCard.addView(styleInput)
-        NovaScreens.actionButton(act, styleCard, "Add correction") {
-            val p = styleInput.text.toString().trim()
-            if (p.isNotEmpty()) {
-                val cur = NovaAutoReply.loadRules()
-                NovaAutoReply.saveRules(NovaAutoReplyCore.applyCommand(cur, NovaAutoReplyCore.ChatCommand.AddStyleNote(p)))
-            }
-            refresh()
-        }
-        NovaScreens.switchRow(
-            act, styleCard,
-            "Speak sent replies in her voice",
-            "On — a reply she sent may also be spoken aloud, in HER voice. A copy of your voice is not part of this — never built, never recorded.",
-            rules.speakSent
-        ) { on ->
-            NovaAutoReply.saveRules(NovaAutoReply.loadRules().copy(speakSent = on))
-            refresh()
-        }
         // vc206 (owner order 2026-11-30 06:32 EST): the
         // "Journal — what she has sent" card stood here at the
         // end of this section — REMOVED from the Permissions
