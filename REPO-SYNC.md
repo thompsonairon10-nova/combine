@@ -17,7 +17,10 @@ Reusable Powers skills use a separate offline-first shelf so Markdown files
 can sync without broadening the source-code map. From either Powers terminal,
 use `/skill-shelf list`, `/skill-shelf init`, and `/skill-shelf sync`; new
 session-harvested skills publish to Combine when the matching skill can be
-copied safely. See `apps/powers-pc/cli/SKILL-SHELF.md` for conflict handling.
+copied safely. Skill use pulls safe one-sided edits automatically after the
+baseline is initialized. The shelf also checks skill quality, stores local
+revision snapshots for restore, and supports an explicit shareable-fact
+handoff. See `apps/powers-pc/cli/SKILL-SHELF.md` for conflict handling.
 
 ## First use
 

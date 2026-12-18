@@ -1070,6 +1070,9 @@ export const SisterTools = {
   // 9. load_skill
   load_skill(skillName) {
     try {
+      // Pull safe one-sided edits lazily when a skill is next used. Offline
+      // or conflicted shelves are harmless: both versions remain available.
+      try { skillShelf(['sync']); } catch {}
       const skill = this.list_skills().find(item => item.name === skillName);
       if (skill) return { ok: true, skill: readIndexedDocument(skill.path || join(SKILLS_DIR, `${skill.name}.md`)) };
       return { ok: false, error: `Skill ${skillName} not found.` };
@@ -1133,6 +1136,7 @@ export const SisterTools = {
       writeFileSync(dest, text.endsWith('\n') ? text : text + '\n', 'utf8');
       const loaded = this.load_skill(name);
       if (!loaded.ok) return { ok: false, error: `Absorbed file written but failed load-back verification: ${loaded.error}` };
+      const shared = skillShelf(['publish', name]);
       return {
         ok: true,
         name,
@@ -1140,7 +1144,8 @@ export const SisterTools = {
         source: origin,
         overwritten: existed,
         bytes: text.length,
-        output: `Skill absorbed: ${name}${meta.description ? ` — ${meta.description}` : ''} (${text.length} bytes from ${origin}, load-back verified)`,
+        shared: Boolean(shared.ok),
+        output: `Skill absorbed: ${name}${meta.description ? ` — ${meta.description}` : ''} (${text.length} bytes from ${origin}, load-back verified).${shared.ok ? ' Published to Combine.' : ` Combine copy not updated: ${shared.error || 'shelf unavailable'}`}`,
       };
     } catch (e) {
       return { ok: false, error: e.message };
