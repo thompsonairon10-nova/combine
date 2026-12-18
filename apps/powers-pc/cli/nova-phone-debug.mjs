@@ -163,12 +163,12 @@ export const SisterPhoneDebug = {
     return {
       ok: true,
       device: { serial: selected.device.serial, model: model.output, android: release.output, sdk: sdk.output },
-      app: { package: pkg, pid: pid.output.trim() || null, running: Boolean(pid.output.trim()), version },
+      app: { package: pkg, pid: pid.ok ? pid.output.trim() || null : null, running: pid.ok && Boolean(pid.output.trim()), version },
       screen: { size: size.output, density: density.output },
       battery: level ? `${level}%` : '',
       output: [
         `${model.output} · Android ${release.output} (API ${sdk.output}) · ${selected.device.serial}`,
-        `${pkg} · ${pid.output.trim() ? `pid ${pid.output.trim()}` : 'not running'}${version ? ` · ${version}` : ''}`,
+        `${pkg} · ${pid.ok && pid.output.trim() ? `pid ${pid.output.trim()}` : 'not running'}${version ? ` · ${version}` : ''}`,
         `${size.output} · ${density.output}${level ? ` · battery ${level}%` : ''}`,
       ].join('\n'),
     };
