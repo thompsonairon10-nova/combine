@@ -40,6 +40,7 @@ import { opencodeAction } from './cli/nova-opencode.mjs';
 import { hermesAction } from './cli/nova-hermes.mjs';
 import { codexAction } from './cli/nova-codex.mjs';
 import { learnSync } from './cli/nova-learn-sync.mjs';
+import { skillShelf } from './cli/nova-skill-shelf.mjs';
 import { routeTask } from './cli/nova-router.mjs';
 import { searchHybrid, hybridText, logExperience } from './nova-rag.mjs';
 import { NovaCapabilities } from './nova-capabilities.mjs';
@@ -3737,6 +3738,11 @@ export async function handleInput(input, rl = null, opts = {}) {
     if (cmd === 'status') { await handleProviderCommand('provider status'); return; }
     if (cmd === 'level') { await handleProviderCommand('provider level ' + rest); return; }
     if (cmd === 'save') { await handleProviderCommand('provider save'); return; }
+    if (cmd === 'skill-shelf' || cmd === 'shelf') {
+      const r = skillShelf(parts);
+      console.log(r.ok ? `${GR}${r.output || r.content || JSON.stringify(r)}${R}` : `${RD}${r.error}${R}`);
+      return;
+    }
     if (cmd === 'skills') {
       const skills = SisterTools.list_skills();
       console.log(`\n${MG}[Sister Local Skills: ${skills.length} Available]${R}`);
@@ -3772,7 +3778,7 @@ export async function handleInput(input, rl = null, opts = {}) {
   /read /window /write /edit /ls /glob /grep /parse /doctor   files & code
   /find /launch /open /compile|/build /install /watch /events  apps & repos
   /git /github /download /fetch|/web /search /research   git, github, web
-  /learn /skill <name> /harvest /image /video /document   skills & media
+  /learn /skill <name> /harvest /skill-shelf <action>    shared skills shelf
   /vault /remember /recall /note /notes /forget /recap   secrets & memory
   /delegate /parallel /swarm /evolve /clone /plan /todo   crew & planning
   /selfheal /syntax /surgical /diagnose /audit   repair & code checks

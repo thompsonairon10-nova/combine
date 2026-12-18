@@ -13,6 +13,12 @@ logs, build output, signing material, and other runtime state are outside the
 sync scope. Changes are copied into local working trees; the tool does not
 create commits or push them.
 
+Reusable Powers skills use a separate offline-first shelf so Markdown files
+can sync without broadening the source-code map. From either Powers terminal,
+use `/skill-shelf list`, `/skill-shelf init`, and `/skill-shelf sync`; new
+session-harvested skills publish to Combine when the matching skill can be
+copied safely. See `apps/powers-pc/cli/SKILL-SHELF.md` for conflict handling.
+
 ## First use
 
 From the Combine checkout, record the current state of the two source copies:

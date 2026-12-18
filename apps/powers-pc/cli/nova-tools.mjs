@@ -9,6 +9,7 @@ import { exec, execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { parseDuckDuckGoResults } from './nova-search-results.mjs';
+import { skillShelf } from './cli/nova-skill-shelf.mjs';
 
 // Root PATH repair: when Sister is launched by the Electron app, a
 // login item, or any non-login shell, the process inherits a truncated
@@ -1267,12 +1268,14 @@ export const SisterTools = {
       if (!loaded.ok || !String(loaded.skill || '').includes('## Route')) {
         return { ok: false, error: 'Harvested skill written but failed load-back verification.' };
       }
+      const shared = skillShelf(['publish', slug]);
       return {
         ok: true,
         name: slug,
         steps: routeLines.length,
         overwritten: existed,
-        output: `Skill harvested from this session: ${slug} (${routeLines.length} steps) — saved and load-back verified.`,
+        shared: Boolean(shared.ok),
+        output: `Skill harvested from this session: ${slug} (${routeLines.length} steps) — saved and load-back verified.${shared.ok ? ` Published to Combine and history recorded.` : ` Saved to Powers only; shelf sync: ${shared.error || 'unavailable'}`}`,
       };
     } catch (e) {
       return { ok: false, error: e.message };

@@ -5,7 +5,7 @@
   "main": "nova-powers.mjs",
   "scripts": {
     "test": "node smoke-test.mjs",
-    "check": "node --check nova-powers.mjs && node --check cli/nova-stream-server.mjs && node --check nova-phone-workshop.mjs && node --check nova-lineage-forge.mjs && node --check cli/nova-hermes.mjs && node --check cli/nova-antigravity.mjs && node --check cli/nova-sister-worker.mjs",
+    "check": "node --check nova-powers.mjs && node --check cli/nova-skill-shelf.mjs && node --check cli/nova-stream-server.mjs && node --check nova-phone-workshop.mjs && node --check nova-lineage-forge.mjs && node --check cli/nova-hermes.mjs && node --check cli/nova-antigravity.mjs && node --check cli/nova-sister-worker.mjs",
     "start": "node nova-powers.mjs",
     "start:stream": "node cli/nova-stream-server.mjs",
     "start:ui": "node nova-powers-ui/fancy-server.mjs",
