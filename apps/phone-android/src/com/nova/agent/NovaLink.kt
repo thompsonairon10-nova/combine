@@ -1266,6 +1266,7 @@ object NovaLink {
                 }
                 val act = NovaMainActivity.current
                 if (act != null) act.runOnUiThread { deliver() } else deliver()
+                sendLinkResult(jobId, true, "phone-task", "Queued in Nova chat; task execution is pending")
             }
             "phone-tap" -> {
                 val x = job.optInt("x", -1); val y = job.optInt("y", -1)
