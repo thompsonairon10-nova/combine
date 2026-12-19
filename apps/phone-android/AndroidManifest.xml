@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.249 (vc341): build parity APK. -->
+<!-- Nova Combine 15.5.250 (vc342): build parity APK. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="341"
-    android:versionName="15.5.249">
+    android:versionCode="342"
+    android:versionName="15.5.250">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
