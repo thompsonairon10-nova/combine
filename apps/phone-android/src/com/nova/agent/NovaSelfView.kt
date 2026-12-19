@@ -121,7 +121,7 @@ object NovaSelfView {
     // ---------- schemas ----------
 
     const val SELF_VIEW_DESC =
-        "Look at YOUR OWN face — Nova's own window, not the phone's other apps. Actions: \"look\" (the live view tree of your own current screen: every visible view, its text, and its RENDERED bounds in pixels — answer any question about your layout, your UI, what's on your screen, or how your screens look FROM THIS LOOK, never from your source or your docs), \"shot\" (a screenshot of your own screen, saved to his pictures at Pictures/Nova and attached to your reply so he can see it; your own reasoning still rides the look — the picture is for him), \"open\" (go to one of your own screens — chat, settings, permissions, assistant, appearance, memory, voice, keys, notifications, wallet, account — then look at it), \"set\" (change one of YOUR OWN settings — key: manner (her phone-hands manner, value quiet|live), driveManner (her self-drive manner, value live|headless), theme (dark|light|system), avatarSize (36|44|56), approvals (needs cap + value free|ask|never) — the set opens the owning Settings page, looks before, writes through the same writer the page uses, looks after, and reports the control as seen in the after-look, never as assumed). Android's own pages for your package (its app settings, the accessibility grant) are his taps by platform law — self_view does not set those; say so if asked."
+        "Look at YOUR OWN face — Nova's own window, not the phone's other apps. Actions: \"look\" (the live view tree of your own current screen: every visible view, its text, and its RENDERED bounds in pixels — answer any question about your layout, your UI, what's on your screen, or how your screens look FROM THIS LOOK, never from your source or your docs), \"shot\" (a screenshot of your own screen, saved to his pictures at Pictures/Nova and attached to your reply so he can see it; your own reasoning still rides the look — the picture is for him), \"open\" (go to one of your own screens — chat, settings, permissions, assistant, appearance, memory, voice, keys, notifications, wallet, account — then look at it), \"set\" (change one of YOUR OWN settings — key: theme (dark|light), avatarSize (36|44|56), approvals (needs cap + value free|ask|never) — the set opens the owning Settings page, looks before, writes through the same writer the page uses, looks after, and reports the control as seen in the after-look, never as assumed). Android's own pages for your package (its app settings, the accessibility grant) are his taps by platform law — self_view does not set those; say so if asked."
 
     fun toolOaSelfView(): JSONObject = oaTool(
         "self_view", SELF_VIEW_DESC,
@@ -129,7 +129,7 @@ object NovaSelfView {
             .put("action", oaEnum("look", "shot", "open", "set"))
             .put("screen", oaEnum(*NovaSelfViewCore.OPEN_SCREENS.keys.toTypedArray()))
             .put("key", oaEnum(*NovaSelfViewCore.SET_SPECS.keys.toTypedArray()))
-            .put("value", strOa("The value for set: quiet|live for manner, live|headless for driveManner, dark|light|system for theme, 36|44|56 for avatarSize, free|ask|never for approvals."))
+            .put("value", strOa("The value for set: dark|light for theme, 36|44|56 for avatarSize, free|ask|never for approvals."))
             .put("cap", strOa("For approvals: the capability key from her Permissions page (e.g. callsTexts, messages, purchases).")),
         arrayOf("action")
     )
@@ -260,13 +260,8 @@ object NovaSelfView {
      *  kind. [capLabel] is approvals' card label. */
     private fun stateFromLook(spec: NovaSelfViewCore.SetSpec, look: String, capLabel: String): String? = when (spec.kind) {
         NovaSelfViewCore.ControlKind.SWITCH ->
-            // The two manner switches read in their own road's
-            // words (live-switches build, 2026-11-26): the
-            // hands road's off is Quiet, the self-drive road's
-            // off is Headless — one road's word never stands
-            // for the other's state.
             NovaSelfViewCore.switchState(look, spec.controlLabel)?.let {
-                if (it) "on (Live)" else if (spec.key == "driveManner") "off (Headless)" else "off (Quiet)"
+                if (it) "on" else "off"
             }
         NovaSelfViewCore.ControlKind.ROWS ->
             NovaSelfViewCore.selectedRow(look, NovaSelfViewCore.rowLabelsFor(spec.key))
@@ -278,8 +273,6 @@ object NovaSelfView {
      *  always labelled a store read, never a sighting. */
     private fun stateFromStore(spec: NovaSelfViewCore.SetSpec, cap: String): String? = try {
         when (spec.key) {
-            "manner" -> if (NovaPhoneHands.savedLive()) "live" else "quiet"
-            "driveManner" -> if (NovaSelfDrive.savedLive()) "live" else "headless"
             "theme" -> NovaStore.settings().optString("theme", "dark")
             "avatarSize" -> NovaStore.settings().optInt("avatarSize", 44).toString()
             "approvals" -> NovaGate.mode(cap)
@@ -292,8 +285,6 @@ object NovaSelfView {
     /** Write through the SAME writer the Settings page uses. */
     private fun writeState(spec: NovaSelfViewCore.SetSpec, value: String, cap: String) {
         when (spec.key) {
-            "manner" -> NovaPhoneHands.setSavedLive(value == "live")
-            "driveManner" -> NovaSelfDrive.setSavedLive(value == "live")
             "theme" -> {
                 // NovaSettingsLook.setTheme's state leg, verbatim
                 // in substance (the page's own call also
@@ -308,7 +299,6 @@ object NovaSelfView {
                 NovaJournal.logAction(
                     when (value) {
                         "light" -> "Appearance: Light theme"
-                        "system" -> "Appearance: System theme"
                         else -> "Appearance: Dark theme"
                     }, "done"
                 )
@@ -356,8 +346,6 @@ object NovaSelfView {
         // 4. Report as seen; fall back to a labelled store read
         //    only for the state claim, never dressed as a look.
         val what = when (spec.key) {
-            "manner" -> "my hands manner switch (Show her work live)"
-            "driveManner" -> "my drive manner switch (Drive her app live)"
             "theme" -> "my theme pick"
             "avatarSize" -> "my picture size pick"
             "approvals" -> "the \"$capLabel\" permission"

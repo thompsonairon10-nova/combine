@@ -751,7 +751,13 @@ object NovaTheme {
         val pick = s.optString("theme", "dark")
         dark = when (pick) {
             "light", "white" -> false
-            "system" -> deviceNight()
+            // System mode was removed from Appearance; migrate
+            // an older saved value to the explicit Dark choice.
+            "system" -> {
+                s.put("theme", "dark")
+                NovaStore.saveSoon()
+                true
+            }
             else -> true
         }
         chatAccentPick = s.optString("chatAccent", "")

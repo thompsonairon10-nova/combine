@@ -74,7 +74,7 @@ object NovaSystemResetCore {
      *  verbatim. Everything else in settings returns to
      *  NovaStore.settingsDefaults(). */
     val PRESERVED_SETTINGS_KEYS: List<String> = listOf(
-        "approvals", "autoReplyRules", "selfDriveLive", "showWorkLive",
+        "approvals", "autoReplyRules",
         // MERGE (screen-reset lane, 2026-11-27): the owner's
         // wall mechanics (NovaWallMechanics, Part 4 of this
         // lane) are his rules in a settings sub-key of the

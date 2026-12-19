@@ -155,6 +155,11 @@ object NovaOpenCodeConsole {
         }
     }
 
+    fun detail(ctx: Context, id: String): String? {
+        if (cached.isEmpty()) loadCached(ctx)
+        return cached.firstOrNull { it.id == id }?.detail
+    }
+
     fun isSelectable(id: String): Boolean = cached.firstOrNull { it.id == id }?.availableOutsideOpenCode ?: true
 
     fun variants(id: String): List<String> = cached.firstOrNull { it.id == id }?.efforts.orEmpty()

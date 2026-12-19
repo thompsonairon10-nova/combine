@@ -1071,7 +1071,7 @@ object NovaPhoneTools {
         // the shipped screen roads (with the direct route
         // suppressed, as below) and a loud failure reports —
         // it never swaps to a direct road behind his back.
-        val manner = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words)
+        val manner = NovaPhoneHands.Manner.QUIET
         if (manner == NovaPhoneHands.Manner.QUIET) {
             // THE ROOTED PERMISSION (direct-doors lane,
             // 2026-11-23; scope narrowed by the owner's word
@@ -1126,51 +1126,12 @@ object NovaPhoneTools {
                 }
             }
         }
-        // MANNER CARD (owner rider 2026-11-22 05:36 EST,
-        // landed at the phone-hands freeze; predicate corrected
-        // at the sharpening freeze, 2026-11-22, defect (c)):
-        // when the manner has never been chosen, his words in
-        // this ask don't already answer it, and this set will
-        // travel a screen road, the card in the chat asks first
-        // and his tap writes the one setting; the manner below
-        // then reads the setting as it now stands. The 49 form
-        // predicated the ask on the kind alone — a direct-
-        // carried kind never asked — but on the owner's phone
-        // Bluetooth's direct helper was down, the set travelled
-        // the screen road, and no card was ever asked. The ask
-        // now follows the road actually travelled
-        // (NovaPhoneHands.mannerAskNeeded). vc206: the helper
-        // direct road is removed whole, so every set that
-        // reaches this park travels a screen road (the rooted
-        // flips and Bluetooth's adapter road stand BEFORE the
-        // park and return early when they land) — the ask is
-        // predicated on that truth. dnd has no screen road at
-        // all and never asks.
-        if (NovaPhoneHands.mannerAskNeeded(
-                kind,
-                false,
-                NovaPhoneHands.mannerChosen(),
-                NovaPhoneHands.wordsFlipManner(words)
-            )
-        ) {
-            // THE BOUNDED WAIT (the supplement, defect (b)):
-            // the wait now ends — answered, or past its bound.
-            // Unanswered past the bound, the set SETTLES with
-            // the named outcome and changes nothing: the turn
-            // never hangs on an unseen card again (the
-            // Bluetooth silence's proximate cause, DESIGN.md
-            // §1 layer 2).
-            val answered = NovaPhoneHands.ensureMannerChosen()
-            if (!answered && !NovaPhoneHands.mannerChosen()) {
-                return LegResult(false, NovaPhoneHands.MANNER_UNANSWERED_LINE)
-            }
-        }
         // PHONE HANDS (2026-11-21, the LIVE rider): the run's
         // manner — the tapping routes perform the change; under
         // LIVE they perform it on screen, where the owner can
         // watch. (vc206: the bridge's direct leg and its
         // suppress flag are removed with the helper whole.)
-        val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words) == NovaPhoneHands.Manner.LIVE
+        val live = false
         val r = try {
             when (kind) {
                 "wifi" -> b.toggleWifi(on)

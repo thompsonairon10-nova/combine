@@ -268,19 +268,10 @@ object NovaSelfViewCore {
      * One settable piece of her own state: the Settings page
      * that owns it, the values it takes, and the control the
      * looks must show. The writers themselves live with the
-     * state (NovaPhoneHands.setSavedLive, NovaSelfDrive's
-     * setSavedLive, NovaSettingsLook's state legs,
+     * state (NovaPhoneHands.setSavedLive, NovaSettingsLook's state legs,
      * NovaGate.setMode) — this table only names
      * what the self-view flow may touch, so the flow can never
      * wander into state that is not hers to set from chat.
-     * The manner stands here as TWO specs (live-switches
-     * build, 2026-11-26, corrected build v2): "manner" is the
-     * phone-hands road's switch and "driveManner" the
-     * self-drive road's — the owner's two-switch design of
-     * record (his correction, 2026-11-26 20:01 EST) keeps
-     * them separate, so her self-view answers and sets them
-     * separately, each through its own road's writer; no
-     * spec collapses the two into one answer.
      */
     data class SetSpec(
         val key: String,
@@ -291,9 +282,7 @@ object NovaSelfViewCore {
     )
 
     val SET_SPECS: Map<String, SetSpec> = linkedMapOf(
-        "manner" to SetSpec("manner", "permissions", listOf("quiet", "live"), ControlKind.SWITCH, "Show her work live"),
-        "driveManner" to SetSpec("driveManner", "permissions", listOf("live", "headless"), ControlKind.SWITCH, "Drive her app live"),
-        "theme" to SetSpec("theme", "appearance", listOf("dark", "light", "system"), ControlKind.ROWS, ""),
+        "theme" to SetSpec("theme", "appearance", listOf("dark", "light"), ControlKind.ROWS, ""),
         "avatarSize" to SetSpec("avatarSize", "appearance", listOf("36", "44", "56"), ControlKind.ROWS, ""),
         "approvals" to SetSpec("approvals", "permissions", listOf("free", "ask", "never"), ControlKind.PILL, "")
     )
