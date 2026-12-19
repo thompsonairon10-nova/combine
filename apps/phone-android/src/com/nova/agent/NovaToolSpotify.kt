@@ -9,7 +9,7 @@ import java.net.URLEncoder
 /**
  * NovaToolSpotify — vc118-B Track C3: the `spotify` tool,
  * one operation-enum tool over the Spotify door
- * (NovaSettingsSpotify), in the NovaMessenger / NovaMail
+ * (NovaSettingsSpotify), in the messenger
  * mould (Track D §2.3: per-operation tools are
  * arithmetically impossible against the seat budget; one
  * tool per connector is the ruled shape).

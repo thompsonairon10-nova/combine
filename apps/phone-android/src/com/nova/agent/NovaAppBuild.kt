@@ -32,8 +32,7 @@ import java.io.File
  *  [isDirectBuildAsk] keeps build asks on her own road (she
  *  builds them herself; a build ask is never delegated, by
  *  the owner's standing rule), and the PINPOINT RULE —
- *  [workerMailAllowed] +
- *  [PINPOINT_WORKER_TEXT] — governs any agent on a job, in
+ *   *  [PINPOINT_WORKER_TEXT] — governs any agent on a job, in
  *  the owner's refined order (2026-11-23 07:44 EST): (1) the
  *  vault first; (2) not there → create it / start the job;
  *  (3) then the web, for reference. Storage, email and
@@ -120,7 +119,6 @@ object NovaAppBuild {
 
     /** Mail words in a JOB text: the job itself is a mail
      *  job, so mail tools are its work, not its fishing. */
-    private val MAIL_WORD: Regex = Regex("""\b(e-mail|email|mail|inbox)\b""")
 
     /**
      * Whether a roster worker on this job may touch the mail
@@ -134,8 +132,6 @@ object NovaAppBuild {
      * NovaChat.executeWorkerTool consults this for every
      * email_* branch.
      */
-    fun workerMailAllowed(jobText: String): Boolean =
-        MAIL_WORD.containsMatchIn(jobText.lowercase())
 
     /**
      * The pinpoint rule as the worker's standing text —

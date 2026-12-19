@@ -131,8 +131,6 @@ object NovaPackets {
      * null: not an LD-4 family.
      */
     fun familyOf(tool: String, opOrAction: String): Family? = when (tool) {
-        "email_send", "email_reply" -> Family.SEND
-        "email_draft" -> if (opOrAction == "send") Family.SEND else null
         "sms" -> if (opOrAction == "send") Family.SEND else null
         "call_phone" -> if (opOrAction == "place") Family.SEND else null
         "messenger" -> if (opOrAction == "send") Family.SEND else null

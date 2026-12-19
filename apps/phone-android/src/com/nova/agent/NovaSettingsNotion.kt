@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * NovaSettingsNotion — vc206 (Section C): the Notion door,
- * in the AgentMail pattern (a pasted credential, verified
+ * in the connect-door pattern (a pasted credential, verified
  * live, Connected only when the service itself names the
  * account).
  *

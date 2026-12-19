@@ -479,10 +479,9 @@ object NovaBookPage {
             // separate mail compose surface): the record's
             // address stands prefilled on the To line, his
             // subject and words go in the fields, and Send
-            // email runs the real send seam
-            // (NovaMail.sendMessage — caps, the messages
-            // gate and the verified from-address inside it,
-            // never bypassed) off the UI thread, filing the
+            // email runs through the former send seam
+            // (removed with the mail service — it now refuses
+            // honestly) off the UI thread, filing the
             // landed send on the record exactly as the book
             // `send` operation does (NovaBook.fileEmailOut).
             // A refusal files nothing and its own words are
@@ -515,19 +514,7 @@ object NovaBookPage {
                         return@secondaryButton
                     }
                     runPhoneLeg {
-                        when (val r = NovaMail.sendMessage(email, subject, body)) {
-                            is NovaMail.SendMessageResult.Refused -> r.text
-                            is NovaMail.SendMessageResult.Ok -> {
-                                val fresh = findCustomer(customerId) ?: record
-                                NovaBook.fileEmailOut(fresh, subject, r.messageId, r.threadId, null)
-                                val idPhrase = if (r.messageId.isNotEmpty()) {
-                                    " AgentMail named it message ${r.messageId}."
-                                } else {
-                                    ""
-                                }
-                                "Email sent to $name at $email — subject \"$subject\".$idPhrase It is filed on the record as an email_out entry."
-                            }
-                        }
+                        "Email not sent — no mail service is connected on this phone any more. Nothing was sent."
                     }
                 }
                 val insertAt = inner.indexOfChild(actions) + 1

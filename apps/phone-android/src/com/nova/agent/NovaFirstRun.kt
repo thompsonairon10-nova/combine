@@ -24,7 +24,11 @@ import java.io.File
  *    A skipped door is recorded SKIPPED, never done — the
  *    record never fakes a completion.
  *
- * Doors, in order: agentmail → notifications → appearance.
+ * Doors, in order: notifications → appearance. (The mail
+ *  door was REMOVED entire — owner order; a legacy stored
+ *  state may still carry its entry: [currentDoor]/[isComplete]
+ *  iterate [DOORS] only, so the stale entry is ignored,
+ *  never blocks completion, and is never wiped.)
  * (vc118-A, owner order 2026-11-20: the provider door is
  * REMOVED — her brain is built into the build on a baked key,
  * so there is no key errand to walk anyone through; the door
@@ -35,8 +39,8 @@ import java.io.File
  * State is read from the store at every entry, so
  * process death mid-setup loses nothing: the next signed-in
  * start re-enters [maybeRun] and reconciles each door
- * against LIVE truth (a verified AgentMail connection, a
- * made notifications choice, a stored theme pick).
+ * against LIVE truth (a made notifications choice, a
+ * stored theme pick).
  *
  * The pure core ([stateOf], [isComplete], [currentDoor],
  * [record], [begin]) touches only the settings JSONObject it
@@ -48,18 +52,18 @@ import java.io.File
  * APPEARANCE BUILD (owner order 2026-11-24 13:56 EST): the
  * setup NO LONGER SURFACES IN THE CHAT. The dedicated setup
  * thread ("Setting up Nova"), the welcome, the name beats,
- * the per-door walk-through posts and the AgentMail connect
- * card that presentation posted into the chat are REMOVED
+ * the per-door walk-through posts and the connect card
+ * that presentation posted into the chat are REMOVED
  * entire — his words: "The steps it shows u what to do in
  * the beginning remove it... No agent mail that comes up in
  * the chat — you just start talking." What survives is the
  * machine itself: door states, reconciliation from live
  * truth, and explicit outcomes recorded by the doors' own
  * Settings pages ([recordOutcome]) — setup completes
- * silently as he connects email, chooses notifications and
- * picks a theme in Settings, and nothing ever pops up in a
- * chat at the start again. The AgentMail inbox/connector
- * itself is untouched.
+ * silently as he chooses notifications and picks a theme
+ * in Settings, and nothing ever pops up in a chat at the
+ * start again. The mail connector has since been removed
+ * entire, door and all.
  *
  * Entry hook (coordinator landing, NovaMainActivity —
  * specced verbatim in the track report): inside the
@@ -87,13 +91,12 @@ object NovaFirstRun {
 
     // ---------- doors & states ----------
 
-    const val DOOR_AGENTMAIL = "agentmail"
-    const val DOOR_NOTIFICATIONS = "notifications"
+        const val DOOR_NOTIFICATIONS = "notifications"
     const val DOOR_APPEARANCE = "appearance"
 
     /** The walk order — reconciliation and completion read
      *  doors in exactly this sequence.
-     *  vc118-A: three doors. There is deliberately NO name
+     *  vc118-A + mail removal: two doors. There is deliberately NO name
      *  door: the user's name is seeded from the account
      *  registry by [seedUserName], never by a door — a
      *  courtesy is not a checkable fact, and the machine's
@@ -101,7 +104,7 @@ object NovaFirstRun {
      *  greeting that once confirmed the seeded name is
      *  removed with the rest of the chat surfacing —
      *  Appearance build, owner order 2026-11-24 13:56 EST.) */
-    val DOORS: List<String> = listOf(DOOR_AGENTMAIL, DOOR_NOTIFICATIONS, DOOR_APPEARANCE)
+    val DOORS: List<String> = listOf(DOOR_NOTIFICATIONS, DOOR_APPEARANCE)
 
     const val PENDING = "pending"
     const val PRESENTED = "presented"
@@ -249,8 +252,6 @@ object NovaFirstRun {
      * the ones reality has already completed. The only writer
      * besides explicit [record] calls, and it writes DONE only
      * from a checkable fact:
-     *  - agentmail: [NovaSettingsEmail.isConnected] — key saved
-     *    AND verified against AgentMail;
      *  - notifications: the POST_NOTIFICATIONS permission is
      *    granted, or notifications are switched off in settings
      *    (either is a made choice);
@@ -261,7 +262,6 @@ object NovaFirstRun {
             if (doorState(settings, door) in TERMINAL) continue
             val done = try {
                 when (door) {
-                    DOOR_AGENTMAIL -> NovaSettingsEmail.isConnected()
                     DOOR_NOTIFICATIONS ->
                         !settings.optBoolean("notifications", true) ||
                             android.os.Build.VERSION.SDK_INT < 33 ||
@@ -294,8 +294,8 @@ object NovaFirstRun {
      * Appearance build (owner order 2026-11-24 13:56 EST):
      * this entry used to open a dedicated setup chat in the
      * active position, post a welcome, name beats and a
-     * walk-through per door, and fire the AgentMail connect
-     * card into that chat. All of that surfacing is REMOVED —
+     * walk-through per door, and fire a connect card
+     * into that chat. All of that surfacing is REMOVED —
      * nothing is created, posted or switched here any more;
      * he just starts talking in a regular chat, and setup
      * completes silently as the doors' own Settings pages and

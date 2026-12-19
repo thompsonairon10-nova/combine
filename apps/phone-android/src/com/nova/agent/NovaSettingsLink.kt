@@ -8,7 +8,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsLink — vc102 / v15.5.15: the Settings ›
  * Connection page. The standing switch for her connection to
- * the owner's computer, cloned from NovaSettingsEmail's page
+ * the owner's computer, cloned from the connect doors' page
  * shape: a held status line every surface agrees on (through
  * NovaLink's one status seam), a check he can trigger, and
  * the pairing door.

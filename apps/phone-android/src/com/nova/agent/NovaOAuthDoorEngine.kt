@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * NovaOAuthDoorEngine — vc206 (Section C): the shared glue
- * for the OAuth connector doors, in the AgentMail pattern
+ * for the OAuth connector doors, in the connect-door pattern
  * the shipped doors (NovaSettingsGithub / NovaSettingsSpotify)
  * established. Each vc206 OAuth door (YouTube, X, LinkedIn —
  * the Gmail / Google Calendar / Google Drive doors were

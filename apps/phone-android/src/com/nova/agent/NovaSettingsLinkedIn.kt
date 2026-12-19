@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * NovaSettingsLinkedIn — vc206 (Section C): the LinkedIn
- * door, in the AgentMail pattern over the shared platform.
+ * door, in the connect-door pattern over the shared platform.
  *
  * LinkedIn's developer road is a CONFIDENTIAL-client OAuth
  * road: the token exchange requires the client_secret of

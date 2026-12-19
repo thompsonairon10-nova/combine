@@ -24,7 +24,7 @@ package com.nova.agent
  * Dropbox, Zoom) never called the mark functions at all:
  * their cards sat in "connecting" dress until a settled
  * re-render quietly swapped in the muted line. The
- * AgentMail card carried the same shape in its own file.
+ * The connect card carried the same shape in its own file.
  * The card faded; the chat never heard the verdict.
  *
  * THE SEAM: every connect completion and every finished

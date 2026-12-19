@@ -149,7 +149,7 @@ object NovaWallMechanics {
         Blocker("whisper-not-ready", "Whisper ear not ready", "NovaTurnWall kind whisper-not-ready — canned reportFor line, never pivots; program road: NovaMainActivity dictation / NovaVoiceStack hear leg"),
         Blocker("export-failed", "Export failed", "NovaTurnWall kind export-failed — canned reportFor line, never pivots; program road: NovaExportAll"),
         Blocker("auto-reply-failed", "Auto-reply didn't send", "NovaTurnWall kind auto-reply-failed — canned reportFor line, never pivots; program road: NovaAutoReply runDecision"),
-        Blocker("mail-not-sent", "Mail didn't send", "NovaTurnWall kind mail-not-sent — canned reportFor line, never pivots; program road: NovaMail send seam (sign-in code + support mail)"),
+        Blocker("mail-not-sent", "Mail didn't send", "NovaTurnWall kind mail-not-sent — canned reportFor line, never pivots; program road: the former mail send seam (sign-in code + support mail)"),
         Blocker("job-not-run", "Scheduled job didn't run", "NovaTurnWall kind job-not-run — canned reportFor line, never pivots; program road: NovaCron arm / missed / start-refused"),
         Blocker("reminder-not-shown", "Reminder didn't show", "NovaTurnWall kind reminder-not-shown — canned reportFor line, never pivots; program road: NovaReminderReceiver notify"),
         Blocker("browser-job-blocked", "Browser job blocked", "NovaTurnWall kind browser-job-blocked — canned reportFor line, never pivots; program road: NovaBrowserJob settle"),

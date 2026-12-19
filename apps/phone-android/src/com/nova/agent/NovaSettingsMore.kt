@@ -92,13 +92,6 @@ object NovaSettingsMore {
         NovaScreens.secondaryButton(act, inner, "Open Connectors") {
             act.show("connectors")
         }
-        // BUILD 94 (owner, 2026-11-28): AgentMail's section
-        // lives on the Connectors page now — the same page
-        // body that stood under the Email tab
-        // (NovaSettingsEmail.emailPage), same content, same
-        // behaviour, new home. The Email tab loses it.
-        NovaScreens.section(act, inner, "AgentMail")
-        NovaSettingsEmail.emailPage(act, inner, refresh)
         // SISTER SET Lane B (owner word 2026-11-29): his
         // editor for her MCP server list — the list NovaMcp
         // reads on every MCP call.
@@ -507,7 +500,7 @@ object NovaSettingsMore {
         "What happened:\n\n\n—\nBuild: Nova $versionName\nDevice: ${prof.optString("manufacturer", "UNREAD")} ${prof.optString("model", "UNREAD")} · Android SDK ${if (prof.optInt("sdkInt", 0) <= 0) "UNREAD" else prof.optInt("sdkInt", 0).toString()}"
 
     fun reportPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        NovaScreens.bodyText(act, inner, "Opens your mail app with a report started for you — the build and device facts are filled in, and you write what happened. Nothing is sent until you send it in the mail app. (Nova's own mailbox door is AgentMail, under Settings › Email; this report goes through your mail app so it comes from you.)")
+        NovaScreens.bodyText(act, inner, "Opens your mail app with a report started for you — the build and device facts are filled in, and you write what happened. Nothing is sent until you send it in the mail app. (this report goes through your mail app so it comes from you.)")
         NovaScreens.actionButton(act, inner, "Compose the report") {
             val prof = try { JSONObject(NovaDeviceProfile.profileJson(act)) } catch (e: Exception) { JSONObject() }
             val version = try {

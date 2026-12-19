@@ -3991,8 +3991,8 @@ object NovaChat {
         }
         if (extra != null) {
             // The rider keys ride THIS one merge, verbatim:
-            // every card rider — calendarCard, jobCard,
-            // agentMailCard and vc129's bookCard (the Book's
+            // every card rider — calendarCard, jobCard and
+            // vc129's bookCard (the Book's
             // reference rider, {card, customerId}, rendered
             // live from the store by NovaBookCard) — is stored
             // on the message exactly as its door posted it.
@@ -5120,7 +5120,7 @@ object NovaChat {
         //    meets the burn law if it carries a secret
         //    shape — correct behaviour). The capture machinery
         //    survives only for the kept service credentials
-        //    (AgentMail + the Wallet doors), opened by those
+        //    (the connector doors), opened by those
         //    doors' own pages, and the burn law's secure tab
         //    (vc80) stands unchanged for them.
         val trimmedText = text.trim()
@@ -9122,148 +9122,13 @@ object NovaChat {
                 }
                 out
             }
-            "email_list" -> {
-                // vc118: her mail tools (NovaMail) — dispatch
-                // in the messenger mould: step BEFORE the
-                // executor, settled from its honest failure
-                // leads. Icon "mail" (the steps layer's MAIL
-                // label, as the messenger branches use).
-                val step = NovaSteps.emit(
-                    "tool", "mail", "List your email", "",
-                    tell = "I'm listing the newest email in your AgentMail inbox now.",
-                    doing = "Listing your email"
-                )
-                val out = NovaMail.runEmailListTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email list failed")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
-            "email_read" -> {
-                val step = NovaSteps.emit(
-                    "tool", "mail", "Read an email", args.optString("message_id", ""),
-                    tell = "I'm reading that email in full now.",
-                    doing = "Reading that email"
-                )
-                val out = NovaMail.runEmailReadTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email read failed")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
-            "email_search" -> {
-                val query = args.optString("query", "")
-                val step = NovaSteps.emit(
-                    "tool", "mail", "Search your email", query,
-                    tell = "I'm searching your email for “$query” now.",
-                    doing = "Searching your email"
-                )
-                val out = NovaMail.runEmailSearchTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email search failed")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
-            "email_send" -> {
-                val step = NovaSteps.emit(
-                    "tool", "mail", "Send an email", args.optString("to", ""),
-                    tell = "I'm sending that email to ${args.optString("to", "")} now.",
-                    doing = "Sending that email"
-                )
-                val out = NovaMail.runEmailSendTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email not sent")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
-            "email_reply" -> {
-                val step = NovaSteps.emit(
-                    "tool", "mail", "Reply to an email", args.optString("message_id", ""),
-                    tell = "I'm replying to that email now.",
-                    doing = "Replying to that email"
-                )
-                val out = NovaMail.runEmailReplyTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email reply not sent") ||
-                    out.startsWith("Email not sent")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
-            "email_draft" -> {
-                val action = args.optString("action", "")
-                val step = NovaSteps.emit(
-                    "tool", "mail",
-                    when (action) {
-                        "create" -> "Create an email draft"
-                        "list" -> "List your email drafts"
-                        "get" -> "Read an email draft"
-                        "update" -> "Update an email draft"
-                        "delete" -> "Delete an email draft"
-                        "send" -> "Send an email draft"
-                        else -> "Use email drafts"
-                    },
-                    args.optString("draft_id", ""),
-                    tell = when (action) {
-                        "create" -> "I'm drafting that email on your AgentMail account now — it is not sent."
-                        "list" -> "I'm listing your email drafts now."
-                        "get" -> "I'm reading that email draft now."
-                        "update" -> "I'm updating that email draft now."
-                        "delete" -> "I'm deleting that email draft now."
-                        "send" -> "I'm sending that email draft now."
-                        else -> "I'm working on your email drafts now."
-                    },
-                    doing = when (action) {
-                        "create" -> "Creating an email draft"
-                        "list" -> "Listing your email drafts"
-                        "get" -> "Reading an email draft"
-                        "update" -> "Updating an email draft"
-                        "delete" -> "Deleting an email draft"
-                        "send" -> "Sending an email draft"
-                        else -> "Using email drafts"
-                    }
-                )
-                val out = NovaMail.runEmailDraftTool(args)
-                if (out.startsWith("Email is not connected") ||
-                    out.startsWith("Email not sent") ||
-                    out.startsWith("Email draft not created") ||
-                    out.startsWith("Email draft list failed") ||
-                    out.startsWith("Email draft failed") ||
-                    out.startsWith("Email draft not deleted") ||
-                    out.startsWith("Unknown email_draft action")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
-                } else {
-                    step.done()
-                }
-                out + NovaQuarantine.takeHeldNote("AgentMail")
-            }
             "book" -> {
                 // vc129 §6.1: the customer book's one tool —
                 // dispatch in the mail mould: step BEFORE the
                 // executor, settled from its honest failure
                 // leads (NovaBookTool's convention: a refusal
                 // or a clarifying ask leads with "Book: "; a
-                // book send's mail refusal keeps NovaMail's own
+                // book send's mail refusal keeps the former seam's own
                 // leads). The executor is NovaBookTool's; the
                 // chat id is the active chat's — the same
                 // source the roster worker code below reads
@@ -12300,27 +12165,6 @@ object NovaChat {
                 "notifications" -> allowed(setOf("recent", "search"), "notifications")
                 "sms" -> allowed(setOf("read_threads", "read_thread"), "sms")
                 "messenger" -> allowed(setOf("conversations", "read_thread", "unread"), "messenger")
-                // vc118: the mail read trio routes through;
-                // email_draft is allowed for its non-send
-                // actions only (the allowed() action filter);
-                // email_send / email_reply have NO branch —
-                // they fall to the named worker gate refusal
-                // below, as acting steps.
-                // APP-BUILD lane, D-4 — THE PINPOINT RULE at
-                // the worker gate: email is not a search stop
-                // for a job. Unless the job itself is a mail
-                // job (its text names mail), every email_*
-                // call from a worker meets the pinpoint
-                // refusal — a job's spec lives in its job text
-                // and its home in the vault, never in his mail.
-                "email_list" -> if (NovaAppBuild.workerMailAllowed(ctx.userText)) executeToolStepped(ctx, call)
-                    else refusal("email is not a search stop for this job (the pinpoint rule: pinpoint → the vault → create it there — a job's spec is never hunted through his mail).")
-                "email_read" -> if (NovaAppBuild.workerMailAllowed(ctx.userText)) executeToolStepped(ctx, call)
-                    else refusal("email is not a search stop for this job (the pinpoint rule: pinpoint → the vault → create it there — a job's spec is never hunted through his mail).")
-                "email_search" -> if (NovaAppBuild.workerMailAllowed(ctx.userText)) executeToolStepped(ctx, call)
-                    else refusal("email is not a search stop for this job (the pinpoint rule: pinpoint → the vault → create it there — a job's spec is never hunted through his mail).")
-                "email_draft" -> if (NovaAppBuild.workerMailAllowed(ctx.userText)) allowed(setOf("create", "list", "get", "update", "delete"), "email_draft")
-                    else refusal("email is not a search stop for this job (the pinpoint rule: pinpoint → the vault → create it there — a job's spec is never hunted through his mail).")
                 // vc94 Order 12: no "google_workspace" worker branch —
                 // the tool is removed with the Google connector.
                 "nova_calendar" -> allowed(setOf("list", "show"), "nova_calendar")

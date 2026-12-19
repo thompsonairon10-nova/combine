@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 /**
  * NovaSettingsSpotify — vc118-B Track C3: the Spotify door.
  *
- * The AgentMail pattern (NovaSettingsEmail) carried onto the
+ * The connect-door pattern carried onto the
  * connector platform (Track D §2 / Track E §3): a named door,
  * credentials in the vault as a versioned token record
  * (NovaConnectorDoor's codec), Connected claimed ONLY when
@@ -56,7 +56,7 @@ import java.util.concurrent.TimeUnit
  * page. Nothing here claims a revocation that did not happen.
  *
  * T1 dispatch contract: page(act, inner, refresh) — the
- * emailPage shape; the Connectors detail arm renders it
+ * former mail page shape; the Connectors detail arm renders it
  * inline (PATCHES.md packet).
  */
 object NovaSettingsSpotify {

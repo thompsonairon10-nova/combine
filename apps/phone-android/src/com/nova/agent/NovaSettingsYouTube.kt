@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * NovaSettingsYouTube — vc206 (Section C): the YouTube door,
- * in the AgentMail pattern over the shared platform
+ * in the connect-door pattern over the shared platform
  * (NovaConnectorDoor) and the vc206 OAuth door engine
  * (NovaOAuthDoorEngine). HER door to HIS YouTube account through Google's own API — no connection to any workshop or PC-side agent stands in this road.
  *

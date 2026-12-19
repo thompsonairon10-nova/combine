@@ -61,13 +61,13 @@ import java.security.SecureRandom
  * "public" and [rewrapIfBare] re-wraps it on the next store,
  * so the slot converges on the wrapper.
  *
- * Truth rule (the AgentMail rule, platform law): saving a
+ * Truth rule (the connect-door rule, platform law): saving a
  * credential connects NOTHING. Connected is claimed only
  * when Zoom itself answers GET /v2/users/me in [verify] and
  * names an identity; any verify failure clears the flag.
  *
  * T1 dispatch contract: NovaSettingsZoom.page(act, inner,
- * refresh) — same shape as NovaSettingsEmail.emailPage.
+ * refresh) — same shape as the other connect doors' pages.
  */
 object NovaSettingsZoom {
 

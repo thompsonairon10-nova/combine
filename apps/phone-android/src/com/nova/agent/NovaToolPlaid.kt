@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter
 /**
  * NovaToolPlaid — vc118-B Track C2: the plaid tool over the
  * Plaid door (NovaSettingsPlaid). One operation-enum tool,
- * in the NovaMail / NovaMessenger mould: schema builders +
+ * in the messenger mould: schema builders +
  * the run function + pure parsers/formatters.
  *
  * THE SURFACE (Track E §2.5, design §5.2): exactly 20
@@ -116,7 +116,7 @@ object NovaToolPlaid {
     const val PLAID_DESC =
         "Plaid — Finance, through your OWN Plaid developer account connected on the Plaid door. Plaid here reads accounts and moves NO money. operation is one of: accounts, balances, transactions_sync, transactions_get, recurring, auth, identity, liabilities, investments_holdings, investments_transactions, statements_list, item, institutions_search (reads), link_start, link_exchange, transactions_refresh, investments_refresh, statements_refresh, webhook_update, item_remove (actions). Item-scoped operations take an optional item (an item_id or institution name from a previous result; the first linked bank is the default). link_start returns a hosted link URL to open; after the bank flow finishes, link_exchange finishes the connection. item_remove asks first and removes the bank at Plaid."
 
-    // ================= schema builders (NovaMail idiom) =================
+    // ================= schema builders (the former mail idiom) =================
 
     private fun strOa(desc: String): JSONObject = NovaToolSchema.strOa(desc)
     private fun strG(): JSONObject = NovaToolSchema.strG()

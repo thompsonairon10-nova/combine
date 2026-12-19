@@ -62,7 +62,6 @@ object NovaConnectorTools {
         "instagram" to "Instagram",
         "facebook" to "Facebook",
         "messenger" to "Messenger",
-        "agentmail" to "AgentMail",
         "youtube" to "YouTube",
         "x" to "X",
         "tiktok" to "TikTok",

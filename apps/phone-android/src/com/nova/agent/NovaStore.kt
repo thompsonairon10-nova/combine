@@ -405,11 +405,9 @@ object NovaStore {
         // under the removed names stay in an existing store
         // exactly as they are, unread — never wiped.
         // vc80 (Settings & Setup): the restored pages' keys —
-        // OpenAI/Anthropic provider keys + models, the vault
-        // backing field for the vc80 slot (agentmail), the
-        // Appearance picks (Light/Dark only),
-        // the AgentMail door's verified state, and the first-run
-        // setup machine's state.
+        // OpenAI/Anthropic provider keys + models, the
+        // Appearance picks (Light/Dark only), and the
+        // first-run setup machine's state.
         // vc101: the one system's pick field (the system id
         // itself; the section serving a call is chosen per
         // call, never stored as the pick's model). vc118-A:
@@ -461,7 +459,7 @@ object NovaStore {
         // those names in an existing store stay exactly as
         // they are — a removal never wipes the owner's data;
         // the fields are simply never read or seeded again.
-        d.put("agentMailKey", ""); d.put("payPalKey", "")
+        d.put("payPalKey", "")
         // vc118-B (Track C0): the connector doors' fields —
         // the five vault backing fields, each door's verified
         // flag (set ONLY by its live verify) and the identity
@@ -477,7 +475,6 @@ object NovaStore {
         d.put("youtubeIdentity", ""); d.put("xIdentity", ""); d.put("linkedinIdentity", ""); d.put("slackIdentity", ""); d.put("notionIdentity", "")
         d.put("oauthPending", "")
         d.put("theme", "dark"); d.put("chatAccent", ""); d.put("avatarSize", 44)
-        d.put("agentmailVerified", false); d.put("agentmailAddr", ""); d.put("agentmailSetupDone", false)
         d.put("firstRunDone", false); d.put("firstRunState", "")
         d.put("tz", ""); d.put("character", ""); d.put("vibe", ""); d.put("avatarColor", "")
         // vc90 CHANGE 7 (owner order, 2026-11-18 20:57 EST):

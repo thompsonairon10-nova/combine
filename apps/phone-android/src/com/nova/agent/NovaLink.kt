@@ -34,7 +34,7 @@ import java.util.UUID
  * order of 2026-11-19 (the vc73 removal is history; see
  * assets/docs/product/link.md and product/connection.md).
  *
- * Modelled on the AgentMail door (NovaSettingsEmail): pure,
+ * Modelled on the connect doors: pure,
  * Android-free parsers up top (fixture-driven), a persisted
  * verified flag that ANY failure clears, and one
  * doorState()/statusText() seam every surface reads.

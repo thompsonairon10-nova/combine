@@ -7,7 +7,7 @@ import java.net.URLEncoder
 /**
  * NovaSettingsGithub — vc118-B Track C1: the GitHub door.
  *
- * The AgentMail pattern (NovaSettingsEmail), over the shared
+ * The connect-door pattern, over the shared
  * connector platform (NovaConnectorDoor): a named door, setup
  * in chat on the generic connector card, the credential in
  * her vault as ONE versioned token record, and Connected
@@ -37,7 +37,7 @@ import java.net.URLEncoder
  *      words and does not steer to fine-grained as the only
  *      road. The token is stored as the minimal token record
  *      ({"v":1,"at":…}) through the platform codec and
- *      verified live, exactly like the AgentMail key road.
+ *      verified live, like every connect door.
  *      [connectWithPat] is the one driver, mirroring
  *      connectWithKey.
  *
@@ -46,7 +46,7 @@ import java.net.URLEncoder
  * names "login"; the identity shown everywhere is that
  * login, from the response. [verify] writes the verified
  * flag + identity on success and CLEARS the flag on ANY
- * failure (the AgentMail rule) — a dead credential never
+ * failure (the connect-door rule) — a dead credential never
  * keeps a stale Connected face. Saving a credential connects
  * nothing.
  *

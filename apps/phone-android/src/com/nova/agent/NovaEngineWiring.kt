@@ -581,7 +581,7 @@ object NovaEngineWiring {
      *  reserved for calls that change state or execute work. */
     fun needsPlan(toolName: String): Boolean = toolName !in setOf(
         "web_search", "web_fetch", "read_file", "list_files", "search_files",
-        "nova_tabs", "skill_shelf", "email_list", "email_read", "email_search",
+        "nova_tabs", "skill_shelf",
         "contacts", "device_calendar", "notifications", "sms", "download_file"
     )
 

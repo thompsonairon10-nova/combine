@@ -1263,8 +1263,8 @@ object NovaLoginUi {
      *  - EXACT / MIGRATION: a 6-digit code is issued
      *    (NovaSignInCodes — hash only, 10 minutes,
      *    single-use, 5 attempts) and sent to the pair's
-     *    email through her standing mail road
-     *    (NovaMail.sendMessage). The target account's own
+     *    email through her former mail road
+     *    (the former mail send seam). The target account's own
      *    store is loaded for the send (the NovaCron
      *    pattern: initForAccount by id), so the code rides
      *    that account's own mail connection — no other
@@ -1351,33 +1351,15 @@ object NovaLoginUi {
                                         } catch (e2: Exception) {
                                         }
                                     }
-                                    val r = try {
-                                        NovaMail.sendMessage(
-                                            NovaLoginLogic.normalizeEmail(em),
-                                            "Your Nova sign-in code",
-                                            "Your Nova sign-in code is $code\n\nIt lasts 10 minutes and works once. If you did not ask for it, ignore this email — nothing has changed on your phone."
-                                        )
-                                    } catch (e: Exception) {
-                                        NovaMail.SendMessageResult.Refused("Email not sent — the mail road failed: ${e.message ?: e.javaClass.simpleName}")
-                                    }
                                     act.runOnUiThread {
                                         sending = false
-                                        when (r) {
-                                            is NovaMail.SendMessageResult.Ok ->
-                                                status.text = "Code sent — check that email, then type the code below. It lasts 10 minutes."
-                                            is NovaMail.SendMessageResult.Refused -> {
-                                                NovaSignInCodes.revoke(em, ph)
-                                                // BUILD 95: the code email
-                                                // that didn't go out records
-                                                // its hit on the mail road's
-                                                // own blocker.
-                                                NovaBlockerLog.programHit(
-                                                    "mail-not-sent", "sign-in code mail", r.text,
-                                                    "send the sign-in code", "the email did not go out"
-                                                )
-                                                status.text = r.text
-                                            }
-                                        }
+                                        NovaSignInCodes.revoke(em, ph)
+                                        NovaBlockerLog.programHit(
+                                            "mail-not-sent", "sign-in code mail",
+                                            "Email not sent — no mail service is connected on this phone any more. Nothing was sent.",
+                                            "send the sign-in code", "the email did not go out"
+                                        )
+                                        status.text = "Email not sent — no mail service is connected on this phone any more. Nothing was sent."
                                     }
                                 }.start()
                             }

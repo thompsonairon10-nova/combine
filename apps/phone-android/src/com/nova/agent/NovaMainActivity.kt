@@ -9036,7 +9036,7 @@ open class NovaMainActivity : Activity() {
      *  rebinds of untouched rows. */
     private val MESSAGE_ARRAY_RIDERS = arrayOf("episodes", "liveDiffs", "options")
     private val MESSAGE_OBJECT_RIDERS = arrayOf(
-        "agentMailCard", "attachment", "bookCard", "calendarCard",
+        "attachment", "bookCard", "calendarCard",
         "connectorCard", "deliver", "htmlCard", "installCard", "jobCard", "linksCard",
         // Build 33 leg C §EVERY-CARD: the unified card rider
         // {kind, payload} — the registry renders it, so it
@@ -9331,7 +9331,7 @@ open class NovaMainActivity : Activity() {
         val options = message.optJSONArray("options")
         if (options != null && options.length() > 0) return true
         return arrayOf(
-            "card", "installCard", "calendarCard", "jobCard", "agentMailCard",
+            "card", "installCard", "calendarCard", "jobCard",
             "connectorCard", "linksCard", "deliver", "htmlCard", "bookCard",
             "bookFlowCard", "attachment"
         ).any { key -> message.optJSONObject(key) != null }
@@ -11220,11 +11220,6 @@ open class NovaMainActivity : Activity() {
                 // the display's control surface in the thread.
                 val noteLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
                 if (noteLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, noteLiveDisplay)))
-                // vc88: the AgentMail connect card rides a note
-                // the same way (NovaAgentMailDoor.postCard — she
-                // drives setup in chat, owner 2026-11-18 13:35 EST).
-                val noteMail = m.optJSONObject("agentMailCard")
-                if (noteMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, noteMail)))
                 // vc129: a book card rides a note the same
                 // way — a reference rider, rendered live
                 // from the store at view time (design §3.2).
@@ -11603,10 +11598,6 @@ open class NovaMainActivity : Activity() {
                 // her own messages — same rider, same renderer.
                 val herJob = m.optJSONObject("jobCard")
                 if (herJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, herJob)))
-                // vc88: the AgentMail connect card can also ride
-                // one of her own messages — same rider, same renderer.
-                val herMail = m.optJSONObject("agentMailCard")
-                if (herMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, herMail)))
                 // vc129: a book card can also ride one of
                 // her own messages — same rider, same
                 // renderer.

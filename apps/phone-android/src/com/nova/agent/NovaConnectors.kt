@@ -9,18 +9,17 @@ import android.widget.ScrollView
  * NovaConnectors — the Connectors page, native: a search box,
  * Available / Connected tabs, and the connector list.
  *
- * vc94 Order 12 (owner, 2026-11-19): ALL connectors are
- * REMOVED except AgentMail — her one connection. The Gmail
- * bridge, the Google sign-in and its services (Calendar,
- * Drive, Sheets, Docs), Plaid, the GitHub token door, the
- * brain-provider key tiles (the brain keys themselves live
- * in Brain & keys and are untouched), the device-permission
- * tiles (the phone capabilities themselves are untouched),
- * and the whole no-door catalogue are gone from this file,
- * from the registry, and from their docs. What remains is
- * the page machinery and the single AgentMail tile, whose
- * door is the same NovaSettingsEmail page Settings › Email
- * dispatches to — one state, every surface.
+ * vc94 Order 12 (owner, 2026-11-19): the Gmail bridge, the
+ * Google sign-in and its services (Calendar, Drive, Sheets,
+ * Docs), Plaid, the GitHub token door, the brain-provider key
+ * tiles (the brain keys themselves live in Brain & keys and
+ * are untouched), the device-permission tiles (the phone
+ * capabilities themselves are untouched), and the whole
+ * no-door catalogue are gone from this file, from the
+ * registry, and from their docs. The mail connector was later
+ * REMOVED entire (owner order) — its tile, door and tools are
+ * gone with it. What remains is the page machinery and the
+ * connector tiles below, one state per door, every surface.
  *
  * Statuses are computed from what is actually saved or
  * granted on this phone — never dressed up.
@@ -56,21 +55,13 @@ object NovaConnectors {
     )
 
     val TILES: List<Tile> = listOf(
-        // vc80 (charter 11g): AgentMail — the connect door lives
-        // on Settings › Email (NovaSettingsEmail); this tile's
-        // state is that door's live state (key saved AND
-        // verified against AgentMail), never a constant.
-        // vc88: the tile reads the ONE state seam
-        // (NovaSettingsEmail.doorState) like the chat card and
-        // the Settings page — one state, three surfaces.
-        // vc94 Order 12 held this the ONLY tile until vc118-B;
-        // the eight below are NEW doors in the AgentMail
-        // pattern (design §4.2), not resurrections of the
-        // removed code. Group order is render order: Featured
-        // (AgentMail alone), Accounts, Social. Every tile's
-        // lambdas delegate to its door's seam — the tile
-        // holds no truth of its own.
-        Tile("agentmail", "AgentMail", "Featured", "agentmail.md", { NovaSettingsEmail.doorState() == "CONNECTED" }, { NovaSettingsEmail.statusText() }, { NovaSettingsEmail.disconnect() }),
+        // The mail tile was REMOVED entire (owner order) with
+        // its door. The tiles below are the standing doors —
+        // NEW doors in the connect-door pattern (design §4.2),
+        // not resurrections of removed code. Group order is
+        // render order: Accounts, Social, Business. Every
+        // tile's lambdas delegate to its door's seam — the
+        // tile holds no truth of its own.
         Tile("github", "GitHub", "Accounts", "github.md", { NovaSettingsGithub.doorState() == "CONNECTED" }, { NovaSettingsGithub.statusText() }, { NovaSettingsGithub.disconnect() }),
         Tile("plaid", "Plaid", "Accounts", "plaid.md", { NovaSettingsPlaid.doorState() == "CONNECTED" }, { NovaSettingsPlaid.statusText() }, { NovaSettingsPlaid.disconnect() }),
         Tile("spotify", "Spotify", "Accounts", "spotify.md", { NovaSettingsSpotify.doorState() == "CONNECTED" }, { NovaSettingsSpotify.statusText() }, { NovaSettingsSpotify.disconnect() }),
@@ -106,7 +97,6 @@ object NovaConnectors {
     /** Plain-words descriptions — what connecting lets Nova
      *  do, worded as capability. */
     val DESCRIPTIONS: Map<String, String> = mapOf(
-        "agentmail" to "Nova's own AgentMail mailbox — one key, verified live",
         "github" to "Your GitHub — repositories, issues, pull requests, gists and files, read and written as you",
         "plaid" to "Your bank accounts through your own Plaid developer account — balances and transactions; Plaid moves no money here",
         "spotify" to "Your Spotify — playback, playlists, your library and search",
@@ -128,7 +118,6 @@ object NovaConnectors {
      *  service's initial — Nova's icon language for this page.
      *  No real brand logos are fetched or embedded (F-P). */
     val TILE_COLORS: Map<String, Int> = mapOf(
-        "agentmail" to android.graphics.Color.rgb(11, 110, 99),
         "github" to android.graphics.Color.rgb(36, 41, 47),
         "plaid" to android.graphics.Color.rgb(31, 41, 55),
         "spotify" to android.graphics.Color.rgb(29, 185, 84),
@@ -426,15 +415,6 @@ object NovaConnectors {
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, t.status(act))
         when (t.id) {
-            "agentmail" -> {
-                // vc80 (charter 11g): the AgentMail door itself,
-                // rendered inline — the same NovaSettingsEmail
-                // page Settings › Email dispatches to, so the
-                // tile and the settings page can never disagree
-                // about the state or the flow. Refresh re-shows
-                // this detail page.
-                NovaSettingsEmail.emailPage(act, inner) { act.show("connector", t.id) }
-            }
             // vc118-B (Track C0): the eight doors render inline
             // the same way — each door's own page, the one
             // standing-switch render for its state.
@@ -463,10 +443,9 @@ object NovaConnectors {
         }
         // vc118-B (Track C0): Revoke is general — it shows for
         // every CONNECTED tile that carries a disconnect
-        // lambda (AgentMail + the five API doors), and calls
-        // the tile's ONE disconnect function. The journal line
-        // that fired for AgentMail fires for all six from
-        // here, unchanged.
+        // lambda, and calls the tile's ONE disconnect
+        // function. The journal line fires for every door
+        // from here, unchanged.
         if (t.connected(act) && t.disconnect != null) {
             NovaScreens.section(act, inner, "Revoke")
             NovaScreens.dangerButton(act, inner, "Revoke (remove the saved credential)") {

@@ -11,7 +11,8 @@ import java.security.SecureRandom
  * — his settled word after the texting question ("Well it
  * will send a code to the email"). No SMS machinery exists
  * or is built: the code rides her standing mail road
- * (NovaMail.sendMessage, the AgentMail send seam) to the
+ * (the former mail send seam — removed with the mail service;
+ * the sign-in send now refuses honestly) to the
  * pair's email address.
  *
  * THE BOOK: outstanding codes live in ONE JSONObject, keyed

@@ -12,8 +12,8 @@ import org.json.JSONObject
 /**
  * NovaConnectorCard — vc118-B Track C0: the ONE generic
  * chat setup card for the eight connectors (track-d §2.1
- * card ruling). AgentMail's card (NovaAgentMailCard) is
- * untouched — its sign-up path is real specificity the
+ * card ruling). The former mail card is gone entirely —
+ * its sign-up path was real specificity the
  * other doors do not have. This card is driven by a
  * per-connector [CardSpec] assembled from the eight doors'
  * own spec vals: title, subtitle, step copy, the masked
@@ -21,7 +21,7 @@ import org.json.JSONObject
  * none), and the door's own connect action. The card holds
  * NO truth of its own: settled cards and every phase read
  * the door's live doorState()/statusText() through the
- * spec, never a frozen claim — the NovaAgentMailDoor
+ * spec, never a frozen claim — the connect-door
  * discipline, generalised.
  *
  * Session in memory only; field drafts live only in this
@@ -74,8 +74,7 @@ object NovaConnectorCard {
 
     /** The spec table, assembled from the eight doors' own
      *  spec vals — one entry per connector the generic card
-     *  serves (AgentMail is NOT here; it keeps its own
-     *  card). Assembled on first read so a door's spec val
+     *  serves. Assembled on first read so a door's spec val
      *  is only touched when the card machinery runs. */
     val SPECS: Map<String, CardSpec> by lazy {
         linkedMapOf(
@@ -126,7 +125,7 @@ object NovaConnectorCard {
      *  (after the values are handed to the door). */
     val drafts: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
 
-    // ---------- pending-card registry (NovaAgentMailDoor idiom) ----------
+    // ---------- pending-card registry (connect-door idiom) ----------
 
     const val PENDING_ID = "connector-setup"
 

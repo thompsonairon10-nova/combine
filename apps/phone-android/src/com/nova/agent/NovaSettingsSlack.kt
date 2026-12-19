@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * NovaSettingsSlack — vc206 (Section C): the Slack door, in
- * the AgentMail pattern (a pasted credential, verified live,
+ * the connect-door pattern (a pasted credential, verified live,
  * Connected only when the service itself names the account).
  *
  * Slack's developer road for a personal connection is an

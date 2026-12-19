@@ -104,7 +104,7 @@ object NovaQuarantine {
         val recordUnwrapKeys: List<String> = emptyList(),
         /** For a STATE payload whose subject check is
          *  required: the sub-objects the subject may stand in
-         *  (AgentMail wraps a message under "message"/"data"). */
+         *  (a wrapped message may stand under "message"/"data"). */
         val stateUnwrapKeys: List<String> = emptyList()
     )
 

@@ -25,7 +25,7 @@ import java.util.Locale
  * RESULT CONVENTION (the dispatch branch settles its step
  * from it): a refusal or a clarifying ask leads with
  * "Book: " — EXCEPT a book send's mail refusal, which is
- * NovaMail's own refusal text verbatim (the refusal IS the
+ * the former seam's own refusal text verbatim (the refusal IS the
  * result, §4.2). A landed operation never leads with
  * "Book: ".
  *
@@ -431,21 +431,9 @@ object NovaBookTool {
             body = args.optString("text", "").trim()
             if (body.isEmpty()) return "Book: a follow-up needs its text — there is nothing to send. Nothing was sent."
         }
-        // The seam carries the caps and the gate inside it
-        // (NovaMail.sendMessage) — never bypassed from here.
-        return when (val r = NovaMail.sendMessage(email, subject, body)) {
-            is NovaMail.SendMessageResult.Refused -> r.text
-            is NovaMail.SendMessageResult.Ok -> {
-                NovaBook.fileEmailOut(customer, subject, r.messageId, r.threadId, quoteNo)
-                if (isQuote && deal != null && quoteNo != null) {
-                    NovaBook.setQuoteNo(customer.optString("id", ""), deal.optString("id", ""), quoteNo)
-                }
-                NovaBookDoor.postCard(chatId, "record", customer.optString("id", ""))
-                val quotePhrase = if (quoteNo != null) " Quote $quoteNo." else ""
-                val idPhrase = if (r.messageId.isNotEmpty()) " AgentMail named it message ${r.messageId}." else ""
-                "Email sent to ${displayName(customer)} at $email — subject \"$subject\".$quotePhrase$idPhrase It is filed on the record as an email_out entry, and the record card is posted in chat."
-            }
-        }
+        // The former send seam now refuses honestly — the
+        // refusal is never bypassed from here.
+        return "Email not sent — no mail service is connected on this phone any more. Nothing was sent."
     }
 
     private fun quiet(chatId: String): String {

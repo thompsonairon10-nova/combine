@@ -992,8 +992,8 @@ class NovaPhoneTermBridge(
         return NovaSettings.assistantState(sdk, roleAvailable, roleHeld)
     }
 
-    /** Group B: Appearance, Providers API, Logs, Connectors,
-     *  AgentMail — each read through its page's own seams. */
+    /** Group B: Appearance, Providers API, Logs, Connectors —
+     *  each read through its page's own seams. */
     private fun groupBPayload(act: Activity, acct: JSONObject?): JSONObject {
         val out = JSONObject()
 
@@ -1031,15 +1031,6 @@ class NovaPhoneTermBridge(
         out.put("providers", providersPayload(act))
         out.put("logs", logsPayload(act))
         out.put("connectors", connectorsPayload())
-        out.put("agentmail", JSONObject()
-            .put("state", try { NovaSettingsEmail.doorState() }
-                catch (e: Exception) { "NOT_CONNECTED" })
-            .put("address", try { NovaSettingsEmail.verifiedAddress() }
-                catch (e: Exception) { "" })
-            .put("statusText", try { NovaSettingsEmail.statusText() }
-                catch (e: Exception) { "" })
-            .put("keySaved", try { NovaSettingsEmail.keySaved() }
-                catch (e: Exception) { false }))
         return out
     }
 
@@ -1422,7 +1413,6 @@ class NovaPhoneTermBridge(
 
     private fun connectorDoorState(id: String): String = try {
         when (id) {
-            "agentmail" -> NovaSettingsEmail.doorState()
             "github" -> NovaSettingsGithub.doorState()
             "plaid" -> NovaSettingsPlaid.doorState()
             "spotify" -> NovaSettingsSpotify.doorState()
@@ -1444,7 +1434,6 @@ class NovaPhoneTermBridge(
 
     private fun connectorStatus(id: String): String = try {
         when (id) {
-            "agentmail" -> NovaSettingsEmail.statusText()
             "github" -> NovaSettingsGithub.statusText()
             "plaid" -> NovaSettingsPlaid.statusText()
             "spotify" -> NovaSettingsSpotify.statusText()
@@ -1466,7 +1455,6 @@ class NovaPhoneTermBridge(
 
     private fun connectorDisconnect(id: String): Boolean = try {
         when (id) {
-            "agentmail" -> NovaSettingsEmail.disconnect()
             "github" -> NovaSettingsGithub.disconnect()
             "plaid" -> NovaSettingsPlaid.disconnect()
             "spotify" -> NovaSettingsSpotify.disconnect()
@@ -2024,7 +2012,7 @@ class NovaPhoneTermBridge(
                     else err("no watchdog entry at that index")
                 }
 
-                // ---------- connectors / AgentMail ----------
+                // ---------- connectors ----------
                 "connectorOpen" -> {
                     // A disconnected connector's Connect door:
                     // its native detail page is where connecting
@@ -2048,40 +2036,6 @@ class NovaPhoneTermBridge(
                         ok(tile.name + " disconnected — the saved credential was removed")
                     else err(tile.name + " could not be disconnected")
                 }
-                "agentmailConnect" -> {
-                    // With a key in arg: connectWithKey (verifies
-                    // live; the key transits only into the vault
-                    // door). Without: the chat connect card, as
-                    // the Email page's Connect tap fires it.
-                    ensurePhoneChat()?.let { return err(it) }
-                    val key = argStr(arg, "key")
-                    if (key.isEmpty()) {
-                        NovaAgentMailDoor.postCard()
-                        ok("AgentMail setup card is in chat — enter the key on its masked field")
-                    } else {
-                        NovaSettingsEmail.connectWithKey(key) { result ->
-                            if (!result.ok) NovaChat.surfaceNote(
-                                "AgentMail did not connect: " + result.reason)
-                            pushLoad()
-                        }
-                        ok("checking the key with AgentMail…")
-                    }
-                }
-                "agentmailVerify" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    NovaSettingsEmail.verify { result ->
-                        if (!result.ok) NovaChat.surfaceNote(
-                            "AgentMail verification failed: " + result.reason)
-                        pushLoad()
-                    }
-                    ok("Checking with AgentMail…")
-                }
-                "agentmailDisconnect" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    NovaSettingsEmail.disconnect()
-                    ok("AgentMail disconnected — the saved key was removed from the vault.")
-                }
-
                 // ---------- MCP servers ----------
                 "mcpAdd" -> {
                     // JSON {name, url, token} — the editor's Add

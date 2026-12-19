@@ -10,7 +10,7 @@ import java.util.Calendar
 
 /**
  * NovaBookFlow — the Book's setup and add-a-customer
- * machines, run in chat (the AgentMail door's pattern: a
+ * machines, run in chat (the connect-door pattern: a
  * door holding phase state, rendering step rows on a card,
  * phases advanced by card taps and by chat answers alike).
  *
@@ -28,7 +28,7 @@ import java.util.Calendar
  * ruling 2026-11-21: her flows drive step to step with
  * cards, as her chat's own cards do): card taps and the
  * card's own field call [handleAnswer] directly (the
- * AgentMail card precedent). A typed chat message is
+ * connect-card precedent). A typed chat message is
  * NEVER consumed as a flow answer — [tryHandle], the
  * door hook in NovaChat.localRoute → NovaChatDoors,
  * claims only the flow's cancel family and releases it;
@@ -253,7 +253,7 @@ object NovaBookFlow {
 
     /** The card's visible steps for the live flow — each
      *  row is (label, state) with state done | live | todo,
-     *  the AgentMail stepRows shape. */
+     *  the connect-card stepRows shape. */
     fun stepRows(): List<Pair<String, String>> {
         val f = flow() ?: return emptyList()
         val kind = f.optString("kind")
@@ -370,7 +370,7 @@ object NovaBookFlow {
 
     /** Post the flow card into the flow's chat (a note
      *  carrying the bookFlowCard rider; the card renders
-     *  live from the store state, the AgentMail pattern). */
+     *  live from the store state, the connect-door pattern). */
     fun postFlowCard() {
         val f = flow() ?: return
         val lead = if (f.optString("kind") == "setup") {

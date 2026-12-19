@@ -1211,7 +1211,6 @@ object NovaBrains {
         "skill_shelf", "messenger", "sms", "call_phone", "contacts",
         "device_calendar", "notifications", "phone_settings", "apps",
         "device_files", "web_fetch", "web_search", "speak", "generate_image",
-        "email_list", "email_read", "email_search", "email_send", "email_reply", "email_draft",
         "edit_chat_message",
         // vc129 §6.1: "book" appended at the END — the shipped
         // order of the existing 25 names is untouched.
@@ -1408,7 +1407,6 @@ object NovaBrains {
             // fail-safe live read). No other seat changes.
             ToolSeat.PLANNING -> TOOL_CORE + setOf(
                 "nova_tabs", "skill_shelf", "nova_calendar", "contacts", "device_calendar", "notifications",
-                "email_list", "email_read", "email_search",
                 // PHONE HANDS (2026-11-21): the seat cure — her
                 // phone reach rides the chat seats from this
                 // build. Before it, phone_settings sat only on
@@ -1446,7 +1444,6 @@ object NovaBrains {
             ) + NovaConnectorTools.connectedToolNames()
             ToolSeat.WORKING -> TOOL_CORE + setOf(
                 "download_file", "nova_update", "nova_calendar", "nova_tabs", "skill_shelf", "contacts", "notifications", "sms", "generate_image",
-                "email_list", "email_read", "email_search", "email_send", "email_reply", "email_draft",
                 // PHONE HANDS (2026-11-21): the seat cure, as
                 // on PLANNING above.
                 "phone_settings", "phone_hands",
@@ -1467,13 +1464,9 @@ object NovaBrains {
                 "engines"
             ) + NovaConnectorTools.connectedToolNames()
             // vc118 Track B §2.4 named first cut, applied on the
-            // Phase 2 measurement (see workers/track-m/REPORT.md):
-            // email_draft is OFF the PHONE seat — the valve covers
-            // the reach. The other five mail tools ride.
             ToolSeat.PHONE -> setOf(
                 "web_search", "device_files", "speak", "edit_chat_message",
                 "phone_batch", "phone_settings", "phone_hands", "apps", "notifications", "contacts", "sms", "call_phone", "device_calendar",
-                "email_list", "email_read", "email_search", "email_send", "email_reply",
                 // vc129 §6.2: PHONE carries book explicitly —
                 // an automation round that files or reads the
                 // book obeys in-round.
@@ -1485,7 +1478,6 @@ object NovaBrains {
                 // self-drive build: a spoken "open the video tab
                 // and…" lands in-session.
                 "self_drive",
-                "email_list", "email_read", "email_search",
                 // vc129 §6.2: VOICE carries book explicitly —
                 // a spoken "log that call with Maria" lands in
                 // a voice session.
@@ -1495,7 +1487,6 @@ object NovaBrains {
             // local brain (see the ToolSeat note above).
             ToolSeat.WORKER -> setOf(
                 "contacts", "device_files", "device_calendar", "notifications", "sms", "messenger", "nova_calendar",
-                "email_list", "email_read", "email_search"
             )
         }
     }
@@ -1530,12 +1521,6 @@ object NovaBrains {
         "web_search" -> NovaWeb.toolOaWebSearch()
         "speak" -> NovaVoiceStack.toolOaSpeak()
         "generate_image" -> NovaImage.toolOaGenerateImage()
-        "email_list" -> NovaMail.toolOaEmailList()
-        "email_read" -> NovaMail.toolOaEmailRead()
-        "email_search" -> NovaMail.toolOaEmailSearch()
-        "email_send" -> NovaMail.toolOaEmailSend()
-        "email_reply" -> NovaMail.toolOaEmailReply()
-        "email_draft" -> NovaMail.toolOaEmailDraft()
         "edit_chat_message" -> NovaChatEdit.toolOaEditChatMessage()
         // vc129 §6.1: the book tool's declaration lives in
         // NovaBook, beside its record seams.
@@ -1612,12 +1597,6 @@ object NovaBrains {
         "web_search" -> NovaWeb.toolGWebSearch()
         "speak" -> NovaVoiceStack.toolGSpeak()
         "generate_image" -> NovaImage.toolGGenerateImage()
-        "email_list" -> NovaMail.toolGEmailList()
-        "email_read" -> NovaMail.toolGEmailRead()
-        "email_search" -> NovaMail.toolGEmailSearch()
-        "email_send" -> NovaMail.toolGEmailSend()
-        "email_reply" -> NovaMail.toolGEmailReply()
-        "email_draft" -> NovaMail.toolGEmailDraft()
         "edit_chat_message" -> NovaChatEdit.toolGEditChatMessage()
         "book" -> NovaBook.gBookTool()
         "github" -> NovaToolGithub.toolGGithub()
@@ -1684,12 +1663,6 @@ object NovaBrains {
         .put(NovaWeb.toolOaWebSearch())
         .put(NovaVoiceStack.toolOaSpeak())
         .put(NovaImage.toolOaGenerateImage())
-        .put(NovaMail.toolOaEmailList())
-        .put(NovaMail.toolOaEmailRead())
-        .put(NovaMail.toolOaEmailSearch())
-        .put(NovaMail.toolOaEmailSend())
-        .put(NovaMail.toolOaEmailReply())
-        .put(NovaMail.toolOaEmailDraft())
         .put(NovaChatEdit.toolOaEditChatMessage())
         .put(NovaBook.oaBookTool())
         .put(NovaToolGithub.toolOaGithub())
@@ -1775,12 +1748,6 @@ object NovaBrains {
         .put(NovaWeb.toolGWebSearch())
         .put(NovaVoiceStack.toolGSpeak())
         .put(NovaImage.toolGGenerateImage())
-        .put(NovaMail.toolGEmailList())
-        .put(NovaMail.toolGEmailRead())
-        .put(NovaMail.toolGEmailSearch())
-        .put(NovaMail.toolGEmailSend())
-        .put(NovaMail.toolGEmailReply())
-        .put(NovaMail.toolGEmailDraft())
         .put(NovaChatEdit.toolGEditChatMessage())
         .put(NovaBook.gBookTool())
         .put(NovaToolGithub.toolGGithub())

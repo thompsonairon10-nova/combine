@@ -365,7 +365,6 @@ object NovaAgentPerms {
      *  reporting back, the floor's own words. */
     private val READ_TOOLS: Set<String> = setOf(
         "web_search", "web_fetch",
-        "email_list", "email_read", "email_search",
         "contacts", "device_files",
         "speak", "nova.react_to_user_message",
         // SISTER SET Lane B (2026-11-29): the MCP client's
@@ -421,7 +420,6 @@ object NovaAgentPerms {
         "apps" to setOf("list", "info"),
         "phone_settings" to setOf("state"),
         "phone_hands" to setOf("read"),
-        "email_draft" to setOf("list", "get"),
         "messenger" to setOf("conversations", "read_thread", "unread"),
         "instagram" to setOf("profile", "post", "dm_inbox", "dm_thread", "notifications"),
         "facebook" to setOf("profile_posts", "feed", "post_comments", "notifications"),

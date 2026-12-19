@@ -9,7 +9,7 @@ import java.net.URLEncoder
 
 /**
  * NovaSettingsDropbox — vc118-B Track C4: the Dropbox door.
- * Set up like the AgentMail door (NovaSettingsEmail): a named
+ * Set up like the connect doors: a named
  * door object owning the vault slot, the settings keys, the
  * one state seam, a pure verify parser, the live verify, the
  * connect driver and disconnect — with the truth bespoke to
@@ -412,7 +412,7 @@ object NovaSettingsDropbox {
         }
     }
 
-    // ---------- the page (T1 dispatch shape, as emailPage) ----------
+    // ---------- the page (T1 dispatch shape, as the former mail page) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(

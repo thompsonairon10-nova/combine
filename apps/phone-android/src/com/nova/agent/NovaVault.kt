@@ -20,7 +20,7 @@ import org.json.JSONObject
  *
  * vc80 (Settings & Setup): six slots added by the Settings
  * restore — openai + anthropic (provider keys and provider
- * choice), agentmail (the Email connect door), and PayPal
+ * choice) and PayPal
  * (the sole Wallet credential). Same fail-closed
  * semantics throughout.
  *
@@ -73,7 +73,6 @@ object NovaVault {
         // googleandroid, gmailapp, googlemail, googlepass,
         // plaidclient, plaidsecret) stands unchanged in
         // effect: those names too fail closed.)
-        "agentmail" to "agentMailKey",
         // vc118-B (Track C0): the five connector slots — new
         // slots, new backing fields; the vc94-era values under
         // the dead fields stay unread (see the header note).
@@ -385,7 +384,6 @@ object NovaVault {
         // googleandroid, gmailapp, googlemail, googlepass,
         // plaidclient, plaidsecret) before them. Only the
         // kept service-credential slots carry labels now.
-        "agentmail" to "AgentMail",
         // vc118-B (Track C0): the connector slots' labels.
         "github" to "GitHub", "plaid" to "Plaid", "spotify" to "Spotify", "dropbox" to "Dropbox", "zoom" to "Zoom",
         "paypal" to "PayPal",

@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsInstagram — vc118-B (Track C6): the Instagram
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind:
+ * file, in the connect-door pattern's shape but NOT its kind:
  *
  *  - SLOT-LESS. Instagram's road on this phone is Nova driving
  *    the Instagram app itself (design §5.7, Track E §6.5) —

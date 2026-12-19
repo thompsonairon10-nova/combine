@@ -11,7 +11,7 @@ import java.time.temporal.ChronoUnit
 /**
  * NovaToolZoom — vc118-B Track C5: the `zoom` connector tool
  * (schema builders + executor) over the Zoom door
- * (NovaSettingsZoom), in the NovaMail / NovaMessenger mould.
+ * (NovaSettingsZoom), in the messenger mould.
  * One operation-enum tool for the whole surface (the
  * platform's per-connector shape): 8 read operations and
  * 5 write operations against https://api.zoom.us/v2, with
@@ -58,7 +58,7 @@ import java.time.temporal.ChronoUnit
  * "Unknown zoom operation").
  *
  * Test seam (null in production): [transportOverride]
- * replaces every API call, in the NovaMail idiom.
+ * replaces every API call, in the the former mail idiom.
  */
 object NovaToolZoom {
 
@@ -160,7 +160,7 @@ object NovaToolZoom {
 
     // ================= pure helpers =================
 
-    /** One URL path segment, percent-encoded (the NovaMail
+    /** One URL path segment, percent-encoded (the former mail
      *  quote(safe='') shape — a meeting UUID's slashes must
      *  not split the path). Pure. */
     fun encodeSegment(value: String): String =
@@ -347,8 +347,8 @@ object NovaToolZoom {
         }
     }
 
-    /** The HttpURLConnection Bearer shape (NovaSettingsEmail
-     *  .httpBearer's idiom) for the verbs the platform
+    /** The HttpURLConnection Bearer shape (the connect doors'
+     *  httpBearer idiom) for the verbs the platform
      *  transport does not name. Worker thread only. */
     private fun httpBearer(method: String, url: String, token: String, jsonBody: String?): Pair<Int, String> {
         val conn = URL(url).openConnection() as HttpURLConnection
@@ -423,7 +423,7 @@ object NovaToolZoom {
 
     /** Gate-first helper returning null on ALLOW, or the
      *  exact refusal result on any other verdict (the
-     *  NovaMail shape). */
+     *  the former mail shape). */
     private fun gateOrRefusal(label: String): String? {
         val verdict = try {
             NovaGate.awaitApproval("messages", label)

@@ -8,7 +8,7 @@ import org.json.JSONObject
  * into a named chat, the unknown-sender suggestion store,
  * and the mail check that runs when the Book opens.
  *
- * Cards post in the calendar / AgentMail doors' pattern: a
+ * Cards post in the calendar / connect doors' pattern: a
  * "note" message whose text is the plain fallback and
  * whose `bookCard` rider carries only the reference
  * ({card, customerId?}) — NovaBookCard shapes the card at
@@ -183,34 +183,6 @@ object NovaBookDoor {
         return name.ifEmpty { address }
     }
 
-    /**
-     * Store a suggestion for an unknown-sender mail item.
-     * Returns true only when a NEW waiting suggestion
-     * appeared — a message already suggested or dismissed
-     * adds nothing and returns false, and an item with no
-     * message id (nothing to dedupe on) is never stored.
-     * The address extraction is NovaBookMail's own seam.
-     */
-    fun addSuggestion(item: NovaMail.MailItem): Boolean {
-        if (item.messageId.isEmpty()) return false
-        if (isDismissed(item.messageId)) return false
-        if (suggestionByMessageId(item.messageId) != null) return false
-        val address = NovaBookMail.extractAddress(item.from) ?: ""
-        val row = JSONObject()
-            .put("id", novaNewId())
-            .put("messageId", item.messageId)
-            .put("threadId", item.threadId)
-            .put("from", item.from)
-            .put("fromAddress", address)
-            .put("fromName", extractSenderName(item.from, address))
-            .put("subject", item.subject)
-            .put("preview", item.preview)
-            .put("ts", System.currentTimeMillis())
-        NovaBook.suggestions().put(row)
-        NovaStore.saveNow()
-        fireBookChanged()
-        return true
-    }
 
     /**
      * Dismiss a suggestion by message id: the row is
@@ -313,46 +285,12 @@ object NovaBookDoor {
     // ---------- the Book-open mail check ----------
 
     /**
-     * The Book opening is one of the named looks at which
-     * inbound mail files itself. When mail is connected,
-     * ONE list call (limit 25) through NovaMail's seam;
-     * each item is classified by NovaBookMail: a File lands
-     * on its record through NovaBookMail.fileInbound, a
-     * Suggest becomes a stored suggestion (never a
-     * customer), an Ignore is left alone. When new
-     * suggestions appeared and there is an active chat, the
-     * ONE batched card posts there.
-     *
-     * Quiet on ANY failure: a failed check shows nothing,
-     * journals one line, and is never read as "no new
-     * mail". The fetch is a network call, so the check runs
-     * on its own thread.
+     * The Book-open mail check — DISABLED: the mail service was
+     * removed (owner order), so no inbox is fetched on Book
+     * open and no inbound mail files itself. Kept as a no-op
+     * so every caller stands unchanged.
      */
     fun checkMailOnOpen() {
-        Thread {
-            try {
-                if (NovaSettingsEmail.isConnected()) {
-                    val items = NovaMail.fetchInboxItems(25)
-                var newSuggestions = 0
-                for (item in items) {
-                    when (val c = NovaBookMail.classify(item)) {
-                        is NovaBookMail.Classify.File -> {
-                            val customer = NovaBook.customerById(c.customerId)
-                            if (customer != null) NovaBookMail.fileInbound(item, customer)
-                        }
-                        is NovaBookMail.Classify.Suggest ->
-                            if (addSuggestion(item)) newSuggestions++
-                        is NovaBookMail.Classify.Ignore -> Unit
-                    }
-                }
-                    if (newSuggestions > 0) {
-                        val chatId = activeChatId()
-                        if (chatId.isNotEmpty()) postPendingSuggestionCard(chatId)
-                    }
-                }
-            } catch (e: Exception) {
-                NovaJournal.write("book", "mail-check", "Book-open mail check failed quietly: ${e.message}")
-            }
-        }.start()
+        // No mail service is connected any more — nothing to check.
     }
 }

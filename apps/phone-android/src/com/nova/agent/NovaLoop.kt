@@ -219,7 +219,6 @@ object NovaLoop {
         "web_search", "web_fetch", // reading the web, incl. the sent link itself
         "device_files", // read actions only exist
         "contacts", // search / list only exist
-        "email_list", "email_read", "email_search",
         "download_file", // brings information back; it cannot install
         "speak", // a spoken answer is an answer
         // SISTER SET Lane B (2026-11-29): the MCP client's

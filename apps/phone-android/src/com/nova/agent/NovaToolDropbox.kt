@@ -9,7 +9,7 @@ import java.io.File
 /**
  * NovaToolDropbox — vc118-B Track C4: the dropbox tool, one
  * operation-enum tool over the Dropbox door
- * (NovaSettingsDropbox), in the NovaMessenger / NovaMail
+ * (NovaSettingsDropbox), in the messenger
  * mould. Operation census is Track E §4.4 exactly: 10 read /
  * 11 write, pinned by Vc118BDropboxFixture.
  *

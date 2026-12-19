@@ -573,7 +573,7 @@ object NovaSettingsPlaid {
         }
     )
 
-    // ---------- the page (emailPage's shape) ----------
+    // ---------- the page (the former mail page's shape) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(

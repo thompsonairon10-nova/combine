@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * NovaSettingsX — vc206 (Section C): the X door,
- * in the AgentMail pattern over the shared platform
+ * in the connect-door pattern over the shared platform
  * (NovaConnectorDoor) and the vc206 OAuth door engine
  * (NovaOAuthDoorEngine). HER door to HIS X account through X's own API (OAuth 2.0 with PKCE — the public-client road, no secret).
  *

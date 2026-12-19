@@ -43,7 +43,6 @@ import java.io.File
  *  - NovaSettingsLook.appearancePage      (Appearance)
  *  - NovaSettingsWallet.walletPage        (Wallet)
  *  - NovaSettingsWallet.credentialsPage   (Secure credentials)
- *  - NovaSettingsEmail.emailPage          (Email)
  *  - NovaSettingsPicker.pickerPage        (Providers API —
  *    vc118-A: the baked-keys picker page replacing the removed
  *    API-keys page in the same "keys" real estate)
@@ -159,7 +158,6 @@ object NovaSettings {
         "notifications" -> "Notifications"
         "appearance" -> "Appearance"
         "keys" -> "Providers API"
-        "email" -> "Email"
         "voices" -> "Voices"
         "memory" -> "Memory"
         "rollback" -> "Rollback"
@@ -437,11 +435,6 @@ object NovaSettings {
         "keys" -> {
             NovaBrains.barLabels(act).second.uppercase() to NovaScreens.PillTone.ON
         }
-        "email" -> when (NovaSettingsEmail.doorState()) {
-            "CONNECTED" -> "CONNECTED" to NovaScreens.PillTone.ON
-            "KEY_SAVED" -> "KEY SAVED" to NovaScreens.PillTone.INFO
-            else -> "NOT CONNECTED" to NovaScreens.PillTone.OFF
-        }
         // vc208 (audit fix 4): the "assistant" pill arm stood
         // here — indexPill is only ever called for CATEGORIES
         // keys and "assistant" is not one (the category was
@@ -517,10 +510,6 @@ object NovaSettings {
             "appearance" -> NovaSettingsLook.appearancePage(act, inner, refresh)
             "wallet" -> NovaSettingsWallet.walletPage(act, inner, refresh)
             "credentials" -> NovaSettingsWallet.credentialsPage(act, inner, refresh)
-            // BUILD 94: AgentMail's section moved to the
-            // Connectors page — the old Email route lands on
-            // its new home, never on a dead page.
-            "email" -> NovaSettingsMore.connectorsPage(act, inner, refresh)
             "keys" -> NovaSettingsPicker.pickerPage(act, inner, refresh)
             "voices" -> NovaSettingsVoices.voicesPage(act, inner, refresh)
             // THE CABINET BUILD (owner, 2026-11-24: everything

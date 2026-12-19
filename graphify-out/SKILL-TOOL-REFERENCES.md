@@ -20,9 +20,6 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/phone-android/assets/skills/creative/social-media-content-calendar/SKILL.md](../apps/phone-android/assets/skills/creative/social-media-content-calendar/SKILL.md) — `web_fetch`
 - [apps/phone-android/assets/skills/creative/system-atlas/SKILL.md](../apps/phone-android/assets/skills/creative/system-atlas/SKILL.md) — `shell`
 - [apps/phone-android/assets/skills/devops/sdlc-review/SKILL.md](../apps/phone-android/assets/skills/devops/sdlc-review/SKILL.md) — `shell`
-- [apps/phone-android/assets/skills/email/agentmail/SKILL.md](../apps/phone-android/assets/skills/email/agentmail/SKILL.md) — `shell`
-- [apps/phone-android/assets/skills/email/customer-outreach/SKILL.md](../apps/phone-android/assets/skills/email/customer-outreach/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
-- [apps/phone-android/assets/skills/email/email-inbox-triage/SKILL.md](../apps/phone-android/assets/skills/email/email-inbox-triage/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
 - [apps/phone-android/assets/skills/finance/3-statement-model/SKILL.md](../apps/phone-android/assets/skills/finance/3-statement-model/SKILL.md) — `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/finance/comps-analysis/SKILL.md](../apps/phone-android/assets/skills/finance/comps-analysis/SKILL.md) — `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/finance/dcf-model/SKILL.md](../apps/phone-android/assets/skills/finance/dcf-model/SKILL.md) — `web_fetch`, `web_search`
@@ -31,7 +28,6 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/phone-android/assets/skills/finance/stocks/SKILL.md](../apps/phone-android/assets/skills/finance/stocks/SKILL.md) — `shell`
 - [apps/phone-android/assets/skills/media/youtube-content/SKILL.md](../apps/phone-android/assets/skills/media/youtube-content/SKILL.md) — `shell`, `youtube`
 - [apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md](../apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md) — `shell`
-- [apps/phone-android/assets/skills/nova/accounts-and-mail/SKILL.md](../apps/phone-android/assets/skills/nova/accounts-and-mail/SKILL.md) — `email_draft`
 - [apps/phone-android/assets/skills/nova/intake/SKILL.md](../apps/phone-android/assets/skills/nova/intake/SKILL.md) — `shell`, `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/nova/phone-agent/SKILL.md](../apps/phone-android/assets/skills/nova/phone-agent/SKILL.md) — `phone_batch`, `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/nova/source-graph-documents/SKILL.md](../apps/phone-android/assets/skills/nova/source-graph-documents/SKILL.md) — `shell`

@@ -11,7 +11,7 @@ import java.util.Locale
 /**
  * NovaToolGithub — vc118-B Track C1: the github tool over
  * the GitHub door (NovaSettingsGithub). ONE tool, an
- * operation enum — the NovaMessenger / NovaMail mould, and
+ * operation enum — the messenger mould, and
  * Track D §2.3's ruled shape (per-operation tools are
  * arithmetically impossible against the seat budget).
  *
@@ -59,10 +59,10 @@ import java.util.Locale
  * STEPPING: this executor emits NO NovaSteps step itself —
  * stepping belongs to the dispatch branch in
  * NovaChat.executeTool, which emits the step BEFORE calling
- * [runGithubTool] (the NovaMail convention).
+ * [runGithubTool] (the the former mail convention).
  *
  * Test seam (null in production): [transportOverride]
- * replaces the HTTP call, in the NovaMail idiom.
+ * replaces the HTTP call, in the the former mail idiom.
  */
 object NovaToolGithub {
 
@@ -234,7 +234,7 @@ object NovaToolGithub {
     private fun encodeQuery(value: String): String = URLEncoder.encode(value, "UTF-8")
 
     /** A body at the cap, or cut at the cap with the marker
-     *  naming the full length (the NovaMail shape). Pure. */
+     *  naming the full length (the the former mail shape). Pure. */
     fun capBody(body: String): String =
         if (body.length > BODY_CAP)
             body.substring(0, BODY_CAP) + "\n[… truncated at 8,000 of ${body.length} chars — the rest is not in this result]"

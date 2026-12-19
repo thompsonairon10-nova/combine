@@ -14,14 +14,10 @@ import android.os.Build
  *  - the chat road: tell Nova in chat what's wrong and ask
  *    her to email Airon — she sends it herself.
  *
- * THE ROAD: her standing mail machinery — NovaMail
- * .sendMessage, the AgentMail send seam every send rides
- * (its preconditions, caps, gate and packet are inherited
- * inside it, never bypassed). The email is FROM her
- * mailbox road TO his address. When the road cannot serve
- * (mail not connected, her Linux down, the gate refusing),
- * the seam's own refusal text is the result — named
- * plainly by the calling surface, never covered over.
+ * THE ROAD: her standing mail machinery was REMOVED
+ * (owner order) — no mailbox is connected on this phone, so
+ * every send refuses honestly at this seam and the result
+ * text names it plainly, never covered over.
  *
  * The payload is PURE (host-fixture proven): the user's
  * words first, then the build line (versionName +
@@ -144,17 +140,7 @@ object NovaSupportMail {
                 description, versionName, versionCode,
                 deviceModel(), Build.VERSION.RELEASE ?: ""
             )
-            val result = try {
-                NovaMail.sendMessage(SUPPORT_ADDRESS, supportSubject(versionName), body)
-            } catch (e: Exception) {
-                NovaMail.SendMessageResult.Refused(
-                    "Email not sent — the mail road failed: ${e.message ?: e.javaClass.simpleName}"
-                )
-            }
-            val (ok, word) = when (result) {
-                is NovaMail.SendMessageResult.Ok -> true to ""
-                is NovaMail.SendMessageResult.Refused -> false to result.text
-            }
+            val (ok, word) = false to "Email not sent — no mail service is connected on this phone any more. Nothing was sent."
             try {
                 NovaJournal.logAction(
                     if (ok) "Support email sent to Airon" else "Support email could not be sent",

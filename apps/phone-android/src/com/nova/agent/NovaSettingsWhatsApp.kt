@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsWhatsApp — vc206 (Section C): the WhatsApp
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind —
+ * file, in the connect-door pattern's shape but NOT its kind —
  * the Instagram door's form (NovaSettingsInstagram), for the
  * same reason:
  *

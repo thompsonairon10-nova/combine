@@ -482,7 +482,7 @@ object NovaChatDoors {
     // machinery — provider keys are built in (NovaBakedKeys)
     // and are never entered anywhere. What survives is the
     // capture machinery for the KEPT service credentials
-    // (AgentMail + PayPal), opened by those doors'
+    // (the connector doors), opened by those doors'
     // own pages, plus the burn law's secure tab.
 
     /** A live /key capture: [slot] is the NovaVault slot the
@@ -571,7 +571,6 @@ object NovaChatDoors {
         // here for the removed connectors' arms — github,
         // googlepass, googleclient, googlesecret, plaidclient,
         // plaidsecret — which name nothing either, unchanged.)
-        "agentmail", "agentmail key" -> "agentmail"
         // The Wallet keeps only the PayPal credential slot.
         "paypal", "pay pal", "paypal key" -> "paypal"
         else -> null
@@ -579,7 +578,7 @@ object NovaChatDoors {
 
     /**
      * Open a key capture (called by the kept doors' pages —
-     * the PayPal Wallet door and the AgentMail door; vc118-A: the
+     * the PayPal Wallet door; vc118-A: the
      * /key slash dispatch that also called this is removed,
      * and provider args name nothing here any more): the
      * SECURE TAB rises in the
@@ -690,7 +689,7 @@ object NovaChatDoors {
             // A bare value: hold it in the label pending and
             // ask its service — the R-5 unlabelled flow.
             intakePending = IntakePending("label", "", value, "", System.currentTimeMillis(), 0)
-            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“AgentMail key”, “PayPal key”) or say “discard”, and I'll save it or drop it.")
+            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“PayPal key”) or say “discard”, and I'll save it or drop it.")
             return true
         }
         notes.add("That didn't look like a key, so nothing was saved. Open the secure entry again from its door when you're ready.")
@@ -946,7 +945,7 @@ object NovaChatDoors {
         }
         // kind == "label": anchored service answer or discard ONLY.
         val m = Regex(
-            """^\s*(google(?:\s*password)?|gmail(?:\s*password)?|github(?:\s*token)?|openrouter(?:\s*api\s*key)?|agentmail(?:\s*key)?|discard|forget it|not a (?:key|password|credential))\b""",
+            """^\s*(google(?:\s*password)?|gmail(?:\s*password)?|github(?:\s*token)?|openrouter(?:\s*api\s*key)?|discard|forget it|not a (?:key|password|credential))\b""",
             RegexOption.IGNORE_CASE
         ).find(t)
         if (m == null) {
@@ -984,7 +983,7 @@ object NovaChatDoors {
                     notes.add("Nothing was saved — my provider keys are built in, so there's no key slot for a provider key on this phone and nothing for you to enter. If that value is your own key, it lives with the provider, not with me.")
                 } else {
                     NovaJournal.logAction("Held credential labelled for a removed connector ($w); dropped unsaved", "done")
-                    notes.add("That service has no key slot on this phone any more — the GitHub and Google-account connectors were removed (AgentMail is my one connection), so nothing was saved.")
+                    notes.add("That service has no key slot on this phone any more — the GitHub and Google-account connectors were removed, so nothing was saved.")
                 }
             }
         }
@@ -1514,21 +1513,9 @@ object NovaChatDoors {
         // sent mid-flow reaches the brain and runs.
         if (NovaBookFlow.tryHandle(t)) return true
 
-        // vc88: AgentMail setup — she drives it in chat, on
-        // the connect card (owner, 2026-11-18 13:35 EST).
-        // Explicit setup phrases only; ordinary email talk
-        // falls through to the brain.
-        if (low == "agentmail" || low == "connect agentmail" || low == "set up agentmail" ||
-            low == "setup agentmail" || low == "connect email" || low == "set up email" ||
-            low == "setup email" || low == "connect my email" || low == "set up my email"
-        ) {
-            NovaAgentMailDoor.postCard()
-            NovaJournal.logAction("AgentMail connect card posted from chat", "done")
-            return true
-        }
 
         // vc118-B (Track C0): the eight connectors' setup —
-        // the same exact-phrase discipline as AgentMail's
+        // the same exact-phrase discipline as the removed mail door's
         // block above (a CLOSED set of whole-phrase matches;
         // ordinary talk about any of these services falls
         // through to the brain untouched — "connect
@@ -2205,7 +2192,7 @@ object NovaChatDoors {
     // toolOaGoogle / toolGGoogle / runGoogleTool are DELETED
     // with the Google connector (Gmail, Calendar, Drive,
     // Sheets, Docs). Her own calendar (NovaCalendarDoor) and
-    // her AgentMail mailbox are the surviving doors; mail and
+    // is the surviving door; mail and
     // calendar asks that named Google now fall through to the
     // backendNote honesty line.
 
@@ -2608,9 +2595,8 @@ object NovaChatDoors {
 
     private fun backendNote(t: String, low: String): String? {
         // vc94 Order 12: the Gmail/Google legs are rewritten to
-        // the one-connection truth — AgentMail is her only
-        // mailbox, and it is read on the Email page / through
-        // her mail skill, not through a Gmail door (there is
+        // the truth — no mailbox is connected on this phone,
+        // and mail is not read through a Gmail door (there is
         // none). The social leg's truth CHANGED in vc118-B:
         // Instagram, Facebook and Messenger have app-driving
         // doors under Connectors (see the re-ruled leg below);
@@ -2618,7 +2604,7 @@ object NovaChatDoors {
         if (low.contains("check my email") || low.contains("read my email") || low.contains("my inbox") || low.contains("unread emails") ||
             low.contains("gmail") || low.contains("google calendar") || low.contains("google drive")
         ) {
-            return "That account is not connected on this phone — the Gmail and Google connectors were removed, and I will not pretend to read an inbox I cannot reach. AgentMail is my one connection, and it lives under Settings › Email; Gmail and Google mail have no door on this phone any more."
+            return "That account is not connected on this phone — the Gmail and Google connectors were removed, and I will not pretend to read an inbox I cannot reach. No mail service is connected on this phone any more; Gmail and Google mail have no door on this phone."
         }
         // vc118-B (Track C6): the social leg is RE-RULED. The
         // Meta three have doors now (Connectors › Social —
@@ -6706,7 +6692,7 @@ object NovaChatDoors {
                         // says so plainly instead of resolving
                         // against a mail list that no longer
                         // exists. The words stay his to use.
-                        note("That reply was for an email, and the Gmail road it would have sent through was removed — AgentMail is my one mailbox now, under Settings › Email. Your words, kept as-is: “$words”.")
+                        note("That reply was for an email, and the Gmail road it would have sent through was removed — no mailbox is connected on this phone any more. Your words, kept as-is: “$words”.")
                     }
                     "call" -> {
                         note("Those words are yours to say on the call — there's no send for a phone call. Your script: “$words”. Say “call …” with the name and I'll place it.")

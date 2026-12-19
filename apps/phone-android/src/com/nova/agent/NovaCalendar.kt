@@ -20,7 +20,7 @@ import java.util.Locale
  * the array; NovaCalendarDoor owns every mutation).
  *
  * THE ENGINE VERDICT (fence record, vc83 Track B): the
- * candidate engine — her AgentMail inbox's API-managed
+ * candidate engine — the former mail inbox's API-managed
  * calendar — is REJECTED as the engine: it is server-hosted
  * (dead offline), owned by and deleted with an email inbox,
  * outside the account seal, and it has NO reminder

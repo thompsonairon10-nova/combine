@@ -27,7 +27,7 @@ object NovaActivityLedger {
             .replace(Regex("(?i)(password|api[_ -]?key|secret|token)\\s*[:=]\\s*[^\\s,;]+"), "$1=[redacted]")
         val category = when (name) {
             "nova_tabs", "browser_job", "web_fetch", "web_search" -> "tab"
-            "contacts", "messenger", "sms", "email_list", "email_read", "email_search", "email_send", "email_reply" -> "person"
+            "contacts", "messenger", "sms" -> "person"
             "apps", "phone_hands", "self_view", "shell" -> "app"
             else -> "tool"
         }

@@ -192,8 +192,7 @@ object NovaStepEngine {
         "generate_image" -> "image"
         "device_calendar", "nova_calendar" -> "calendar"
         "nova_tabs", "book", "skill_shelf" -> "book"
-        "email_list", "email_read", "email_search", "email_send",
-        "email_draft", "email_reply", "messenger", "sms" -> "mail"
+        "messenger", "sms" -> "mail"
         "call_phone" -> "call"
         "contacts", "notifications", "spotify" -> "phone"
         "phone_hands" -> "tap"

@@ -302,7 +302,7 @@ object NovaBookCardLines {
 }
 
 /**
- * The card renderer (the AgentMail / calendar card family
+ * The card renderer (the connect / calendar card family
  * chrome: a flatCard surface, NovaUi.text rows). The card
  * is shaped AT RENDER TIME from the live store through
  * NovaBookCardLines — the rider carries only the reference

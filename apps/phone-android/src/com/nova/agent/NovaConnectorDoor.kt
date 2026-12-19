@@ -16,10 +16,10 @@ import java.net.URLEncoder
  * about what "connected" means for a service. Each
  * connector's verify parser and verify call stay bespoke in
  * its own door file (NovaSettings<Name>), pure and
- * fixture-driven like NovaSettingsEmail.parseVerifyResponse.
+ * fixture-driven like the former mail door's parseVerifyResponse.
  *
  * The truth rule this scaffold exists to serve (the
- * AgentMail rule, generalised): a stored credential is
+ * connect-door rule, generalised): a stored credential is
  * KEY_SAVED, never CONNECTED, until the service itself
  * answers a live check. Failures carry plain reasons.
  */
@@ -55,7 +55,7 @@ object NovaConnectorDoor {
 
     /**
      * The ONE door-state derivation, identical logic to
-     * NovaSettingsEmail.doorState — moved here so there is
+     * the former mail door's doorState — moved here so there is
      * exactly one derivation in the shipped file for the
      * connector doors, not nine copies. Pure: callers pass
      * the two facts. Fail-closed: a verified flag without a
@@ -260,7 +260,7 @@ object NovaConnectorDoor {
 /**
  * ConnectorHttp — the synchronous transport every connector
  * call rides: HttpURLConnection in the tree's idiom (the
- * NovaSettingsEmail.httpBearer shape), 30 s timeouts,
+ * connect doors' httpBearer shape), 30 s timeouts,
  * worker-thread only. Credentials travel ONLY in the
  * Authorization header a caller passes as [bearer]; nothing
  * here logs anything, ever. [callCountForTests] counts every

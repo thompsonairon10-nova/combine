@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * ONE pending-card mechanism for ALL her cards, Muse-style.
  *
  * Every card family that genuinely waits on the owner —
- * approval asks (NovaGate), setup cards (NovaAgentMailDoor),
+ * approval asks (NovaGate), setup cards (the connect doors),
  * the secure tab (NovaChatDoors), job-card drafts
  * (NovaJobCards) — registers its waiting state HERE, in one
  * card-type-agnostic registry. The registry drives both of

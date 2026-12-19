@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsFacebook — vc118-B (Track C6): the Facebook
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind:
+ * file, in the connect-door pattern's shape but NOT its kind:
  *
  *  - SLOT-LESS. This build ships the DRIVING road only
  *    (design §5.7, Track E §6.5): Nova works Facebook by
