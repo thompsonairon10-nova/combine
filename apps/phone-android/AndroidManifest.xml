@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.248 (vc340): ADB link task acknowledgment and synchronized connection header. -->
+<!-- Nova Combine 15.5.249 (vc341): build parity APK. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="340"
-    android:versionName="15.5.248">
+    android:versionCode="341"
+    android:versionName="15.5.249">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
