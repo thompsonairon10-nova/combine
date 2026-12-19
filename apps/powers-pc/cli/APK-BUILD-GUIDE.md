@@ -1,198 +1,134 @@
-# APK Build Guide — Nova-Powers-CLI reference for combine
+# APK Build Guide — how Nova builds, and how vc341 herself is built
 
-**Source repo:** `/Users/aironthompson/combine` (linked as `projects/combine`)
-**Phone project:** `apps/phone-android/`
-**Package:** `com.nova.agent`
-**Version (vc324):** 15.5.232, versionCode 324
-**APK output:** `dist/<APP_NAME>.apk` (signed, per-app key)
+There are TWO roads. Never mix them.
 
----
-
-## 1. Build script
-
-The canonical pipeline is at:
-`/Users/aironthompson/combine/apps/phone-android/assets/apk-build.sh`
-
-It is a **no-Gradle, no-network** APK packaging pipeline with 9 steps:
-
-| Step | Role | Tool |
-|------|------|------|
-| 0 | stage (read marker + manifest, select platform jar, enforce shape/namespace gates) | shell |
-| 1 | compile resources | `aapt2 compile` |
-| 2 | link resources + manifest into unsigned.apk | `aapt2 link` |
-| 3 | Kotlin compile (only if `.kt` sources present) | `kotlinc` |
-| 4 | Java compile | `javac` |
-| 5 | dex (D8/R8) | `d8` via `com.android.tools.r8.D8` |
-| 6 | assemble (add classes*.dex into APK) | `jar uf` |
-| 7 | zipalign | `zipalign -f -P 16 4` |
-| 8 | sign | `apksigner sign` (or skip for `unsigned`/`test` modes) |
-| 9 | verify (apksigner verify, zipalign -c, aapt2 badging vs manifest) | `apksigner`, `zipalign`, `aapt2` |
-
-Success ends with `DONE exit=0` only after step 9 passes and badging matches the manifest read at step 0.
+- **Road A — apps Nova builds for the owner, on this phone.**
+  Scaffold project + the shipped no-Gradle pipeline
+  (`assets/apk-build.sh`). Per-app signing on the phone for built
+  apps (`$HOME/.nova-android/signing`), or `unsigned` / `test`
+  stamp modes. This road packages OTHER apps.
+- **Road B — Nova's own APK (e.g. vc341 / 15.5.249).**
+  The workshop road on the Mac. Nova prepares and shows her work
+  live; she never signs herself. The lineage signing key stays in
+  the workshop. A signed build of Nova comes only from there.
 
 ---
 
-## 2. Toolchain layout
+## Road B — Nova's own APK (vc341)
 
-Expected at `$APK_TOOLS_HOME` (default `$PREFIX/opt/android`, resolved through `$APK_TOOLS_BIN`):
+**Canonical source:** `~/nova/project/` (manifest:
+`com.nova.agent`, versionCode 341, versionName 15.5.249)
 
-```
-$APK_TOOLS_HOME/
-  bin/
-    aapt2      (must be executable)
-    aapt
-    zipalign   (must be executable)
-    adb        (ARM64 native pin, build-tools 37.0.0)
-    fastboot
-  lib/
-    d8.jar
-    apksigner.jar
-    core-lambda-stubs.jar
-  platforms/
-    android-34/android.jar   (default)
-    android-35/android.jar
-  kotlin/
-    lib/kotlin-compiler.jar   (JetBrains Kotlin 2.2.21)
-    lib/kotlin-stdlib.jar
-```
+**Build entry:** `~/nova/build.sh`
+- Refreshes generated knowledge first (graphify/document catalogs)
+  when run inside a git checkout.
+- Runs `tests/test_phone_terminal_history_contract.py` as a gate.
+- Toolchain: `$NOVA_TOOLCHAIN` (default
+  `~/workspace/nova-apk/toolchain`): jdk17, build-tools-extract
+  android-14 (aapt2), build-tools-35 android-15 (zipalign,
+  apksigner, d8), platform android-35, Kotlin 2.4.21, r8-9.1.57.jar
+  in the toolchain root.
+- Steps inside build.sh: resources → kotlinc (direct java
+  invocation, daemon off) → javac → d8 (minSdk from manifest) →
+  multi-dex packaging → zipalign `-P 16` → sign with build-tools-35
+  apksigner ONLY → post-build badging must equal the manifest.
+- Baked keys reach the build ONLY through the environment
+  (`NOVA_BAKED_KEY_*`, generated Kotlin source under `build-out/`
+  only, never the tree or a log). A build with no router key
+  injected FAILS — a keyless "baked" build never ships by accident.
+- Signing reads `NOVA_KEYSTORE` / `NOVA_KS_PASS` / `NOVA_KEY_PASS`
+  / `NOVA_KEY_ALIAS` from the environment. Lineage identity:
+  alias `nova-lineage`, certificate matches the installed lineage
+  (verify against `~/workshop/installed-218.apk`).
 
-Java tools (`java`, `javac`, `jar`, `keytool`) come from `$JAVA_HOME/bin` or PATH.
+**Sealed bake driver (the vc341 pattern):** `bake-vc341-run.py`
+in the repo root. It keeps every secret in-process only (vault
+decrypt in memory, pair-code inner secret decoded in memory),
+prints gate lines only (lengths, status, BUILD OK/FATAL), does
+the keytool signing preflight, runs `bash build.sh` in the
+foreground, then verifies badging (versionCode/versionName) and
+signer SHA-256 vs the installed-218 lineage reference. It ends
+HELD: `BUILD OK + install-pending-owner-OK` — no install, no
+launch, no pairing/token changes. OpenCode auto-seed is
+intentionally skipped in the vc341 pattern.
 
-Environment variables:
-- `APK_TOOLS_HOME` — Android tools root (default `$PREFIX/opt/android`)
-- `APK_TOOLS_BIN` — overrides `$APK_TOOLS_HOME/bin`
-- `JAVA_HOME` — JDK root
-- `APK_SIGNING_DIR` — signing key directory (default `$HOME/.nova-android/signing`)
-- `APK_ROAD` — `scaffold` (default) or `full`
-- `APK_OUT_MODE` — `perapp` (default), `unsigned`, or `test`
+**Manifest law:** `.NovaPowersPaneActivity` FIRST,
+`.NovaMainActivity` activity-alias AFTER it. Alias-first was the
+158/159 Samsung install refusal; fixed at 160, verified since.
 
----
+**Verify every build:** apksigner v2+v3 + cert, zipalign pass,
+aapt badging/launcher, alias-after-target, entry count, face
+seats MD5 identical + shipped face match, source bundle SHA =
+dex pin, all dex dexdump exit 0, size + MD5 reported. Live proof
+is the owner's install + PC Powers running; the workshop never
+claims it.
 
-## 3. Signing keys
+**Delivery:** signed APK → phone `/sdcard/Download/Nova-vc<NNN>-signed.apk`,
+SHA-256 compared local vs phone. Delivery and installation are
+separate: installation requires the owner's separate request and
+the device approval flow. Never overwrite unrelated files on a
+retry.
 
-Per-app signing key (never Nova's own signer, never in the payload):
+**"Show her work live" toggle (vc341, restored from vc332):**
+the under-composer toggle writes the one setting
+`NovaPhoneHands.LIVE_KEY` (`showWorkLive`); never-chosen defaults
+ON, an explicit choice is preserved. ON: the live steps rail
+stands in the chat while she works and the up-top doing-line
+stands down. OFF: no rail/working line in chat; the up-top
+doing-line runs alone. The settled record renders no step lines
+beside her messages (owner order 2026-12-13 stands).
 
-```
-$APK_SIGNING_DIR/   (default: $HOME/.nova-android/signing/)
-  nova-app.keystore     (alias: nova-app, DN: CN=Nova Built App, O=Nova, C=US)
-  ks.pass               (0600, two lines: storepass + keypass)
-  fingerprint.txt       (SHA-256 of the certificate)
-```
-
-**G-3 rule:** If exactly one of `nova-app.keystore` / `fingerprint.txt` exists, the build refuses to sign. The key must be verifiable against its fingerprint record.
-
-Release signing lineage: Harlem's held key (cert `88ab6132…aaed`), alias `nova-lineage`, pass with CR/LF stripped. Keys held in workshop; delete only on Harlem's word. Dev key never signs release.
-
-Test mode (`APK_OUT_MODE=test`): signs with `nova-test.keystore` (alias `nova-test`, DN `CN=Nova TEST stamp`), output `*-TEST-STAMP.apk`.
-
-Unsigned mode (`APK_OUT_MODE=unsigned`): no signing step; output `*-UNSIGNED.apk` for workshop hand-off.
-
----
-
-## 4. Project intake (scaffold road, default)
-
-The project dir must contain:
-- `nova-apk.project` — marker file with `name=<app name>` and optional `shape=`
-- `AndroidManifest.xml` — at project root
-
-Manifest must declare (all required, read by sed at step 0):
-- `package="..."`
-- `android:versionCode="..."`
-- `android:versionName="..."`
-- `android:minSdkVersion="..."`
-- `android:targetSdkVersion="..."`
-
-**Namespace gate (G-2, scaffold road only):** Package must be `com.nova.agent` or under `com.nova.built.*`. Anything else is refused by name.
-
-**Out-of-scope shape refusals (G-1):** Refused by name with the missing piece:
-- Jetpack Compose (`androidx.compose` detected)
-- AAR libraries (`.aar` files detected)
-- Native/JNI code (`jni/` dirs or `.so` files detected)
-- Annotation processing / kapt / Room / Hilt detected in Gradle files
+**Pre-build test:**
+`python3 tests/test_phone_terminal_history_contract.py`
+**Toggle contract test:**
+`python3 tests/test_show_work_live_toggle_contract.py`
 
 ---
 
-## 5. Full road (`APK_ROAD=full`)
+## Road A — apps Nova builds on the phone
 
-Env-gated addition. Intake takes ANY Android project:
-- Gradle app-module layout (`app/src/main/...`) or plain root layout
-- Staged into `build/apk-road-stage` (original never mutated; output lands in original project's `dist/`)
-- Values Gradle keeps out of the manifest (applicationId/namespace, versionCode, versionName, minSdk, targetSdk) read from module `build.gradle` into staged manifest
-- Namespace gate relaxes: any package allowed, including `com.nova.agent`
-- Platform jar: highest the kit carries at or below targetSdk
-- D8 dexes at project's own minSdk
-- Writes `dist/handoff-facts.txt`
-- Shape refusals (Compose/AAR/JNI/kapt) still stand
+**Pipeline:** `assets/apk-build.sh` — no Gradle, no network.
+Packages ONE scaffolded project (`nova-apk.project` marker +
+`AndroidManifest.xml`, framework Views/XML, Java and/or Kotlin,
+plain `.jar` libraries in `libs/`) into a signed, verified APK.
 
----
+9 steps: stage → aapt2 compile → aapt2 link → kotlinc (if `.kt`)
+→ javac → d8 → assemble (jar uf) → zipalign `-P 16` → sign →
+verify (apksigner, zipalign -c, aapt2 badging == manifest).
+Success ends `DONE exit=0` only after step 9 passes.
 
-## 6. Ports (for ADB / NovaLink)
+**Toolchain** (`$APK_TOOLS_HOME`, default `$PREFIX/opt/android`):
+`bin/{aapt2,aapt,zipalign,adb,fastboot}`,
+`lib/{d8.jar,apksigner.jar,core-lambda-stubs.jar}`,
+`platforms/android-{34,35}/android.jar`,
+`kotlin/lib/{kotlin-compiler.jar,kotlin-stdlib.jar}` (Kotlin
+2.2.21). Java from `$JAVA_HOME/bin` or PATH.
 
-| Port | Purpose |
-|------|---------|
-| 17655 | Nova stream server (envelope jobs PC → phone) |
-| 17656 | Powers terminal sync (phone pane ⇄ PC session) |
-| 17660 | Powers web UI (local) |
-| 17661 | Powers desktop UI (local) |
+**Signing (per-app, never Nova's own signer):**
+`$APK_SIGNING_DIR` (default `$HOME/.nova-android/signing`):
+`nova-app.keystore` (alias `nova-app`), `ks.pass` (0600, two
+lines), `fingerprint.txt`. G-3: keystore/fingerprint pair must
+stand together or the build refuses to sign.
 
-ADB TCP listener: port 5555. Connect: `adb connect <phone-tailnet-address>:5555`. Set `NOVA_ADB_SERIAL` for multi-device.
+**Modes:** `APK_OUT_MODE=perapp|unsigned|test` (default perapp);
+`APK_ROAD=scaffold|full`. Full road stages any Gradle/plain
+project into the pipeline layout under `build/apk-road-stage`
+(original untouched, output in `dist/`), reads Gradle-held
+values into the staged manifest, relaxes the namespace gate,
+writes `dist/handoff-facts.txt`.
 
----
+**Gates (both roads refuse by name):** Jetpack Compose, AAR
+libraries, native/JNI code, kapt/annotation processing. Scaffold
+road namespace gate: package must be `com.nova.agent` or under
+`com.nova.built.*`.
 
-## 7. Pre-build test
+**Ports:** 17655 stream server · 17656 terminal sync · 17660 web
+UI · 17661 desktop UI · ADB TCP 5555 (`NOVA_ADB_SERIAL` for
+multi-device). Leave pairing, tokens and connection settings
+untouched when diagnosing.
 
-```bash
-python3 apps/phone-android/tests/test_phone_terminal_history_contract.py
-```
+**After any source update or build:**
+`bash tools/refresh-repository-knowledge.sh` from the repo root.
 
-Run from `/Users/aironthompson/combine`. Source checks cover wiring; device tests cover rendering and reconnection.
-
----
-
-## 8. Build command
-
-From `/Users/aironthompson/combine`:
-
-```bash
-bash apps/phone-android/assets/apk-build.sh <project-dir>
-```
-
-Default project dir is `.` if omitted. For the phone project:
-
-```bash
-bash apps/phone-android/assets/apk-build.sh apps/phone-android
-```
-
-Output lands in `dist/` (cleaned at start of each run).
-
----
-
-## 9. Post-build verification
-
-Every build must pass:
-- `apksigner verify --verbose --print-certs <apk>`
-- `zipalign -c -P 16 -v 4 <apk>`
-- `aapt2 dump badging <apk>` — package, versionCode, versionName, minSdk, targetSdk must match manifest
-- SHA-256 of local APK must match phone copy (if delivered)
-
-Latest verified build (vc324): SHA-256 `eead17145541ce2fb2cda5bde5b4e1028cb165fca5d3027c4705f620ead9715d`, file `Nova-vc324-signed.apk`, copied to `/sdcard/Download/` on phone and Mac Downloads.
-
----
-
-## 10. Delivery
-
-Signed APK → phone `/sdcard/Download/Nova-vc<NNN>-signed.apk`. SHA-256 compared between local and phone. Installation requires a separate request + device approval flow. Never overwrite unrelated files during retry.
-
----
-
-## 11. After build
-
-Run from repo root:
-```bash
-bash tools/refresh-repository-knowledge.sh
-```
-Regenerates document index, generated code catalogs, text fallback bundle, and Graphify references.
-
----
-
-**This file is the complete reference. Nova-Powers-CLI does not need to ask the user for any of the above.**
+**This file is baked into Nova's phone catalog with the vc341
+build. Nova does not need to ask the owner for any of the above.**

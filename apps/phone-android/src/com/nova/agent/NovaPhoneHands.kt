@@ -511,9 +511,12 @@ object NovaPhoneHands {
     const val LIVE_KEY = "showWorkLive"
 
     fun savedLive(): Boolean = try {
-        NovaStore.root().optBoolean(LIVE_KEY, false)
+        // vc341 (owner's word): never-chosen reads ON — show her
+        // work live stands by default; an explicit choice is
+        // stored under LIVE_KEY and preserved exactly.
+        NovaStore.root().optBoolean(LIVE_KEY, true)
     } catch (t: Throwable) {
-        false
+        true
     }
 
     fun setSavedLive(on: Boolean) {

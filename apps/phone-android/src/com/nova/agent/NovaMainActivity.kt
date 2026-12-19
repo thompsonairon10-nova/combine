@@ -560,6 +560,18 @@ open class NovaMainActivity : Activity() {
      *  Activity-instance UI state like the record doors beside
      *  it. */
     private val railExpanded = HashSet<String>()
+    /** vc214 amendment §STEPS (restored in vc341 from the vc332
+     *  wiring, at the owner's word): the "Show her work live"
+     *  toggle row underneath the chat bar (the face-column row
+     *  built in buildFace below the composer bar), and the value
+     *  it currently shows — the chrome tick keeps the row true
+     *  when the same setting is flipped at its Settings home.
+     *  The row writes the ONE standing setting
+     *  (NovaPhoneHands.LIVE_KEY) through its standing door; the
+     *  self-drive manner switch is a different key and is never
+     *  merged with it. */
+    private var workLiveRow: LinearLayout? = null
+    private var workLiveShown: Boolean? = null
     /** vc215 §STEPS-VSCODE: the seat line's dropdown list
      *  (her router chain), built in the face column directly
      *  above the model bar; GONE unless the seat was tapped. */
@@ -4795,6 +4807,28 @@ open class NovaMainActivity : Activity() {
         composerLp.setMargins(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 10))
         column.addView(composerBar, composerLp)
 
+        // vc214 amendment §STEPS (restored in vc341 from the
+        // vc332 wiring, at the owner's word): THE TOGGLE
+        // UNDERNEATH THE CHAT BAR — the standing "Show her work
+        // live" switch takes its place in the face column
+        // directly under the composer bar, in the strip's own
+        // ground. It is the SAME switch as its Settings home
+        // (NovaScreens.switchRow over NovaPhoneHands.savedLive
+        // / setSavedLive — the one setting); the "Drive her app
+        // live" switch is a different key on a different road
+        // and is never merged with it. OFF folds the chat's
+        // steps rail away to just the doing-line (the job still
+        // runs); ON stands the rail in the chat while she works.
+        // refreshWorkLiveRow builds its switch; the chrome tick
+        // re-reads it when the setting moves elsewhere.
+        val wlRow = LinearLayout(this)
+        wlRow.orientation = LinearLayout.VERTICAL
+        wlRow.setBackgroundColor(NovaTheme.chatStripGround())
+        wlRow.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 1), NovaUi.dp(this, 16), NovaUi.dp(this, 7))
+        workLiveRow = wlRow
+        refreshWorkLiveRow()
+        column.addView(wlRow)
+
         // V14 L2: the bottom tab bar is REMOVED from the chat
         // shell entirely — no tab row is built or added here.
         // Tab navigation lives in the left panel's rows
@@ -5724,6 +5758,14 @@ open class NovaMainActivity : Activity() {
      * applyWindowInsetsToChrome).
      */
     private fun tickChrome() {
+        // vc214 amendment §STEPS (restored in vc341 from vc332):
+        // the under-composer toggle shows the ONE standing
+        // setting — when the same setting is flipped at its
+        // Settings home, this tick re-reads it and the row is
+        // rebuilt true.
+        if (workLiveShown != null && workLiveShown != NovaPhoneHands.savedLive()) {
+            refreshWorkLiveRow()
+        }
         // vc83 item 1: the foreground-marker heartbeat — while
         // the face is resumed, the marker file stays fresh
         // (rewritten at most every 20 s; the receiver believes
@@ -6041,7 +6083,7 @@ open class NovaMainActivity : Activity() {
             // zone down (and the chat rail up) on the flip.
             val show = NovaUnderLogo.shouldShow(
                 screen == "chat", logoUp, line.isNotEmpty()
-            ) && !overlayUp
+            ) && !overlayUp && !NovaPhoneHands.savedLive()
             if (!show) {
                 // The zone clears when zoneLine returns no
                 // line — no step running (Episode 60, build
@@ -9601,7 +9643,7 @@ open class NovaMainActivity : Activity() {
         // turn's message row (messageVersion folds the same
         // switch for episodes-carrying messages, so a flip
         // re-renders them).
-        val stepsVersion = if (turnLive) {
+        val stepsVersion = if (turnLive && NovaPhoneHands.savedLive()) {
             val eps = NovaSteps.episodes()
             if (eps.isEmpty()) {
                 0L
@@ -9656,11 +9698,15 @@ open class NovaMainActivity : Activity() {
             deviceProofVersion = NovaDeviceProofs.pending?.let {
                 it.summary.hashCode().toLong() * 31 + it.scope.hashCode()
             } ?: 0L,
-            turnLive = turnLive,
+            // vc216 §HOME-GATE (restored in vc341 from vc332):
+            // the live working line stands in the chat only
+            // while 'Show her work live' is ON; OFF, the up-top
+            // doing-line (gated !savedLive above) runs alone.
+            turnLive = turnLive && NovaPhoneHands.savedLive(),
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
-            stepsVersion = 0L,
+            stepsVersion = stepsVersion,
             showDiffs = false,
             historySummaryCount = historyCount,
             historySummary = historySummary,
@@ -12179,6 +12225,27 @@ open class NovaMainActivity : Activity() {
                     drop.addView(rowTv)
                 }
             }
+        }
+    }
+
+    /** vc214 amendment §STEPS (restored in vc341 from vc332):
+     *  (re)build the under-composer toggle's switch from the
+     *  standing setting — the Settings switch's own builder
+     *  (NovaScreens.switchRow) over the same read/write doors
+     *  (NovaPhoneHands.savedLive / setSavedLive), so the chat
+     *  toggle and the Settings switch can never disagree about
+     *  the one setting. A flip here re-renders the chat at
+     *  once: ON stands the rail (the STEPS item takes the
+     *  working slot), OFF folds it back to the working line. */
+    private fun refreshWorkLiveRow() {
+        val row = workLiveRow ?: return
+        row.removeAllViews()
+        val on = NovaPhoneHands.savedLive()
+        workLiveShown = on
+        NovaScreens.switchRow(this, row, "Show her work live", "", on) { newOn ->
+            NovaPhoneHands.setSavedLive(newOn)
+            refreshWorkLiveRow()
+            renderChatNow()
         }
     }
 
