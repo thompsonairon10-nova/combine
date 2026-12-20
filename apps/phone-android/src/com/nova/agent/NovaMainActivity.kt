@@ -1672,6 +1672,12 @@ open class NovaMainActivity : Activity() {
     // Keep a short, bounded per-session fingerprint window so duplicate mirror
     // lines stay hidden even when the server replays the same echo more than once.
     private val pcTermLocalEchoes = NovaTerminalEchoSuppressor()
+    private fun clearPcTermEchoState(session: String) {
+        pcTermLastFrame.remove(session)
+        pcTermLocalEchoes.clear(session)
+        pcTermAssistantEchoes.clear(session)
+    }
+
     private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
 
 
@@ -1766,8 +1772,7 @@ open class NovaMainActivity : Activity() {
         clearBtn.setOnClickListener {
             pcTermModel.clear()
             pcTermProgressIds.remove(pcTermSessionId)
-            pcTermLastFrame.remove(pcTermSessionId)
-            pcTermLocalEchoes.clear(pcTermSessionId)
+            clearPcTermEchoState(pcTermSessionId)
             pcTermOut?.text = ""
             pcTermBubbleState = NovaTerminalBubble.finish()
             updatePcTermStepBubble()
