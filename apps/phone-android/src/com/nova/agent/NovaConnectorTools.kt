@@ -97,6 +97,11 @@ object NovaConnectorTools {
      *  way — CONNECTED is the one word every door's seam
      *  answers. Each read is fail-safe. */
     fun connectedToolNames(): Set<String> {
+        // Connectors disconnected so NovaPhone uses ADB first.
+        return emptySet()
+    }
+
+    private fun _unusedConnectedToolNames(): Set<String> {
         connectedOverrideForTests?.let {
             return try {
                 it().intersect(CONNECTOR_TOOLS.toSet())
