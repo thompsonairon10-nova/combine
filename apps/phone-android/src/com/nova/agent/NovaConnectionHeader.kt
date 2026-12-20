@@ -141,7 +141,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
             for (y in 6..10 step 4) c.drawLine(7f,y.toFloat(),17f,y.toFloat(),pen)
             for (r in 5..13 step 4) {
                 pen.color = green
-                if (animate) pen.alpha = (165+90*kotlin.math.sin(phase*6.283f-r*.46f)).toInt()
+                pen.alpha = 255
                 c.drawArc(1f-r,-2f-r,1f+r,-2f+r,-64f,74f,false,pen)
             }
         }
