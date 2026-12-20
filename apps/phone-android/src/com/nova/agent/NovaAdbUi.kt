@@ -46,19 +46,79 @@ object NovaAdbUi {
         adb -s "${'$'}target" get-state 2>/dev/null | grep -qx device || exit 1
     """.trimIndent()
 
+    private fun recoveryPrefs(ctx: Context) =
+        ctx.getSharedPreferences("nova_adb_recovery", Context.MODE_PRIVATE)
+
+    fun repairEnabled(ctx: Context) = recoveryPrefs(ctx).getBoolean("enabled", false)
+
+    fun setRepairEnabled(ctx: Context, enabled: Boolean) {
+        recoveryPrefs(ctx).edit().putBoolean("enabled", enabled).remove("attempted").apply()
+        if (enabled) reconnectAsync(ctx, true)
+    }
+
+    // A timeout or policy error is not evidence of a closed listener.
+    private fun listener(): Int = try {
+        java.net.Socket().use {
+            it.connect(java.net.InetSocketAddress("127.0.0.1", 5555), 750)
+        }
+        1
+    } catch (e: java.net.ConnectException) {
+        if (e.message.orEmpty().contains("refused", true)) -1 else 0
+    } catch (_: java.io.IOException) { 0 }
+
+    private fun restoreListener(ctx: Context) {
+        if (!repairEnabled(ctx)) return
+        val prefs = recoveryPrefs(ctx)
+        when (listener()) {
+            1 -> { prefs.edit().remove("attempted").apply(); return }
+            0 -> return
+        }
+        if (prefs.getBoolean("attempted", false)) return
+        Thread.sleep(1200)
+        if (listener() != -1 || !repairEnabled(ctx)) return
+        // One attempt per outage, even across process death. Never use an emulator
+        // or remote serial, and never change pairing or Android debug permissions.
+        if (!prefs.edit().putBoolean("attempted", true).commit()) return
+        val script = selectPhone(false, false) + "\n" + """
+            case "${'$'}target" in
+              127.0.0.1:5555) exit 1 ;;
+              127.0.0.1:*) ;;
+              *) exit 1 ;;
+            esac
+            timeout 4 adb -s "${'$'}target" tcpip 5555 >/dev/null 2>&1 || exit 1
+        """.trimIndent()
+        if (!repairEnabled(ctx)) return
+        execute(ctx, script)
+        for (delay in listOf(1000L, 2500L)) {
+            Thread.sleep(delay)
+            if (!repairEnabled(ctx)) return
+            if (listener() == 1) {
+                val check = execute(ctx, """
+                    timeout 4 adb connect 127.0.0.1:5555 >/dev/null 2>&1 || exit 1
+                    adb -s 127.0.0.1:5555 get-state
+                """.trimIndent())
+                if (check?.lineSequence()?.any { it.trim() == "device" } == true) {
+                    prefs.edit().remove("attempted").apply()
+                    return
+                }
+            }
+        }
+        android.util.Log.w("NovaAdb", "Port 5555 recovery unverified. Automatic restart paused.")
+    }
+
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var lastCheck = -60000L
 
-    fun reconnectAsync(ctx: Context) {
+    fun reconnectAsync(ctx: Context, forceCheck: Boolean = false) {
         if (!checking.compareAndSet(false, true)) return
         val app = ctx.applicationContext
         kotlin.concurrent.thread(isDaemon = true, name = "NovaAdbReconnect") {
             try {
                 val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastCheck >= 60000L &&
+                if ((forceCheck || now - lastCheck >= 60000L) &&
                     NovaLinux.currentState(app) == NovaLinuxCore.BuilderState.READY) {
                     lastCheck = now
-                    connected(app)
+                    if (connected(app)) restoreListener(app)
                 }
             } catch (_: Exception) {
                 // ADB downtime must not interrupt NovaLink.
