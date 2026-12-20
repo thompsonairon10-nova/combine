@@ -240,6 +240,9 @@ object NovaSettings {
     // ---------- index ----------
 
     fun index(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        inner.addView(NovaConnectionHeader(act, act.theme.text), LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(act, 52)
+        ))
         // BUILD 94: entering Settings fresh re-collapses the
         // Permissions dropdowns — they open collapsed every
         // time a page is entered from here.

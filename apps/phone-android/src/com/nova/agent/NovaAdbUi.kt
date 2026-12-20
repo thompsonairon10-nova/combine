@@ -61,10 +61,46 @@ object NovaAdbUi {
         }
     }
 
-    private fun run(ctx: Context, command: String): String? {
+    // Poll without reconnecting. Only an explicit tap retries this handset.
+    fun headerState(ctx: Context, retry: Boolean): Int {
+        val script = """
+            rows=${'$'}(adb devices) || exit 1
+            ips="${localIps()}"
+            targets=${'$'}(printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'NR>1 && split(${'$'}1,a,":")==2 && a[2] ~ /^[0-9]+${'$'}/ && index(" " ips " "," " a[1] " ") && ${'$'}2=="device" {print ${'$'}1}')
+            case "${'$'}targets" in
+              "") ;;
+              *[!0-9.:]*) echo NOVA_MULTIPLE; exit 0 ;;
+              *) adb -s "${'$'}targets" get-state; exit ${'$'}? ;;
+            esac
+            ${if (retry) "true" else "false"} || exit 1
+            printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'split(${'$'}1,a,":")==2 && index(" " ips " "," " a[1] " ") && ${'$'}2=="unauthorized" {exit 1}' || exit 1
+            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${'$'}ips" '
+                    ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
+                    index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
+                    a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
+            case "${'$'}ports" in
+              "") target=127.0.0.1:5555 ;;
+              *[!0-9]*) echo NOVA_MULTIPLE; exit 0 ;;
+              *) target="127.0.0.1:${'$'}ports" ;;
+            esac
+            timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
+            adb -s "${'$'}target" get-state
+        """.trimIndent()
+        val lines = execute(ctx, script)?.lineSequence()?.map { it.trim() }?.toList().orEmpty()
+        return when {
+            "NOVA_MULTIPLE" in lines -> -2
+            "device" in lines -> 1
+            else -> -1
+        }
+    }
+
+    private fun run(ctx: Context, command: String): String? =
+        execute(ctx, ensureTransport() + "\n" + command)
+
+    private fun execute(ctx: Context, command: String): String? {
         if (NovaLinux.currentState(ctx) != NovaLinuxCore.BuilderState.READY) return null
         val id = "adb-ui-" + novaNewId()
-        if (NovaLinux.submitTermCommand(ctx, ensureTransport() + "\n" + command, NovaLinux.homePath(ctx), id) <= 0) return null
+        if (NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), id) <= 0) return null
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(250)
