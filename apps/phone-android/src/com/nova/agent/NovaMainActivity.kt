@@ -8616,7 +8616,7 @@ open class NovaMainActivity : Activity() {
         // ensureChatRecycler, reading the same live flag and
         // the same pure seams; nothing per-render remains to
         // register, remove or leak.)
-        val msgs = NovaChat.messages()
+        val msgs = NovaChat.visibleThreadMessages()
         // vc75 WORK DISPLAY (owner orders 2026-11-18 07:44–07:53
         // EST): the DP-10 retirement of in-thread episodes is
         // SUPERSEDED — the live episode feed renders in the
