@@ -390,8 +390,18 @@ public class NovaWorkService extends Service {
     public void onCreate() {
         super.onCreate();
         // Always-track location (owner order 2026-12-13): ambient
-        // fixes keep flowing while this service lives.
-        try { NovaLocation.startTracking(this); } catch (Exception ignored) { }
+        // fixes keep flowing while this service lives. Deferred to a
+        // worker thread (2026-12-20): onCreate must return promptly so
+        // onStartCommand can call startForeground() inside the system
+        // window — a slow tracking init here contributed to
+        // ForegroundServiceDidNotStartInTime kills on Android 17.
+        try {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try { NovaLocation.startTracking(NovaWorkService.this); } catch (Exception ignored) { }
+                }
+            }, "nova-location-track").start();
+        } catch (Exception ignored) { }
         ensureChannel(this);
     }
 
@@ -778,15 +788,33 @@ public class NovaWorkService extends Service {
 
     private void startForegroundWithLabel(String label) {
         Notification n = buildNotification(this, label);
+        // 2026-12-20 (Android 17 / SDK 37, targetSdk 28): the typed
+        // call below threw SecurityException ("requires
+        // android.permission.FOREGROUND_SERVICE") despite the
+        // permission being declared and granted, the catch swallowed
+        // it, and the system then killed the process with
+        // ForegroundServiceDidNotStartInTimeException — crash-looping
+        // the daemon body and taking NovaLink down with it. Apps
+        // targeting < 34 take the legacy two-arg form (the manifest
+        // type still applies); target >= 34 keeps the typed form.
+        // Either way, a failure retries once with the other form
+        // instead of leaving the service un-foregrounded.
+        boolean typed = Build.VERSION.SDK_INT >= 34
+                && getApplicationInfo().targetSdkVersion >= 34;
         try {
-            if (Build.VERSION.SDK_INT >= 34) {
+            if (typed) {
                 startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
             } else {
                 startForeground(NOTIFICATION_ID, n);
             }
         } catch (Exception e) {
-            Log.e("NovaWork", "startForeground failed", e);
-            running = false;
+            Log.w("NovaWork", "startForeground primary form failed, retrying legacy form", e);
+            try {
+                startForeground(NOTIFICATION_ID, n);
+            } catch (Exception fallback) {
+                Log.e("NovaWork", "startForeground failed", fallback);
+                running = false;
+            }
         }
     }
 
