@@ -3923,6 +3923,31 @@ object NovaChat {
         appendMessage("note", compactPreparingLine(fillPct), null, chatId)
     }
 
+    private const val PC_TASK_PREFIX = "PC task via Nova Powers link: "
+
+    // Display only. Keep the full transcript for execution, history and diagnostics.
+    // Older link messages predate the marker. An explicit false preserves owner quotes.
+    private fun isPcTaskMessage(message: JSONObject): Boolean =
+        message.optString("kind") == "user" &&
+            message.optBoolean("pcLinkTask", message.optString("text").startsWith(PC_TASK_PREFIX))
+
+    fun visibleThreadMessages(): JSONArray {
+        val source = messages()
+        var visible: JSONArray? = null
+        for (i in 0 until source.length()) {
+            val message = source.optJSONObject(i) ?: continue
+            if (isPcTaskMessage(message)) {
+                if (visible == null) {
+                    visible = JSONArray()
+                    for (j in 0 until i) visible.put(source.opt(j))
+                }
+            } else {
+                visible?.put(message)
+            }
+        }
+        return visible ?: source
+    }
+
     fun messages(): JSONArray {
         val c = activeChat()
         var m = c.optJSONArray("messages")
@@ -4009,7 +4034,7 @@ object NovaChat {
         val chat = if (chatId != null) (chatById(chatId) ?: activeChat()) else activeChat()
         NovaStore.mutate {
             messagesOf(chat).put(msg)
-            if (kind == "user" && chat.optString("title", "New chat") == "New chat") {
+            if (kind == "user" && !isPcTaskMessage(msg) && chat.optString("title", "New chat") == "New chat") {
                 chat.put("title", text.take(48))
             }
         }
@@ -5431,7 +5456,11 @@ object NovaChat {
         // mutated: this turn still reads its text from
         // ctx.attachment.
         if (attachment != null) extra.put("attachment", NovaMemoryPrune.pruneAttachmentRecord(attachment))
-        consumeReplyAnchor()?.let { extra.put("replyTo", it) }
+        val pcLinkTask = machine && !cronOrigin && text.startsWith(PC_TASK_PREFIX)
+        if (pcLinkTask || intake.textToStore.startsWith(PC_TASK_PREFIX)) {
+            extra.put("pcLinkTask", pcLinkTask)
+        }
+        if (!pcLinkTask) consumeReplyAnchor()?.let { extra.put("replyTo", it) }
         appendMessage("user", intake.textToStore, extra)
         for (n in intake.notes) appendMessage("note", n)
         if (intake.handled) return
