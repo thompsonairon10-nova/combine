@@ -4028,6 +4028,12 @@ object NovaLinux {
                 prefixDir(ctx).absolutePath, homeDir(ctx).absolutePath,
                 jobsDir(ctx).absolutePath, tmpDir(ctx).absolutePath
             ))
+            // Git's curl backend can retain the original Termux CA path.
+            // Use only the runtime's bundled trust store, never a downloaded CA.
+            val bundledCa = File(prefixDir(ctx), "etc/tls/cert.pem")
+            if (bundledCa.isFile && bundledCa.canRead() && bundledCa.length() > 0L) {
+                env["GIT_SSL_CAINFO"] = bundledCa.absolutePath
+            }
             pb.redirectErrorStream(false)
             val proc = pb.start()
             if (scriptFile == null) {

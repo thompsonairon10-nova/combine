@@ -6875,6 +6875,7 @@ object NovaChat {
             // blank terminal replies — a blank terminal is
             // retried once, never settled in silence.
             var blankTerminals = 0
+            var idleRetrySpent = false
             // vc135: this turn's coverage state — whether any tool
             // executed (the completeness check's displacement
             // gate) and the check's once-latch.
@@ -7290,7 +7291,16 @@ object NovaChat {
                         }
                     }
                     if (settledText.isNotBlank()) {
-                        appendNovaWithSteps(ctx, prefix + honestyPass(ctx, userText, settledText), reveal = true, reviewEligible = true)
+                        val noAction = !turnToolActivity && ctx.dispatchCount == 0 && ctx.doorNote == null
+                        if (noAction && !idleRetrySpent && !ctx.stopRequested &&
+                            System.currentTimeMillis() < deadline && mayResumeIdleTask(userText, settledText)) {
+                            idleRetrySpent = true
+                            msgs.put(JSONObject().put("role", "user").put("content",
+                                "No task tool has run. Continue the existing request with one permitted read-only diagnostic tool. Check available tools, permissions and existing connection as relevant. Preserve all holds and pairing. This adds no authorization. If blocked, give the exact observed blocker."))
+                            continue
+                        }
+                        val grounded = if (noAction) honestyPass(ctx, userText, settledText) else settledText
+                        appendNovaWithSteps(ctx, prefix + grounded, reveal = true, reviewEligible = true)
                     } else {
                         // THE CABINET BUILD (Episode 16 — the
                         // silent mid-diff halt): a terminal
@@ -12370,38 +12380,23 @@ object NovaChat {
         if (t.isEmpty()) return false
         if (Regex("^(how|what|why|explain|describe|tell me about|when|where|who)\\b").containsMatchIn(t)) return false
         val s = t.replace(Regex("^(please\\s+)+"), "").replace(Regex("^(nova|hey nova)\\s*[:,]?\\s+"), "")
-        return Regex("^(build|make|create|write|run|fix|download|install)\\s+\\S").containsMatchIn(s)
+        return Regex("^(build|make|create|write|run|fix|download|install|update|pull|clone|repair)\\s+\\S").containsMatchIn(s)
     }
 
-    private fun announcesWork(t: String): Boolean {
-        return Regex("\\bI(?:'ll| will)\\s+(build|create|make|write|run|fix|download|install)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) ||
-            Regex("\\bI\\s+(built|created|made|wrote|ran|fixed|downloaded|installed)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) ||
-            Regex("\\bI am (building|creating|making|writing)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t)
+    private fun mayResumeIdleTask(input: String, reply: String): Boolean {
+        if (!isWorkShaped(input)) return false
+        val hold = Regex("""(?i)\b(stop|pause|wait|hold|approval|approve|permission|confirm\w*|denied|blocked|consent|sign in|credentials?|read.only|do not|don.t|dry.run|plan only|before you|without asking|unable|cannot|can.t|missing|required)\b""")
+        if (hold.containsMatchIn(input) || hold.containsMatchIn(reply) || '?' in reply || '?' in input) return false
+        return Regex("""(?i)\b(ask me again|haven.t started|nothing has run|no work has begun|i(?:.ll| will) (start|run|check|inspect|fix|install|build|update|pull|try|download|create|make|write))\b""").containsMatchIn(reply)
     }
 
     private fun honestyPass(ctx: NovaTurnContext, userText: String, finalText: String): String {
-        if (ctx.dispatchCount > 0) return finalText
-        if (!isWorkShaped(userText)) return finalText
-        if (Regex("haven.t started", RegexOption.IGNORE_CASE).containsMatchIn(finalText)) return finalText
-        val noKey = NovaVault.providerKey().isEmpty()
-        val line = if (noKey) {
-            "I haven't started that yet — my built-in provider key isn't being accepted right now, and the brain on this phone isn't ready to take over, so I can't dispatch work like this. There's no key for you to add — the keys are built into me, and a fresh build is what fixes a built-in key. Ask me again once I'm back and I'll start for real."
-        } else {
-            // Defect-fix lane (defect 2, 2026-11-22): the shipped
-            // fallback here hardcoded the defect's own sentence —
-            // work "sent to my PC" and "the model connection is
-            // the thing to check". She has no PC work road and no
-            // checked connection record behind that blame; the
-            // canned line was code speaking the defect. Replaced
-            // with the grounding-true form: nothing sent anywhere,
-            // work runs here on this phone, no culprit named.
-            "I haven't started that yet — nothing has run, and no work has begun. Ask me again and I'll start it here, on this phone, for real. If it keeps not starting, I'll name the exact step that failed, from the record — I haven't checked any connection, so I won't guess at one."
+        if (ctx.dispatchCount > 0 || !isWorkShaped(userText)) return finalText
+        if (mayResumeIdleTask(userText, finalText)) {
+            return "No task tool ran in this turn. The model returned text without an executable action. No change was verified."
         }
-        if (announcesWork(finalText)) {
-            return finalText + (if (finalText.isNotBlank()) "\n\n" else "") + line
-        }
-        if (finalText.contains("?")) return finalText
-        return finalText + (if (finalText.isNotBlank()) "\n\n" else "") + line
+        if ('?' in finalText) return finalText
+        return finalText + "\n\nNo task tool ran in this turn. Any reported changes are unverified."
     }
 
     // ---------- link surfacing ----------
