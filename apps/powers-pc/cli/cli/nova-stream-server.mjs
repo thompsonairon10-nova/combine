@@ -761,6 +761,7 @@ function baselineStepFiles() {
   }
 }
 function scanStepFiles() {
+  if (process.env.NOVA_PC_TASK_RELAY !== 'on') return;
   const names = new Set();
   for (const root of ROOTS) {
     let entries = [];

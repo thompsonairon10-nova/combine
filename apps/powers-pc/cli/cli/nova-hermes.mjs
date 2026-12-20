@@ -142,7 +142,7 @@ async function runTurn(act, actionName) {
   const prompt = String(act.prompt || act.text || act.task || '').trim();
   if (!prompt) return { ok: false, error: `hermes ${actionName} needs a prompt.` };
   if (prompt.length > 8000) return { ok: false, error: 'Prompt too long (max 8000 chars).' };
-  const timeoutMs = Math.max(10000, Math.min(900000, Number(act.timeoutMs || act.timeout || 300000) || 300000));
+  const timeoutMs = Math.max(10000, Math.min(900000, Number(act.timeoutMs || act.timeout || 45000) || 45000));
   const args = ['chat', '-q', prompt, '--oneshot'];
   if (act.model) args.push('-m', String(act.model).slice(0, 120));
   const aliases = loadAliases();

@@ -4321,6 +4321,98 @@ In-chat commands:
   resumeInterruptedJobs().then(ids => { if (ids?.length) console.log(`${CY}Saved job(s) require reconciliation: ${ids.join(', ')}${R}`); }).catch(() => {});
 
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.env.NOVA_POWERS_TERMINAL_ECHO === 'off' ? false : undefined, prompt: normalPromptStr() });
+  let slashPickerOpen = false;
+  if (process.stdin.isTTY && process.env.NOVA_POWERS_TERMINAL_ECHO !== 'off') {
+    const openSlashPicker = () => {
+      if (slashPickerOpen) return;
+      slashPickerOpen = true;
+      const all = terminalCommandCatalog();
+      let filter = '';
+      let idx = 0;
+      const maxRows = 12;
+      let renderedLines = 0;
+      const getMatches = () => {
+        const f = filter.toLowerCase();
+        return f ? all.filter(c => c.command.toLowerCase().includes(f) || c.description.toLowerCase().includes(f)) : all;
+      };
+      const clearMenu = () => {
+        if (renderedLines > 0) {
+          process.stdout.write(`\x1b[${renderedLines}A\x1b[0J`);
+          renderedLines = 0;
+        }
+      };
+      const renderMenu = () => {
+        clearMenu();
+        const matches = getMatches();
+        if (idx >= matches.length) idx = Math.max(0, matches.length - 1);
+        const start = Math.max(0, Math.min(idx - Math.floor(maxRows / 2), Math.max(0, matches.length - maxRows)));
+        const slice = matches.slice(start, start + maxRows);
+        const lines = [`${CY}${B}Slash commands${R} ${D}(↑/↓ move · Enter select · Esc cancel)${R} /${filter}`];
+        if (!slice.length) lines.push(`  ${D}(no matching commands)${R}`);
+        for (let i = 0; i < slice.length; i++) {
+          const item = slice[i];
+          const active = start + i === idx;
+          lines.push(active ? ` ${CY}${B}▸ ${item.command.padEnd(22)}${R} ${item.description}` : `   ${ICE}${item.command.padEnd(22)}${R} ${D}${item.description}${R}`);
+        }
+        process.stdout.write('\n' + lines.join('\n') + '\n');
+        renderedLines = lines.length + 1;
+      };
+      rl.pause();
+      try { process.stdin.setRawMode?.(true); } catch { }
+      process.stdin.resume();
+      renderMenu();
+      const onData = (buf) => {
+        if (!slashPickerOpen) return;
+        const s = buf.toString('utf8');
+        if (s === '\x1b' || s === '\x03') {
+          cleanup('');
+        } else if (s === '\r' || s === '\n') {
+          const matches = getMatches();
+          const chosen = matches[idx]?.command || (filter ? `/${filter}` : '');
+          cleanup(chosen);
+        } else if (s === '\x1b[A' || s === '\x1bOA') {
+          const matches = getMatches();
+          if (matches.length) idx = (idx - 1 + matches.length) % matches.length;
+          renderMenu();
+        } else if (s === '\x1b[B' || s === '\x1bOB') {
+          const matches = getMatches();
+          if (matches.length) idx = (idx + 1) % matches.length;
+          renderMenu();
+        } else if (s === '\x7f' || s === '\b') {
+          if (filter.length > 0) { filter = filter.slice(0, -1); idx = 0; renderMenu(); }
+          else cleanup('');
+        } else if (s.length === 1 && s >= ' ') {
+          filter += s;
+          idx = 0;
+          renderMenu();
+        }
+      };
+      const cleanup = (chosen) => {
+        process.stdin.removeListener('data', onData);
+        clearMenu();
+        try { process.stdin.setRawMode?.(false); } catch { }
+        slashPickerOpen = false;
+        rl.resume();
+        rl.write(null, { ctrl: true, name: 'u' });
+        if (chosen) {
+          rl.write(chosen + '\n');
+        } else {
+          rl.prompt(true);
+        }
+      };
+      process.stdin.on('data', onData);
+    };
+    process.stdin.on('keypress', (str, key) => {
+      if (!slashPickerOpen && key?.name === 'escape' && (activeJob || termState.busy)) {
+        abortActiveRun('Stopped by the user (Esc).');
+        console.log(`\n${YL}Stopping this turn now…${R}`);
+        return;
+      }
+      if (!slashPickerOpen && str === '/' && rl.line === '/') {
+        openSlashPicker();
+      }
+    });
+  }
   termState.bootAt = Date.now();
   try { const live = SisterMind.liveSession?.(); if (live?.label) termState.sessionLabel = String(live.label); } catch {}
 

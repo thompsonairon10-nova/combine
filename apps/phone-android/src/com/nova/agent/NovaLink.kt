@@ -881,6 +881,8 @@ object NovaLink {
             val host = NovaBakedKeys.keyFor("pair-host")
             val secret = NovaBakedKeys.keyFor("link-secret")
             if (host.isEmpty() || secret.length < 16) return
+            val seeded = try { NovaStore.isLoaded() && NovaStore.settings().optBoolean("linkBakeSeeded", false) } catch (e: Exception) { false }
+            if (seeded) return
             val stored = try { NovaVault.plainKey(VAULT_SLOT) } catch (e: Exception) { "" }
             if (endpointHost() == host && stored == secret) return
             val code = NovaBakedKeys.bakedPairCode()
@@ -910,7 +912,6 @@ object NovaLink {
             if (NovaStore.isLoaded()) {
                 val s = NovaStore.settings()
                 val h = s.optString("linkHost", "")
-                if (h.equals("desktop-tsl2l30.tail90a916.ts.net", true)) return ""
                 if (s.optBoolean("linkPaired", false) && h.isNotEmpty()) return h
             }
             ""
@@ -1147,6 +1148,7 @@ object NovaLink {
             finish(false, result)
             return
         }
+        NovaAdbUi.reconnectAsync(appCtx)
         val host = endpointHost()
         val port = endpointPort()
         if (host.isEmpty()) {
@@ -1342,6 +1344,7 @@ object NovaLink {
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
         seedBakedPairing(ctx)
+        NovaAdbUi.reconnectAsync(ctx)
         NovaOpenCodeLink.seedBakedOpenCode(ctx)
         armWatch(ctx)
         try {

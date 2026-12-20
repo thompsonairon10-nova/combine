@@ -7,10 +7,64 @@ import java.io.StringReader
 
 /** Shared read and action road for a paired ADB client in Nova Linux. */
 object NovaAdbUi {
+    // Run inside Nova Linux. Never pair, change adbd settings or replay an action.
+    // Accept only this handset's IPv4 advertisements. Never dial a LAN peer.
+    private fun localIps(): String = try {
+        val ips = mutableSetOf("127.0.0.1")
+        for (net in java.net.NetworkInterface.getNetworkInterfaces()) {
+            for (ip in net.inetAddresses) {
+                if (ip is java.net.Inet4Address) ip.hostAddress?.let { ips.add(it) }
+            }
+        }
+        ips.joinToString(" ")
+    } catch (_: Exception) { "127.0.0.1" }
+
+    private fun ensureTransport(): String = """
+        target=127.0.0.1:5555
+        if ! adb get-state 2>/dev/null | grep -qx device; then
+            rows=${'$'}(adb devices) || exit 1
+            printf '%s\n' "${'$'}rows" | awk 'NR>1 && NF && (${'$'}1 !~ /^127[.]0[.]0[.]1:[0-9]+${'$'}/ || ${'$'}2!="offline") {exit 1}' || exit 1
+            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${localIps()}" '
+                ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
+                index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
+                a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
+            case "${'$'}ports" in
+                "") ;;
+                *[!0-9]*) exit 1 ;;
+                *) target="127.0.0.1:${'$'}ports" ;;
+            esac
+            timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
+            export ANDROID_SERIAL="${'$'}target"
+            adb get-state 2>/dev/null | grep -qx device || exit 1
+        fi
+    """.trimIndent()
+
+    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var lastCheck = -60000L
+
+    fun reconnectAsync(ctx: Context) {
+        if (!checking.compareAndSet(false, true)) return
+        val app = ctx.applicationContext
+        kotlin.concurrent.thread(isDaemon = true, name = "NovaAdbReconnect") {
+            try {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastCheck >= 60000L &&
+                    NovaLinux.currentState(app) == NovaLinuxCore.BuilderState.READY) {
+                    lastCheck = now
+                    connected(app)
+                }
+            } catch (_: Exception) {
+                // ADB downtime must not interrupt NovaLink.
+            } finally {
+                checking.set(false)
+            }
+        }
+    }
+
     private fun run(ctx: Context, command: String): String? {
         if (NovaLinux.currentState(ctx) != NovaLinuxCore.BuilderState.READY) return null
         val id = "adb-ui-" + novaNewId()
-        if (NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), id) <= 0) return null
+        if (NovaLinux.submitTermCommand(ctx, ensureTransport() + "\n" + command, NovaLinux.homePath(ctx), id) <= 0) return null
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(250)
