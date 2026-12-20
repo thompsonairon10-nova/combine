@@ -32,12 +32,15 @@ object NovaAdbUi {
           *[!0-9.:]*) ${if (statusOnly) "echo NOVA_MULTIPLE; exit 0" else "exit 1"} ;;
           *) target="${'$'}targets" ;;
         esac
-        if [ -z "${'$'}targets" ]; then
+        nova_adb_ready() {
+            state=${'$'}(timeout 2 adb -s "${'$'}target" get-state 2>/dev/null) && [ "${'$'}state" = device ]
+        }
+        if [ -z "${'$'}targets" ] || ! nova_adb_ready; then
             ${if (retry) "true" else "false"} || exit 1
             printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'split(${'$'}1,a,":")==2 && index(" " ips " "," " a[1] " ") && ${'$'}2=="unauthorized" {exit 1}' || exit 1
             target=127.0.0.1:5555
             if ! (timeout 3 adb connect "${'$'}target" >/dev/null 2>&1 &&
-                adb -s "${'$'}target" get-state 2>/dev/null | grep -qx device); then
+                nova_adb_ready); then
                 ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${'$'}ips" '
                         ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
                         index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
@@ -48,10 +51,19 @@ object NovaAdbUi {
                   *) target="127.0.0.1:${'$'}ports" ;;
                 esac
                 timeout 3 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
+                nova_adb_ready || exit 1
             fi
         fi
-        adb -s "${'$'}target" get-state 2>/dev/null | grep -qx device || exit 1
     """.trimIndent()
+
+    // Scope automatic selection to simple, untargeted phone commands.
+    // Never replay a command after it has been dispatched.
+    internal fun phoneShell(command: String): String {
+        val line = command.trim()
+        if (!Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) return command
+        val args = line.removePrefix("adb").trimStart()
+        return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+    }
 
     // Only an explicit confirmation in the header may start a repair.
     private val repairing = java.util.concurrent.atomic.AtomicBoolean(false)
