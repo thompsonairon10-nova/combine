@@ -865,7 +865,7 @@ object NovaSettingsPicker {
         // ---------- header ----------
         NovaScreens.bodyText(
             act, inner,
-            "Keys are built in — just pick. She starts on Ember."
+            "Choose a provider to see models and check access."
         )
         NovaScreens.secondaryButton(act, inner, if (refreshBusy) "Refreshing…" else "Refresh") {
             if (!refreshBusy) refreshAll(act, refresh)
@@ -1127,6 +1127,21 @@ object NovaSettingsPicker {
      * armed (the Gemini key is baked in; its door stands,
      * and it fails honestly with no key in the build).
      */
+    internal fun googleKeyStatus(): String = when {
+        NovaVault.plainKey("google").isBlank() -> "Google API key missing. You can save a model, but Gemini cannot reply yet."
+        !NovaVault.keyUsable("google") -> "Google API key recently failed. You can still select a model."
+        else -> "Google API key present. Access to each model is checked when you send a message."
+    }
+
+    internal fun directRowEnabled(provider: String, keyPresent: Boolean, restrictedFree: Boolean): Boolean =
+        provider == "google" || (keyPresent && !restrictedFree)
+
+    internal fun selectGoogleModel(chatId: String, id: String) {
+        // The chat override takes precedence over the saved pick during dispatch.
+        if (NovaChat.chatProviderOpenCode(chatId)) NovaChat.setChatProvider(chatId, false)
+        NovaBrains.setPick("google", id)
+    }
+
     private fun directProviderPage(
         act: NovaMainActivity, inner: LinearLayout, provider: String, refresh: () -> Unit
     ) {
@@ -1139,46 +1154,58 @@ object NovaSettingsPicker {
         } else {
             NovaOpenCodeConsole.entries(act)
         }
+        val activeId = NovaChat.activeChat().optString("id")
         val keyPresent = NovaVault.plainKey(provider).isNotBlank()
-        if (!keyPresent) NovaScreens.mutedText(act, inner,
-            if (provider == "google") "Google's API key isn't baked into this build; its models can't answer yet." else "The OpenCode Console API key isn't baked into this build, so its catalog can't load.")
-        else if (!NovaVault.keyUsable(provider)) NovaScreens.mutedText(act, inner,
-            "This provider's key recently failed. You can choose a model; requests resume after the retry window.")
+        if (provider == "google") NovaScreens.mutedText(act, inner, googleKeyStatus())
         if (provider == "opencode") {
+            NovaScreens.mutedText(act, inner, NovaOpenCodeConsole.status())
+            if (NovaOpenCodeConsole.shouldRefresh()) {
+                Thread {
+                    NovaOpenCodeConsole.refresh(act.applicationContext)
+                    act.runOnUiThread {
+                        if (!act.isDestroyed && inner.isAttachedToWindow && pageTab == TAB_OPENCODE) refresh()
+                    }
+                }.start()
+            }
             NovaScreens.secondaryButton(act, inner, "Refresh OpenCode models") {
                 Thread {
                     val note = NovaOpenCodeConsole.refresh(act)
                     act.runOnUiThread {
-                        statusNote = note
-                        refresh()
+                        if (!act.isDestroyed && inner.isAttachedToWindow && pageTab == TAB_OPENCODE) {
+                            statusNote = note
+                            refresh()
+                        }
                     }
                 }.start()
             }
         }
         if (entries.isEmpty()) {
             NovaScreens.mutedText(act, inner, if (provider == "opencode")
-                "No cached OpenCode models yet. Refresh to load the Console catalog."
+                "OpenCode catalog unavailable. Tap Refresh OpenCode models to retry."
             else "No Google chat models are in the current catalog.")
         }
         val (pickedProvider, pickedModel) = NovaBrains.pick()
         for (entry in entries) {
             val restrictedFree = provider == "opencode" && !NovaOpenCodeConsole.isSelectable(entry.id)
-            val enabled = keyPresent && !restrictedFree
+            val enabled = directRowEnabled(provider, keyPresent, restrictedFree)
             val subParts = mutableListOf<String>()
-            if (provider == "opencode") subParts.add(entry.name.let {
-                NovaOpenCodeConsole.entries(act).firstOrNull { model -> model.id == entry.id }?.let { model ->
-                    if (restrictedFree) "${model.detail} · unavailable in Nova" else model.detail
-                } ?: "OpenCode Console model"
-            }) else subParts.add("Google Gemini")
-            val checked = pickedProvider == provider && pickedModel == entry.id
-            modelRow(act, inner, entry.name + if (checked) " · ON" else "",
+            subParts.add(if (provider == "opencode")
+                NovaOpenCodeConsole.detail(act, entry.id) ?: "OpenCode Console model"
+            else "Google Gemini")
+            val checked = pickedProvider == provider && pickedModel == entry.id &&
+                !NovaChat.chatProviderOpenCode(activeId)
+            modelRow(act, inner, entry.name + if (checked) " · Selected" else "",
                 subParts.joinToString(" · "),
                 if (entry.priceClass != null) listOf(priceChip(entry) ?: "") else emptyList(),
                 checked = checked, enabled = enabled) {
                 if (restrictedFree) {
-                    statusNote = "This free model is only available inside the OpenCode app; choose a paid or Go model for Nova."
+                    statusNote = "This model is for browsing only. Check workspace access and API support."
+                    refresh()
+                } else if (provider == "google") {
+                    selectGoogleModel(activeId, entry.id)
                     refresh()
                 } else if (keyPresent) {
+                    NovaChat.setChatProvider(activeId, false)
                     NovaBrains.setPick(provider, entry.id)
                     refresh()
                 }

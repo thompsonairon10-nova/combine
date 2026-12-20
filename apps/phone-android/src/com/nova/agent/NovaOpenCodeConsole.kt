@@ -28,19 +28,62 @@ object NovaOpenCodeConsole {
         val efforts: List<String>
     )
 
+    private const val PUBLIC_URL = "https://opencode.ai/inference/v1/models"
+    private const val SNAPSHOT = "opencode-chat.json"
+    @Volatile private var preview: List<Model> = emptyList()
+    private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var lastAttempt = 0L
+    private var lastHadKey = false
+    @Volatile private var refreshFailed = false
+
     fun fetch(key: String): List<Model> {
-        require(key.isNotBlank()) { "OpenCode Console key is not configured" }
-        val connection = URL(MODELS_URL).openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 20_000
-        connection.setRequestProperty("Authorization", "Bearer $key")
-        connection.setRequestProperty("Accept", "application/json")
-        val code = connection.responseCode
-        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw IllegalStateException("OpenCode model list HTTP $code")
-        return parse(JSONObject(text))
+        val public = key.isBlank()
+        val connection = URL(if (public) PUBLIC_URL else MODELS_URL).openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15000
+            connection.readTimeout = 20000
+            if (!public) connection.setRequestProperty("Authorization", "Bearer $key")
+            connection.setRequestProperty("Accept", "application/json")
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            return if (public) parsePublic(JSONObject(body)) else parse(JSONObject(body))
+        } finally { connection.disconnect() }
+    }
+
+    internal fun parsePublic(root: JSONObject): List<Model> {
+        val rows = root.optJSONArray("data") ?: return emptyList()
+        val models = JSONObject()
+        for (i in 0 until rows.length()) {
+            val item = rows.optJSONObject(i) ?: continue
+            val id = item.optString("id").trim()
+            if (id.isNotEmpty() && item.optString("type") == "chat") models.put(id, item)
+        }
+        return parse(JSONObject().put("opencode", JSONObject().put("name", "OpenCode").put("models", models)))
+    }
+
+    private fun list() = cached.ifEmpty { preview }
+
+    fun status(): String {
+        val source = if (cached.isEmpty()) "Public preview" else "Workspace catalog"
+        val key = when {
+            NovaVault.plainKey(KEY_SLOT).isBlank() -> "API key missing. Browse only."
+            !NovaVault.keyUsable(KEY_SLOT) -> "API key recently failed."
+            cached.isEmpty() -> "Workspace access unverified."
+            else -> "API key present."
+        }
+        return "$source · $key" + if (refreshFailed) " Refresh failed. Showing the last available list." else ""
+    }
+
+    @Synchronized fun shouldRefresh(): Boolean {
+        val hasKey = NovaVault.plainKey(KEY_SLOT).isNotBlank()
+        val now = System.currentTimeMillis()
+        val wait = if (refreshFailed) 60000L else 15 * 60000L
+        if (refreshing.get() || (hasKey == lastHadKey && now - lastAttempt in 0 until wait)) return false
+        lastAttempt = now
+        lastHadKey = hasKey
+        return true
     }
 
     /** Keeps every OpenCode Models and Go chat model, including
@@ -79,15 +122,17 @@ object NovaOpenCodeConsole {
                 val pricingKnown = inputPrice >= 0.0 && outputPrice >= 0.0
                 val priceLabel = if (free) "Free" else if (pricingKnown) "Paid" else "Price not listed"
                 val onlyInOpenCode = free && providerId == "opencode"
+                val api = model.optJSONObject("api")
+                val compatible = api == null || api.has("chat-completions")
                 out.add(Model(
                     id = uniqueId,
                     name = display,
                     detail = "$providerName · $priceLabel" +
-                        if (onlyInOpenCode) " · OpenCode app only" else "",
+                        if (onlyInOpenCode) " · Free tier unavailable in Nova" else if (!compatible) " · Unsupported API" else "",
                     requestModel = if (providerId == "opencode" || providerId == "opencode-go") modelId
                         else model.optString("canonical_id", "").ifEmpty { uniqueId },
                     free = free,
-                    availableOutsideOpenCode = !onlyInOpenCode,
+                    availableOutsideOpenCode = !onlyInOpenCode && compatible,
                     context = model.optJSONObject("limit")?.optLong("context", 0L) ?: 0L,
                     efforts = efforts.distinct()
                 ))
@@ -97,11 +142,16 @@ object NovaOpenCodeConsole {
     }
 
     fun refresh(ctx: Context): String {
-        val key = NovaVault.plainKey(KEY_SLOT)
-        if (key.isBlank()) return "OpenCode Console key is not baked into this build."
+        if (!refreshing.compareAndSet(false, true)) return "OpenCode refresh already running."
         return try {
+            val key = NovaVault.plainKey(KEY_SLOT)
             val models = fetch(key)
-            if (models.isEmpty()) return "OpenCode returned no chat models."
+            check(models.isNotEmpty())
+            if (key.isBlank()) {
+                preview = models
+                refreshFailed = false
+                return "Updated the public OpenCode preview."
+            }
             val array = JSONArray()
             models.forEach { m ->
                 array.put(JSONObject()
@@ -110,45 +160,55 @@ object NovaOpenCodeConsole {
                     .put("free", m.free).put("available", m.availableOutsideOpenCode)
                     .put("context", m.context).put("efforts", JSONArray(m.efforts)))
             }
-            File(ctx.filesDir, "nova_opencode_console_models_v1.json")
-                .writeText(array.toString(), Charsets.UTF_8)
+            val file = File(ctx.filesDir, "nova_opencode_console_models_v1.json")
+            val temp = File(ctx.filesDir, file.name + ".tmp")
+            temp.writeText(array.toString(), Charsets.UTF_8)
+            check(temp.renameTo(file))
             cached = models
-            "OpenCode model list refreshed (${models.size} chat models, including free models)."
-        } catch (e: Exception) {
-            "OpenCode model list refresh failed (${e.message ?: "request error"})."
-        }
+            refreshFailed = false
+            "Workspace list refreshed (${models.size} chat models)."
+        } catch (_: Exception) {
+            refreshFailed = true
+            "OpenCode refresh failed. Kept the last available catalog."
+        } finally { refreshing.set(false) }
     }
 
+    @Synchronized
     fun loadCached(ctx: Context) {
-        if (cached.isNotEmpty()) return
+        if (list().isNotEmpty()) return
         try {
             val file = File(ctx.filesDir, "nova_opencode_console_models_v1.json")
-            if (!file.exists()) return
+            if (!file.exists()) throw java.io.FileNotFoundException()
             val array = JSONArray(file.readText(Charsets.UTF_8))
             cached = (0 until array.length()).mapNotNull { i ->
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val effortArray = o.optJSONArray("efforts")
                 val efforts = if (effortArray == null) emptyList() else
                     (0 until effortArray.length()).map { effortArray.optString(it) }
+                if (o.optString("id").isBlank() || o.optString("name").isBlank() ||
+                    o.optString("requestModel").isBlank()) return@mapNotNull null
                 Model(o.optString("id"), o.optString("name"), o.optString("detail"),
                     o.optString("requestModel"), o.optBoolean("free"), o.optBoolean("available"),
                     o.optLong("context"), efforts)
             }
-        } catch (_: Exception) { cached = emptyList() }
+        } catch (_: Exception) { /* Missing or unreadable workspace cache. */ }
+        if (cached.isEmpty()) preview = runCatching {
+            ctx.assets.open(SNAPSHOT).bufferedReader().use { parsePublic(JSONObject(it.readText())) }
+        }.getOrDefault(emptyList())
     }
 
     fun entries(ctx: Context): List<NovaBrains.ModelEntry> {
-        if (cached.isEmpty()) {
+        if (list().isEmpty()) {
             loadCached(ctx)
         }
-        return cached.map { m ->
+        return list().map { m ->
             NovaBrains.ModelEntry(
                 provider = "opencode", id = m.id, name = m.name, ctx = m.context,
                 priceClass = if (m.free) "free" else null,
                 promptPrice = if (m.free) 0.0 else null,
                 completionPrice = if (m.free) 0.0 else null,
                 family = "opencode", category = "chat_text", status = "current",
-                vision = null, deprecated = false, fromKey = true,
+                vision = null, deprecated = false, fromKey = cached.isNotEmpty(),
                 inputs = listOf("text"), outputs = listOf("text"),
                 tools = true, reasoning = m.efforts.isNotEmpty()
             )
@@ -156,11 +216,11 @@ object NovaOpenCodeConsole {
     }
 
     fun detail(ctx: Context, id: String): String? {
-        if (cached.isEmpty()) loadCached(ctx)
-        return cached.firstOrNull { it.id == id }?.detail
+        if (list().isEmpty()) loadCached(ctx)
+        return list().firstOrNull { it.id == id }?.detail
     }
 
-    fun isSelectable(id: String): Boolean = cached.firstOrNull { it.id == id }?.availableOutsideOpenCode ?: true
+    fun isSelectable(id: String): Boolean = cached.firstOrNull { it.id == id }?.availableOutsideOpenCode ?: false
 
     fun variants(id: String): List<String> = cached.firstOrNull { it.id == id }?.efforts.orEmpty()
 
