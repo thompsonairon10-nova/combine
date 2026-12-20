@@ -1041,7 +1041,9 @@ async function readChatCompletionFull(res, onToken = null) {
   if (!contentType.includes('text/event-stream') || !res.body) {
     const data = await res.json();
     const msg = data?.choices?.[0]?.message;
-    const text = msg?.content;
+    const text = Array.isArray(msg?.content)
+      ? msg.content.map(part => typeof part?.text === 'string' ? part.text : '').join('')
+      : msg?.content;
     if (text && onToken) onToken(String(text));
     for (const tc of msg?.tool_calls || []) accTool(tc, undefined);
     return { text: typeof text === 'string' ? text : '', toolCalls: finishTools() };
@@ -2915,6 +2917,8 @@ async function runSisterRequestInner(input, opts = {}) {
         const _r = await callLLM(_trimmed, policy().outputTokens, { ..._provider, tools: TOOL_DEFS });
         reply = _r.text;
         nativeCalls = Array.isArray(_r.toolCalls) ? _r.toolCalls : [];
+        // Use the existing single text fallback before executing any new actions.
+        if (!reply.trim() && !nativeCalls.length) throw new Error('Empty model turn');
       } catch (e) {
         if (signal?.aborted) throw e;
         reply = await requestLLM(turnMessages, 4000);
@@ -4267,7 +4271,7 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
       if (termState.currentRun) termState.currentRun.interrupted = true;
       return;
     }
-    console.log(`${RD}Nova could not reach her configured model: ${e.message}${R}`);
+    console.log(`${RD}Nova turn failed: ${e.message}${R}`);
   } finally {
     mirrorTerminalStep();
   }
