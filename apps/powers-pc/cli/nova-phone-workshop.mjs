@@ -25,9 +25,11 @@ const BASH_CANDIDATES = [
 ].filter(Boolean);
 
 function toolchainPath() {
-  return process.env.NOVA_TOOLCHAIN
-    ? path.resolve(process.env.NOVA_TOOLCHAIN)
-    : path.join(WORKSHOP, 'toolchain');
+  if (process.env.NOVA_TOOLCHAIN) return path.resolve(process.env.NOVA_TOOLCHAIN);
+  const workshopToolchain = path.join(WORKSHOP, 'toolchain');
+  if (fs.existsSync(workshopToolchain)) return workshopToolchain;
+  const workspaceToolchain = path.join(homedir(), 'workspace', 'nova-apk', 'toolchain');
+  return fs.existsSync(workspaceToolchain) ? workspaceToolchain : workshopToolchain;
 }
 
 function bashPath(value) {
