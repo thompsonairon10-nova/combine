@@ -102,8 +102,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         if (!computer && !wireless) return
-        val animate = android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
-        val phase = if (animate) SystemClock.uptimeMillis() % 1800 / 1800f else .5f
+        val phase = .5f
         val d = resources.displayMetrics.density
         pen.alpha = 255
         c.save()
@@ -147,7 +146,6 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
             }
         }
         c.restore()
-        if (animate) postInvalidateDelayed(40)
     }
 }
 
