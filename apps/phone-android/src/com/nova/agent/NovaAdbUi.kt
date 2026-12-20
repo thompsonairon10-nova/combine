@@ -19,39 +19,119 @@ object NovaAdbUi {
         ips.joinToString(" ")
     } catch (_: Exception) { "127.0.0.1" }
 
-    private fun ensureTransport(): String = """
-        target=127.0.0.1:5555
-        if ! adb get-state 2>/dev/null | grep -qx device; then
-            rows=${'$'}(adb devices) || exit 1
-            printf '%s\n' "${'$'}rows" | awk 'NR>1 && NF && (${'$'}1 !~ /^127[.]0[.]0[.]1:[0-9]+${'$'}/ || ${'$'}2!="offline") {exit 1}' || exit 1
-            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${localIps()}" '
-                ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
-                index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
-                a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
-            case "${'$'}ports" in
-                "") ;;
-                *[!0-9]*) exit 1 ;;
-                *) target="127.0.0.1:${'$'}ports" ;;
-            esac
-            timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
-            export ANDROID_SERIAL="${'$'}target"
-            adb get-state 2>/dev/null | grep -qx device || exit 1
+    // Select once per job. Every command in the job uses this same endpoint.
+    internal fun selectPhone(retry: Boolean, statusOnly: Boolean): String = """
+        rows=${'$'}(adb devices) || exit 1
+        ips="${localIps()}"
+        targets=${'$'}(printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'NR>1 && split(${'$'}1,a,":")==2 && a[2] ~ /^[0-9]+${'$'}/ && index(" " ips " "," " a[1] " ") && ${'$'}2=="device" {print ${'$'}1}')
+        if printf '%s\n' "${'$'}targets" | grep -qxF '127.0.0.1:5555'; then
+            targets=127.0.0.1:5555
+        fi
+        case "${'$'}targets" in
+          "") ;;
+          *[!0-9.:]*) ${if (statusOnly) "echo NOVA_MULTIPLE; exit 0" else "exit 1"} ;;
+          *) target="${'$'}targets" ;;
+        esac
+        nova_adb_ready() {
+            state=${'$'}(timeout 2 adb -s "${'$'}target" get-state 2>/dev/null) && [ "${'$'}state" = device ]
+        }
+        if [ -z "${'$'}targets" ] || ! nova_adb_ready; then
+            ${if (retry) "true" else "false"} || exit 1
+            printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'split(${'$'}1,a,":")==2 && index(" " ips " "," " a[1] " ") && ${'$'}2=="unauthorized" {exit 1}' || exit 1
+            target=127.0.0.1:5555
+            if ! (timeout 3 adb connect "${'$'}target" >/dev/null 2>&1 &&
+                nova_adb_ready); then
+                ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${'$'}ips" '
+                        ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
+                        index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
+                        a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
+                case "${'$'}ports" in
+                  "") exit 1 ;;
+                  *[!0-9]*) ${if (statusOnly) "echo NOVA_MULTIPLE; exit 0" else "exit 1"} ;;
+                  *) target="127.0.0.1:${'$'}ports" ;;
+                esac
+                timeout 3 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
+                nova_adb_ready || exit 1
+            fi
         fi
     """.trimIndent()
+
+    // Scope automatic selection to simple, untargeted phone commands.
+    // Never replay a command after it has been dispatched.
+    internal fun phoneShell(command: String): String {
+        val line = command.trim()
+        if (!Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) return command
+        val args = line.removePrefix("adb").trimStart()
+        return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+    }
+
+    // Only an explicit confirmation in the header may start a repair.
+    private val repairing = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun repairOnce(ctx: Context) {
+        if (!repairing.compareAndSet(false, true)) return
+        val app = ctx.applicationContext
+        kotlin.concurrent.thread(isDaemon = true, name = "NovaAdbManualRepair") {
+            try { restoreListener(app) }
+            catch (_: Exception) { android.util.Log.w("NovaAdb", "Manual repair failed") }
+            finally { repairing.set(false) }
+        }
+    }
+
+    // A timeout or policy error is not evidence of a closed listener.
+    private fun listener(): Int = try {
+        java.net.Socket().use {
+            it.connect(java.net.InetSocketAddress("127.0.0.1", 5555), 750)
+        }
+        1
+    } catch (e: java.net.ConnectException) {
+        if (e.message.orEmpty().contains("refused", true)) -1 else 0
+    } catch (_: java.io.IOException) { 0 }
+
+    private fun restoreListener(ctx: Context) {
+        if (listener() != -1) return
+        Thread.sleep(1200)
+        if (listener() != -1) return
+        val script = selectPhone(false, false) + "\n" + """
+            case "${'$'}target" in
+              127.0.0.1:5555) exit 1 ;;
+              127.0.0.1:*) ;;
+              *) exit 1 ;;
+            esac
+            timeout 4 adb -s "${'$'}target" tcpip 5555 >/dev/null 2>&1 || exit 1
+        """.trimIndent()
+        execute(ctx, script)
+        for (delay in listOf(1000L, 2500L)) {
+            Thread.sleep(delay)
+            if (listener() == 1) {
+                val check = execute(ctx, """
+                    timeout 4 adb connect 127.0.0.1:5555 >/dev/null 2>&1 || exit 1
+                    adb -s 127.0.0.1:5555 get-state
+                """.trimIndent())
+                if (check?.lineSequence()?.any { it.trim() == "device" } == true) {
+                    return
+                }
+            }
+        }
+        android.util.Log.w("NovaAdb", "Port 5555 recovery unverified.")
+    }
 
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var lastCheck = -60000L
 
-    fun reconnectAsync(ctx: Context) {
+    fun reconnectAsync(ctx: Context, forceCheck: Boolean = false) {
         if (!checking.compareAndSet(false, true)) return
         val app = ctx.applicationContext
         kotlin.concurrent.thread(isDaemon = true, name = "NovaAdbReconnect") {
             try {
                 val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastCheck >= 60000L &&
+                if ((forceCheck || now - lastCheck >= 60000L) &&
                     NovaLinux.currentState(app) == NovaLinuxCore.BuilderState.READY) {
                     lastCheck = now
-                    connected(app)
+                    // Retry transport only. Never restart adbd or replay an action.
+                    for (delay in listOf(0L, 5000L, 15000L)) {
+                        if (delay > 0) Thread.sleep(delay)
+                        if (headerState(app, true) != -1) break
+                    }
                 }
             } catch (_: Exception) {
                 // ADB downtime must not interrupt NovaLink.
@@ -61,10 +141,24 @@ object NovaAdbUi {
         }
     }
 
-    private fun run(ctx: Context, command: String): String? {
+    // Poll without reconnecting. The reconnect worker and explicit taps request retries.
+    fun headerState(ctx: Context, retry: Boolean): Int {
+        val script = selectPhone(retry, true) + "\n" + adb("get-state")
+        val lines = execute(ctx, script)?.lineSequence()?.map { it.trim() }?.toList().orEmpty()
+        return when {
+            "NOVA_MULTIPLE" in lines -> -2
+            "device" in lines -> 1
+            else -> -1
+        }
+    }
+
+    private fun run(ctx: Context, command: String): String? =
+        execute(ctx, selectPhone(true, false) + "\n" + command)
+
+    private fun execute(ctx: Context, command: String): String? {
         if (NovaLinux.currentState(ctx) != NovaLinuxCore.BuilderState.READY) return null
         val id = "adb-ui-" + novaNewId()
-        if (NovaLinux.submitTermCommand(ctx, ensureTransport() + "\n" + command, NovaLinux.homePath(ctx), id) <= 0) return null
+        if (NovaLinux.submitTermCommand(ctx, "(\n$command\n)", NovaLinux.homePath(ctx), id) <= 0) return null
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(250)
@@ -77,7 +171,7 @@ object NovaAdbUi {
         return null
     }
 
-    private fun adb(args: String): String = "adb $args"
+    private fun adb(args: String): String = "adb -s \"\$target\" $args"
 
     fun connected(ctx: Context): Boolean = run(ctx, adb("get-state"))?.lineSequence()?.any { it.trim() == "device" } == true
 

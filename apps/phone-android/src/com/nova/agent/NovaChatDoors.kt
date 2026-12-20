@@ -5505,7 +5505,7 @@ object NovaChatDoors {
         val logFileName = NovaLinuxCore.termLogFileName(jobId)
         var sendError: Exception? = null
         val sent = try {
-            NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), jobId)
+            NovaLinux.submitTermCommand(ctx, NovaAdbUi.phoneShell(command), NovaLinux.homePath(ctx), jobId)
         } catch (e: Exception) {
             sendError = e
             -1
