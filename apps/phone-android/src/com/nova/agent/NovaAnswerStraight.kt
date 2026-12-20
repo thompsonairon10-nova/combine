@@ -263,7 +263,7 @@ object NovaAnswerStraight {
      * stands behind this verdict alone, and a question/order
      * verdict makes the fold mechanically unreachable, not
      * merely discouraged. Verdict order: STOP (the one
-     * recogniser) → QUESTION family (a question is never a
+     * recogniser) → explicit task → QUESTION family (a question is never a
      * bend and never an order, shipped law) → BEND (marker
      * evidence) → ORDER (order-shaped, no marker) → TALK
      * (anything else: a bare statement is conversation, never
@@ -297,10 +297,28 @@ object NovaAnswerStraight {
         return BEND_MARKERS.any { t.contains(" $it ") || t.contains(" $it,") || t.contains(" $it.") }
     }
 
+    // A polite command is still actionable. Keep status questions and edits
+    // to the current job on their existing routes.
+    private val requestPrefix = Regex("""^(?:please[,\s]+)?(?:(?:can|could|would)\s+(?:you|u)(?:\s+u)?|i (?:want|need) (?:you|u) to)[,\s]+(?:please[,\s]+)?""")
+    private val taskHeads = setOf("execute", "merge", "commit", "push", "debug", "repair", "test", "deploy", "connect", "switch", "rebuild", "review")
+
+    private fun explicitTask(text: String): Boolean {
+        val t = text.lowercase().trim().replace(Regex("\\s+"), " ")
+        val stripped = t.replaceFirst(requestPrefix, "").removePrefix("please ")
+        val body = stripped.trimEnd('?', '.', '!')
+        val head = body.substringBefore(' ')
+        if (hasBendEvidence(body) || isAboutRunningWork(t)) return false
+        if (head in taskHeads) return stripped != t || !t.endsWith("?")
+        if (stripped == t || head in setOf("show", "tell", "look", "read", "find", "search")) return false
+        return ' ' in body && (head in IMPERATIVE_HEADS || head in ORDER_HEADS_EXTRA)
+    }
+
     /** The concurrent sort of a mid-work owner message (see
      *  [ConcurrentSort]'s law above). */
     fun concurrentSort(text: String): ConcurrentSort = when {
         NovaStopTrigger.match(text) == NovaStopTrigger.Result.STOP -> ConcurrentSort.STOP
+        Regex("""^(?:(?:can|could|would) (?:you|u) )?(?:please )?(?:check|show|give|tell)(?: me)? (?:the |your )?(?:task |job |current )?(?:status|progress)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text.trim()) -> ConcurrentSort.STATE_ANSWER
+        explicitTask(text) -> ConcurrentSort.ORDER
         isQuestionLike(text) ->
             if (isAboutRunningWork(text)) ConcurrentSort.STATE_ANSWER else ConcurrentSort.QUESTION
         hasBendEvidence(text) -> ConcurrentSort.BEND

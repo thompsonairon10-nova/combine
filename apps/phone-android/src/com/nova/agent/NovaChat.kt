@@ -4950,6 +4950,28 @@ object NovaChat {
         sendInternal(text, null, machine = true, cronOrigin = cronOrigin)
     }
 
+    // Run before local actions and compaction, even when the only older
+    // turn is waiting for its worker thread. Keep scheduled jobs independent.
+    private fun supersedeEarlierWork(chatId: String, generation: Int, scope: String) {
+        if (chatId.isBlank()) return
+        val ingress = NovaTurnRegistry.mintIngressTurnId()
+        synchronized(drainLock) {
+            for (old in NovaTurnRegistry.allContexts()) {
+                if (old.chatId != chatId || old.accountGeneration != generation ||
+                    old.accountScope != scope || old.origin != TurnOrigin.OWNER ||
+                    old.concurrentRole == ConcurrentRole.TALK || old.stopRequested) continue
+                if (old.state != TurnState.PENDING && old.state != TurnState.RUNNING) continue
+                old.supersededBySwitch = true
+                old.stopRequested = true
+                val waiting = old.state == TurnState.PENDING
+                NovaSlot64Audit.emit(NovaSlot64Audit.jobControlApplied(
+                    ingress, old.turnId, "supersede", if (waiting) "task_switch_queued" else "task_switch"
+                ))
+                if (waiting && !old.claimStarted) markSettledAndNotify(old)
+            }
+        }
+    }
+
     private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean) {
         // vc101: consume the dictation marker — this send's
         // turn is a voice-conversation turn when the draft it
@@ -5464,6 +5486,9 @@ object NovaChat {
         appendMessage("user", intake.textToStore, extra)
         for (n in intake.notes) appendMessage("note", n)
         if (intake.handled) return
+        if (!machine && NovaAnswerStraight.concurrentSort(intake.textToStore) == NovaAnswerStraight.ConcurrentSort.ORDER) {
+            supersedeEarlierWork(activeChat().optString("id", ""), genAtStart, scopeAtStart)
+        }
         // vc140: carry this send's machine flag to the
         // doors on this thread (see doorMachineSend).
         doorMachineSend.set(machine)
@@ -5750,23 +5775,7 @@ object NovaChat {
                     // one active task. Talk turns are not tasks
                     // and are never touched; the BEND road is
                     // the same-task road and never reaches here.
-                    val switchedFrom = workRunning.firstOrNull()
-                    for (t in workRunning) {
-                        t.supersededBySwitch = true
-                        t.stopRequested = true
-                        NovaSlot64Audit.emit(
-                            NovaSlot64Audit.jobControlApplied(ingressTurnId, t.turnId, "supersede", "task_switch")
-                        )
-                    }
-                    for (p in NovaTurnRegistry.pendingFor(sortChatId)) {
-                        if (p.origin == TurnOrigin.OWNER && p.concurrentRole != ConcurrentRole.TALK) {
-                            p.stopRequested = true
-                            NovaSlot64Audit.emit(
-                                NovaSlot64Audit.jobControlApplied(ingressTurnId, p.turnId, "supersede", "task_switch_queued")
-                            )
-                            markSettledAndNotify(p)
-                        }
-                    }
+                    val switchedFrom = workRunning.firstOrNull { it.supersededBySwitch }
                     if (switchedFrom != null) {
                         appendMessage("note", NovaTaskSwitch.switchLine(switchedFrom.userText))
                     }
@@ -6464,6 +6473,11 @@ object NovaChat {
         // stopRequested is NOT reset: a stop set while the
         // context waited PENDING is honoured, and the loop
         // heads below settle the turn as stopped at once.
+        if (ctx.supersededBySwitch && ctx.stopRequested) {
+            markSettledAndNotify(ctx)
+            drainScheduler()
+            return
+        }
         markClaimedAndNotify(ctx)
         // TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
         // items 1 and 8): an owner WORK turn's claim stamps it
@@ -6477,7 +6491,7 @@ object NovaChat {
                 val chat = chatById(ctx.chatId)
                 if (chat != null) {
                     NovaStore.mutate {
-                        NovaTaskSwitch.activeTaskWrite(chat, ctx.turnId, ctx.userText, System.currentTimeMillis())
+                        if (!ctx.stopRequested) NovaTaskSwitch.activeTaskWrite(chat, ctx.turnId, ctx.userText, System.currentTimeMillis())
                     }
                 }
             } catch (e: Exception) { }
