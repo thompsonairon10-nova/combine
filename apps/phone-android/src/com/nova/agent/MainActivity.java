@@ -113,8 +113,9 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { /* e.g. POST_NOTIFICATIONS unknown pre-33 handled by platform */ }
         }
         if (!missing.isEmpty()) {
-            sp.edit().putBoolean("perms_asked", true).apply();
-            a.requestPermissions(missing.toArray(new String[0]), 1001);
+            if (NovaSmsPermissions.firstRun(a, missing.toArray(new String[0]))) {
+                sp.edit().putBoolean("perms_asked", true).apply();
+            }
         }
     }
 

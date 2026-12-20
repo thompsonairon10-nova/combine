@@ -1504,27 +1504,28 @@ object NovaSettings {
         NovaScreens.secondaryButton(act, accessCard, "Open captured notifications") {
             act.show("notifinbox")
         }
-        val smsGranted = try {
-            act.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
-        } catch (e: Exception) { false }
+        val smsState = NovaSmsPermissions.granted(act, Manifest.permission.RECEIVE_SMS)
+        act.renderedSmsState = smsState
+        val smsGranted = smsState == true
         val smsCard = if (smsGranted) NovaScreens.v14Card(act, inner) else NovaScreens.warnCard(act, inner)
         cardHeadWithPill(
             act, smsCard, "SMS inbox monitoring",
-            if (smsGranted) "ON" to NovaScreens.PillTone.ON else "BLOCKED" to NovaScreens.PillTone.WARN
+            if (smsGranted) "ON" to NovaScreens.PillTone.ON else (if (smsState == null) "UNKNOWN" else "BLOCKED") to NovaScreens.PillTone.WARN
         )
         NovaScreens.bodyText(
             act, smsCard,
             if (smsGranted) {
                 "Nova can capture new incoming SMS messages into the signed-in account's captured inbox, even when the messaging app does not post a notification."
+            } else if (smsState == null) {
+                "Could not verify SMS receive permission. Recheck in Android settings."
             } else {
                 "Android has not granted SMS receive permission, so Nova cannot capture incoming texts. Grant it here to enable monitoring."
             }
         )
         if (!smsGranted) {
             NovaScreens.actionButton(act, smsCard, "Allow SMS inbox monitoring") {
-                try {
-                    act.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), 1003)
-                } catch (e: Exception) {
+                val reason = NovaSmsPermissions.blocked(act, act, Manifest.permission.RECEIVE_SMS, 1003)
+                if (reason == null) refresh() else NovaChat.surfaceNote(reason) catch (e: Exception) {
                     NovaChat.surfaceNote("Could not ask Android for SMS receive permission: ${e.message}")
                 }
             }

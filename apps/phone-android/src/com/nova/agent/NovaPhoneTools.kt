@@ -107,6 +107,9 @@ object NovaPhoneTools {
      * grant asks for it AND names it plainly in the same result.
      */
     private fun missingPerm(ctx: Context, perm: String, friendly: String): String? {
+        if (perm == Manifest.permission.READ_SMS) {
+            return NovaSmsPermissions.blocked(ctx, NovaMainActivity.current, perm, 7792)?.let { "Not done: $it" }
+        }
         if (hasPerm(ctx, perm)) return null
         // vc206 (B1): the helper-grant branch (vc114 R7) that
         // once stood here is REMOVED with the helper whole —

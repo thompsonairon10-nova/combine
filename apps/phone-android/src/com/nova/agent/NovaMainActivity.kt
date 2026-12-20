@@ -6384,6 +6384,8 @@ open class NovaMainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        NovaSmsPermissions.finish(this, requestCode)
+        if (requestCode == 1001 || requestCode == 7792 || requestCode == 7793) refreshSmsState()
         val granted = grantResults.isNotEmpty() &&
             grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
         // vc102 Scope A: the link scan's camera answer lands
@@ -6428,16 +6430,11 @@ open class NovaMainActivity : Activity() {
             }
         }
         if (requestCode == 1003) {
-            val smsGranted = permissions.indices.any { i ->
-                permissions[i] == android.Manifest.permission.RECEIVE_SMS &&
-                    grantResults.getOrNull(i) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            }
-            if (screen == "setpage" && settingsPageKey == "notifications") {
-                show("setpage", settingsPageKey)
-            }
-            if (smsGranted) {
+            val smsGranted = NovaSmsPermissions.granted(this, android.Manifest.permission.RECEIVE_SMS)
+            refreshSmsState()
+            if (smsGranted == true) {
                 NovaChat.surfaceNote("SMS inbox monitoring is on. New incoming texts can now be captured in this signed-in account's inbox.")
-            } else if (!shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) {
+            } else if (smsGranted == false && grantResults.isNotEmpty() && !shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) {
                 NovaChat.surfaceNote("SMS inbox monitoring is still off. Android blocked the permission; open Settings › Apps › Nova › Permissions and allow SMS.")
             }
         }
@@ -6489,8 +6486,18 @@ open class NovaMainActivity : Activity() {
      * same flag true independently (vc87 union — both writers
      * maintain the one appForeground gate).
      */
+    internal var renderedSmsState: Boolean? = null
+
+    private fun refreshSmsState() {
+        if (screen == "setpage" && settingsPageKey == "notifications" &&
+            renderedSmsState != NovaSmsPermissions.granted(this, android.Manifest.permission.RECEIVE_SMS)) {
+            show("setpage", settingsPageKey)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        refreshSmsState()
         try { NovaStore.currentFile()?.parentFile?.let { NovaMemoryVault.requestIndexRefresh(it) } } catch (e: Exception) { }
         NovaBus.requestAutoSync()
         // BUILD 69 (mic road — the permission door checked by

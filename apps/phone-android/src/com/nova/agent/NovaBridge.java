@@ -387,10 +387,8 @@ public class NovaBridge {
     public String sendSms(String number, String text) {
         if (number == null || number.trim().isEmpty()) return "BLOCKED: No phone number or contact name. Try: text Alex : hello";
         if (text == null || text.trim().isEmpty()) return "BLOCKED: No message. Try: text Alex : hello";
-        if (!has(Manifest.permission.SEND_SMS)) {
-            String askErr = ask(Manifest.permission.SEND_SMS); if (askErr != null) return "BLOCKED: Permission denied for SEND_SMS — and asking Android for it failed (" + askErr + "), so no permission prompt appeared. Grant it in Settings \u203a Apps \u203a Nova \u203a Permissions, then ask me again.";
-            return "BLOCKED: Permission denied for SEND_SMS — I just asked Android for it. Grant it, then ask me again.";
-        }
+        String smsBlock = NovaSmsPermissions.blocked(activity, activity, Manifest.permission.SEND_SMS, 7793);
+        if (smsBlock != null) return "BLOCKED: " + smsBlock;
         try {
             SmsManager sm;
             if (Build.VERSION.SDK_INT >= 31) sm = activity.getSystemService(SmsManager.class);
@@ -2556,7 +2554,13 @@ public class NovaBridge {
             JSONObject o = new JSONObject();
             o.put("calendar", hasPerm(Manifest.permission.READ_CALENDAR));
             o.put("contacts", hasPerm(Manifest.permission.READ_CONTACTS));
-            o.put("sms", hasPerm(Manifest.permission.SEND_SMS));
+            Boolean send = NovaSmsPermissions.granted(activity, Manifest.permission.SEND_SMS);
+            Boolean read = NovaSmsPermissions.granted(activity, Manifest.permission.READ_SMS);
+            Boolean receive = NovaSmsPermissions.granted(activity, Manifest.permission.RECEIVE_SMS);
+            o.put("sms", Boolean.TRUE.equals(send));
+            o.put("smsSend", send == null ? JSONObject.NULL : send);
+            o.put("smsRead", read == null ? JSONObject.NULL : read);
+            o.put("smsReceive", receive == null ? JSONObject.NULL : receive);
             o.put("phone", hasPerm(Manifest.permission.CALL_PHONE));
             o.put("mic", hasPerm(Manifest.permission.RECORD_AUDIO));
             o.put("location", hasPerm(Manifest.permission.ACCESS_FINE_LOCATION));
