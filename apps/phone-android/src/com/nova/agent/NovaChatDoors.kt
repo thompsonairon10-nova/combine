@@ -5645,7 +5645,15 @@ object NovaChatDoors {
                     } catch (e: Exception) {
                         ""
                     }
-                    return shellResultText(outcome, tail) + reachSuffix
+                    // A failed observation may use the native phone reader. Keep the CLI
+                    // result intact and never run a second copy of a user action.
+                    val resultText = shellResultText(outcome, tail) + reachSuffix
+                    if (outcome.state != NovaLinuxCore.TermState.FAILED ||
+                        reachSuffix.isNotBlank() || turnCtx?.stopRequested == true) return resultText
+                    val failedRead = NovaPhoneRead.failedObservation(command, tail) ?: return resultText
+                    val foreground = try { NovaAdbUi.recoverForeground(ctx, failedRead) } catch (_: Exception) { null }
+                    return if (foreground == null || turnCtx?.stopRequested == true) resultText
+                    else resultText + "\nSeparate read-only phone check verified the foreground package: $foreground"
                 }
             }
             if (System.currentTimeMillis() >= deadline) {
@@ -6061,7 +6069,7 @@ object NovaChatDoors {
         }
         var sendError: Exception? = null
         val sent = try {
-            NovaLinux.submitTermCommand(ctx, command, cwd, jobId)
+            NovaLinux.submitTermCommand(ctx, NovaAdbUi.phoneShell(command), cwd, jobId)
         } catch (e: Exception) {
             sendError = e
             -1
@@ -6807,13 +6815,24 @@ object NovaChatDoors {
             }
             val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
             val shellDivider = adbArgs.indexOf('\u0000')
-            val linuxCmd = if (shellDivider >= 0) {
+            val originalCmd = if (shellDivider >= 0) {
                 val prefix = adbArgs.substring(0, shellDivider)
                 val remote = adbArgs.substring(shellDivider + 1)
                 "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); a.append(sys.argv[3]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(prefix)} ${NovaLinuxCore.shellQuote(remote)}"
             } else {
                 "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(adbArgs)}"
             }
+            // Preserve the remote string as one argument. Host operations, pairing
+            // and explicit serials retain their original pass-through.
+            val phoneCall = when {
+                shellDivider >= 0 && adbArgs.substring(0, shellDivider) == "shell" ->
+                    "$adbBin -s \"\$target\" shell " + NovaLinuxCore.shellQuote(adbArgs.substring(shellDivider + 1))
+                shellDivider < 0 && (adbArgs == "get-state" || adbArgs.startsWith("exec-out ")) ->
+                    "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; os.execv(b,[b,'-s',sys.argv[2],*shlex.split(sys.argv[3])])")} $adbBin \"\$target\" ${NovaLinuxCore.shellQuote(adbArgs)}"
+                else -> null
+            }
+            val linuxCmd = if (phoneCall == null) originalCmd else
+                "(\n" + NovaAdbUi.selectPhone(true, false) + "\n$phoneCall\n)"
             val adbLabel = when {
                 adbPairM != null -> "Pair adb"
                 adbConnectM != null -> "Connect adb"

@@ -175,17 +175,59 @@ object NovaAdbUi {
 
     fun connected(ctx: Context): Boolean = run(ctx, adb("get-state"))?.lineSequence()?.any { it.trim() == "device" } == true
 
-    fun foregroundPackage(ctx: Context): String? {
-        val output = run(ctx, adb("shell dumpsys window windows")) ?: return null
-        val focus = output.lineSequence().firstOrNull { it.contains("mCurrentFocus") || it.contains("mFocusedApp") } ?: return null
-        return Regex("([a-zA-Z][a-zA-Z0-9_]*(?:\\.[a-zA-Z0-9_]+)+)/").find(focus)?.groupValues?.get(1)
+    private fun observe(ctx: Context, goal: NovaPhoneRead.Goal, failed: NovaPhoneRead.Method? = null): String? {
+        val turn = NovaTurnRegistry.current()
+        // Only two enum preferences. Never retain commands, endpoints or screen content.
+        val prefs = runCatching { ctx.getSharedPreferences("nova_read_methods", Context.MODE_PRIVATE) }.getOrNull()
+        val prior = runCatching { prefs?.getString(goal.name, null) }.getOrNull()
+        val start = android.os.SystemClock.elapsedRealtime()
+        return NovaPhoneRead.observe(goal, prior, failed, stopped = {
+            turn?.stopRequested == true || Thread.currentThread().isInterrupted ||
+                android.os.SystemClock.elapsedRealtime() - start >= 25000L
+        }, read = { method ->
+            val query = when (method) {
+                NovaPhoneRead.Method.WINDOW -> adb("shell dumpsys window windows")
+                NovaPhoneRead.Method.ACTIVITY -> adb("shell dumpsys activity activities")
+                NovaPhoneRead.Method.STREAM -> adb("exec-out uiautomator dump /dev/tty")
+                NovaPhoneRead.Method.FILE -> {
+                    val path = "/data/local/tmp/nova-${java.util.UUID.randomUUID()}.xml"
+                    adb("shell uiautomator dump $path") + " && " + adb("shell cat $path") + " || echo NOVA_READ_FAILED" +
+                        "\n" + adb("shell rm -f $path")
+                }
+            }
+            // Selection failure exits before this group. Only a completed read may pivot.
+            run(ctx, "(\n$query\n) || echo NOVA_READ_FAILED")
+        }, verified = { method, raw ->
+            if (goal == NovaPhoneRead.Goal.FOREGROUND) NovaPhoneRead.packageOf(method, raw)
+            else checkedHierarchy(raw)
+        }, remember = { method ->
+            runCatching { prefs?.edit()?.putString(goal.name, method)?.apply() }
+        })
     }
 
-    fun dump(ctx: Context): String? {
-        val raw = run(ctx, adb("shell uiautomator dump /sdcard/nova-window.xml >/dev/null") + " && " +
-            adb("shell cat /sdcard/nova-window.xml")) ?: return null
-        return raw.substringAfter("<?xml", "").takeIf { it.isNotEmpty() }?.let { "<?xml$it" }
+    private fun checkedHierarchy(raw: String): String? {
+        val start = raw.indexOf("<hierarchy")
+        val end = raw.indexOf("</hierarchy>", start.coerceAtLeast(0))
+        if (start < 0 || end < start) return null
+        val xml = raw.substring(start, end + "</hierarchy>".length)
+        return try {
+            val parser = Xml.newPullParser()
+            parser.setInput(StringReader(xml))
+            var node = false
+            while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType == XmlPullParser.START_TAG && parser.name == "node" &&
+                    !parser.getAttributeValue(null, "bounds").isNullOrBlank()) node = true
+            }
+            xml.takeIf { node }
+        } catch (_: Exception) { null }
     }
+
+    fun foregroundPackage(ctx: Context): String? = observe(ctx, NovaPhoneRead.Goal.FOREGROUND)
+
+    internal fun recoverForeground(ctx: Context, failed: NovaPhoneRead.Method): String? =
+        observe(ctx, NovaPhoneRead.Goal.FOREGROUND, failed)
+
+    fun dump(ctx: Context): String? = observe(ctx, NovaPhoneRead.Goal.SCREEN)
 
     fun readStructured(ctx: Context): String? {
         val xml = dump(ctx) ?: return null
@@ -201,7 +243,7 @@ object NovaAdbUi {
                 val bounds = parser.getAttributeValue(null, "bounds") ?: "[0,0][0,0]"
                 val nums = Regex("\\d+").findAll(bounds).map { it.value }.take(4).toList()
                 if (nums.size == 4) {
-                    val label = desc.ifEmpty { text }.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
+                    val label = (if (parser.getAttributeValue(null, "password") == "true") "" else desc.ifEmpty { text }).replace("\\", "\\\\").replace("\"", "\\\"").take(100)
                     val value = text.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
                     val editable = cls.contains("EditText")
                     val isCredentialField = parser.getAttributeValue(null, "password") == "true"
