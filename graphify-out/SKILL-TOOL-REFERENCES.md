@@ -67,6 +67,7 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/phone-android/assets/skills/software-development/test-driven-development/SKILL.md](../apps/phone-android/assets/skills/software-development/test-driven-development/SKILL.md) — `shell`
 - [apps/phone-android/assets/skills/web-development/publish-site/SKILL.md](../apps/phone-android/assets/skills/web-development/publish-site/SKILL.md) — `shell`, `web_fetch`
 - [apps/phone-android/assets/skills/web-development/scrollcraft/SKILL.md](../apps/phone-android/assets/skills/web-development/scrollcraft/SKILL.md) — `web_fetch`
+- [apps/powers-pc/cli/skills/adb-youtube-full-control.md](../apps/powers-pc/cli/skills/adb-youtube-full-control.md) — `web_fetch`
 - [apps/powers-pc/cli/skills/agent-merge-conflict-arbiter.md](../apps/powers-pc/cli/skills/agent-merge-conflict-arbiter.md) — `read_file`, `search_files`, `write_file`
 - [apps/powers-pc/cli/skills/antigravity-cli.md](../apps/powers-pc/cli/skills/antigravity-cli.md) — `read_file`
 - [apps/powers-pc/cli/skills/apple-notes.md](../apps/powers-pc/cli/skills/apple-notes.md) — `memory`
