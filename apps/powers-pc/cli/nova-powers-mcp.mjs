@@ -1,3 +1,31 @@
+import { execFile as runAdbProbe } from 'node:child_process';
+import { resolveAdb as statusAdb } from './nova-adb-path.mjs';
+
+function readAdbStatus(args) {
+  return new Promise(resolve => runAdbProbe(statusAdb(), args, {timeout: 1200, maxBuffer: 65536},
+    (error, stdout) => resolve(error ? '' : stdout)));
+}
+
+async function wirelessStatus(addresses) {
+  const local = new Set(addresses.slice(0, 32));
+  const devices = await readAdbStatus(['devices']);
+  const names = new Set();
+  for (const row of devices.split('\n')) {
+    const [serial, state] = row.trim().split(/\s+/);
+    if (state !== 'device') continue;
+    const endpoint = serial.match(/^([0-9.]+):[0-9]+$/);
+    if (endpoint && local.has(endpoint[1])) return true;
+    if (serial.endsWith('._adb-tls-connect._tcp')) names.add(serial.split('.')[0]);
+  }
+  if (!names.size) return false;
+  const services = await readAdbStatus(['mdns', 'services']);
+  return services.split('\n').some(row => {
+    const [name, type, endpoint] = row.trim().split(/\s+/);
+    return names.has(name) && type?.startsWith('_adb-tls-connect._tcp') &&
+      local.has(endpoint?.split(':')[0]);
+  });
+}
+
 import http from 'node:http';
 import { verificationEvidence } from './nova-verification-evidence.mjs';
 import crypto from 'node:crypto';
@@ -285,7 +313,11 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       });
     }
     if (message.method === 'tools/list') return reply({ tools: mcpTools() });
-    if (message.method === 'ping') return reply({});
+    if (message.method === 'ping') {
+      const addresses = message.params?._meta?.novaPhoneIPv4;
+      if (!Array.isArray(addresses)) return reply({});
+      return wirelessStatus(addresses).then(wireless => reply({ wireless }), () => reply({ wireless: false }));
+    }
     if (message.method === 'resources/list') return reply({ resources: [] });
     if (message.method === 'resources/templates/list') return reply({ resourceTemplates: [] });
     if (message.method === 'resources/read') return fail(-32602, 'Nova-Powers PC offers no resources; use tools/list to discover tools.');

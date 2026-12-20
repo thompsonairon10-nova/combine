@@ -1151,6 +1151,7 @@ export async function callLLM(messages, maxTokens = 1200, { localOnly = false, m
   return text.trim();
 }
 
+import { superpowersPrompt } from './nova-superpowers.mjs';
 const SYSTEM_PROMPT = `You are Sister, running locally with Nova's own tools and skill files.
 
 Runtime routing: ${process.platform === 'darwin' ? 'This computer is the owner’s Mac. Use macOS shell commands through run_command and macOS computer actions. Do not assume Windows or PowerShell is available.' : 'Use the detected operating system for computer commands.'} For Android over ADB, first call phone_debug devices, then phone_debug state to verify the actual authorized device. Use phone_debug for supported ADB operations even when Nova hands and eyes is off. Do not ask the owner to enable accessibility for a task that authorized ADB can perform. The NovaLink connection is separate; phone_link status checks it, and phone_link task can request a screen read from Nova. A visual capture requires the existing approval. Never reconnect or re-pair to fix a read. Never change pairing or connection settings to troubleshoot a read.
@@ -2843,6 +2844,7 @@ async function runSisterRequestInner(input, opts = {}) {
   try { if (conversation[0]?.role === 'system') conversation[0].content += preferenceBlock(); } catch {}
   onConversation(conversation);
   conversation.push({ role: 'user', content: input });
+  const workflow = superpowersPrompt(input);
   try { SisterMind.ensureSession?.('nova-powers'); } catch {}
   try {
     if (conversation[0]?.role === 'system' && !String(conversation[0].content || '').includes('[Memory brief')) {
@@ -2918,21 +2920,24 @@ async function runSisterRequestInner(input, opts = {}) {
     // model emits structured tool_calls; we execute them directly.
     // Any failure (provider rejects tools, local model) falls back
     // to the text ```action protocol below.
+    const turnMessages = workflow
+      ? [{ ...conversation[0], content: conversation[0].content + workflow }, ...conversation.slice(1)]
+      : conversation;
     let reply; let nativeCalls = [];
     if (allowTools && !localMode) {
       try {
         const _provider = { localOnly: false, modelOverride: orModel, level: policy().effort, signal, onToken: opts.onToken };
-        const _trimmed = await fitContext(conversation, _provider, policy().contextTokens);
+        const _trimmed = await fitContext(turnMessages, _provider, policy().contextTokens);
         throwIfAborted();
         const _r = await callLLM(_trimmed, policy().outputTokens, { ..._provider, tools: TOOL_DEFS });
         reply = _r.text;
         nativeCalls = Array.isArray(_r.toolCalls) ? _r.toolCalls : [];
       } catch (e) {
         if (signal?.aborted) throw e;
-        reply = await requestLLM(conversation, 4000);
+        reply = await requestLLM(turnMessages, 4000);
       }
     } else {
-      reply = await requestLLM(conversation, 4000);
+      reply = await requestLLM(turnMessages, 4000);
     }
     // Accept both ```action and ```json tool blocks (small local models often emit the latter).
     const actionMatches = [...reply.matchAll(/```(?:action|json)\s*([\s\S]*?)\s*```/g)]
