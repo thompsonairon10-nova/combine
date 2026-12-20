@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nova.powers.adb.autoconnect</string>
+  <!-- ADB auto-connect over Tailscale (macOS): every 20s runs
+       autostart/macos/adb-autoconnect.sh, which runs `adb connect
+       100.80.5.3:5555` ONLY when that phone port is reachable and not
+       already a live adb device. No Wi-Fi/mDNS needed (works over LTE +
+       Tailscale). Connect-only: never disconnects, never touches USB
+       serials, and does nothing while the phone-side :5555 listener is
+       closed. Additions-only per CONNECTION/PAIRING LAW (2026-12-14).
+       Owner-approved 2026-12-20 (agent only, no USB tcpip reseed).
+       Install: cp to ~/Library/LaunchAgents/ &&
+         launchctl bootstrap gui/$(id -u) <plist> -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/aironthompson/Nova-Powers-CLI/autostart/macos/adb-autoconnect.sh</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/aironthompson/Nova-Powers-CLI</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>ADB_PATH</key>
+    <string>/Users/aironthompson/platform-tools/adb</string>
+    <key>NOVA_ADB_TARGET</key>
+    <string>100.80.5.3:5555</string>
+    <key>PATH</key>
+    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>HOME</key>
+    <string>/Users/aironthompson</string>
+    <key>USER</key>
+    <string>aironthompson</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>20</integer>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/aironthompson/.nova-cli/logs/adb-autoconnect-launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/aironthompson/.nova-cli/logs/adb-autoconnect-launchd.log</string>
+</dict>
+</plist>
