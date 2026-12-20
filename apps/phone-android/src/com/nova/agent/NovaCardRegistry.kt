@@ -842,7 +842,7 @@ object NovaCardRegistry {
             // resurrects the entry face.
             "secure" -> if (payload.optBoolean("dismissed", false)) return null
                 else secureCard(act, payload, message.optString("id", ""))
-            "approval" -> approvalCard(act, payload)
+            "approval" -> return null
             "map" -> mapCard(act, payload)
             "product" -> productCard(act, payload)
             "flight-hotel" -> flightCard(act, payload)
