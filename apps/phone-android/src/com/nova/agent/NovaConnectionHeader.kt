@@ -51,10 +51,9 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : LinearLayout(ctx) 
         }
 
         private fun recoveryOptions() {
-            val enabled = NovaAdbUi.repairEnabled(context)
             android.app.AlertDialog.Builder(context)
                 .setTitle("ADB recovery")
-                .setMessage("If ADB has stopped, open Developer options and enable Wireless debugging. Nova retries when you return.\n\nOptional port repair restarts ADB through an already authorized local connection if port 5555 is closed. This interrupts debugging and can expose port 5555 to other devices on the network. Use only on trusted networks. Disabling repair stops future attempts and leaves the current listener unchanged.")
+                .setMessage("If ADB has stopped, open Developer options and enable Wireless debugging. Nova retries when you return.\n\nRepair once requests an ADB restart through an authorized local connection if port 5555 is closed. It can interrupt debugging and expose ADB on the network. Use only on trusted networks. Automatic retries never restart ADB.")
                 .setPositiveButton("Developer options") { _, _ ->
                     try {
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
@@ -62,8 +61,8 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : LinearLayout(ctx) 
                         android.widget.Toast.makeText(context, "Open Settings → Developer options", android.widget.Toast.LENGTH_LONG).show()
                     }
                 }
-                .setNeutralButton(if (enabled) "Disable port repair" else "Enable port repair") { _, _ ->
-                    NovaAdbUi.setRepairEnabled(context.applicationContext, !enabled)
+                .setNeutralButton("Repair once") { _, _ ->
+                    NovaAdbUi.repairOnce(context.applicationContext)
                 }
                 .setNegativeButton("Cancel", null).show()
         }
@@ -113,6 +112,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : LinearLayout(ctx) 
                         task = null
                         removeCallbacks(expired)
                         show(state)
+                        if (adb && !retry && state == -1) NovaAdbUi.reconnectAsync(app)
                         if (adb && retry && state == -1) recoveryOptions()
                         else if (retry) android.widget.Toast.makeText(context,
                             contentDescription.toString().substringBefore(". Tap"), android.widget.Toast.LENGTH_SHORT).show()
