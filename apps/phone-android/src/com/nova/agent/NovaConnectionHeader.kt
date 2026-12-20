@@ -35,13 +35,8 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : TextView(ctx) {
 
     private fun display(pc: Boolean, adb: Boolean) {
         computer = pc
-        wireless = adb
-        contentDescription = when {
-            pc && adb -> "Computer MCP and wireless debugging connected"
-            pc -> "Computer MCP connected"
-            adb -> "Wireless debugging connected"
-            else -> "Connections disconnected"
-        }
+        wireless = false
+        contentDescription = if (pc) "Computer MCP connected" else "Connections disconnected"
         invalidate()
     }
 

@@ -5,7 +5,14 @@ import path from 'node:path';
 import os from 'node:os';
 
 const execFile = promisify(execFileCallback);
-const DEFAULT_REPO = process.env.NOVA_GITHUB_REPO || path.join(os.homedir(), 'NovaCLI', 'nova-mcp-work2');
+const DEFAULT_REPO = process.env.NOVA_GITHUB_REPO || path.join(os.homedir(), 'combine');
+const KNOWN_REPOS = {
+  nova: path.join(os.homedir(), 'nova'),
+  combine: path.join(os.homedir(), 'combine'),
+  cli: path.join(os.homedir(), 'Nova-Powers-CLI'),
+  powers: path.join(os.homedir(), 'Nova-Powers-CLI'),
+  'nova-powers-cli': path.join(os.homedir(), 'Nova-Powers-CLI'),
+};
 const SECRET_PATH = /(?:^|[\\/])(?:\.env(?:\.[^\\/]*)?|credentials(?:\.[^\\/]*)?|secrets?(?:\.[^\\/]*)?|[^\\/]*\.(?:jks|keystore|p12|pfx)|nova-release\.(?:jks|p12)|nova-cert\.x509\.pem)(?:$|[\\/])/i;
 
 function clean(value) {
@@ -32,10 +39,14 @@ async function run(file, args, cwd, timeout = 120000) {
 }
 
 async function repoRoot(input) {
-  const requested = String(input || DEFAULT_REPO).trim();
+  const raw = String(input || '').trim();
+  const alias = raw ? KNOWN_REPOS[raw.toLowerCase()] : null;
+  const requested = alias || raw || DEFAULT_REPO;
   if (!requested) throw new Error('Give the local repository folder in the repo field.');
   const absolute = path.resolve(requested.replace(/^~(?=$|[\\/])/, os.homedir()));
-  if (!existsSync(absolute)) throw new Error(`Repository folder was not found: ${absolute}`);
+  if (!existsSync(absolute)) {
+    throw new Error(`Repository folder was not found: ${absolute}. Known repos: nova (${KNOWN_REPOS.nova}), combine (${KNOWN_REPOS.combine}), cli (${KNOWN_REPOS.cli}).`);
+  }
   const result = await run('git', ['rev-parse', '--show-toplevel'], absolute, 15000);
   if (!result.ok) throw new Error('That folder is not inside a Git repository. Supply the local repo folder.');
   return result.stdout;
