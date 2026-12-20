@@ -88,6 +88,12 @@ object NovaSelfDrive {
      * resolution never writes the setting; the Settings switch
      * is the only writer.
      */
+    fun savedLive(): Boolean = try { NovaStore.root().optBoolean("selfDriveLive", true) } catch (_: Exception) { true }
+    fun setSavedLive(on: Boolean) {
+        NovaStore.root().put("selfDriveLive", on)
+        NovaStore.saveSoon()
+    }
+
     fun resolveManner(savedLive: Boolean, words: String): Manner {
         val w = " " + words.lowercase().replace(Regex("[^a-z' ]"), " ").replace(Regex("\\s+"), " ") + " "
         val headless = listOf(" just do it ", " headless ", " quietly ", " don't show me ", " dont show me ", " without showing me ")
@@ -497,7 +503,7 @@ object NovaSelfDrive {
     fun runSelfDriveTool(args: JSONObject, ctx: Context?, turnWords: String, stopRequested: (() -> Boolean)? = null): String {
         if (ctx == null) return "BLOCKED: no application context in this turn — I can't drive my app from here."
         val action = args.optString("action", "")
-        val manner = resolveManner(savedLive = true, words = turnWords)
+        val manner = resolveManner(savedLive = savedLive(), words = turnWords)
         return when (action) {
             "read" -> readText(readOwn())
             "tap", "long_press" -> {

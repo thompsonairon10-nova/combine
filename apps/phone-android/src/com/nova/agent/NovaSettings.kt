@@ -1066,13 +1066,14 @@ object NovaSettings {
         NovaScreens.section(act, inner, "On your phone")
         val mannerCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
+        val settingsLive = NovaSettingMode.savedLive()
         NovaScreens.switchRow(
-            act, mannerCard,
-            "Show her work live",
-            "On — Live: she performs the work on the real screen, step by step, where you can watch — even when a quieter road exists. Off — Quiet: the shortest honest road, and one line in chat says it's done. This switch rules this road only — her work on your phone; flip it any time, the next job follows it.",
-            NovaPhoneHands.savedLive()
+            act, mannerCard, "Show her work live",
+            if (settingsLive) "Live · Watch Nova change supported settings in Quick Settings. Turn off for Direct."
+            else "Direct · Nova uses background controls where supported. Turn on to watch her work.",
+            settingsLive
         ) { on ->
-            NovaPhoneHands.setSavedLive(on)
+            NovaSettingMode.setSavedLive(on)
             refresh()
         }
         val driveCard = NovaScreens.v14Card(act, inner)

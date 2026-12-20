@@ -974,7 +974,7 @@ object NovaPhoneTools {
     // ==================================================================
 
     const val PHONE_SETTINGS_DESC =
-        "Phone settings on THIS phone. Actions: \"state\" (phoneState() JSON, verbatim), \"set\" (needs kind + on. Kinds: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd — Do Not Disturb, the 8th control. Direct when her privileged helper is armed, else by her hands; dnd goes through the system interruption filter. Two kinds — airplane and location — ride her rooted settings-write permission when held: flipped there, read back; unheld, the result offers the one-time grant walkthrough, never another road. Bluetooth's quiet road is the Bluetooth adapter itself — flipped and read back, gated on the Bluetooth permission; missing, her in-app ask is the result, no flip attempted. Every set is verified by re-read — the state as READ BACK from phoneState(), never as assumed. Sets go through the Phone automation approval gate. Runs QUIET by default, or LIVE — driving the screen so he can watch — when his 'Show her work live' switch is on or his ask says 'show me'/'live'. Hands off: relay the result's line and offer exactly; never instructions for him to flip it by hand."
+        "Phone settings on THIS phone. Actions: \"state\" (phoneState() JSON, verbatim), \"set\" (needs kind + on. Kinds: wifi, bluetooth, airplane, data, hotspot, nfc, location, dnd — Do Not Disturb, the 8th control. Use this tool for phone setting changes. Live shows Quick Settings and Direct uses supported background controls. Respect the saved mode, automation approval, STOP and Android permissions. Report the verified result or blocker. Never repeat an uncertain change through shell."
 
     /** The 7 toggle kinds, in PhoneControlSpec table order. */
     val TOGGLE_KINDS: List<String> = listOf("wifi", "bluetooth", "airplane", "data", "hotspot", "nfc", "location")
@@ -1051,7 +1051,8 @@ object NovaPhoneTools {
         val kind = normalizeToggleKind(args.optString("kind", ""))
             ?: return LegResult(false, "set needs a kind — one of: ${SETTING_KINDS.joinToString(", ")}.")
         val on: Boolean = when {
-            args.has("on") -> args.optBoolean("on", false)
+            args.opt("on") is Boolean -> args.getBoolean("on")
+            args.has("on") -> return LegResult(false, "Use a boolean on value.")
             args.optString("state", "").equals("on", ignoreCase = true) -> true
             args.optString("state", "").equals("off", ignoreCase = true) -> false
             else -> return LegResult(false, "set needs \"on\": true or false for $kind.")
@@ -1060,111 +1061,9 @@ object NovaPhoneTools {
         gateRefusal("automation", "Phone automation", "Turn $display ${if (on) "on" else "off"} (asked by the model tool)")?.let {
             return LegResult(false, it)
         }
-        // THE MANNER, resolved before any road (direct-doors
-        // supplement, 2026-11-23 — the owner's consolidated
-        // word the same morning: BOTH roads ship for the whole
-        // switch class, picked by the Permissions QUIET/LIVE
-        // toggle, and the chosen road is the one that answers):
-        // the direct roads below — the rooted permission's
-        // settings flips and Bluetooth's adapter road — serve
-        // the QUIET manner only. Under LIVE the set travels
-        // the shipped screen roads (with the direct route
-        // suppressed, as below) and a loud failure reports —
-        // it never swaps to a direct road behind his back.
-        val manner = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words)
-        if (manner == NovaPhoneHands.Manner.QUIET) {
-            // THE ROOTED PERMISSION (direct-doors lane,
-            // 2026-11-23; scope narrowed by the owner's word
-            // the same morning — 07:09 EST: the one piece,
-            // nothing else with it): for the kinds the settings
-            // layer carries (airplane, location), her
-            // WRITE_SECURE_SETTINGS grant is the road. Held:
-            // she flips directly through the settings layer
-            // and the flip is read back. Not held: the ask ends
-            // in the grant walkthrough offer — never another
-            // road for those kinds (a substitute road is how
-            // the permission would never land) and never
-            // silence. This block stands BEFORE the manner card
-            // on purpose: the manner park below must never hold
-            // a settings-carried ask hostage (the Bluetooth
-            // silence, the lane's DESIGN.md §1 — the diagnosis
-            // as it bears on this piece). Kinds the settings
-            // layer does not carry pass through below.
-            when (NovaSecureSettingsCore.pieceFor(kind, NovaSecureSettings.held())) {
-                NovaSecureSettingsCore.Piece.FLIP -> {
-                    val line = NovaSecureSettings.flip(kind, on)
-                    if (line != null) return LegResult(true, line)
-                    // The write did not read back: fall through
-                    // to the shipped roads, claiming nothing
-                    // (the attempt stands in the journal, in
-                    // the glue).
-                }
-                NovaSecureSettingsCore.Piece.WALKTHROUGH ->
-                    return LegResult(false, NovaSecureSettingsCore.walkthroughOffer(kind, on))
-                NovaSecureSettingsCore.Piece.NOT_THE_PIECE -> Unit
-            }
-            // BLUETOOTH'S ADAPTER ROAD (the supplement,
-            // 2026-11-23 — the owner's correction: the adapter
-            // road is target-gated open to her, and it is
-            // Bluetooth's direct road in Nova herself; see
-            // NovaBluetoothAdapter): adapter-direct FIRST for
-            // a Bluetooth set, standing before the manner park
-            // like the piece's flips, so a Bluetooth ask can
-            // never die in the park either. Grant missing: her
-            // in-app ask is the outcome and no flip is
-            // attempted. A refused or unverified attempt falls
-            // through to the shipped roads with its evidence
-            // in the journal, claiming nothing.
-            if (kind == "bluetooth") {
-                val bt = NovaBluetoothAdapter.flip(on)
-                when (bt.kind) {
-                    NovaBluetoothAdapter.FlipKind.LANDED ->
-                        return LegResult(true, bt.line ?: "")
-                    NovaBluetoothAdapter.FlipKind.GRANT_MISSING ->
-                        return LegResult(false, bt.line ?: "")
-                    NovaBluetoothAdapter.FlipKind.NOT_LANDED -> Unit
-                }
-            }
-        }
-        // PHONE HANDS (2026-11-21, the LIVE rider): the run's
-        // manner — the tapping routes perform the change; under
-        // LIVE they perform it on screen, where the owner can
-        // watch. (vc206: the bridge's direct leg and its
-        // suppress flag are removed with the helper whole.)
-        val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words) == NovaPhoneHands.Manner.LIVE
-        val r = try {
-            when (kind) {
-                "wifi" -> b.toggleWifi(on)
-                "bluetooth" -> b.toggleBluetooth(on)
-                "airplane" -> b.toggleAirplaneMode(on)
-                "data" -> b.toggleMobileData(on)
-                "hotspot" -> b.toggleHotspot(on)
-                "nfc" -> b.toggleNfc(on)
-                "dnd" -> b.setDnd(on)
-                else -> b.toggleLocation(on)
-            }
-        } finally {
-        }
-        // Read the state back and name it as read — never as assumed.
-        val readBack = try {
-            JSONObject(b.phoneState()).optString(phoneStateKeyFor(kind), "unknown")
-        } catch (e: Exception) {
-            "unknown"
-        }
-        // The same-road honesty (the LIVE rider): kinds with no
-        // direct road (location) or no screen road (dnd) say so
-        // in one line, in either manner.
-        val note = NovaPhoneHands.sameRoadNote(kind)?.let { " $it" } ?: ""
-        val livePart = if (live && NovaPhoneHands.sameRoadNote(kind) == null) " Done live, on screen, where you could watch." else ""
-        // vc206 (B1): the helper-down naming stood here — the
-        // helper is removed whole, so no fall-through from a
-        // direct road exists to name; the outcome is the road
-        // that actually travelled, named by its own lines.
-        return if (r.startsWith("OK")) {
-            LegResult(true, "$r Read back: $display is $readBack.$livePart$note")
-        } else {
-            LegResult(false, "$display ${if (on) "on" else "off"} did not go through: $r Read back: $display is $readBack.$note")
-        }
+        val turn = NovaTurnRegistry.current()
+        val result = NovaSettingMode.change(b, kind, on, words) { turn?.stopRequested == true }
+        return LegResult(result.startsWith("OK:"), result)
     }
 
     // ==================================================================

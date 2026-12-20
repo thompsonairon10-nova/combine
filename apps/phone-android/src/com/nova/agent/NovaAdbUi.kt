@@ -261,6 +261,16 @@ object NovaAdbUi {
         return lines.joinToString("\n")
     }
 
+    internal fun setRadio(ctx: Context, kind: String, on: Boolean): Boolean {
+        if (kind !in setOf("wifi", "data", "nfc")) return false
+        val operation = if (on) "enable" else "disable"
+        return run(ctx, adb("shell svc $kind $operation")) != null
+    }
+
+    // Do not reconnect and reuse old coordinates after a transport failure.
+    internal fun tapVisibleTile(ctx: Context, x: Int, y: Int): Boolean =
+        execute(ctx, selectPhone(false, false) + "\n" + adb("shell input tap $x $y")) != null
+
     fun tap(ctx: Context, x: Int, y: Int): Boolean = run(ctx, adb("shell input tap $x $y")) != null
     fun swipe(ctx: Context, x1: Int, y1: Int, x2: Int, y2: Int, ms: Int = 350): Boolean =
         run(ctx, adb("shell input swipe $x1 $y1 $x2 $y2 $ms")) != null
