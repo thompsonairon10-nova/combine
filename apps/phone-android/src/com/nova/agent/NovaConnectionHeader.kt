@@ -28,7 +28,13 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : LinearLayout(ctx) 
         private var active = false
         private var task: Thread? = null
         private val poll = Runnable { probe(false) }
-        private val expired = Runnable { task?.interrupt(); show(-1) }
+        private val expired = Runnable {
+            epoch++
+            task?.interrupt()
+            task = null
+            show(-1)
+            if (active) postDelayed(poll, 15000L)
+        }
 
         init {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END

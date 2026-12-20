@@ -203,18 +203,18 @@ object NovaSettingsLink {
         inputLp.bottomMargin = NovaUi.dp(act, NovaTheme.Spacing.SM)
         inner.addView(input, inputLp)
         NovaScreens.actionButton(act, inner, "Pair with this code") {
+            if (!input.isEnabled) return@actionButton
             val raw = input.text.toString()
-            rescueDraft = raw
-            val result = NovaLink.pairFromCode(act, raw)
-            if (result.ok) {
-                rescueMessage = ""
-                rescueDraft = ""
-                NovaLink.checkNow(act, null)
-            } else {
-                // The parser's own reason, shown verbatim.
-                rescueMessage = result.reason
+            rescueDraft = ""
+            input.text?.clear()
+            input.isEnabled = false
+            input.hint = "Checking pairing…"
+            NovaLink.pairAsync(act, raw) { saved, message ->
+                input.isEnabled = true
+                rescueMessage = if (saved) "" else message
+                android.widget.Toast.makeText(act, message, android.widget.Toast.LENGTH_LONG).show()
+                if (inner.isAttachedToWindow) refresh()
             }
-            refresh()
         }
         NovaScreens.secondaryButton(act, inner, "Read the code from a photo") {
             NovaLinkScan.startPhotoPick(act)

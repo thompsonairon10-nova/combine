@@ -572,12 +572,9 @@ object NovaLinkScan {
      *  a photo alike: pair from the code, say the outcome in
      *  her voice, and on success check the new connection. */
     private fun finishPair(act: android.app.Activity, decoded: String) {
-        val result = NovaLink.pairFromCode(act, decoded)
-        if (result.ok) {
-            NovaChat.surfaceNote("Paired with your computer — the code scanned clean. I am checking the connection now.")
-            NovaLink.checkNow(act, null)
-        } else {
-            NovaChat.surfaceNote("That code did not pair: ${result.reason}")
+        if (act.isFinishing || act.isDestroyed) return
+        NovaLink.pairAsync(act, decoded) { saved, message ->
+            NovaChat.surfaceNote(if (saved) message else "Pairing failed: $message")
         }
     }
 }

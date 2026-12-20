@@ -882,7 +882,7 @@ object NovaLink {
             val secret = NovaBakedKeys.keyFor("link-secret")
             if (host.isEmpty() || secret.length < 16) return
             val seeded = try { NovaStore.isLoaded() && NovaStore.settings().optBoolean("linkBakeSeeded", false) } catch (e: Exception) { false }
-            if (seeded) return
+            if (seeded || paired()) return
             val stored = try { NovaVault.plainKey(VAULT_SLOT) } catch (e: Exception) { "" }
             if (endpointHost() == host && stored == secret) return
             val code = NovaBakedKeys.bakedPairCode()
@@ -943,40 +943,67 @@ object NovaLink {
      * Pairing voids any earlier verification and any held
      * session: the new endpoint must verify on its own.
      */
+    @Synchronized
     fun pairFromCode(ctx: Context, raw: String): ParseResult {
+        if (raw.length > 16384) return parseFail("Pairing code is too long.")
         val parsed = parsePairingCode(raw)
         if (!parsed.ok) return parsed
-        try {
-            if (!NovaStore.isLoaded()) NovaStore.init(ctx)
-        } catch (e: Exception) {
-            // The vault/store doors below fail closed on their
-            // own; pairing reports their refusal, not this one.
-        }
-        if (!NovaVault.storeKey(VAULT_SLOT, parsed.secret)) {
-            return ParseResult(
-                false, "", 0, "",
-                "That code read correctly, but its secret could not be encrypted into Nova's vault — nothing was paired or saved."
+        if (!NovaStore.isLoaded()) return parseFail("Unlock Nova before pairing.")
+        val account = NovaStore.settings()
+        val encrypted = NovaVault.encryptValue(parsed.secret)
+            ?: return parseFail("Nova could not encrypt the pairing. Check the phone unlock state.")
+        if (NovaVault.decryptValue(encrypted) != parsed.secret)
+            return parseFail("Nova could not verify the encrypted pairing.")
+        synchronized(NovaStore) {
+            val s = NovaStore.settings()
+            if (!NovaStore.isLoaded() || s !== account) return parseFail("Account changed. Retry pairing.")
+            val updates = mapOf<String, Any>(
+                "pcLinkSecret" to encrypted, "linkHost" to parsed.host, "linkPort" to parsed.port,
+                "linkPaired" to true, "linkVerified" to false, "linkBakeSeeded" to true,
+                "linkLastCheckMs" to 0L, "linkLastResult" to ""
             )
+            val previous = updates.keys.associateWith { s.opt(it) }
+            var saved = false
+            try {
+                updates.forEach { (key, value) -> s.put(key, value) }
+                saved = NovaStore.saveNowVerified()
+            } finally {
+                if (!saved) previous.forEach { (key, value) ->
+                    if (value == null) s.remove(key) else s.put(key, value)
+                }
+            }
+            if (!saved) return parseFail("Could not save the pairing. The previous settings were retained.")
         }
         val old = heldSession
         heldSession = null
         old?.close()
-        try {
-            val s = NovaStore.settings()
-            s.put("linkPaired", true)
-            s.put("linkHost", parsed.host)
-            s.put("linkPort", parsed.port)
-            s.put("linkVerified", false)
-            s.put("linkBakeSeeded", true)
-            NovaStore.saveNow()
-        } catch (e: Exception) {
-            return ParseResult(
-                false, "", 0, "",
-                "That code read correctly and its secret is in the vault, but the pairing could not be recorded — nothing was paired."
-            )
-        }
-        NovaJournal.logAction("Paired with the PC at ${parsed.host}:${parsed.port} — the secret is in the vault, shown nowhere", "done")
+        try { NovaJournal.logAction("Saved the verified PC pairing", "done") } catch (_: Exception) {}
         return parsed
+    }
+
+    private val linkWorker = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+        Thread(task, "nova-link-worker").apply { isDaemon = true }
+    }
+
+    fun pairAsync(act: android.app.Activity, raw: String, done: (Boolean, String) -> Unit) {
+        val app = act.applicationContext
+        linkWorker.execute {
+            val result = try { pairFromCode(app, raw) } catch (e: Exception) {
+                android.util.Log.w("NovaLink", "Pairing failed: " + e.javaClass.simpleName)
+                parseFail("Could not finish pairing. Open Nova and try again.")
+            }
+            fun report(ok: Boolean, message: String) {
+                act.runOnUiThread {
+                    if (!act.isFinishing && !act.isDestroyed) {
+                        try { done(ok, message) } catch (e: Exception) {
+                            android.util.Log.w("NovaLink", "Pairing display failed: " + e.javaClass.simpleName)
+                        }
+                    }
+                }
+            }
+            if (result.ok) checkNow(app) { _, message -> report(true, message) }
+            else report(false, result.reason)
+        }
     }
 
     /** The ONE door-state derivation every surface reads:
@@ -1113,9 +1140,12 @@ object NovaLink {
         } catch (e: Exception) {
             ctx
         }
-        val t = Thread { runCheck(appCtx, done) }
-        t.name = "nova-link-check"
-        t.start()
+        linkWorker.execute {
+            try { runCheck(appCtx, done) } catch (e: Exception) {
+                android.util.Log.w("NovaLink", "Connection check failed: " + e.javaClass.simpleName)
+                try { done?.invoke(false, "Connection check failed. Pairing retained.") } catch (_: Exception) {}
+            }
+        }
     }
 
     /** The check itself, on checkNow's worker thread. */
@@ -1225,7 +1255,8 @@ object NovaLink {
             // last outcome, honestly.
             onHeldSessionDropped(session, session.dropReason ?: "the PC closed the connection.")
         }
-        finish(true, result)
+        if (heldSession === session && session.isOpen()) finish(true, result)
+        else finish(false, "The connection dropped during verification.")
     }
 
     /** Reply to a PC-originated job (owner order 2026-12-13):
@@ -1343,10 +1374,15 @@ object NovaLink {
     /** App-open door: keep the watch armed, and re-check when
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
-        seedBakedPairing(ctx)
-        NovaAdbUi.reconnectAsync(ctx)
+        val app = ctx.applicationContext
+        linkWorker.execute { restoreOnOpen(app) }
+        NovaAdbUi.reconnectAsync(app)
         NovaOpenCodeLink.seedBakedOpenCode(ctx)
-        armWatch(ctx)
+        armWatch(app)
+    }
+
+    private fun restoreOnOpen(ctx: Context) {
+        seedBakedPairing(ctx)
         try {
             var lastMs = 0L
             if (NovaStore.isLoaded()) {

@@ -19,24 +19,31 @@ object NovaAdbUi {
         ips.joinToString(" ")
     } catch (_: Exception) { "127.0.0.1" }
 
-    private fun ensureTransport(): String = """
-        target=127.0.0.1:5555
-        if ! adb get-state 2>/dev/null | grep -qx device; then
-            rows=${'$'}(adb devices) || exit 1
-            printf '%s\n' "${'$'}rows" | awk 'NR>1 && NF && (${'$'}1 !~ /^127[.]0[.]0[.]1:[0-9]+${'$'}/ || ${'$'}2!="offline") {exit 1}' || exit 1
-            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${localIps()}" '
-                ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
-                index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
-                a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
+    // Select once per job. Every command in the job uses this same endpoint.
+    private fun selectPhone(retry: Boolean, statusOnly: Boolean): String = """
+        rows=${'$'}(adb devices) || exit 1
+        ips="${localIps()}"
+        targets=${'$'}(printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'NR>1 && split(${'$'}1,a,":")==2 && a[2] ~ /^[0-9]+${'$'}/ && index(" " ips " "," " a[1] " ") && ${'$'}2=="device" {print ${'$'}1}')
+        case "${'$'}targets" in
+          "") ;;
+          *[!0-9.:]*) ${if (statusOnly) "echo NOVA_MULTIPLE; exit 0" else "exit 1"} ;;
+          *) target="${'$'}targets" ;;
+        esac
+        if [ -z "${'$'}targets" ]; then
+            ${if (retry) "true" else "false"} || exit 1
+            printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'split(${'$'}1,a,":")==2 && index(" " ips " "," " a[1] " ") && ${'$'}2=="unauthorized" {exit 1}' || exit 1
+            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${'$'}ips" '
+                    ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
+                    index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
+                    a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
             case "${'$'}ports" in
-                "") ;;
-                *[!0-9]*) exit 1 ;;
-                *) target="127.0.0.1:${'$'}ports" ;;
+              "") target=127.0.0.1:5555 ;;
+              *[!0-9]*) ${if (statusOnly) "echo NOVA_MULTIPLE; exit 0" else "exit 1"} ;;
+              *) target="127.0.0.1:${'$'}ports" ;;
             esac
             timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
-            export ANDROID_SERIAL="${'$'}target"
-            adb get-state 2>/dev/null | grep -qx device || exit 1
         fi
+        adb -s "${'$'}target" get-state 2>/dev/null | grep -qx device || exit 1
     """.trimIndent()
 
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -63,29 +70,7 @@ object NovaAdbUi {
 
     // Poll without reconnecting. Only an explicit tap retries this handset.
     fun headerState(ctx: Context, retry: Boolean): Int {
-        val script = """
-            rows=${'$'}(adb devices) || exit 1
-            ips="${localIps()}"
-            targets=${'$'}(printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'NR>1 && split(${'$'}1,a,":")==2 && a[2] ~ /^[0-9]+${'$'}/ && index(" " ips " "," " a[1] " ") && ${'$'}2=="device" {print ${'$'}1}')
-            case "${'$'}targets" in
-              "") ;;
-              *[!0-9.:]*) echo NOVA_MULTIPLE; exit 0 ;;
-              *) adb -s "${'$'}targets" get-state; exit ${'$'}? ;;
-            esac
-            ${if (retry) "true" else "false"} || exit 1
-            printf '%s\n' "${'$'}rows" | awk -v ips="${'$'}ips" 'split(${'$'}1,a,":")==2 && index(" " ips " "," " a[1] " ") && ${'$'}2=="unauthorized" {exit 1}' || exit 1
-            ports=${'$'}(timeout 3 adb mdns services 2>/dev/null | awk -v localips="${'$'}ips" '
-                    ${'$'}2 ~ /^_adb-tls-connect[.]_tcp[.]?${'$'}/ && split(${'$'}3,a,":")==2 &&
-                    index(" " localips " ", " " a[1] " ") && a[2] ~ /^[0-9]+${'$'}/ &&
-                    a[2]>=1024 && a[2]<=65535 { print a[2] }' | sort -u)
-            case "${'$'}ports" in
-              "") target=127.0.0.1:5555 ;;
-              *[!0-9]*) echo NOVA_MULTIPLE; exit 0 ;;
-              *) target="127.0.0.1:${'$'}ports" ;;
-            esac
-            timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
-            adb -s "${'$'}target" get-state
-        """.trimIndent()
+        val script = selectPhone(retry, true) + "\n" + adb("get-state")
         val lines = execute(ctx, script)?.lineSequence()?.map { it.trim() }?.toList().orEmpty()
         return when {
             "NOVA_MULTIPLE" in lines -> -2
@@ -95,12 +80,12 @@ object NovaAdbUi {
     }
 
     private fun run(ctx: Context, command: String): String? =
-        execute(ctx, ensureTransport() + "\n" + command)
+        execute(ctx, selectPhone(true, false) + "\n" + command)
 
     private fun execute(ctx: Context, command: String): String? {
         if (NovaLinux.currentState(ctx) != NovaLinuxCore.BuilderState.READY) return null
         val id = "adb-ui-" + novaNewId()
-        if (NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), id) <= 0) return null
+        if (NovaLinux.submitTermCommand(ctx, "(\n$command\n)", NovaLinux.homePath(ctx), id) <= 0) return null
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(250)
@@ -113,7 +98,7 @@ object NovaAdbUi {
         return null
     }
 
-    private fun adb(args: String): String = "adb $args"
+    private fun adb(args: String): String = "adb -s \"\$target\" $args"
 
     fun connected(ctx: Context): Boolean = run(ctx, adb("get-state"))?.lineSequence()?.any { it.trim() == "device" } == true
 
