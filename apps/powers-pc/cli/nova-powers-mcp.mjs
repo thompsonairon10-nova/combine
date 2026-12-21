@@ -264,7 +264,7 @@ function mcpTools() {
     A('nova_powers_plan','Plan / todo','Get or update session plan/todo.',{ action:{type:'string'}, goal:{type:'string'}, steps:{type:'array',items:{}}, step:{}, done:{type:'boolean'}, index:{type:'number'} },[],{needsApproval:false}),
     A('nova_powers_delegate','Delegate/subtask','Delegate a subtask to a fresh Nova-Powers sub-agent.',{ task:{type:'string'}, prompt:{type:'string'}, model:{type:'string'} },[],{needsApproval:true}),
     A('nova_powers_collective','Collective task ledger','Create/claim/observe/submit/independently-verify/stop/handoff collective tasks in the existing authenticated Powers runtime. Args: action, conversation/chatId, taskId, agent, method, evidence, result, artifacts, reviewer, cmd (optional verify command).',{ action:{type:'string'}, conversation:{type:'string'}, chatId:{type:'string'}, taskId:{type:'string'}, objective:{type:'string'}, agent:{type:'string'}, method:{type:'string'}, progress:{type:'boolean'}, evidence:{type:'string'}, result:{}, artifacts:{type:'array',items:{type:'string'}}, reviewer:{type:'string'}, passed:{type:'boolean'}, cmd:{type:'string'}, toAgent:{type:'string'}, remainingWork:{type:'string'}, verificationRequirements:{type:'string'}, workspace:{type:'string'}, processId:{type:'string'}, afterSeq:{type:'number'} },[],{needsApproval:true}),
-    A('nova_powers_jarvis','JARVIS live public intelligence','Free keyless live feeds via the shared computer-side JARVIS adapter: USGS earthquakes, NOAA storms, adsb.lol flights around lat/lon, Open-Meteo weather, BBC World news, CelesTrak satellites, aggregated brief. Read-only, source-attributed, TTL-cached.',{ action:{type:'string'}, lat:{type:'number'}, lon:{type:'number'}, radiusNm:{type:'number'} },[],{needsApproval:false}),
+    A('nova_powers_jarvis','JARVIS live intelligence + God\'s Eye View engine','Shared computer-side JARVIS adapter and managed MIT God\'s Eye View globe engine: free keyless live feeds (USGS earthquakes, NOAA storms, adsb.lol flights, Open-Meteo weather, BBC World news, CelesTrak satellites, aggregated brief), natural-language globe control (command text + optional context), engine lifecycle (engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover), engine command spool (commands after seq), and MCP discovery/calls (mcp_discover|mcp_call server/tool/arguments). Streaming progress rides SSE when the caller sends Accept: text/event-stream. Read-only feeds/control are source-attributed and TTL-cached.',{ action:{type:'string'}, lat:{type:'number'}, lon:{type:'number'}, radiusNm:{type:'number'}, text:{type:'string'}, command:{type:'string'}, transcript:{type:'string'}, context:{type:'object'}, after:{type:'number'}, limit:{type:'number'}, server:{type:'string'}, tool:{type:'string'}, arguments:{type:'object'}, input:{type:'string'}, force:{type:'boolean'}, retries:{type:'number'}, ensureEngine:{type:'boolean'}, timeoutMs:{type:'number'} },[],{needsApproval:false}),
     A('nova_powers_list_skills','List skills (read-only)','List local skills.',{},[]),
     A('nova_powers_load_skill','Load skill (read-only)','Load a local skill by name.',{ name:{type:'string'} },['name']),
     A('nova_powers_absorb_skill','Absorb a skill (Hermes-style)','Absorb a SKILL.md from a URL, GitHub owner/repo, local path, or raw text into local skills and verify it loads.',{ source:{type:'string'}, url:{type:'string'}, path:{type:'string'}, name:{type:'string'}, text:{type:'string'} },[],{needsApproval:true}),
@@ -437,7 +437,11 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       if (name === 'nova_powers_debugger') return !['list','status','stack','locals'].includes(String(a.action || '').toLowerCase());
       if (name === 'nova_powers_reach') return !['list','status'].includes(a.action);
       if (name === 'nova_powers_collective') return !['history','status','get','list'].includes(String(a.action || 'status').toLowerCase());
-      if (name === 'nova_powers_jarvis') return String(a.action || 'status').toLowerCase() === 'clear_cache';
+      if (name === 'nova_powers_jarvis') {
+        const jAct = String(a.action || 'status').toLowerCase();
+        const safe = new Set(['status','sources','quakes','storms','flights','weather','news','satellites','brief','briefing','command','navigate','jarvis_command','map_command','operate','commands','poll_commands','engine_status','engine_health','mcp_discover','mcp_servers']);
+        return !safe.has(jAct);
+      }
       if (name === 'nova_powers_hermes') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_opencode') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_antigravity') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
@@ -585,6 +589,25 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
     if (needsApproval(toolName, args) && args.approved !== true) return approvalError(toolName);
 
     if (mapped === 'codex' && !['ask','status'].includes(args.action)) return fail(-32602,'Expected status or ask.');
+    const wantsStreamJarvis = mapped === 'jarvis' && String(req.headers.accept || '').includes('text/event-stream');
+    if (wantsStreamJarvis) {
+      try {
+        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'connection': 'keep-alive' });
+        const sendEvt = (obj) => { try { res.write(`event: message\ndata: ${JSON.stringify(obj)}\n\n`); } catch {} };
+        sendEvt({ jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: id ?? 'jarvis', event: { stage: 'accepted', action: String(args.action || 'status').toLowerCase() } } });
+        const { jarvisStreamAction } = await import(pathToFileURL(path.join(path.dirname(entry), 'nova-jarvis.mjs')).href);
+        const result = await jarvisStreamAction(args, (ev) => sendEvt({ jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: id ?? 'jarvis', event: ev } }));
+        const outText = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+        sendEvt({ jsonrpc: '2.0', id, result: { isError: !!(result && result.ok === false), content: [{ type: 'text', text: String(outText).slice(0, 24000) }] } });
+        res.end();
+      } catch (e) {
+        try {
+          res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: `Nova-Powers JARVIS streaming failed: ${String(e?.message || e).slice(0, 400)}` }] } })}\n\n`);
+          res.end();
+        } catch {}
+      }
+      return;
+    }
     const action = mapped === 'codex'
       ? {tool:mapped,action:args.action,prompt:String(args.prompt || ''),approved:args.approved === true,
          timeoutMs:args.timeoutMs,sandboxMode:'workspace-write'}

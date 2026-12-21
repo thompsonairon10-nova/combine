@@ -63,7 +63,7 @@ export const TOOL_CATALOG = [
   ['background_result', 'Fetch a finished background job result by id'],
   ['delegate_parallel', 'Run sub-tasks in parallel (tasks)'],
   ['collective', 'Collective task ledger (action: create|claim|observe|submit|verify|stop|handoff|history|reconcile|list|status; conversation/taskId/agent/method/evidence)'],
-  ['jarvis', 'JARVIS live public intelligence (action: status|sources|quakes|storms|flights|weather|news|satellites|brief|clear_cache; lat/lon/radiusNm)'],
+  ['jarvis', 'JARVIS live public intelligence + managed God\'s Eye View globe engine (action: status|sources|quakes|storms|flights|weather|news|satellites|brief|command|commands|engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover|mcp_discover|mcp_call|clear_cache; text/context/after/server/tool/arguments/lat/lon/radiusNm)'],
   ['generate_image', 'Generate an image (prompt, filename, style)'],
   ['build_video', 'Build a video (audio, image, filename)'],
   ['generate_document', 'Generate a document (title, content, format, style)'],

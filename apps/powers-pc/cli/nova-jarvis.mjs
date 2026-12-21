@@ -7,6 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, unlink
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { healthEngine, installedInfo, installEngine, startEngine, stopEngine, recoverEngine, ensureEngine, appendCommand, readCommands, discoverMcp, callMcpTool, ENGINE_CONSTANTS } from './nova-jarvis-engine.mjs';
+import { parseJarvisCommand, briefingSpeech, briefingText, UPSTREAM, DEFAULT_CONTEXT } from './nova-jarvis-commands.mjs';
 
 const HOME = homedir();
 const CACHE_DIR = join(HOME, '.nova-cli', 'cache', 'jarvis');
@@ -182,23 +184,139 @@ function cacheStats() {
   } catch { return { entries: 0, bytes: 0 }; }
 }
 
-/** Entry point used by executeAction({tool:'jarvis', action}) and the MCP bridge. */
-export async function jarvisAction(act = {}) {
+/** Build the aggregated brief lines from the three feed results. */
+function briefFromFeeds(q, s, n) {
+  const lines = [];
+  if (q.ok) lines.push(`Quakes (USGS, ${q.stale ? 'STALE' : 'live'}): ${q.count} M2.5+ in the last day — top: ${(q.items || []).slice(0, 3).map((x) => `M${x.mag} ${x.place}`).join('; ')}`);
+  else lines.push(`Quakes unavailable: ${q.error}`);
+  if (s.ok) lines.push(`Storms (NOAA, ${s.stale ? 'STALE' : 'live'}): ${s.count} active${s.count ? ' — ' + (s.items || []).map((x) => `${x.name || x.id} (${x.classification || 'storm'})`).join(', ') : ''}`);
+  else lines.push(`Storms unavailable: ${s.error}`);
+  if (n.ok) lines.push(`News (BBC World, ${n.stale ? 'STALE' : 'live'}): ${(n.items || []).slice(0, 3).map((x) => x.title).join(' | ')}`);
+  else lines.push(`News unavailable: ${n.error}`);
+  return lines;
+}
+
+async function runBrief(act, emit) {
+  const emitP = (o) => { try { emit?.(o); } catch {} };
+  emitP({ stage: 'brief:start', message: 'Fetching live quakes, storms and news' });
+  const jobs = [
+    ['quakes', () => feed('quakes', 'quakes', SOURCES.quakes.url, parseQuakes)],
+    ['storms', () => feed('storms', 'storms', SOURCES.storms.url, parseStorms)],
+    ['news', () => feed('news', 'news', SOURCES.news.url, parseNews)],
+  ];
+  const results = {};
+  await Promise.all(jobs.map(async ([id, fn]) => {
+    let v;
+    try { v = await fn(); } catch (e) { v = { ok: false, error: String(e?.message || e).slice(0, 200) }; }
+    results[id] = v;
+    emitP({ stage: 'brief:feed', feed: id, ok: Boolean(v.ok), stale: Boolean(v.stale), count: v.count ?? null, error: v.error || null });
+  }));
+  const q = results.quakes, st = results.storms, n = results.news;
+  const lines = briefFromFeeds(q, st, n);
+  const feeds = {
+    quakes: { ok: q.ok, stale: q.stale, fetchedAt: q.fetchedAt || null, error: q.error || null },
+    storms: { ok: st.ok, stale: st.stale, fetchedAt: st.fetchedAt || null, error: st.error || null },
+    news: { ok: n.ok, stale: n.stale, fetchedAt: n.fetchedAt || null, error: n.error || null },
+  };
+  const r = { ok: true, action: 'brief', lines, feeds };
+  r.speech = briefingSpeech(r);
+  r.text = briefingText(r);
+  return r;
+}
+
+function normalizeCtxArg(c) {
+  if (typeof c === 'string' && c.trim()) { try { return JSON.parse(c); } catch { return {}; } }
+  return (c && typeof c === 'object' && !Array.isArray(c)) ? c : {};
+}
+
+async function runCommand(act, emit) {
+  const text = String(act.text ?? act.command ?? act.transcript ?? act.query ?? '').trim();
+  const parsed = parseJarvisCommand(text, normalizeCtxArg(act.context));
+  let briefing = null;
+  if (parsed.ok && (parsed.kind === 'brief' || parsed.effects?.briefing)) {
+    briefing = await runBrief(act, emit);
+    parsed.briefing = { lines: briefing.lines, speech: briefing.speech, feeds: briefing.feeds, ok: briefing.ok };
+    parsed.say = [parsed.say, briefing.speech].filter(Boolean).join(' ').trim();
+  }
+  let rec = null;
+  if (parsed.ok) {
+    rec = appendCommand({
+      text, parsed, context: parsed.context,
+      source: String(act.source || 'nova').slice(0, 40), say: parsed.say,
+    });
+  }
+  let engine = null;
+  if (parsed.ok && act.ensureEngine !== false && parsed.kind !== 'help') {
+    try { engine = await ensureEngine(); } catch (e) { engine = { ok: false, error: String(e?.message || e).slice(0, 160) }; }
+  }
+  return {
+    ok: Boolean(parsed.ok), service: 'jarvis', action: 'command',
+    ...parsed,
+    briefing: briefing ? { lines: briefing.lines, speech: briefing.speech, feeds: briefing.feeds, ok: briefing.ok } : null,
+    seq: rec?.seq ?? null,
+    engine: engine ? (engine.engine || engine) : undefined,
+    engineError: engine && engine.ok === false ? (engine.error || 'engine unavailable') : undefined,
+  };
+}
+
+async function runJarvisAction(act = {}, emit = null) {
   const action = String(act.action || 'status').toLowerCase();
+  const emitP = (o) => { try { emit?.(o); } catch {} };
   try {
     if (action === 'sources') {
       return { ok: true, service: 'jarvis', sources: Object.entries(SOURCES).map(([id, s]) => ({ id, ...s })) };
     }
     if (action === 'status') {
-      const gUrl = String(process.env.NOVA_GODSEYE_URL || '').trim();
-      let godseye = { configured: Boolean(gUrl), reachable: false, note: gUrl ? '' : 'External God\'s Eye View upstream not configured (set NOVA_GODSEYE_URL). Nova does not bundle or spawn it.' };
-      if (gUrl) {
-        try {
-          const r = await fetch(gUrl, { signal: AbortSignal.timeout(2500) });
-          godseye.reachable = r.ok; godseye.status = r.status;
-        } catch (e) { godseye.error = String(e?.message || e).slice(0, 120); }
-      }
-      return { ok: true, service: 'jarvis', adapter: 'nova-jarvis (shared, nova-powers worker)', feeds: Object.keys(SOURCES), cache: cacheStats(), godseye };
+      const engine = await healthEngine();
+      return {
+        ok: true, service: 'jarvis', adapter: 'nova-jarvis (shared, nova-powers worker)',
+        feeds: Object.keys(SOURCES), cache: cacheStats(),
+        engine,
+        godseye: {
+          configured: Boolean(engine.installed), reachable: Boolean(engine.healthy),
+          managed: true, url: engine.url, license: UPSTREAM.license, commit: engine.commit,
+          upstream: UPSTREAM, note: engine.healthy ? 'Managed God\'s Eye View engine is running.' : (engine.lastError || 'Engine installed but not running — use engine_start.'),
+        },
+      };
+    }
+    if (action === 'engine_status' || action === 'engine_health') {
+      return { ok: true, service: 'jarvis', plugin: 'gods-eye-view', upstream: UPSTREAM, engine: await healthEngine(), installed: installedInfo(), constants: ENGINE_CONSTANTS };
+    }
+    if (action === 'engine_install' || action === 'jarvis_install') {
+      return { ok: true, service: 'jarvis', ...installEngine({ force: act.force === true }), engine: await healthEngine() };
+    }
+    if (action === 'engine_start' || action === 'engine_ensure') {
+      const r = await startEngine({ retries: act.retries ?? 1, reason: String(act.reason || action) });
+      return { ok: Boolean(r.ok), service: 'jarvis', action, engine: r.engine || await healthEngine(), adopted: Boolean(r.adopted), error: r.error || '' };
+    }
+    if (action === 'engine_stop' || action === 'engine_shutdown') {
+      const r = await stopEngine();
+      return { ok: Boolean(r.ok), service: 'jarvis', action, stopped: Boolean(r.stopped), engine: r.engine || await healthEngine(), error: r.ok ? '' : 'engine still answering after stop' };
+    }
+    if (action === 'engine_restart') {
+      const stopped = await stopEngine();
+      const started = await startEngine({ retries: 1, reason: 'restart' });
+      return { ok: Boolean(started.ok), service: 'jarvis', action, stopped: Boolean(stopped.stopped), engine: started.engine || await healthEngine(), error: started.error || '' };
+    }
+    if (action === 'engine_recover') {
+      const r = await recoverEngine();
+      return { ok: Boolean(r.ok), service: 'jarvis', action, recovered: Boolean(r.recovered), engine: r.engine || await healthEngine(), error: r.error || '' };
+    }
+    if (action === 'command' || action === 'navigate' || action === 'jarvis_command' || action === 'map_command' || action === 'operate') {
+      return await runCommand(act, emit);
+    }
+    if (action === 'commands' || action === 'poll_commands') {
+      return { ok: true, service: 'jarvis', action: 'commands', ...readCommands(act.after ?? act.since ?? 0, act.limit ?? 50) };
+    }
+    if (action === 'mcp_discover' || action === 'mcp_servers') {
+      return { ok: true, service: 'jarvis', action: 'mcp_discover', ...(await discoverMcp()) };
+    }
+    if (action === 'mcp_call' || action === 'mcp_tool') {
+      return { ok: true, service: 'jarvis', action: 'mcp_call', ...(await callMcpTool({
+        server: act.server || act.mcp || 'engine', tool: act.tool || act.name || '',
+        arguments: act.arguments || act.args || {}, input: act.input || act.query || '',
+        timeoutMs: act.timeoutMs,
+      })) };
     }
     if (action === 'quakes') return await feed('quakes', 'quakes', SOURCES.quakes.url, parseQuakes);
     if (action === 'storms') return await feed('storms', 'storms', SOURCES.storms.url, parseStorms);
@@ -217,29 +335,27 @@ export async function jarvisAction(act = {}) {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,wind_speed_10m,weather_code,is_day`;
       return { ...(await feed('weather', `weather:${c.lat}:${c.lon}`, url, parseWeather)), center: c };
     }
-    if (action === 'brief') {
-      // Aggregated live briefing: honest about any feed that is unavailable/stale.
-      const [q, s, n] = await Promise.all([
-        feed('quakes', 'quakes', SOURCES.quakes.url, parseQuakes),
-        feed('storms', 'storms', SOURCES.storms.url, parseStorms),
-        feed('news', 'news', SOURCES.news.url, parseNews),
-      ]);
-      const lines = [];
-      if (q.ok) lines.push(`Quakes (USGS, ${q.stale ? 'STALE' : 'live'}): ${q.count} M2.5+ in the last day — top: ${(q.items || []).slice(0, 3).map((x) => `M${x.mag} ${x.place}`).join('; ')}`);
-      else lines.push(`Quakes unavailable: ${q.error}`);
-      if (s.ok) lines.push(`Storms (NOAA, ${s.stale ? 'STALE' : 'live'}): ${s.count} active${s.count ? ' — ' + (s.items || []).map((x) => `${x.name || x.id} (${x.classification || 'storm'})`).join(', ') : ''}`);
-      else lines.push(`Storms unavailable: ${s.error}`);
-      if (n.ok) lines.push(`News (BBC World, ${n.stale ? 'STALE' : 'live'}): ${(n.items || []).slice(0, 3).map((x) => x.title).join(' | ')}`);
-      else lines.push(`News unavailable: ${n.error}`);
-      return { ok: true, action: 'brief', lines, feeds: { quakes: { ok: q.ok, stale: q.stale, fetchedAt: q.fetchedAt || null, error: q.error || null }, storms: { ok: s.ok, stale: s.stale, fetchedAt: s.fetchedAt || null, error: s.error || null }, news: { ok: n.ok, stale: n.stale, fetchedAt: n.fetchedAt || null, error: n.error || null } } };
+    if (action === 'brief' || action === 'briefing') {
+      return await runBrief(act, emit);
     }
     if (action === 'clear_cache') {
       let n = 0;
       try { for (const f of readdirSync(CACHE_DIR)) { if (f.endsWith('.json') || f.endsWith('.tmp')) { try { unlinkSync(join(CACHE_DIR, f)); n++; } catch {} } } } catch {}
       return { ok: true, cleared: n };
     }
-    return { ok: false, error: `Unknown jarvis action "${action}". Use status|sources|quakes|storms|flights|weather|news|satellites|brief|clear_cache.` };
+    return { ok: false, error: `Unknown jarvis action "${action}". Use status|sources|quakes|storms|flights|weather|news|satellites|brief|command|commands|engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover|mcp_discover|mcp_call|clear_cache.` };
   } catch (e) {
     return { ok: false, error: String(e?.message || e).slice(0, 300) };
   }
+}
+
+/** Entry point used by executeAction({tool:'jarvis', action}) and the MCP bridge. */
+export async function jarvisAction(act = {}) {
+  return await runJarvisAction(act, null);
+}
+
+/** Streaming entry point: emits progress objects as feeds/lifecycle advance, returns the final result. */
+export async function jarvisStreamAction(act = {}, emit = () => {}) {
+  try { emit({ stage: 'start', action: String(act.action || 'status').toLowerCase() }); } catch {}
+  return await runJarvisAction(act, emit);
 }

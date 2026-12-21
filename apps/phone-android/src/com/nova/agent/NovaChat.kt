@@ -9747,6 +9747,9 @@ object NovaChat {
                 }
                 out
             }
+            "jarvis" -> {
+                NovaJarvis.runTool(args)
+            }
             "speak" -> {
                 // vc111 (coordinator ruling on composition C-5,
                 // per the 22:45 amendment): speak writes NOTHING

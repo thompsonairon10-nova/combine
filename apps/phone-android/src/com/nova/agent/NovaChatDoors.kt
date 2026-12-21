@@ -1248,6 +1248,19 @@ object NovaChatDoors {
             return true
         }
 
+        // JARVIS / God's Eye View door: open the dedicated full-screen interface.
+        if (low in setOf("jarvis", "open jarvis", "show jarvis", "god's eye", "open god's eye", "god's eye view", "gods eye view", "open gods eye", "show god's eye", "jarvis open")) {
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("Opening JARVIS — God's Eye View live intelligence.")
+                act.runOnUiThread { try { act.startActivity(Intent(act, NovaJarvisActivity::class.java)) } catch (e: Exception) { } }
+            } else {
+                note("JARVIS opens from Settings → JARVIS — Nova's face is not in the foreground.")
+            }
+            NovaJournal.logAction("JARVIS opened from chat", "done")
+            return true
+        }
+
         // AUTONOMOUS REPLY chat-side control (owner order,
         // 2026-11-23 07:12 EST): stop / start / change the reply
         // rules from inside chat, effective immediately — the

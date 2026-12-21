@@ -102,6 +102,7 @@ object NovaSettings {
         // shelf leaves Voice and Avatar entire
         // (NovaSettingsVoices carries the page).
         Category("voices", "Voices", "Her ElevenLabs voices — hear one, pick one", "ic_line_mic", "🎙"),
+        Category("jarvis", "JARVIS", "God's Eye View live globe, engine and JARVIS voice", "ic_step_eye", "🛰"),
         // (owner, 2026-12-13: the Logs tab is removed from the
         // Settings index, BUILD 94 order superseded.)
         // vc92 Lane H (P-17, 2026-11-19, owner "fix everything"): the remaining
@@ -158,6 +159,7 @@ object NovaSettings {
         "appearance" -> "Appearance"
         "keys" -> "Providers API"
         "voices" -> "Voices"
+        "jarvis" -> "JARVIS"
         "memory" -> "Memory"
         "rollback" -> "Rollback"
         // THE CABINET BUILD: titles for the cabinet home (the
@@ -511,6 +513,7 @@ object NovaSettings {
             "credentials" -> NovaSettingsWallet.credentialsPage(act, inner, refresh)
             "keys" -> NovaSettingsPicker.pickerPage(act, inner, refresh)
             "voices" -> NovaSettingsVoices.voicesPage(act, inner, refresh)
+            "jarvis" -> NovaJarvisSettings.page(act, inner, refresh)
             // THE CABINET BUILD (owner, 2026-11-24: everything
             // in one place): the cabinet home is the ONE records
             // surface, behind her logo. The "memory" and

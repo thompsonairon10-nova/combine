@@ -301,6 +301,18 @@
             </intent-filter>
         </activity>
 
+        <!-- JARVIS / God's Eye View: the dedicated full-screen live
+             intelligence interface. Loads the managed MIT upstream
+             engine through the existing Nova-Powers authenticated
+             connection; no new pairing. -->
+        <activity
+            android:name=".NovaJarvisActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+        </activity>
+
 
         <!-- v11 Scope B (full phone control): reads/manages the
              notification shade (list, dismiss, inline reply) once the

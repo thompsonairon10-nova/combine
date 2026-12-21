@@ -1186,7 +1186,143 @@ function readStyleHPage() {
   }
   return null;
 }
-const server = http.createServer((req, res) => {
+// ---------- JARVIS God's Eye routes (existing MCP/NovaLink auth; no new pairing) ----------
+const JARVIS_CLI_HOME = process.env.NOVA_CLI_HOME || path.join(process.env.HOME || '', '.nova-cli');
+const JARVIS_SPOOL = path.join(JARVIS_CLI_HOME, 'jarvis', 'commands.jsonl');
+const JARVIS_ENGINE_PORT = Math.max(1, Math.min(65535, Number(process.env.NOVA_JARVIS_ENGINE_PORT || 17666) || 17666));
+const JARVIS_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const JARVIS_MCP_PORT = Math.max(1, Math.min(65535, Number(process.env.NOVA_MCP_PORT || 17658) || 17658));
+
+function jarvisReadMcpTokens() {
+  const out = [];
+  for (const f of ['nova-powers-mcp-token.txt', 'nova-powers-mcp-readonly-token.txt']) {
+    try { const t = fs.readFileSync(path.join(JARVIS_CLI_HOME, f), 'utf8').trim(); if (t) out.push(t); } catch {}
+  }
+  return out;
+}
+function jarvisSecret() {
+  const t = jarvisReadMcpTokens()[0] || '';
+  return t ? crypto.createHash('sha256').update('nova-jarvis-session:' + t).digest() : null;
+}
+function jarvisSafeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)); } catch { return false; }
+}
+function issueJarvisSession(ttlMs = JARVIS_SESSION_TTL_MS) {
+  const secret = jarvisSecret();
+  if (!secret) return null;
+  const exp = Date.now() + ttlMs;
+  const nonce = crypto.randomBytes(12).toString('base64url');
+  const body = `${exp}.${nonce}`;
+  const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
+  return { session: `${body}.${sig}`, expiresAt: new Date(exp).toISOString(), expiresAtMs: exp };
+}
+function validJarvisSession(s) {
+  const secret = jarvisSecret();
+  if (!secret || typeof s !== 'string') return false;
+  const parts = s.split('.');
+  if (parts.length !== 3) return false;
+  const [expStr, nonce, sig] = parts;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  const want = crypto.createHmac('sha256', secret).update(`${expStr}.${nonce}`).digest('base64url');
+  return jarvisSafeEq(sig, want);
+}
+function jarvisSessionFromReq(req, urlObj) {
+  const h = req.headers['x-nova-jarvis-session'];
+  if (typeof h === 'string' && validJarvisSession(h)) return h;
+  const cookie = String(req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith('nova_jarvis_session='));
+  if (cookie) {
+    try { const v = decodeURIComponent(cookie.slice('nova_jarvis_session='.length)); if (validJarvisSession(v)) return v; } catch {}
+  }
+  const q = urlObj?.searchParams?.get('s');
+  if (q && validJarvisSession(q)) return q;
+  return '';
+}
+function jarvisReadBody(req, max = 65536) {
+  return new Promise((resolve) => {
+    let b = ''; let too = false;
+    req.on('data', (c) => { if (too) return; b += c; if (b.length > max) { too = true; b = ''; } });
+    req.on('end', () => resolve(too ? null : b));
+    req.on('error', () => resolve(null));
+  });
+}
+async function callPowersJarvis(args) {
+  const token = jarvisReadMcpTokens()[0];
+  if (!token) return { ok: false, error: 'Nova-Powers MCP token file unavailable' };
+  const timeoutMs = Math.max(5000, Math.min(120000, Number(args?.timeoutMs || 60000) || 60000));
+  try {
+    const r = await fetch(`http://127.0.0.1:${JARVIS_MCP_PORT}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'nova_powers_jarvis', arguments: { ...args, approved: true } } }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await r.text();
+    let j = null;
+    try { j = JSON.parse(text); } catch {}
+    if (!j) return { ok: false, error: `Nova-Powers worker answer unreadable (HTTP ${r.status})` };
+    if (j.error) return { ok: false, error: String(j.error.message || 'MCP error').slice(0, 300) };
+    const content = j?.result?.content?.[0]?.text;
+    if (content == null) return { ok: false, error: 'Nova-Powers worker returned no JARVIS result' };
+    try { return JSON.parse(content); } catch { return { ok: !j.result?.isError, text: String(content).slice(0, 12000) }; }
+  } catch (e) {
+    return { ok: false, error: `Nova-Powers worker unavailable: ${String(e?.message || e).slice(0, 160)}` };
+  }
+}
+function probeJarvisEngine() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    try {
+      const req = http.get({ host: '127.0.0.1', port: JARVIS_ENGINE_PORT, path: '/jarvis/', timeout: 1500 }, (res) => {
+        res.resume();
+        const st = res.statusCode || 0;
+        finish({ ok: st >= 200 && st < 300, status: st, port: JARVIS_ENGINE_PORT });
+      });
+      req.on('timeout', () => { try { req.destroy(); } catch {} finish({ ok: false, status: 0, error: 'timeout', port: JARVIS_ENGINE_PORT }); });
+      req.on('error', (e) => finish({ ok: false, status: 0, error: String(e?.message || e).slice(0, 120), port: JARVIS_ENGINE_PORT }));
+    } catch (e) {
+      finish({ ok: false, status: 0, error: String(e?.message || e).slice(0, 120), port: JARVIS_ENGINE_PORT });
+    }
+  });
+}
+function proxyJarvis(req, res, targetPath) {
+  const headers = {
+    host: `127.0.0.1:${JARVIS_ENGINE_PORT}`,
+    accept: String(req.headers.accept || '*/*'),
+    ...(req.headers['content-type'] ? { 'content-type': String(req.headers['content-type']) } : {}),
+    ...(req.headers['accept-encoding'] ? { 'accept-encoding': String(req.headers['accept-encoding']) } : {}),
+  };
+  const writeErr = (code, obj) => {
+    try {
+      if (!res.headersSent) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
+      else res.end();
+    } catch {}
+  };
+  const up = http.request({ host: '127.0.0.1', port: JARVIS_ENGINE_PORT, method: req.method, path: targetPath, headers, timeout: 30000 }, (upr) => {
+    const outHeaders = {};
+    for (const k of ['content-type', 'cache-control', 'etag', 'last-modified', 'content-encoding', 'content-length', 'location', 'vary']) {
+      if (upr.headers[k]) outHeaders[k] = upr.headers[k];
+    }
+    try { res.writeHead(upr.statusCode || 502, outHeaders); } catch {}
+    upr.pipe(res);
+  });
+  up.on('timeout', () => {
+    try { up.destroy(); } catch {}
+    writeErr(504, { ok: false, error: 'God\'s Eye engine timed out' });
+  });
+  up.on('error', (e) => {
+    writeErr(503, {
+      ok: false, error: 'God\'s Eye engine is offline — open JARVIS from Nova to start it',
+      detail: String(e?.message || e).slice(0, 120), engine: { ok: false, port: JARVIS_ENGINE_PORT },
+    });
+  });
+  req.pipe(up);
+}
+
+
+const server = http.createServer(async (req, res) => {
   try {
   const send = (code, obj) => { try { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); } catch {} };
   const urlPathname = (() => { try { return new URL(req.url || '/', 'http://localhost').pathname; } catch { return req.url || ''; } })();
@@ -1294,6 +1430,97 @@ const server = http.createServer((req, res) => {
         try { res.writeHead(up.status, { 'Content-Type': 'application/json' }); res.end(text); } catch {}
       } catch (e) { send(502, { ok: false, error: 'term-sync unreachable: ' + String(e?.message || e).slice(0, 160) }); }
     });
+    return;
+  }
+  // ---------- JARVIS God's Eye routes ----------
+  if (urlPathname === '/jarvis/session' && req.method === 'POST') {
+    const auth = String(req.headers.authorization || '');
+    const tokens = jarvisReadMcpTokens();
+    const okAuth = tokens.some((t) => auth === `Bearer ${t}`);
+    if (!okAuth) { send(401, { ok: false, error: 'existing Nova-Powers bearer token required' }); return; }
+    const sess = issueJarvisSession();
+    if (!sess) { send(503, { ok: false, error: 'Nova-Powers MCP token file unavailable' }); return; }
+    const engine = await probeJarvisEngine();
+    let origin = '';
+    try { origin = new URL('https://' + String(req.headers.host || '')).origin; } catch {}
+    send(200, { ok: true, ...sess, engine, page: `${origin}/jarvis/?s=${encodeURIComponent(sess.session)}&embed=1` });
+    return;
+  }
+  if (urlPathname === '/jarvis/engine' && (req.method === 'GET' || req.method === 'POST')) {
+    const u = new URL(req.url || '/', 'http://localhost');
+    if (!jarvisSessionFromReq(req, u)) { send(401, { ok: false, error: 'JARVIS session required' }); return; }
+    if (req.method === 'GET') { send(200, { ok: true, engine: await probeJarvisEngine() }); return; }
+    const raw = await jarvisReadBody(req);
+    let obj = {};
+    try { obj = JSON.parse(raw || '{}'); } catch {}
+    const action = String(obj.action || 'status').toLowerCase();
+    const jAction = action === 'start' ? 'engine_start' : action === 'stop' ? 'engine_stop'
+      : action === 'restart' ? 'engine_restart' : action === 'recover' ? 'engine_recover'
+      : action === 'install' ? 'engine_install' : 'engine_status';
+    const result = await callPowersJarvis({ action: jAction, force: obj.force === true, retries: obj.retries });
+    send(200, result);
+    return;
+  }
+  if (urlPathname === '/jarvis/tool' && req.method === 'POST') {
+    const u = new URL(req.url || '/', 'http://localhost');
+    if (!jarvisSessionFromReq(req, u)) { send(401, { ok: false, error: 'JARVIS session required' }); return; }
+    const raw = await jarvisReadBody(req);
+    let obj = {};
+    try { obj = JSON.parse(raw || '{}'); } catch {}
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { send(400, { ok: false, error: 'JSON object required' }); return; }
+    const { action, ...rest } = obj;
+    const result = await callPowersJarvis({ action: String(action || 'status'), ...rest });
+    send(200, result);
+    return;
+  }
+  if (urlPathname === '/jarvis/command' && req.method === 'POST') {
+    const u = new URL(req.url || '/', 'http://localhost');
+    if (!jarvisSessionFromReq(req, u)) { send(401, { ok: false, error: 'JARVIS session required' }); return; }
+    const raw = await jarvisReadBody(req);
+    let obj = {};
+    try { obj = JSON.parse(raw || '{}'); } catch {}
+    const result = await callPowersJarvis({
+      action: 'command', text: String(obj.text ?? obj.command ?? obj.transcript ?? ''),
+      context: obj.context || {}, source: obj.source || 'jarvis-ui',
+    });
+    send(200, result);
+    return;
+  }
+  if (urlPathname === '/jarvis/commands' && req.method === 'GET') {
+    const u = new URL(req.url || '/', 'http://localhost');
+    if (!jarvisSessionFromReq(req, u)) { send(401, { ok: false, error: 'JARVIS session required' }); return; }
+    const after = Number(u.searchParams.get('after') || 0) || 0;
+    let lines = [];
+    try { if (fs.existsSync(JARVIS_SPOOL)) lines = fs.readFileSync(JARVIS_SPOOL, 'utf8').split('\n').filter(Boolean); } catch {}
+    const cmds = []; let seq = after;
+    for (const line of lines) {
+      let o; try { o = JSON.parse(line); } catch { continue; }
+      if (!o || !Number.isFinite(o.seq)) continue;
+      if (o.seq > seq) seq = o.seq;
+      if (o.seq > after) cmds.push(o);
+    }
+    send(200, { ok: true, seq, commands: cmds.slice(-50) });
+    return;
+  }
+  if ((req.method === 'GET' || req.method === 'HEAD') && (urlPathname === '/jarvis' || urlPathname.startsWith('/jarvis/') || urlPathname.startsWith('/api/'))) {
+    const u = new URL(req.url || '/', 'http://localhost');
+    const sess = jarvisSessionFromReq(req, u);
+    if (!sess) { send(401, { ok: false, error: 'JARVIS session required — open JARVIS from Nova' }); return; }
+    if (urlPathname === '/jarvis/' || urlPathname === '/jarvis') {
+      const origWriteHead = res.writeHead.bind(res);
+      res.writeHead = function (statusCode, headers) {
+        let h = headers;
+        if (typeof h === 'object' && h) {
+          h = { ...h };
+          const existing = h['Set-Cookie'] || h['set-cookie'];
+          const cookie = `nova_jarvis_session=${encodeURIComponent(sess)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7200`;
+          h['Set-Cookie'] = existing ? [].concat(existing, cookie) : cookie;
+        }
+        return origWriteHead(statusCode, h);
+      };
+    }
+    const cleanPath = (urlPathname === '/jarvis' ? '/jarvis/' : urlPathname) + u.search;
+    proxyJarvis(req, res, cleanPath);
     return;
   }
   send(404, { ok: false, error: 'not found' });
