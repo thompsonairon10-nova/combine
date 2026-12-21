@@ -15,6 +15,7 @@
  */
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, readdirSync, renameSync, statSync,
+  openSync, closeSync, unlinkSync, linkSync,
 } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -181,6 +182,42 @@ function writeJson(file, value) {
   writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
   renameSync(tmp, file);
 }
+/** Cross-process store lock (Phase 4): an exclusive lock file beside the
+ *  memory store so read-modify-write cycles (facts, notes index, experience
+ *  log) from the CLI, worker and UI processes never lose each other's update.
+ *  Stale locks (dead owner pid or older than 30s) are reclaimed. */
+export function withStoreLock(name, fn, { timeoutMs = 15000 } = {}) {
+  const lock = join(MEM, `.${String(name).replace(/[^a-z0-9_-]/gi, '_')}.lock`);
+  try { mkdirSync(MEM, { recursive: true }); } catch {}
+  const deadline = Date.now() + timeoutMs;
+  let held = false;
+  const tmp = lock + '.' + process.pid + '.' + Date.now() + '.tmp';
+  while (!held) {
+    // Atomic create-with-content via hard link: the lock file never exists empty.
+    try {
+      writeFileSync(tmp, String(process.pid), { mode: 0o600, flag: 'wx' });
+      try { linkSync(tmp, lock); held = true; }
+      catch (e) { if (e?.code !== 'EEXIST') throw e; }
+    } finally { try { unlinkSync(tmp); } catch {} }
+    if (held) break;
+    let stale = false;
+    try {
+      const st = statSync(lock);
+      const owner = Number(readFileSync(lock, 'utf8').trim());
+      if (!owner) stale = true;
+      else if (owner !== process.pid) {
+        try { process.kill(owner, 0); } catch (err) { if (err?.code !== 'EPERM') stale = true; }
+      }
+      if (Date.now() - st.mtimeMs > 30000) stale = true;
+    } catch { stale = true; }
+    if (stale) { try { unlinkSync(lock); } catch {} continue; }
+    if (Date.now() > deadline) throw new Error('memory store is busy (lock timeout)');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 6);
+  }
+  try { return fn(); }
+  finally { try { unlinkSync(lock); } catch {} }
+}
+
 function clean(text, max = MAX_TURN_CHARS) {
   const s = String(text ?? '').replace(/\r\n/g, '\n').trim();
   return s.length <= max ? s : `${s.slice(0, max)}\n…[${s.length - max} chars trimmed]`;
@@ -341,14 +378,16 @@ function recap() {
 function remember(key, value, { tags = [], source = 'pc' } = {}) {
   const k = String(key || '').trim();
   if (!k) return { ok: false, error: 'remember needs a key.' };
-  const facts = factsRead();
-  facts[k] = {
-    value,
-    tags: Array.isArray(tags) ? tags : [tags].filter(Boolean),
-    source,
-    ts: nowISO(),
-  };
-  writeJson(FACTS, facts);
+  withStoreLock('facts', () => {
+    const facts = factsRead();
+    facts[k] = {
+      value,
+      tags: Array.isArray(tags) ? tags : [tags].filter(Boolean),
+      source,
+      ts: nowISO(),
+    };
+    writeJson(FACTS, facts);
+  });
   syncToPhone().catch(() => {});
   return { ok: true, key: k, output: `Remembered "${k}".` };
 }
@@ -396,10 +435,15 @@ function recall(query) {
 
 function forget(key) {
   const k = String(key || '').trim();
-  const facts = factsRead();
-  if (!k || !Object.hasOwn(facts, k)) return { ok: false, error: `No fact named "${k}".` };
-  delete facts[k];
-  writeJson(FACTS, facts);
+  let existed = false;
+  withStoreLock('facts', () => {
+    const facts = factsRead();
+    if (!k || !Object.hasOwn(facts, k)) return;
+    delete facts[k];
+    writeJson(FACTS, facts);
+    existed = true;
+  });
+  if (!existed) return { ok: false, error: `No fact named "${k}".` };
   syncToPhone().catch(() => {});
   return { ok: true, output: `Forgot "${k}".` };
 }
@@ -410,19 +454,21 @@ function note(title, body, { url = '', tags = [], source = 'pc' } = {}) {
   const file = join(NOTES, `${id}.md`);
   const text = String(body ?? '');
   writeFileSync(file, `# ${title}\n\n- created: ${nowISO()}\n${url ? `- url: ${url}\n` : ''}- source: ${source}\n- tags: ${(Array.isArray(tags) ? tags : [tags]).filter(Boolean).join(', ')}\n\n${text}\n`, 'utf8');
-  const index = notesIndex();
-  index.unshift({
-    id,
-    title: String(title || 'note').slice(0, 200),
-    file,
-    url,
-    tags: Array.isArray(tags) ? tags : [tags].filter(Boolean),
-    source,
-    createdISO: nowISO(),
-    bytes: Buffer.byteLength(text),
-    preview: text.replace(/\s+/g, ' ').slice(0, 240),
+  withStoreLock('notes', () => {
+    const index = notesIndex();
+    index.unshift({
+      id,
+      title: String(title || 'note').slice(0, 200),
+      file,
+      url,
+      tags: Array.isArray(tags) ? tags : [tags].filter(Boolean),
+      source,
+      createdISO: nowISO(),
+      bytes: Buffer.byteLength(text),
+      preview: text.replace(/\s+/g, ' ').slice(0, 240),
+    });
+    writeJson(NOTE_INDEX, index.slice(0, 2000));
   });
-  writeJson(NOTE_INDEX, index.slice(0, 2000));
   syncToPhone().catch(() => {});
   return { ok: true, id, file, output: `Saved note "${title}" (${Buffer.byteLength(text)} bytes) → ${file}` };
 }

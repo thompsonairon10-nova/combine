@@ -9,7 +9,7 @@ import { join, dirname, basename, relative } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { SisterMind } from './nova-mind.mjs';
+import { SisterMind, withStoreLock } from './nova-mind.mjs';
 import { SisterTools } from './nova-tools.mjs';
 
 const HOME = homedir();
@@ -231,36 +231,40 @@ export function logExperience(rec = {}) {
     evidence: redact(rec.evidence).slice(0, 600),
     lesson: redact(rec.lesson).slice(0, 400),
   };
+  let result;
   try {
-    mkdirSync(dirname(EXPERIENCE_FILE), { recursive: true });
-    let lines = [];
-    try { lines = readFileSync(EXPERIENCE_FILE, 'utf8').split('\n').filter(Boolean); } catch {}
-    const fingerprint = JSON.stringify({ ...row, ts: '' });
-    let duplicate = false;
-    for (let i = lines.length - 1, seen = 0; i >= 0 && seen < EXPERIENCE_DEDUPE_WINDOW; i--, seen++) {
-      try {
-        const prev = JSON.parse(lines[i]);
-        if (JSON.stringify({ ...prev, ts: '' }) === fingerprint) { duplicate = true; break; }
-      } catch {}
-    }
-    if (duplicate) {
-      CACHE = null;
-      return { ok: true, duplicate: true, output: `Experience already logged (${row.outcome}).` };
-    }
-    if (lines.length + 1 > EXPERIENCE_MAX_ROWS) {
-      // Over the cap: trim to the newest rows and rewrite atomically (unique tmp name).
-      lines.push(JSON.stringify(row));
-      const kept = lines.slice(lines.length - EXPERIENCE_KEEP_ROWS);
-      const tmp = EXPERIENCE_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
-      writeFileSync(tmp, kept.join('\n') + '\n', 'utf8');
-      renameSync(tmp, EXPERIENCE_FILE);
-    } else {
-      // Fast path: O_APPEND of one small line — no full rewrite, safe across processes.
-      appendFileSync(EXPERIENCE_FILE, JSON.stringify(row) + '\n', 'utf8');
-    }
+    // Cross-process lock: the dedupe scan, append and cap-trim are one
+    // read-modify-write cycle, so concurrent writers never lose rows or
+    // double-append the same record.
+    result = withStoreLock('experience', () => {
+      mkdirSync(dirname(EXPERIENCE_FILE), { recursive: true });
+      let lines = [];
+      try { lines = readFileSync(EXPERIENCE_FILE, 'utf8').split('\n').filter(Boolean); } catch {}
+      const fingerprint = JSON.stringify({ ...row, ts: '' });
+      let duplicate = false;
+      for (let i = lines.length - 1, seen = 0; i >= 0 && seen < EXPERIENCE_DEDUPE_WINDOW; i--, seen++) {
+        try {
+          const prev = JSON.parse(lines[i]);
+          if (JSON.stringify({ ...prev, ts: '' }) === fingerprint) { duplicate = true; break; }
+        } catch {}
+      }
+      if (duplicate) return { ok: true, duplicate: true, output: `Experience already logged (${row.outcome}).` };
+      if (lines.length + 1 > EXPERIENCE_MAX_ROWS) {
+        // Over the cap: trim to the newest rows and rewrite atomically (unique tmp name).
+        lines.push(JSON.stringify(row));
+        const kept = lines.slice(lines.length - EXPERIENCE_KEEP_ROWS);
+        const tmp = EXPERIENCE_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+        writeFileSync(tmp, kept.join('\n') + '\n', 'utf8');
+        renameSync(tmp, EXPERIENCE_FILE);
+      } else {
+        // Fast path: O_APPEND of one small line — no full rewrite.
+        appendFileSync(EXPERIENCE_FILE, JSON.stringify(row) + '\n', 'utf8');
+      }
+      return { ok: true, output: `Experience logged (${row.outcome}).` };
+    });
   } catch (e) { return { ok: false, error: String(e?.message || e).slice(0, 200) }; }
   CACHE = null; // experience is corpus — next search rebuilds
-  return { ok: true, output: `Experience logged (${row.outcome}).` };
+  return result;
 }
 
 /** Hybrid search: BM25 exact + SisterMind fuzzy recall, RRF-fused. */
