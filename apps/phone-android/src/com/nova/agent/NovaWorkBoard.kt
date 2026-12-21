@@ -1,6 +1,9 @@
 package com.nova.agent
 
 import android.app.Dialog
+import android.speech.*
+import android.content.Intent
+import android.os.Bundle
 import android.widget.*
 import android.os.BatteryManager
 import org.json.JSONArray
@@ -92,6 +95,18 @@ object NovaWorkBoard {
             "Respect permissions and target boundaries. Check pending operations before retrying. Verify the requested outcome.\n"
     }
 
+    fun localAnswer(input: String, rows: List<String>): String? {
+        val failures = rows.filter { it.endsWith("· failed") || it.endsWith("· blocked") }
+        return when (input.trim().lowercase().trimEnd('.', '?')) {
+            "last step", "what happened" -> rows.firstOrNull() ?: "No steps recorded"
+            "show errors", "what failed" -> failures.take(5).joinToString("\n").ifEmpty { "No failures recorded" }
+            "summary", "status" -> "${rows.size} observations · ${failures.size} failures or blocks"
+            "show recovery" -> rows.filter { it.endsWith("· switch method") || it.endsWith("· blocked") }
+                .take(5).joinToString("\n").ifEmpty { "No recovery events recorded" }
+            else -> null
+        }
+    }
+
     fun open(a: NovaMainActivity, draft: (String) -> Unit, mic: () -> Unit) {
         val id = NovaChat.activeChat().optString("id")
         val generation = NovaChat.accountGeneration()
@@ -119,18 +134,103 @@ object NovaWorkBoard {
         val status = label("")
         val held = mutableSetOf<String>()
         fun resume() { held.forEach { paused.remove(it) }; held.clear() }
-        action("Pause before next tool") {
+        fun pause() {
             NovaTurnRegistry.runningTurnsFor(id).forEach {
                 if (paused.add(it.turnId)) held.add(it.turnId)
             }
         }
+        action("Pause before next tool") { pause() }
         action("Resume") { resume() }
         action("Stop this chat") { NovaChat.requestStop(); resume() }
         label("Closing resumes paused turns. Running commands may continue.",14f)
-        action("Interrupt speech and use microphone") {
-            dialog.dismiss()
-            NovaVoice.stopSpeaking()
-            mic()
+        action("Interrupt speech and dictate a draft") {
+            if (NovaChat.voiceStateJson().optString("state") in setOf("READY","RECORDING")) {
+                Toast.makeText(a,"Finish the current voice note first",Toast.LENGTH_SHORT).show()
+            } else {
+                dialog.dismiss()
+                NovaVoice.stopSpeaking()
+                mic()
+            }
+        }
+        val feedback = label("Offline commands · status, last step, show errors, show recovery, pause work, resume work")
+        var recognizer: SpeechRecognizer? = null
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var session = 0
+        var listening = false
+        fun stopListening() {
+            listening = false
+            session++
+            handler.removeCallbacksAndMessages(null)
+            val old = recognizer
+            recognizer = null
+            old?.destroy()
+        }
+        fun listen() {
+            if (!current() || !dialog.isShowing || !body.hasWindowFocus()) return
+            if (android.os.Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(a) ||
+                a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                feedback.text = "On-device speech and microphone permission are required. Type a command below."
+                return
+            }
+            if (NovaChat.voiceStateJson().optString("state") in setOf("READY","RECORDING")) {
+                feedback.text = "Finish the current voice note first"
+                return
+            }
+            listening = true
+            val token = ++session
+            try {
+                NovaVoice.stopSpeaking()
+                val engine = SpeechRecognizer.createOnDeviceSpeechRecognizer(a)
+                recognizer = engine
+                engine.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                    override fun onError(error: Int) {
+                        if (token != session) return
+                        stopListening()
+                        feedback.text = "Listening ended · speech service code $error"
+                    }
+                    override fun onResults(results: Bundle?) {
+                        if (token != session) return
+                        stopListening()
+                        if (!current() || !dialog.isShowing || !body.hasWindowFocus()) return
+                        val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull()?.trim()?.lowercase()?.trimEnd('.', '?').orEmpty()
+                        feedback.text = when (phrase) {
+                            "pause work" -> { pause(); "Pause requested for ${held.size} turns" }
+                            "resume work" -> { resume(); "Pause released" }
+                            "stop listening" -> { feedback.text = "Listening off"; return }
+                            else -> localAnswer(phrase,history(id)) ?: "Try status, last step or show errors"
+                        }
+                        listening = true
+                        val next = session
+                        handler.postDelayed({ if (next == session) listen() },650)
+                    }
+                })
+                engine.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
+            } catch (_: RuntimeException) {
+                stopListening()
+                feedback.text = "On-device speech unavailable"
+            }
+        }
+        action("Hands-free commands · start or stop") {
+            if (recognizer != null || listening) {
+                stopListening()
+                feedback.text = "Listening off"
+            } else {
+                feedback.text = "Listening · say stop listening to exit"
+                listen()
+            }
+        }
+        body.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
+            if (!focused) { stopListening(); feedback.text = "Listening off" }
         }
         label("Recent tools · newest first",20f)
         val search = EditText(dialog.context).apply { hint = "Filter this chat offline"; setSingleLine() }
@@ -154,8 +254,17 @@ object NovaWorkBoard {
                 }
                 if (body.isShown && body.hasWindowFocus()) {
                     val turns = NovaTurnRegistry.runningTurnsFor(id)
-                    val jobs = NovaStore.mutate { NovaJobs.listJobs().filter { it.optString("conversation_id") == id }
-                        .groupingBy { it.optString("state") }.eachCount() }
+                    val jobs = NovaStore.mutate {
+                        val jobs = NovaStore.store().optJSONArray("jobs")
+                        val counts = linkedMapOf<String,Int>()
+                        for (i in 0 until (jobs?.length() ?: 0)) {
+                            val job = jobs?.optJSONObject(i) ?: continue
+                            if (job.optString("conversation_id") != id) continue
+                            val state = job.optString("state")
+                            counts[state] = (counts[state] ?: 0) + 1
+                        }
+                        counts
+                    }
                     val team = NovaRoomJobs.liveJobs(System.currentTimeMillis()).count { it.chatId == id }
                     val runtime = Runtime.getRuntime()
                     val mb = (runtime.totalMemory()-runtime.freeMemory())/1048576
@@ -168,13 +277,14 @@ object NovaWorkBoard {
                         turns.joinToString("\n") { (if (it.turnId in paused) "Pause requested · " else "") + (live[it.turnId] ?: "Working") }
                     ).filter { it.isNotBlank() }.joinToString("\n")
                     val query = search.text.toString().trim()
-                    val lines = history(id).filter { it.contains(query,true) }.joinToString("\n").ifEmpty { "No matching activity" }
+                    val rows = history(id)
+                    val lines = localAnswer(query,rows) ?: rows.filter { it.contains(query,true) }.joinToString("\n").ifEmpty { "No matching activity" }
                     if (log.text.toString() != lines) log.text = lines
                 }
                 body.postDelayed(this,1500)
             }
         }
-        dialog.setOnDismissListener { body.removeCallbacks(refresh); resume() }
+        dialog.setOnDismissListener { stopListening(); body.removeCallbacks(refresh); resume() }
         dialog.show()
         body.post(refresh)
     }

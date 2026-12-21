@@ -12717,7 +12717,7 @@ open class NovaMainActivity : Activity() {
         NovaWorkBoard.open(this, { prompt ->
             composerInput.append(if (composerInput.length() == 0) prompt else "\n" + prompt)
             focusComposer()
-        }, { onMicTap() })
+        }, { startDictationRouted() })
     }
 
     private fun showChatMenu() {
