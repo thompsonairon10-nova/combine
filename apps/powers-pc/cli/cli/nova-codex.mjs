@@ -21,31 +21,50 @@ const CODEX_BIN = join(HOME, '.local', 'bin', 'codex');
 const BIN = existsSync(CODEX_BIN) ? CODEX_BIN : 'codex';
 const SESSIONS_FILE = join(HOME, '.nova-cli', 'codex-sessions.json');
 
-function runCodex(args, timeoutMs = 30000, cwd = REPO) {
+function runCodex(args, timeoutMs = 30000, cwd = REPO, opts = {}) {
   // Async spawn (same pattern as nova-antigravity.mjs): a sync
   // spawn here would freeze the whole in-process CLI/MCP loop.
+  // opts.signal: adapter-native cancellation (SIGTERM via spawn signal,
+  // SIGKILL escalation, acknowledgement via cancelled:true).
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
     let settled = false;
     let timedOut = false;
+    let cancelled = false;
+    const signal = opts.signal || null;
+    if (signal?.aborted) { resolve({ rc: -1, stdout, stderr, error: 'cancelled', cancelled: true }); return; }
+    let timer = null;
+    let killTimer = null;
+    const onAbort = () => {
+      cancelled = true;
+      try { child.stdin?.end?.(); } catch {}
+      try { child.kill('SIGTERM'); } catch {}
+      killTimer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 2000);
+      killTimer.unref?.();
+    };
     const finish = (result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve(result);
+      if (killTimer && child.exitCode !== null) clearTimeout(killTimer);
+      try { signal?.removeEventListener?.('abort', onAbort); } catch {}
+      const wasAborted = cancelled || !!signal?.aborted;
+      resolve(wasAborted ? { ...result, error: 'cancelled', cancelled: true } : result);
     };
     const child = spawn(BIN, args, {
       cwd,
       env: { ...process.env, PATH: [join(HOME, '.local', 'bin'), process.env.PATH || ''].join(delimiter) },
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...(signal ? { signal } : {}),
     });
-    const timer = setTimeout(() => { timedOut = true; try { child.kill('SIGKILL'); } catch {} }, timeoutMs);
+    timer = setTimeout(() => { timedOut = true; try { child.kill('SIGKILL'); } catch {} }, timeoutMs);
     timer.unref?.();
+    signal?.addEventListener?.('abort', onAbort, { once: true });
     child.stdout?.on('data', (chunk) => { stdout += chunk.toString(); if (stdout.length > 16 * 1024 * 1024) { try { child.kill('SIGKILL'); } catch {} } });
     child.stderr?.on('data', (chunk) => { stderr += chunk.toString(); });
-    child.once('error', (err) => finish({ rc: -1, stdout, stderr, error: String(err?.message || err) }));
-    child.once('close', (code) => finish({ rc: typeof code === 'number' ? code : -1, stdout, stderr, error: timedOut ? `timeout after ${timeoutMs}ms` : '' }));
+    child.once('error', (err) => finish({ rc: -1, stdout, stderr, error: cancelled ? 'cancelled' : String(err?.message || err), cancelled }));
+    child.once('close', (code) => finish({ rc: typeof code === 'number' ? code : -1, stdout, stderr, error: cancelled ? 'cancelled' : timedOut ? `timeout after ${timeoutMs}ms` : '' }));
   });
 }
 
@@ -92,7 +111,7 @@ function metadataAction() {
   return { ok: true, action: 'metadata', aliases: loadAliases() };
 }
 
-async function runTurn(act, actionName) {
+async function runTurn(act, actionName, opts = {}) {
   const prompt = String(act.prompt || act.text || act.task || '').trim();
   if (!prompt) return { ok: false, error: `codex ${actionName} needs a prompt.` };
   if (prompt.length > 8000) return { ok: false, error: 'Prompt too long (max 8000 chars).' };
@@ -116,7 +135,8 @@ async function runTurn(act, actionName) {
   args.push('--sandbox', sandbox);
   if (act.model) args.push('-m', String(act.model).slice(0, 120));
   args.push(prompt);
-  const r = await runCodex(args, timeoutMs + 30000, cwd);
+  const r = await runCodex(args, timeoutMs + 30000, cwd, opts);
+  if (r.cancelled) return { ok: false, action: actionName, cancelled: true, error: 'cancelled' };
   const combined = `${r.stdout}\n${r.stderr}`;
   if (authFailed(combined)) {
     return {
@@ -145,14 +165,14 @@ async function runTurn(act, actionName) {
   };
 }
 
-export async function codexAction(act = {}) {
+export async function codexAction(act = {}, opts = {}) {
   const action = String(act.action || 'status').toLowerCase();
   try {
     if (action === 'status') return await statusAction();
     if (action === 'metadata') return metadataAction();
-    if (action === 'ask') return await runTurn(act, 'ask');
-    if (action === 'new') return await runTurn(act, 'new');
-    if (action === 'send') return await runTurn(act, 'send');
+    if (action === 'ask') return await runTurn(act, 'ask', opts);
+    if (action === 'new') return await runTurn(act, 'new', opts);
+    if (action === 'send') return await runTurn(act, 'send', opts);
     return { ok: false, error: `Unsupported codex action: ${act.action}. Use status|ask|new|send|metadata.` };
   } catch (e) {
     return { ok: false, error: `codex ${action} failed: ${String(e?.message || e).slice(0, 240)}` };

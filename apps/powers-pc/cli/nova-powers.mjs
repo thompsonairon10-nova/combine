@@ -1756,7 +1756,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       if (act.approved !== true && act.confirm !== true) {
         return upgradeHold('capabilities:run_assistant', { assistant: act.assistant || act.name || '', note: 'Runs an external assistant CLI on this PC. Nova-Powers stays accountable and must independently verify its result before integration.' });
       }
-      return await NovaCapabilities.runAssistant(act.assistant || act.name || '', act.task || act.prompt || '', { cwd: act.cwd || act.path || '', timeoutMs: act.timeout });
+      return await NovaCapabilities.runAssistant(act.assistant || act.name || '', act.task || act.prompt || '', { cwd: act.cwd || act.path || '', timeoutMs: act.timeout, signal });
     }
     return { ok: false, error: `Unsupported capabilities action: ${act.action}. Use discover|registry|read|route|forge_protocol|run_assistant.` };
   }
@@ -1772,28 +1772,28 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (['ask', 'send', 'new'].includes(a) && act.approved !== true && act.confirm !== true) {
       return upgradeHold(`hermes:${a}`, { prompt: String(act.prompt || act.text || '').slice(0, 200), note: 'Runs a Hermes Agent session on this PC. Nova-Powers stays accountable and must independently verify its result before integration.' });
     }
-    return await hermesAction(act);
+    return await hermesAction(act, { signal });
   }
   if (act.tool === 'opencode') {
     const a = String(act.action || 'status').toLowerCase();
     if (['ask', 'send', 'new'].includes(a) && act.approved !== true && act.confirm !== true) {
       return upgradeHold(`opencode:${a}`, { prompt: String(act.prompt || act.text || '').slice(0, 200), note: 'Runs an OpenCode agent session on this PC. Nova-Powers stays accountable and must independently verify its result before integration.' });
     }
-    return await opencodeAction(act);
+    return await opencodeAction(act, { signal });
   }
   if (act.tool === 'antigravity') {
     const a = String(act.action || 'status').toLowerCase();
     if (['ask', 'send', 'new'].includes(a) && act.approved !== true && act.confirm !== true) {
       return upgradeHold(`antigravity:${a}`, { prompt: String(act.prompt || act.text || '').slice(0, 200), note: 'Runs the Antigravity agent (agy) on this PC. Nova-Powers stays accountable and must independently verify its result before integration.' });
     }
-    return antigravityAction(act);
+    return antigravityAction(act, { signal });
   }
   if (act.tool === 'codex') {
     const a = String(act.action || 'status').toLowerCase();
     if (['ask', 'send', 'new'].includes(a) && act.approved !== true && act.confirm !== true) {
       return upgradeHold(`codex:${a}`, { prompt: String(act.prompt || act.text || '').slice(0, 200), note: 'Runs a Codex agent session on this PC. Nova-Powers stays accountable and must independently verify its artifacts before any completion claim.' });
     }
-    return await codexAction(act);
+    return await codexAction(act, { signal });
   }
   if (act.tool === 'go_live') {
     return launchLiveVoice();
@@ -2973,6 +2973,30 @@ async function runSisterRequestInner(input, opts = {}) {
       if (entries.length) conversation[0].content += `\n[Memory brief — durable facts from SisterMind (search memory for more)]\n${entries.join('\n')}`;
     }
   } catch {}
+  // Collective auto-activation (Phase 2): normal primary conversations open
+  // a ledger task automatically; tool rounds observe progress below and the
+  // final reply submits it for independent verification. Never blocks a turn.
+  let autoCollective = null;
+  if (allowTools && recordHistory && workerDepth === 0 && typeof input === 'string' && input.trim() && process.env.NOVA_DISABLE_AUTO_COLLECTIVE !== '1') {
+    try {
+      const ledger = collectiveLedger();
+      const convoId = String(opts.conversationId || opts.chatId || _job?.id || 'powers');
+      const autoId = `auto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      ledger.create(convoId, input.trim().slice(0, 300), autoId);
+      ledger.claim(autoId, 'powers', 'auto-turn');
+      autoCollective = { ledger, id: autoId, conversation: convoId };
+      try {
+        const task0 = ledger.get(autoId);
+        const evs0 = ledger.history(convoId);
+        mirrorCollectiveEvent(task0, [...evs0].reverse().find(e => e.task === autoId));
+        const factsObj2 = JSON.parse(readFileSync(SisterMind.paths.FACTS, 'utf8'));
+        const lessons = relevantFacts(factsObj2, input).filter(e => String(e.key || '').startsWith('collective:'));
+        if (lessons.length && conversation[0]?.role === 'system') {
+          conversation[0].content += `\n[Verified collective lessons — apply these proven approaches]\n${lessons.map(({ key, text }) => `- ${SisterTools._redact(key)}: ${SisterTools._redact(String(text || '')).slice(0, 300)}`).join('\n')}`;
+        }
+      } catch {}
+    } catch { autoCollective = null; }
+  }
   if (recordHistory) try {
     const rawNow = JSON.parse(readFileSync(SisterMind.paths.CURRENT, 'utf8'));
     const turnsNow = Array.isArray(rawNow?.turns) ? rawNow.turns : [];
@@ -3140,6 +3164,26 @@ async function runSisterRequestInner(input, opts = {}) {
       if (actionsRun === 0 && isHardRefusal(reply)) reply = professionalBlocker();
       else if (recoveryBlocker && isCompletionClaim(reply)) reply = `${recoveryBlocker} No completion is claimed.`;
       else if (completionState({ actionsRun, lastMutatingAction, lastVerifiedAction, plan: sessionPlan }) === 'IMPLEMENTED' && isCompletionClaim(reply)) reply = professionalUnverified();
+      if (autoCollective) {
+        try {
+          const led = autoCollective.ledger;
+          const cur = led.get(autoCollective.id);
+          if (cur.state === 'running') {
+            led.submit(autoCollective.id, 'powers', String(reply).slice(0, 2000));
+            const verified = actionsRun === 0 || lastVerifiedAction >= lastMutatingAction;
+            if (verified) {
+              const vt = led.verify(autoCollective.id, 'controller', true, `turn verification: actionsRun=${actionsRun} lastVerifiedAction=${lastVerifiedAction} lastMutatingAction=${lastMutatingAction}`);
+              const evsV = led.history(autoCollective.conversation);
+              mirrorCollectiveEvent(vt, [...evsV].reverse().find(e => e.task === autoCollective.id));
+            } else {
+              const st2 = led.get(autoCollective.id);
+              const evsS = led.history(autoCollective.conversation);
+              mirrorCollectiveEvent(st2, [...evsS].reverse().find(e => e.task === autoCollective.id));
+            }
+          }
+        } catch {}
+        autoCollective = null;
+      }
       conversation.push({ role: 'assistant', content: reply });
       if (recordHistory) try { SisterMind.recordTurn('assistant', reply); } catch {}
       return reply;
@@ -3213,6 +3257,16 @@ async function runSisterRequestInner(input, opts = {}) {
         if (!progress.proven) lastVerifiedAction = 0;
         else if (['verify','debug_run','repro'].includes(act.tool) || (act.tool==='reach' && act.action==='check')) lastVerifiedAction = actionNumber;
         await onStep({ type:'work', ...progress });
+      }
+      if (autoCollective && act.tool !== 'collective') {
+        try {
+          const evText = `${act.tool} #${actionNumber} ${out?.ok === false ? 'failed' : 'ok'} ${String(out?.error || out?.msg || out?.output || '').slice(0, 120)}`;
+          const st = autoCollective.ledger.observe(autoCollective.id, 'powers', out?.ok !== false, evText);
+          const tNow = autoCollective.ledger.get(autoCollective.id);
+          const evsNow = autoCollective.ledger.history(autoCollective.conversation);
+          mirrorCollectiveEvent(tNow, [...evsNow].reverse().find(e => e.task === autoCollective.id));
+          if (['pivot', 'blocked'].includes(st)) autoCollective = null;
+        } catch { autoCollective = null; }
       }
       try {
         const rec = noteAttempt(recovery, act, out);

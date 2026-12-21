@@ -20,30 +20,49 @@ const BIN = existsSync(AGY_BIN) ? AGY_BIN : 'agy';
 const SESSIONS_FILE = join(HOME, '.nova-cli', 'antigravity-sessions.json');
 const MCP_CONFIG = join(HOME, '.gemini', 'config', 'mcp_config.json');
 
-function runAgy(args, timeoutMs = 30000) {
+function runAgy(args, timeoutMs = 30000, opts = {}) {
   // Async spawn (fix-all 2026-12-14): sync spawns froze the CLI.
+  // opts.signal: adapter-native cancellation (SIGTERM via spawn signal,
+  // SIGKILL escalation, acknowledgement via cancelled:true).
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
     let settled = false;
     let timedOut = false;
+    let cancelled = false;
+    const signal = opts.signal || null;
+    if (signal?.aborted) { resolve({ rc: -1, stdout, stderr, error: 'cancelled', cancelled: true }); return; }
+    let timer = null;
+    let killTimer = null;
+    const onAbort = () => {
+      cancelled = true;
+      try { child.stdin?.end?.(); } catch {}
+      try { child.kill('SIGTERM'); } catch {}
+      killTimer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 2000);
+      killTimer.unref?.();
+    };
     const finish = (result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve(result);
+      if (killTimer && child.exitCode !== null) clearTimeout(killTimer);
+      try { signal?.removeEventListener?.('abort', onAbort); } catch {}
+      const wasAborted = cancelled || !!signal?.aborted;
+      resolve(wasAborted ? { ...result, error: 'cancelled', cancelled: true } : result);
     };
     const child = spawn(BIN, args, {
       cwd: REPO,
       env: { ...process.env, PATH: [join(HOME, '.local', 'bin'), process.env.PATH || ''].join(delimiter) },
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...(signal ? { signal } : {}),
     });
-    const timer = setTimeout(() => { timedOut = true; try { child.kill('SIGKILL'); } catch {} }, timeoutMs);
+    timer = setTimeout(() => { timedOut = true; try { child.kill('SIGKILL'); } catch {} }, timeoutMs);
     timer.unref?.();
+    signal?.addEventListener?.('abort', onAbort, { once: true });
     child.stdout?.on('data', (chunk) => { stdout += chunk.toString(); if (stdout.length > 16 * 1024 * 1024) { try { child.kill('SIGKILL'); } catch {} } });
     child.stderr?.on('data', (chunk) => { stderr += chunk.toString(); });
-    child.once('error', (err) => finish({ rc: -1, stdout, stderr, error: String(err?.message || err) }));
-    child.once('close', (code) => finish({ rc: typeof code === 'number' ? code : -1, stdout, stderr, error: timedOut ? `timeout after ${timeoutMs}ms` : '' }));
+    child.once('error', (err) => finish({ rc: -1, stdout, stderr, error: cancelled ? 'cancelled' : String(err?.message || err), cancelled }));
+    child.once('close', (code) => finish({ rc: typeof code === 'number' ? code : -1, stdout, stderr, error: cancelled ? 'cancelled' : timedOut ? `timeout after ${timeoutMs}ms` : '' }));
   });
 }
 
@@ -164,7 +183,7 @@ async function metadataAction() {
   };
 }
 
-async function runTurn(act, actionName) {
+async function runTurn(act, actionName, opts = {}) {
   const prompt = String(act.prompt || act.text || act.task || '').trim();
   if (!prompt) return { ok: false, error: `antigravity ${actionName} needs a prompt.` };
   if (prompt.length > 8000) return { ok: false, error: 'Prompt too long (max 8000 chars).' };
@@ -184,7 +203,8 @@ async function runTurn(act, actionName) {
     }
     args.push('--conversation', conversationId);
   }
-  const r = await runAgy(args, timeoutMs + 30000);
+  const r = await runAgy(args, timeoutMs + 30000, opts);
+  if (r.cancelled) return { ok: false, action: actionName, cancelled: true, error: 'cancelled' };
   const combined = `${r.stdout}\n${r.stderr}`;
   if (authFailed(combined)) {
     return {
@@ -212,14 +232,14 @@ async function runTurn(act, actionName) {
   };
 }
 
-export async function antigravityAction(act = {}) {
+export async function antigravityAction(act = {}, opts = {}) {
   const action = String(act.action || 'status').toLowerCase();
   try {
     if (action === 'status') return await statusAction();
     if (action === 'metadata') return await metadataAction();
-    if (action === 'ask') return await runTurn(act, 'ask');
-    if (action === 'new') return await runTurn(act, 'new');
-    if (action === 'send') return await runTurn(act, 'send');
+    if (action === 'ask') return await runTurn(act, 'ask', opts);
+    if (action === 'new') return await runTurn(act, 'new', opts);
+    if (action === 'send') return await runTurn(act, 'send', opts);
     return { ok: false, error: `Unsupported antigravity action: ${act.action}. Use status|ask|new|send|metadata.` };
   } catch (e) {
     return { ok: false, error: `antigravity ${action} failed: ${String(e?.message || e).slice(0, 240)}` };

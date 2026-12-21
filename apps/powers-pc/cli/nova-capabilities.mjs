@@ -110,7 +110,7 @@ export function buildAssistantArgs(name, prompt) {
 }
 
 /** Run a discovered external assistant headlessly. Controller-gated by callers. */
-export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000 } = {}) {
+export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000, signal = null } = {}) {
   return new Promise(resolvePromise => {
     const key = String(name || '').toLowerCase();
     const found = discoverAssistants({ probeVersions: false }).find(a => a.name === key);
@@ -123,7 +123,7 @@ export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000 } = {}
     let args;
     try { args = buildAssistantArgs(key, text); } catch (e) { resolvePromise({ ok: false, error: e.message }); return; }
     const timeout = Math.max(5000, Math.min(600000, Number(timeoutMs) || 120000));
-    execFile(found.path, args, { cwd: cwd || process.cwd(), timeout, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (err, stdout, stderr) => {
+    execFile(found.path, args, { cwd: cwd || process.cwd(), timeout, ...(signal ? { signal } : {}), maxBuffer: 1024 * 1024, encoding: 'utf8' }, (err, stdout, stderr) => {
       const exitCode = err && typeof err.code === 'number' ? err.code : (err ? 1 : 0);
       resolvePromise({
         ok: !err,
@@ -132,7 +132,8 @@ export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000 } = {}
         command: `${found.path} ${args.map(a => (a === text ? '<prompt>' : a)).join(' ')}`,
         stdout: SisterTools._redact(String(stdout || '')).slice(0, 8000),
         stderr: SisterTools._redact(String(stderr || '')).slice(0, 2000),
-        error: err ? SisterTools._redact(err.message || String(err)).slice(0, 500) : '',
+        error: signal?.aborted ? 'cancelled' : err ? SisterTools._redact(err.message || String(err)).slice(0, 500) : '',
+        ...(signal?.aborted ? { cancelled: true } : {}),
       });
     });
   });
