@@ -85,6 +85,10 @@ object NovaWorkBoard {
         }
     }
 
+    fun isShortcut(phrase: String) = phrase in setOf(
+        "scroll up","scroll down","next tab","previous tab","new tab","find on page"
+    )
+
     fun desktopRequest(text: String): Boolean =
         text.trimStart().startsWith("/desktop ",ignoreCase=true) && text.trim().length > 9
 
@@ -175,6 +179,97 @@ object NovaWorkBoard {
             }
         }
         val feedback = label("Offline commands · status, last step, show errors, show recovery, pause work, resume work")
+        val watchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val screen = label("Mac screen sharing off",15f)
+        screen.maxLines = 12
+        var epoch = 0
+        var watching = false
+        var busy = false
+        var frame = ""
+        var lines = ""
+        var appName = ""
+        var failures = 0
+        var job: java.util.concurrent.Future<*>? = null
+        fun endWatch(message: String = "Mac screen sharing off") {
+            epoch++
+            watching = false
+            job?.cancel(true)
+            watchHandler.removeCallbacksAndMessages(null)
+            busy = false
+            frame = ""
+            lines = ""
+            appName = ""
+            failures = 0
+            screen.text = message
+        }
+        fun updateMac(phrase: String = "") {
+            if (!watching || !current() || !body.hasWindowFocus() || !dialog.isShowing) return
+            if (busy) {
+                if (phrase.isNotEmpty()) feedback.text = "Refreshing · repeat when ready"
+                return
+            }
+            val quick = phrase.isNotEmpty()
+            if (quick && (frame.isEmpty() || !isShortcut(phrase))) {
+                feedback.text = "Wait for a fresh Mac view"
+                return
+            }
+            if (NovaTurnRegistry.runningTurnsFor(id).any { desktopAllowed(it) }) {
+                endWatch("Mac task running · reopen the view when it finishes")
+                return
+            }
+            val token = epoch
+            val args = JSONObject().put("action","live").put("operation",if (quick) "quick" else "watch")
+                .put("frame",frame).put("phrase",phrase)
+            val request = JSONObject().put("server",NovaMcp.SISTER_SERVER).put("tool","nova_powers_computer")
+                .put("arguments",args)
+            watchHandler.removeCallbacksAndMessages(null)
+            busy = true
+            screen.text = if (quick) "Sending $phrase" else "$appName · refreshing\n$lines"
+            job = worker.submit {
+                if (generation != NovaChat.accountGeneration() || Thread.currentThread().isInterrupted) return@submit
+                val response = runCatching {
+                    check(NovaMcp.approvalRefusal(NovaMcp.SISTER_SERVER,"nova_powers_computer",request) == null)
+                    JSONObject(NovaMcp.runCallMcpToolTool(request)).takeIf { it.optBoolean("ok") }
+                }.getOrNull()
+                watchHandler.post {
+                    if (token != epoch || !current() || !dialog.isShowing || !body.hasWindowFocus()) return@post
+                    busy = false
+                    if (quick) {
+                        frame = ""
+                        feedback.text = if (response?.optBoolean("dispatched") == true)
+                            "Sent $phrase · checking screen" else "Command unconfirmed · check the Mac before retrying"
+                    } else if (response == null || response.optString("frame").isBlank()) {
+                        frame = ""
+                        failures++
+                        if (failures >= 2) {
+                            endWatch("Mac view unavailable · check Powers, Screen Recording and desktop availability")
+                            return@post
+                        }
+                        screen.text = "Mac view interrupted · retrying once"
+                    } else {
+                        failures = 0
+                        frame = response.optString("frame")
+                        appName = response.optString("app").take(60)
+                        if (response.optBoolean("changed",true)) {
+                            val labels = response.optJSONArray("screenTextUntrusted") ?: JSONArray()
+                            lines = (0 until minOf(10,labels.length())).mapNotNull {
+                                labels.optJSONObject(it)?.optString("text")?.take(90)
+                            }.joinToString("\n").ifEmpty { "No readable text" }
+                        }
+                        screen.text = "$appName · ready · ${response.optLong("elapsedMs")} ms\n$lines"
+                    }
+                    watchHandler.postDelayed({ updateMac() }, if (quick) 350L else 2500L)
+                }
+            }
+        }
+        label("Show text from the main Mac screen here. With hands-free listening on, say scroll up, scroll down, next tab, previous tab, new tab or find on page to act immediately. Say stop sharing to close the view.",14f)
+        action("Mac screen and voice shortcuts · start or stop") {
+            if (watching) endWatch() else {
+                watching = true
+                updateMac()
+            }
+        }
         var recognizer: SpeechRecognizer? = null
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         var session = 0
@@ -229,7 +324,18 @@ object NovaWorkBoard {
                             return
                         }
                         val phrase = spoken.lowercase().trimEnd('.', '?')
-                        feedback.text = when (phrase) {
+                        if (phrase == "stop sharing" || phrase == "stop") {
+                            endWatch()
+                            if (phrase == "stop") {
+                                NovaVoice.stopSpeaking()
+                                NovaChat.requestStop()
+                                resume()
+                            }
+                            feedback.text = "Sharing and listening off"
+                            return
+                        }
+                        if (watching && isShortcut(phrase)) updateMac(phrase)
+                        else feedback.text = when (phrase) {
                             "pause work" -> { pause(); "Pause requested for ${held.size} turns" }
                             "resume work" -> { resume(); "Pause released" }
                             "stop listening" -> { feedback.text = "Listening off"; return }
@@ -258,7 +364,7 @@ object NovaWorkBoard {
             }
         }
         body.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
-            if (!focused) { stopListening(); feedback.text = "Listening off" }
+            if (!focused) { endWatch(); stopListening(); feedback.text = "Listening off" }
         }
         label("Recent tools · newest first",20f)
         val search = EditText(dialog.context).apply { hint = "Filter this chat offline"; setSingleLine() }
@@ -315,7 +421,7 @@ object NovaWorkBoard {
                 body.postDelayed(this,1500)
             }
         }
-        dialog.setOnDismissListener { stopListening(); body.removeCallbacks(refresh); resume() }
+        dialog.setOnDismissListener { endWatch(); worker.shutdownNow(); stopListening(); body.removeCallbacks(refresh); resume() }
         dialog.show()
         body.post(refresh)
     }

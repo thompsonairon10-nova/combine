@@ -58,11 +58,29 @@ function command(a, frame) {
 
 export function createDesktop({read=capture, send=native, lease=desktopLease, now=Date.now,
     supported=process.platform==='darwin'}={}) {
-  let active, last;
+  let active, last, watch;
+  function snapshot(view, previous, started) {
+    const {app,pid,width,height,digest} = view;
+    const changed = !previous || previous.digest!==digest || previous.pid!==pid ||
+      previous.width!==width || previous.height!==height;
+    const frame = {id:randomUUID(),at:now(),digest,pid,width,height};
+    // Leave room for the MCP envelope and escaped Unicode on Android.
+    const labels = [];
+    let budget = 8500;
+    for (const label of view.labels || []) {
+      budget -= JSON.stringify(label).length+1;
+      if (budget < 0) break;
+      labels.push(label);
+    }
+    return {frame, result:{ok:true,frame:frame.id,app,width,height,changed,
+      elapsedMs:Math.max(0,frame.at-started),verified:false,
+      screenTextUntrusted:changed ? labels : undefined}};
+  }
   const fail = error => ({ok:false,error});
   return async function desktop(a, connection) {
     if (a.action==='status') return {ok:true,supported,busy:!!active,takenOver:lease().takenOver};
     if (a.action==='stop') {
+      watch = undefined;
       active?.abort();
       last = undefined;
       return {ok:true,stopRequested:!!active,notice:'Already issued input cannot be undone.'};
@@ -81,6 +99,37 @@ export function createDesktop({read=capture, send=native, lease=desktopLease, no
     };
     try {
       guard();
+      const started = now();
+      if (a.action === 'watch') {
+        const previous = watch && watch.id===a.frame ? watch : undefined;
+        const view = await read(signal);
+        guard();
+        const next = snapshot(view,previous,started);
+        watch = next.frame;
+        return next.result;
+      }
+      if (a.action === 'quick') {
+        const previous = watch;
+        watch = undefined;
+        const shortcuts = new Map([
+          ['scroll down',['scroll','-5']], ['scroll up',['scroll','5']],
+          ['next tab',['keys','ctrl+tab']], ['previous tab',['keys','ctrl+shift+tab']],
+          ['new tab',['keys','cmd+t']], ['find on page',['keys','cmd+f']]
+        ]);
+        const keys = shortcuts.get(a.phrase);
+        if (!keys || !previous || previous.id!==a.frame || now()-previous.at>15000)
+          return fail('Refresh the desktop before a voice command.');
+        const view = await read(signal);
+        guard();
+        if (view.pid!==previous.pid || view.digest!==previous.digest ||
+            view.width!==previous.width || view.height!==previous.height || now()-previous.at>15000)
+          return fail('Screen changed. Check the desktop and repeat the command.');
+        last = undefined;
+        dispatched = true;
+        await send(['live-input',view.pid],signal,JSON.stringify(keys));
+        guard();
+        return {ok:true,dispatched:true,verified:false,elapsedMs:now()-started};
+      }
       const previous = last;
       last = undefined;
       const observing = a.action==='observe';
@@ -110,7 +159,7 @@ export function createDesktop({read=capture, send=native, lease=desktopLease, no
       const {image,digest,pid,width,height,app} = view;
       last={id:randomUUID(),at:now(),digest,pid,width,height};
       return {ok:true,frame:last.id,app,width,height,dispatched,
-        screenTextUntrusted:view.labels,changed:previous ? digest!==previous.digest : null,verified:false,
+        screenTextUntrusted:snapshot(view,null,started).result.screenTextUntrusted,changed:previous ? digest!==previous.digest : null,verified:false,
         image:image.toString('base64')};
     } catch {
       last=undefined;

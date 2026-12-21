@@ -42,3 +42,31 @@ test('stop cancels outstanding observation and busy rejects overlap',async()=>{
   release({});
   assert.equal((await pending).error,'Stopped');
 });
+
+test('watch suppresses duplicates, rotates references and limits voice actions',async()=>{
+  const {call,state}=fixture();
+  const watch=frame=>call({approved:true,action:'watch',frame});
+  const first=await watch();
+  const second=await watch(first.frame);
+  assert.equal(first.changed,true);
+  assert.equal(second.changed,false);
+  assert.equal(second.screenTextUntrusted,undefined);
+  assert.notEqual(first.frame,second.frame);
+  const quick=(frame,phrase)=>call({approved:true,action:'quick',frame,phrase});
+  assert.equal((await quick(second.frame,'next tab')).dispatched,true);
+  assert.equal((await quick(second.frame,'next tab')).ok,false);
+  assert.equal((await quick((await watch()).frame,'delete files')).ok,false);
+  const stale=await watch();
+  state.pid++;
+  assert.equal((await quick(stale.frame,'scroll up')).ok,false);
+  const expired=await watch();
+  state.clock+=16000;
+  assert.equal((await quick(expired.frame,'scroll up')).ok,false);
+  assert.deepEqual(state.inputs,[['keys','ctrl+tab']]);
+});
+test('watch leaves an outstanding planner observation usable',async()=>{
+  const {call,observe}=fixture();
+  const {frame}=await observe();
+  await call({action:'watch',approved:true});
+  assert.equal((await call({action:'scroll',approved:true,frame,amount:2})).ok,true);
+});
