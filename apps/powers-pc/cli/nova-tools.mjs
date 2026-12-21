@@ -1076,11 +1076,11 @@ export const SisterTools = {
   },
 
   // 9. load_skill
-  load_skill(skillName) {
+  load_skill(skillName, { sync = true } = {}) {
     try {
       // Pull safe one-sided edits lazily when a skill is next used. Offline
       // or conflicted shelves are harmless: both versions remain available.
-      try { skillShelf(['sync']); } catch {}
+      if (sync) { try { skillShelf(['sync']); } catch {} }
       const skill = this.list_skills().find(item => item.name === skillName);
       if (skill) return { ok: true, skill: readIndexedDocument(skill.path || join(SKILLS_DIR, `${skill.name}.md`)) };
       return { ok: false, error: `Skill ${skillName} not found.` };

@@ -80,6 +80,72 @@ function mirrorTerminalResult(action, out) {
     '[step:result] ' + JSON.stringify(result) + '\n', 'utf8'); } catch {}
 }
 
+const ASSISTANT_CONVERSATION = 'nova-mcp:advisory';
+let advisoryTask = null;
+
+export async function assistantTaskAction(action, args = {}) {
+  try {
+    const ledger = collectiveLedger();
+    if (action === 'delegate') {
+      if (args.approved !== true) return {ok:false,error:'Owner approval is required.'};
+      const objective = typeof args.objective === 'string' ? args.objective.trim() : '';
+      const assistant = typeof args.assistant === 'string' ? args.assistant.trim().toLowerCase() : '';
+      if (!objective || objective.length > 8000) return {ok:false,error:'Provide an objective of 1–8,000 characters.'};
+      const { discoverAdvisoryAssistants } = await import('./nova-capabilities.mjs');
+      if (!discoverAdvisoryAssistants().includes(assistant)) {
+        return {ok:false,error:'This assistant has no installed tool-free advisory adapter.'};
+      }
+      if (advisoryTask) return {ok:false,error:'An advisory assistant is already running.'};
+      const safeObjective = SisterTools._redact(objective);
+      const taskId = ledger.create(ASSISTANT_CONVERSATION, safeObjective);
+      try { ledger.claim(taskId, assistant, 'advisory', {workspace:ASSISTANT_CONVERSATION}); }
+      catch {
+        ledger.stop(taskId, {reason:'Advisory worker could not be claimed.'});
+        return {ok:false,error:'Advisory worker is unavailable or already running.'};
+      }
+      const controller = new AbortController();
+      const active = {taskId, controller, work:null};
+      advisoryTask = active;
+      active.work = (async () => {
+        try {
+          const result = await NovaCapabilities.runAssistant(assistant, safeObjective, {timeoutMs:args.timeoutMs, signal:controller.signal, advisoryOnly:true});
+          if (ledger.get(taskId).state !== 'running') return;
+          if (result.ok) ledger.submit(taskId, assistant, result.stdout);
+          else ledger.stop(taskId, {reason:controller.signal.aborted ? 'Cancelled by owner.' : 'Advisory adapter failed.'});
+        } catch {
+          if (ledger.get(taskId).state === 'running') ledger.stop(taskId, {reason:'Advisory task could not complete.'});
+        }
+      })().finally(() => { if (advisoryTask === active) advisoryTask = null; });
+      active.work.catch(() => {});
+      return {ok:true,taskId,state:'running',verificationRequired:true};
+    }
+    const taskId = typeof args.taskId === 'string' ? args.taskId : '';
+    if (!/^[0-9a-f-]{36}$/.test(taskId)) return {ok:false,error:'Unknown advisory task.'};
+    const task = ledger.get(taskId);
+    if (task.conversation !== ASSISTANT_CONVERSATION || task.method !== 'advisory') return {ok:false,error:'Unknown advisory task.'};
+    if (action === 'progress') {
+      const events = ledger.history(ASSISTANT_CONVERSATION).filter(event => event.task === taskId).slice(-30)
+        .map(({seq,kind,ts}) => ({seq,kind,at:ts}));
+      return {ok:true,taskId,state:task.state,assistant:task.agent,events};
+    }
+    if (action === 'results') {
+      if (task.state !== 'done' || !task.verifiedBy || !task.evidence) return {ok:false,taskId,state:task.state,error:'No independently verified result is available.'};
+      return {ok:true,taskId,state:task.state,result:task.result,verifiedBy:task.verifiedBy,evidence:task.evidence};
+    }
+    if (action === 'cancel') {
+      if (args.approved !== true) return {ok:false,error:'Owner approval is required.'};
+      const active = advisoryTask?.taskId === taskId ? advisoryTask : null;
+      if (task.state === 'running' && !active) return {ok:false,error:'Cancel this task through the MCP instance that owns its worker.'};
+      const out = ledger.stop(taskId, {reason:'Cancelled by owner.'});
+      if (active) await active.work;
+      return {ok:true,taskId,state:out.task.state,cancelled:out.stopped,workerExited:Boolean(active)};
+    }
+    return {ok:false,error:'Unknown advisory task action.'};
+  } catch {
+    return {ok:false,error:'Advisory task is unavailable.'};
+  }
+}
+
 // Collective ledger singleton: existing authenticated dispatch is the
 // trust boundary; capability authorization uses discovered adapters only.
 let collectiveSingleton = null;
@@ -99,6 +165,10 @@ function collectiveLedger() {
       catch { return false; }
     },
     onStop: (task) => {
+      if (task.conversation === ASSISTANT_CONVERSATION) {
+        if (advisoryTask?.taskId === task.id) advisoryTask.controller.abort();
+        return { isolated:true };
+      }
       const info = {};
       if (task.processId) {
         try { info.process = NovaProcesses.stop(task.processId); }
@@ -2511,9 +2581,14 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     };
     try {
       if (action === 'create') {
-        const id = ledger.create(act.conversation || act.chatId || 'default', act.objective || act.text || '', act.taskId || act.id);
+        const conversation = act.conversation || act.chatId || 'default';
+        if (String(conversation).trim() === ASSISTANT_CONVERSATION) return {ok:false,error:'Use the advisory assistant workflow.'};
+        const id = ledger.create(conversation, act.objective || act.text || '', act.taskId || act.id);
         const task = ledger.get(id); mirror(task);
         return { ok: true, taskId: id, task };
+      }
+      if (['claim','observe','submit','handoff','reconcile'].includes(action) && ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) {
+        return {ok:false,error:'Use the advisory assistant workflow.'};
       }
       if (action === 'claim') {
         const task = ledger.claim(act.taskId || act.id, act.agent, act.method, { workspace: act.workspace || act.path || '', pid: act.pid, processId: act.processId || null, transactionId: act.transactionId || null });
@@ -2532,6 +2607,10 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       }
       if (action === 'verify') {
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can verify collective work.' };
+        const current = ledger.get(act.taskId || act.id);
+        if (current.conversation === ASSISTANT_CONVERSATION && (typeof act.reviewer !== 'string' || !act.reviewer.trim() || act.approved !== true || act.cmd || act.command)) {
+          return {ok:false,error:'Advisory verification requires independent evidence and owner approval, not a command.'};
+        }
         let passed = act.passed === true;
         let evidence = String(act.evidence || '');
         let verification = null;
@@ -2540,7 +2619,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
           if (act.passed === undefined) passed = verification?.ok !== false;
           if (!evidence) evidence = String(verification?.output || verification?.result || verification?.error || 'verify command ran');
         }
-        const task = ledger.verify(act.taskId || act.id, act.reviewer || act.agent, passed, evidence);
+        const reviewer = typeof act.reviewer === 'string' ? act.reviewer.trim() : act.agent;
+        if (current.conversation === ASSISTANT_CONVERSATION && reviewer.toLowerCase() === current.agent) return {ok:false,error:'Independent review required.'};
+        const task = ledger.verify(act.taskId || act.id, reviewer, passed, evidence);
         mirror(task);
         let rollback = null;
         // Self-healing (Phase 2 final): a failed verification auto-restores the
@@ -2554,6 +2635,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       }
       if (action === 'stop') {
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can stop collective work.' };
+        if (ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) return {ok:false,error:'Use advisory task cancellation.'};
         const out = ledger.stop(act.taskId || act.id, { reason: act.reason || '' });
         mirror(out.task);
         return { ok: true, stopped: out.stopped, state: out.task.state, task: out.task, stopResult: out.stopResult, stopError: out.stopError };
@@ -2564,7 +2646,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         return { ok: true, task };
       }
       if (action === 'history') {
-        return { ok: true, events: ledger.history(act.conversation || act.chatId || 'default', act.afterSeq || act.after || 0) };
+        const conversation = act.conversation || act.chatId || 'default';
+        if (conversation === ASSISTANT_CONVERSATION && act.approved !== true) return {ok:false,error:'Use advisory task progress.'};
+        return { ok: true, events: ledger.history(conversation, act.afterSeq || act.after || 0) };
       }
       if (action === 'reconcile') {
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can reconcile collective work.' };
@@ -2572,8 +2656,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         mirror(task);
         return { ok: true, task };
       }
-      if (action === 'list') return { ok: true, tasks: ledger.list(act.conversation || act.chatId || undefined) };
+      if (action === 'list') return { ok: true, tasks: ledger.list(act.conversation || act.chatId || undefined).filter(task => task.conversation !== ASSISTANT_CONVERSATION || act.approved === true) };
       const task = ledger.get(act.taskId || act.id);
+      if (task.conversation === ASSISTANT_CONVERSATION && act.approved !== true) return {ok:false,error:'Use advisory task progress or verified results.'};
       return { ok: true, task };
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };

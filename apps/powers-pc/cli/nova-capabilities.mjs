@@ -8,8 +8,8 @@
  * only: never another system's credentials or private data.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, accessSync, constants } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { homedir } from 'node:os';
+import { join, dirname, delimiter } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFile } from 'node:child_process';
 import { SisterTools } from './nova-tools.mjs';
@@ -80,7 +80,7 @@ const ASSISTANT_DEFS = {
 };
 
 function candidatePaths(name) {
-  const dirs = String(process.env.PATH || '').split(':').filter(Boolean);
+  const dirs = String(process.env.PATH || '').split(delimiter).filter(Boolean);
   const known = [
     join(homedir(), '.local', 'bin'),
     join(homedir(), '.codex', 'packages', 'standalone', 'current', 'bin'),
@@ -141,10 +141,21 @@ export function buildAssistantArgs(name, prompt) {
   return def.buildArgs(String(prompt || ''));
 }
 
+const ADVISORY_FLAGS = ['--no-session-persistence','--disable-slash-commands','--setting-sources','--strict-mcp-config','--mcp-config','--tools'];
+
+export function discoverAdvisoryAssistants() {
+  const claude = discoverAssistants({probeVersions:false}).find(a => a.name === 'claude' && a.installed);
+  if (!claude) return [];
+  const help = spawnSync(claude.path, ['--help'], { encoding:'utf8', timeout:4000, maxBuffer:256 * 1024 });
+  return help.status === 0 && ADVISORY_FLAGS.every(flag => help.stdout.includes(flag)) ? [claude.name] : [];
+}
+
 /** Run a discovered external assistant headlessly. Controller-gated by callers. */
-export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000, signal = null } = {}) {
+export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000, signal = null, advisoryOnly = false } = {}) {
   return new Promise(resolvePromise => {
     const key = String(name || '').toLowerCase();
+    if (advisoryOnly && key !== 'claude') return resolvePromise({ok:false,error:'No tool-free advisory adapter for this assistant.'});
+    if (signal?.aborted) return resolvePromise({ok:false,cancelled:true,error:'cancelled'});
     const found = discoverAssistants({ probeVersions: false }).find(a => a.name === key);
     if (!found?.installed) {
       resolvePromise({ ok: false, error: `Assistant "${key}" is not installed on this PC.`, assistant: key, installed: false });
@@ -154,20 +165,26 @@ export function runAssistant(name, prompt, { cwd = '', timeoutMs = 120000, signa
     if (!text) { resolvePromise({ ok: false, error: 'run_assistant needs a prompt/task.' }); return; }
     let args;
     try { args = buildAssistantArgs(key, text); } catch (e) { resolvePromise({ ok: false, error: e.message }); return; }
+    const env = advisoryOnly ? Object.fromEntries(['HOME','USERPROFILE','PATH','TMPDIR','TMP','TEMP','SystemRoot','LANG'].filter(k => process.env[k] !== undefined).map(k => [k,process.env[k]])) : undefined;
+    if (advisoryOnly) args = ['--print','--no-session-persistence','--disable-slash-commands','--setting-sources','','--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--tools','','--', 'Give advisory feedback only; do not take actions.\n\n' + text];
     const timeout = Math.max(5000, Math.min(600000, Number(timeoutMs) || 120000));
-    execFile(found.path, args, { cwd: cwd || process.cwd(), timeout, ...(signal ? { signal } : {}), maxBuffer: 1024 * 1024, encoding: 'utf8' }, (err, stdout, stderr) => {
+    let reply;
+    let closed = !advisoryOnly;
+    const child = execFile(found.path, args, { cwd: advisoryOnly ? tmpdir() : cwd || process.cwd(), ...(env ? {env, killSignal:'SIGKILL'} : {}), timeout, ...(signal ? { signal } : {}), maxBuffer: 1024 * 1024, encoding: 'utf8' }, (err, stdout, stderr) => {
       const exitCode = err && typeof err.code === 'number' ? err.code : (err ? 1 : 0);
-      resolvePromise({
+      reply = {
         ok: !err,
         assistant: key,
         exitCode,
-        command: `${found.path} ${args.map(a => (a === text ? '<prompt>' : a)).join(' ')}`,
+        command: advisoryOnly ? key : `${found.path} ${args.map(a => (a === text ? '<prompt>' : a)).join(' ')}`,
         stdout: SisterTools._redact(String(stdout || '')).slice(0, 8000),
         stderr: SisterTools._redact(String(stderr || '')).slice(0, 2000),
         error: signal?.aborted ? 'cancelled' : err ? SisterTools._redact(err.message || String(err)).slice(0, 500) : '',
         ...(signal?.aborted ? { cancelled: true } : {}),
-      });
+      };
+      if (closed) resolvePromise(reply);
     });
+    if (advisoryOnly) child.once('close', () => { closed = true; if (reply) resolvePromise(reply); });
   });
 }
 
