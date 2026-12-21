@@ -57,6 +57,26 @@ const ASSISTANT_DEFS = {
   opencode: { label: 'OpenCode', versionArgs: ['--version'], buildArgs: prompt => ['run', prompt] },
   claude: { label: 'Claude Code', versionArgs: ['--version'], buildArgs: prompt => ['-p', prompt] },
   codex: { label: 'Codex', versionArgs: ['--version'], buildArgs: prompt => ['exec', prompt] },
+  // Phase 2 final: the cli/ adapters are now advertised by capability discovery
+  // (dynamic discovery from real binaries, never inferred from an agent name).
+  antigravity: {
+    label: 'Antigravity', binary: 'agy', versionArgs: ['--version'],
+    buildArgs: prompt => ['--print', prompt, '--output-format', 'json'],
+  },
+  hermes: {
+    label: 'Hermes Agent', binary: 'hermes', versionArgs: ['--version'],
+    // The ~/.local/bin/hermes launcher points into root-owned ~/.hermes, which
+    // this user cannot traverse; prefer the working venv binary when the
+    // launcher target is unreachable (same rule as cli/nova-hermes.mjs).
+    resolvePath: () => {
+      const launcher = join(homedir(), '.local', 'bin', 'hermes');
+      const target = join(homedir(), '.hermes', 'hermes-agent', '.hermes', 'bin', 'hermes');
+      if (existsSync(launcher) && existsSync(target)) return launcher;
+      const venv = join(homedir(), 'hermes-agent', '.venv', 'bin', 'hermes');
+      return existsSync(venv) ? venv : launcher;
+    },
+    buildArgs: prompt => ['chat', '-q', prompt, '--oneshot'],
+  },
 };
 
 function candidatePaths(name) {
@@ -79,16 +99,27 @@ function findExecutable(name) {
   return '';
 }
 
+function isExecutable(p) {
+  try { accessSync(p, constants.X_OK); return existsSync(p); } catch { return false; }
+}
+
 export function discoverAssistants({ probeVersions = true } = {}) {
   const assistants = [];
   for (const [name, def] of Object.entries(ASSISTANT_DEFS)) {
-    const path = findExecutable(name);
+    let path = '';
+    if (def.resolvePath) {
+      try { const p = def.resolvePath(); if (p && isExecutable(p)) path = p; } catch {}
+    }
+    if (!path) path = findExecutable(def.binary || name);
     let version = '';
+    let statusError = '';
     if (path && probeVersions) {
       try {
         const r = spawnSync(path, def.versionArgs, { encoding: 'utf8', timeout: 4000 });
-        version = String(r.stdout || r.stderr || '').trim().split('\n')[0].slice(0, 120);
-      } catch {}
+        const line = String(r.stdout || r.stderr || '').trim().split('\n')[0].slice(0, 120);
+        if (r.status === 0 && !r.error) version = line;
+        else statusError = line || String(r.error?.message || 'version probe failed').slice(0, 120);
+      } catch (e) { statusError = String(e?.message || e).slice(0, 120); }
     }
     assistants.push({
       name,
@@ -98,6 +129,7 @@ export function discoverAssistants({ probeVersions = true } = {}) {
       version: version || null,
       interface: path ? `headless CLI (${def.buildArgs('<prompt>').join(' ')})` : null,
       verified: Boolean(path && version),
+      ...(statusError ? { statusError } : {}),
     });
   }
   return assistants;

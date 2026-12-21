@@ -2515,7 +2515,10 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         const task = ledger.verify(act.taskId || act.id, act.reviewer || act.agent, passed, evidence);
         mirror(task);
         let rollback = null;
-        if (!passed && act.rollback === true && task.transactionId) {
+        // Self-healing (Phase 2 final): a failed verification auto-restores the
+        // claim-time snapshot hashes when one was captured; explicit
+        // rollback:false opts out.
+        if (!passed && act.rollback !== false && task.transactionId) {
           try { rollback = NovaTransaction.restoreTransaction(task.transactionId); }
           catch (e) { rollback = { ok: false, error: String(e?.message || e) }; }
         }
