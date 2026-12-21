@@ -92,20 +92,4 @@ object NovaSettingsWhatsApp {
         }
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "whatsapp",
-        title = "WhatsApp",
-        subtitle = "No WhatsApp driver is available in this build",
-        steps = listOf(
-            "WhatsApp installed on this phone",
-            "A WhatsApp driver is not shipped",
-            "No connection is available"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, _ ->
-            if (isConnected()) NovaConnectorCard.markConnected("WhatsApp — driven in its app")
-            else NovaConnectorCard.markFailed(statusText())
-        }
-    )
 }

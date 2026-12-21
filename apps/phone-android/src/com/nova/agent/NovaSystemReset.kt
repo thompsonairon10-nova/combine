@@ -47,7 +47,7 @@ object NovaSystemResetCore {
         "chats", "transcript", "sideChats", "monitorSessions",
         "workshopQueue", "composerDrafts",
         "cronJobs", "cronHooks", "cronMissed", "cronPending", "cronStaleBlocked",
-        "jobCards", "browserJobs",
+        "browserJobs",
         "presence", "presencePending",
         // AUTOMATION ENGINE (restored 2026-11-29): the
         // engine's registry is job-family state — a reset

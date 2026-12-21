@@ -232,29 +232,22 @@ object NovaChatEdit {
     /**
      * Why [message] cannot be edited to [newText], or null
      * when the edit may proceed. Pure: the note / voice-note /
-     * unanswered-card refusals read the message; the blank /
-     * identical / options-markup refusals read the pair.
+     * voice-note refusal reads the message; the blank /
+     * identical refusals read the pair.
      */
     fun ineligibility(message: JSONObject, newText: String): String? {
         val kind = message.optString("kind", "")
         if (!isBubble(kind)) {
-            return "that is a note, not a chat message — notes carry records (steps, cards, compacted briefs and converted summaries) and cannot be edited."
+            return "that is a note, not a chat message — notes carry records (steps, compacted briefs and converted summaries) and cannot be edited."
         }
         if (message.optString("voiceNoteId", "").isNotEmpty()) {
             return "that message is a voice-note label, not a transcript — editing it would falsify what the record says happened."
-        }
-        val opts = message.optJSONArray("options")
-        if (kind == "nova" && opts != null && opts.length() > 0 && !message.has("chosenOption")) {
-            return "that message carries an options card that has not been answered yet — editing its text would orphan the live card. Its text can be edited after an option is chosen."
         }
         if (newText.isBlank()) {
             return "the replacement text is blank — an edit is not a deletion, so a message is never emptied."
         }
         if (newText == message.optString("text", "")) {
             return "the replacement is identical to the current text — nothing would change."
-        }
-        if (kind == "nova" && newText.contains("[[options:")) {
-            return "the replacement carries [[options: markup — option cards are created when a message is first sent, never edited in."
         }
         return null
     }

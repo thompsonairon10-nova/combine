@@ -2,6 +2,8 @@ package com.nova.agent
 
 import org.json.JSONArray
 import org.json.JSONObject
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,6 +60,14 @@ import java.util.Locale
  * behaviour standing (NovaRetrieval falls back to it).
  */
 object NovaMemoryVault {
+
+    private val indexRefreshHandler by lazy { Handler(Looper.getMainLooper()) }
+    @Volatile private var indexRefreshDir: File? = null
+    private val indexRefreshRunnable = Runnable {
+        val dir = indexRefreshDir
+        indexRefreshDir = null
+        if (dir != null) refreshIndex(dir)
+    }
 
     const val VAULT_DIR = "vault"
     const val STATE_DIR = ".nova"
@@ -583,6 +593,8 @@ object NovaMemoryVault {
             val f = noteFileFor(vaultDir, kind, id, rec.optLong("ts", 0), NovaCabinet.l0Of(rec))
             writeFile(f, content)
             scannedOf(storeDir, kind, f, content)?.let { ledgerAfterWrite(storeDir, it) }
+            requestIndexRefresh(storeDir)
+            NovaBus.requestAutoSync()
             f
         } catch (e: Exception) {
             null
@@ -603,6 +615,8 @@ object NovaMemoryVault {
             )
             writeFile(f, content)
             scannedOf(storeDir, "person", f, content)?.let { ledgerAfterWrite(storeDir, it) }
+            requestIndexRefresh(storeDir)
+            NovaBus.requestAutoSync()
             f
         } catch (e: Exception) {
             null
@@ -622,6 +636,8 @@ object NovaMemoryVault {
             val f = noteFileFor(vaultDir, "chat", id, NovaChatSummaries.lastActivityMs(chat), label)
             writeFile(f, content)
             scannedOf(storeDir, "chat", f, content)?.let { ledgerAfterWrite(storeDir, it) }
+            requestIndexRefresh(storeDir)
+            NovaBus.requestAutoSync()
             f
         } catch (e: Exception) {
             null
@@ -728,6 +744,14 @@ object NovaMemoryVault {
      *  an empty root serves). */
     fun refreshIndex(storeDir: File) {
         rebuildIndex(storeDir, JSONObject())
+    }
+
+    /** Coalesce bursts of memory/learning writes into one local index
+     * rebuild so the on-device vault graph stays current offline. */
+    fun requestIndexRefresh(storeDir: File) {
+        indexRefreshDir = storeDir
+        indexRefreshHandler.removeCallbacks(indexRefreshRunnable)
+        indexRefreshHandler.postDelayed(indexRefreshRunnable, 1_000L)
     }
 
     // ---------- state (marker + ledger) ----------
@@ -1685,6 +1709,7 @@ object NovaMemoryVault {
      */
     fun startupSync() {
         try {
+            NovaBus.initializeAutoSync(NovaChat.appCtx.applicationContext)
             if (!NovaStore.isLoaded()) return
             val f = NovaStore.currentFile() ?: return
             val storeDir = f.parentFile ?: return

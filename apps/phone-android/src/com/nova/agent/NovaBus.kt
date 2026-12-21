@@ -2,6 +2,12 @@ package com.nova.agent
 
 import org.json.JSONArray
 import org.json.JSONObject
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -78,6 +84,110 @@ object NovaBus {
     const val NOTE_TEXT_CAP = 200_000
     /** Bound peer-controlled JSON before parsing it into memory. */
     const val MAX_RESPONSE_CHARS = 8_000_000
+
+    // ---------- opt-in automatic crossing ----------
+
+    @Volatile private var autoContext: Context? = null
+    @Volatile private var autoNetworkAvailable = false
+    @Volatile private var autoSyncRunning = false
+    @Volatile private var autoSyncAgain = false
+    private val autoSyncLock = Any()
+    private val autoSyncHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val autoSyncRunnable = Runnable { runAutomaticSyncIfOpen() }
+    private const val AUTO_SYNC_DEBOUNCE_MS = 1_500L
+
+    /** Keep the local vault authoritative and watch connectivity only
+     * while the app process is alive. The existing owner-controlled bus
+     * switch is still required before any note can leave the phone. */
+    fun initializeAutoSync(ctx: Context) {
+        val app = ctx.applicationContext
+        if (autoContext === app) {
+            requestAutoSync()
+            return
+        }
+        autoContext = app
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        autoNetworkAvailable = try {
+            val network = cm?.activeNetwork
+            val caps = network?.let { cm.getNetworkCapabilities(it) }
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        } catch (_: Exception) { false }
+        if (cm != null && android.os.Build.VERSION.SDK_INT >= 24) {
+            try {
+                cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        autoNetworkAvailable = true
+                        requestAutoSync()
+                    }
+                    override fun onLost(network: Network) {
+                        val active = try { cm.activeNetwork } catch (_: Exception) { null }
+                        autoNetworkAvailable = active != null
+                    }
+                })
+            } catch (_: Exception) { }
+        }
+        requestAutoSync()
+    }
+
+    /** Called after a local vault write, when the switch is turned on,
+     * and when connectivity returns or Nova resumes. Bursts coalesce. */
+    fun requestAutoSync() {
+        if (autoContext == null) return
+        val root = try { busRoot() } catch (_: Exception) { return }
+        if (!roadOpen(root)) return
+        synchronized(autoSyncLock) {
+            if (autoSyncRunning) {
+                autoSyncAgain = true
+                return
+            }
+            autoSyncHandler.removeCallbacks(autoSyncRunnable)
+            autoSyncHandler.postDelayed(autoSyncRunnable, AUTO_SYNC_DEBOUNCE_MS)
+        }
+    }
+
+    private fun runAutomaticSyncIfOpen() {
+        val app = autoContext ?: return
+        if (!autoNetworkAvailable || !NovaStore.isLoaded()) return
+        val root = try { busRoot() } catch (_: Exception) { return }
+        if (!roadOpen(root)) return
+        synchronized(autoSyncLock) {
+            if (autoSyncRunning) { autoSyncAgain = true; return }
+            autoSyncRunning = true
+            autoSyncAgain = false
+        }
+        Thread {
+            try {
+                val storeFile = NovaStore.currentFile() ?: return@Thread
+                val storeDir = storeFile.parentFile ?: return@Thread
+                val scan = scanVault(storeDir)
+                val outcome = runSync(
+                    root, scan.notes, HttpBusTransport(),
+                    write = { note ->
+                        if (NovaGroupChat.floorArrivalMuted(note.relPath, NovaGroupChat.mutedSpeakers(NovaStore.settings()))) false
+                        else writeVaultNote(storeDir, note)
+                    },
+                    journal = { line -> journalBus("auto-sync", line) },
+                    nowMs = System.currentTimeMillis()
+                )
+                NovaMemoryVault.refreshIndex(storeDir)
+                if (outcome.ok) {
+                    saveBus()
+                } else {
+                    autoSyncHandler.postDelayed(autoSyncRunnable, 30_000L)
+                }
+            } catch (e: Exception) {
+                journalBus("auto-sync", "Automatic crossing failed (${e.javaClass.simpleName}); the phone vault remains available.")
+            } finally {
+                val again = synchronized(autoSyncLock) {
+                    autoSyncRunning = false
+                    val pending = autoSyncAgain
+                    autoSyncAgain = false
+                    pending
+                }
+                if (again) requestAutoSync()
+            }
+        }.start()
+    }
 
     // ---------- notes ----------
 
@@ -590,7 +700,7 @@ object NovaBus {
     // ---------- tool declarations ----------
 
     const val BUS_DESC: String =
-        "The shared consciousness bus: sync your vault — your memory and knowledge notes, and nothing else — with the PC endpoint the owner paired by hand, so the phone and the PC hold one memory. The road is closed until he pairs it (action pair, with the endpoint and the pairing code the PC shows him) AND switches it on (action switch). Actions: status, pair, unpair, switch, sync. Every crossing is journalled; conflicts and failures are named, never silent."
+        "The shared consciousness bus: sync your vault — your memory and knowledge notes, and nothing else — with the PC endpoint the owner paired by hand. Her local vault stays available offline. When paired and switched on, vault changes sync automatically after a short quiet period and when connectivity returns; manual sync is also available. Actions: status, pair, unpair, switch, sync. Every crossing is journalled; conflicts and failures are named, never silent."
 
     fun oaBusTool(): JSONObject = NovaToolSchema.oaTool(
         "bus_sync", BUS_DESC,

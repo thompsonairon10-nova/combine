@@ -120,32 +120,6 @@ object NovaSettingsSpotify {
             pkce = true
         )
 
-    /** The generic chat setup card's spec for this door
-     *  (Track D §2.1: one generic card, per-connector step
-     *  copy; the card reads state through these same seams). */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Spotify",
-        subtitle = "Your Spotify account — playback, playlists, library and search.",
-        steps = listOf(
-            "Sign in to Spotify in your browser",
-            "Approve Nova",
-            "Nova verifies the account live"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ ->
-            // The Cabinet build (confirmation fix): the
-            // verify verdict reaches the card seam, which
-            // speaks it once in the chat — this callback
-            // stood EMPTY, so Spotify's card never landed
-            // its end state either.
-            connect(act) { ok, reason ->
-                if (ok) NovaConnectorCard.markConnected(verifiedIdentity())
-                else NovaConnectorCard.markFailed(reason)
-            }
-        }
-    )
 
     // ---------- pure verification layer (Android-free, fixture-driven) ----------
 
@@ -465,12 +439,21 @@ object NovaSettingsSpotify {
         }
 
         NovaScreens.section(act, inner, "Connect")
-        NovaScreens.mutedText(act, inner, "Tap Connect and Spotify's own sign-in opens in your browser — approve there, and Nova verifies the account live when you come back. Setup can also be driven in chat, on the connect card; the state above is the one state the card, this page and the Connectors door all read.")
+        NovaScreens.mutedText(act, inner, "Tap Connect and Spotify's own sign-in opens in your browser — approve there, and Nova verifies the account live when you come back. The state above is the one state this page and the Connectors door both read.")
+        var connectAttempts = 0
         NovaScreens.actionButton(act, inner, "Connect") {
             status.text = "Opening Spotify sign-in in your browser…"
+            connectAttempts++
+            val attempt = connectAttempts
             connect(act) { ok, line ->
                 act.runOnUiThread {
                     status.text = if (ok) statusText() else "Not connected — $line"
+                    NovaConfirm.postConnect(
+                        "connect:spotify:$attempt:${if (ok) "ok" else "fail"}",
+                        "Spotify",
+                        if (ok) verifiedIdentity() else "",
+                        ok, line
+                    )
                     refresh()
                 }
             }

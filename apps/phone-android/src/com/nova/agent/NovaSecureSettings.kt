@@ -49,7 +49,7 @@ import android.provider.Settings
  * Where it stands in the ask path, and why (DESIGN.md §1 — the
  * Bluetooth-silence diagnosis as it bears on this piece): in
  * NovaPhoneTools.phoneSettingsSet the piece is consulted after
- * the approvals gate and BEFORE the manner card, because the
+ * the approvals gate and BEFORE any manner question, because the
  * manner park has no timeout and a settings-carried ask must
  * never die in it; in NovaChatDoors the toggle door's airplane /
  * location legs consult it before the shipped toggles, because

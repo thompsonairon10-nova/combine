@@ -198,29 +198,6 @@ object NovaSettingsSlack {
         null
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Slack",
-        subtitle = "His Slack workspace — channels, messages and search",
-        steps = listOf(
-            "Create a Slack app in your workspace and install it",
-            "Paste its OAuth token",
-            "Nova verifies it live with Slack"
-        ),
-        fields = listOf(
-            FieldSpec("token", "Slack OAuth token (xoxp-… or xoxb-…)", password = true,
-                hint = "From api.slack.com/apps → your app → OAuth & Permissions, after installing it to your workspace. A user token (xoxp) acts as you; a bot token (xoxb) acts as the app. Its scopes decide what Nova can read and post.")
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, fields ->
-            connectWithToken(fields["token"] ?: "") { r ->
-                if (r.ok) NovaConnectorCard.markConnected(r.identity)
-                else NovaConnectorCard.markFailed(r.reason)
-            }
-        }
-    )
-
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
@@ -254,11 +231,20 @@ object NovaSettingsSlack {
         input.hint = "Paste the Slack OAuth token (xoxp-… or xoxb-…)"
         input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         inner.addView(input)
+        var connectAttempts = 0
         NovaScreens.actionButton(act, inner, "Save and verify") {
             status.text = "Verifying with Slack…"
+            connectAttempts++
+            val attempt = connectAttempts
             connectWithToken(input.text.toString()) { r ->
                 act.runOnUiThread {
                     status.text = if (r.ok) statusText() else "Not connected — ${r.reason}"
+                    NovaConfirm.postConnect(
+                        "connect:slack:$attempt:${if (r.ok) "ok" else "fail"}",
+                        "Slack",
+                        if (r.ok) r.identity else "",
+                        r.ok, r.reason
+                    )
                     if (r.ok) refresh()
                 }
             }

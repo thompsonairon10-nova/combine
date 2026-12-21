@@ -188,29 +188,6 @@ object NovaSettingsNotion {
         null
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Notion",
-        subtitle = "His Notion — pages and databases he shares with the integration",
-        steps = listOf(
-            "Create an integration at notion.so/my-integrations",
-            "Paste its token, and share pages with it in Notion",
-            "Nova verifies it live with Notion"
-        ),
-        fields = listOf(
-            FieldSpec("token", "Notion integration token", password = true,
-                hint = "From notion.so/my-integrations → your integration → Secrets. The integration reaches only the pages and databases you share with it in Notion itself.")
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, fields ->
-            connectWithToken(fields["token"] ?: "") { r ->
-                if (r.ok) NovaConnectorCard.markConnected(r.identity)
-                else NovaConnectorCard.markFailed(r.reason)
-            }
-        }
-    )
-
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
@@ -244,11 +221,20 @@ object NovaSettingsNotion {
         input.hint = "Paste the Notion integration token"
         input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         inner.addView(input)
+        var connectAttempts = 0
         NovaScreens.actionButton(act, inner, "Save and verify") {
             status.text = "Verifying with Notion…"
+            connectAttempts++
+            val attempt = connectAttempts
             connectWithToken(input.text.toString()) { r ->
                 act.runOnUiThread {
                     status.text = if (r.ok) statusText() else "Not connected — ${r.reason}"
+                    NovaConfirm.postConnect(
+                        "connect:notion:$attempt:${if (r.ok) "ok" else "fail"}",
+                        "Notion",
+                        if (r.ok) r.identity else "",
+                        r.ok, r.reason
+                    )
                     if (r.ok) refresh()
                 }
             }

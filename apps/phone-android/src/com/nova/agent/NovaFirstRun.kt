@@ -52,7 +52,7 @@ import java.io.File
  * APPEARANCE BUILD (owner order 2026-11-24 13:56 EST): the
  * setup NO LONGER SURFACES IN THE CHAT. The dedicated setup
  * thread ("Setting up Nova"), the welcome, the name beats,
- * the per-door walk-through posts and the connect card
+ * the per-door walk-through posts and connect prompts
  * that presentation posted into the chat are REMOVED
  * entire — his words: "The steps it shows u what to do in
  * the beginning remove it... No agent mail that comes up in
@@ -294,7 +294,7 @@ object NovaFirstRun {
      * Appearance build (owner order 2026-11-24 13:56 EST):
      * this entry used to open a dedicated setup chat in the
      * active position, post a welcome, name beats and a
-     * walk-through per door, and fire a connect card
+     * walk-through per door, and post connect prompts
      * into that chat. All of that surfacing is REMOVED —
      * nothing is created, posted or switched here any more;
      * he just starts talking in a regular chat, and setup
@@ -390,7 +390,7 @@ object NovaFirstRun {
  *      the Termux bridge and its permission door wrote
  *      ([DEAD_TERMUX_KEYS]) are removed, and a stored
  *      pending ask of the retired "termux-permission" kind
- *      is cleared through NovaPending's own clear door.
+ *      is cleared from the settings record directly.
  *
  * Discipline (the NovaEbCleanup precedent): one-shot,
  * marked done under the linux* settings key [KEY_DONE]
@@ -433,8 +433,7 @@ object NovaVc107Migration {
     /** The panel's persisted tracked-cwd key (store root). */
     const val PANEL_CWD_KEY = "terminalPanel.cwd.v1"
 
-    /** The retired pending-ask kind (NovaPending's
-     *  KIND_TERMUX_PERMISSION value, named here as data —
+    /** The retired pending-ask kind, kept here as data —
      *  the tenant's code removal is the pending lane's). */
     const val PENDING_KIND_TERMUX = "termux-permission"
 
@@ -637,7 +636,10 @@ object NovaVc107Migration {
                 if (root.has(k)) root.remove(k)
             }
             if (p.pendingIsTermux) {
-                try { NovaPending.clear() } catch (e: Exception) { }
+                for (k in listOf("pendingAskKind", "pendingAskTitle", "pendingAskBody", "pendingAskMs")) {
+                    settings.remove(k)
+                    root.remove(k)
+                }
             }
             // The marker LAST — set only over a saved store.
             settings.put(KEY_DONE, true)

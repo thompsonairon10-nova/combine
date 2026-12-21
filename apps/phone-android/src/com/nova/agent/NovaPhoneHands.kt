@@ -5,9 +5,6 @@ import android.content.Intent
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * PHONE HANDS (owner charter 2026-11-21 21:16 EST; LIVE rider
@@ -382,7 +379,7 @@ object NovaPhoneHands {
      *  never this one. */
     fun directCarried(kind: String): Boolean = false
 
-    /** Whether a phone_settings set must ask the manner card
+    /** Whether a phone_settings set must ask the manner question
      *  before it runs (sharpening freeze, 2026-11-22, defect
      *  (c)). The 49 freeze predicated the ask on the KIND: a
      *  direct-carried kind never asked. On the owner's phone
@@ -526,149 +523,6 @@ object NovaPhoneHands {
         } catch (t: Throwable) {
             // A failed save never breaks the settings page.
         }
-    }
-
-    // ================= the manner card (owner rider,
-    // ================= 2026-11-22 05:36 EST, landed at
-    // ================= this build's freeze) =================
-    //
-    // The QUIET/LIVE choice surfaces THREE ways, all writing
-    // the ONE setting above (LIVE_KEY):
-    //  1. the Settings switch — "Show her work live", under
-    //     "How she works on your phone", Live / Quiet, on the
-    //     Assistant page and the Permissions page —
-    //     this road's standing switch, changeable at any time
-    //     (live-switches build, 2026-11-26: it rules THIS
-    //     road only; the self-drive road's manner is its own
-    //     switch on its own key — the owner's two-switch
-    //     design of record, his correction 2026-11-26
-    //     20:01 EST);
-    //  2. THIS card, in the chat: it pops up and asks when
-    //     the manner has never been chosen and her hands are
-    //     about to drive (a drive run, or a settings change
-    //     that must travel a screen road) — once, not on
-    //     every run; buttons only, a typed message is never
-    //     taken as its answer (the card-driven law);
-    //  3. the per-ask override in his words ("show me" /
-    //     "just do it") flips ONE run and never writes the
-    //     setting (resolveManner, above).
-    // "Never been chosen" is the store key's ABSENCE — the
-    // QUIET default is a default, not a choice, until he
-    // makes one at either surface.
-
-    /** The first-drive ask's card text, of record. */
-    const val MANNER_ASK_LABEL = "How should I work on your phone?"
-    const val MANNER_ASK_BODY =
-        "Live — watch me do it: the work happens on the real screen, step by step, where you can see it. Quiet — just get it done: the shortest road, and one line here says it's done. Asked once — the \"Show her work live\" switch in Settings (Permissions, \"On your phone\") changes it any time."
-
-    /** The manner park's bound (direct-doors supplement,
-     *  2026-11-23 — defect (b) of the loud road): the wait for
-     *  his tap on the manner card lasts at most this long.
-     *  Before the supplement the latch had NO timeout and
-     *  nothing named the wait, so an unseen card hung the turn
-     *  forever — the Bluetooth silence's proximate cause
-     *  (DESIGN.md §1, layer 2). The bound is generous — he may
-     *  be mid-anything when the card appears — but finite: an
-     *  unanswered wait ENDS, the card is withdrawn, and the
-     *  caller names the outcome instead of hanging. */
-    const val MANNER_WAIT_SECONDS = 120L
-
-    /** The named outcome a toggle set returns when the manner
-     *  ask stood unanswered past its bound: the turn settles,
-     *  nothing was changed, and the choice's other home is
-     *  named. Fixture-pinned. */
-    const val MANNER_UNANSWERED_LINE =
-        "Not done: I put the manner choice up — Live (watch me do it on screen) or Quiet (just get it done) — and waited, but it wasn't answered, so I stopped there and changed nothing. The same choice lives on the 'Show her work live' switch in my Settings (Permissions, 'On your phone'); pick it there any time, or just ask me again."
-
-    /** One waiting manner ask, in NovaGate.PendingAsk's shape:
-     *  the calling (worker) thread parks on the latch until he
-     *  answers on the card, or the bounded wait
-     *  ([MANNER_WAIT_SECONDS]) runs out — never forever, and
-     *  never with a default answer silently picked for him. */
-    class MannerAsk(
-        val id: String,
-        val latch: CountDownLatch = CountDownLatch(1)
-    ) {
-        @Volatile var live: Boolean? = null
-    }
-
-    val pendingManner = CopyOnWriteArrayList<MannerAsk>()
-
-    /** Whether the manner has ever been chosen — at the
-     *  Settings switch or on the card. An unreadable store
-     *  reads as chosen: a broken store never earns a card
-     *  storm, and the QUIET default carries the run. */
-    fun mannerChosen(): Boolean = try {
-        NovaStore.root().has(LIVE_KEY)
-    } catch (t: Throwable) {
-        true
-    }
-
-    /**
-     * The first-drive door: when the manner has never been
-     * chosen, put the card up and park until he answers — for
-     * at most [MANNER_WAIT_SECONDS] (the supplement's bound,
-     * defect (b): the unbounded park was the silence's
-     * proximate cause). The answer IS his choice and is
-     * written through [setSavedLive] by [answerManner].
-     * Returns true when a manner stands chosen (before, or by
-     * his tap just now); false when the wait ended unanswered
-     * (interrupt, or the bound ran out) — the card is then
-     * withdrawn, the choice stays unmade so it will ask at
-     * the next drive, and each caller decides its own named
-     * outcome: a toggle set returns MANNER_UNANSWERED_LINE
-     * and changes nothing; a drive proceeds on the QUIET
-     * default. A second drive arriving while the card already
-     * waits joins the same ask rather than stacking a second
-     * card.
-     */
-    fun ensureMannerChosen(): Boolean {
-        if (mannerChosen()) return true
-        val ask: MannerAsk
-        val mine: Boolean
-        synchronized(pendingManner) {
-            val existing = pendingManner.firstOrNull()
-            if (existing != null) {
-                ask = existing
-                mine = false
-            } else {
-                ask = MannerAsk(novaNewId())
-                pendingManner.add(ask)
-                mine = true
-                NovaPendingCards.register(ask.id, "manner", MANNER_ASK_LABEL)
-                NovaGate.onPendingChanged?.invoke()
-            }
-        }
-        try {
-            ask.latch.await(MANNER_WAIT_SECONDS, TimeUnit.SECONDS)
-        } catch (e: InterruptedException) {
-            // The bounded wait and the interrupt share one
-            // ending: withdraw the card if it is ours, and let
-            // the return value carry whether he answered.
-        }
-        if (mine) {
-            pendingManner.remove(ask)
-            NovaPendingCards.clear(ask.id)
-            NovaGate.onPendingChanged?.invoke()
-        }
-        return ask.live != null
-    }
-
-    /** His tap on the manner card: the choice is written to
-     *  the ONE setting through the same door the Settings
-     *  switch writes, the card stops waiting, and the parked
-     *  drive proceeds in the manner he picked. */
-    fun answerManner(id: String, live: Boolean) {
-        val ask = pendingManner.firstOrNull { it.id == id } ?: return
-        ask.live = live
-        setSavedLive(live)
-        try {
-            NovaJournal.write("gate", "manner", "manner chosen on the first-drive card: ${if (live) "LIVE — watch her do it" else "QUIET — just get it done"}")
-        } catch (t: Throwable) {
-            // The journal never breaks an answer.
-        }
-        NovaPendingCards.clear(ask.id)
-        ask.latch.countDown()
     }
 
     // ================= schemas =================

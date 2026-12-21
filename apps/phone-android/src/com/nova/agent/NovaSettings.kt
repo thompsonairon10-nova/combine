@@ -1086,6 +1086,7 @@ object NovaSettings {
             refresh()
         }
         NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
+        NovaScreens.secondaryButton(act, inner, "Open Live view") { act.show("autolive") }
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
         // the section below is the form that last stood in

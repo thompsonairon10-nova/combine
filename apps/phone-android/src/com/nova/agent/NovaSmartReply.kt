@@ -62,10 +62,10 @@ object NovaSmartReply {
     /** Sample cap: the most recent samples kept. */
     const val SAMPLES_CAP: Int = 12
 
-    /** NovaPendingCards id for the waiting smart-reply set. */
+    /** NovaPendingRequests id for the waiting smart-reply set. */
     const val PENDING_ID: String = "smartreply-pending"
 
-    /** NovaPendingCards kind for the waiting set. */
+    /** NovaPendingRequests kind for the waiting set. */
     const val PENDING_KIND: String = "smartreply"
 
     /** The empty-profile fallback instruction (see header). */
@@ -239,7 +239,7 @@ object NovaSmartReply {
     /**
      * Hold a freshly drafted set as THE pending set (the
      * latest relay's set replaces any older one) and
-     * register it with NovaPendingCards (kind "smartreply")
+     * register it with NovaPendingRequests (kind "smartreply")
      * so the Change 21 flow covers him out-of-app: the
      * review icon and the card-waiting notification name it
      * while it waits.
@@ -249,14 +249,14 @@ object NovaSmartReply {
         // vc89 Change 10: never the package name (an internal
         // identifier) in the owner-facing card title.
         val who = set.app.ifEmpty { "a message" }
-        NovaPendingCards.register(PENDING_ID, PENDING_KIND, "Smart reply — $who")
+        NovaPendingRequests.register(PENDING_ID, PENDING_KIND, "Smart reply — $who")
     }
 
     /** Drop the pending set (picked, sent, refused or
      *  superseded) and clear its pending-card registration. */
     fun clearPending() {
         pending = null
-        NovaPendingCards.clear(PENDING_ID)
+        NovaPendingRequests.clear(PENDING_ID)
     }
 
     /** Account-switch seal: a pending set is the outgoing

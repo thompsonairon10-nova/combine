@@ -51,8 +51,6 @@ object NovaOAuthDoorEngine {
         val notConfiguredText: String,
         val disconnectNote: String,
         val intro: String,
-        val cardSubtitle: String,
-        val cardSteps: List<String>,
         /** Extra form fields for a refresh (LinkedIn's
          *  client_secret, from the owner's vault record). */
         val refreshExtra: () -> Map<String, String> = { emptyMap() },
@@ -254,23 +252,6 @@ object NovaOAuthDoorEngine {
         NovaJournal.logAction("${spec.name} disconnected — the saved sign-in was removed from this phone (${spec.disconnectNote})", "done")
     }
 
-    // ---------- the card spec ----------
-
-    fun cardSpec(spec: DoorSpec): CardSpec = CardSpec(
-        connectorId = spec.slot,
-        title = spec.name,
-        subtitle = spec.cardSubtitle,
-        steps = spec.cardSteps,
-        doorState = { doorState(spec) },
-        statusText = { statusText(spec) },
-        onConnect = { act, _ ->
-            connect(spec, act) { ok, reason ->
-                if (ok) NovaConnectorCard.markConnected(verifiedIdentity(spec))
-                else NovaConnectorCard.markFailed(reason)
-            }
-        }
-    )
-
     // ---------- the page (the shipped doors' form) ----------
 
     fun page(spec: DoorSpec, act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
@@ -308,12 +289,21 @@ object NovaOAuthDoorEngine {
         }
 
         NovaScreens.section(act, inner, "Connect")
-        NovaScreens.mutedText(act, inner, "Tap Connect and ${spec.name}'s own sign-in opens in your browser — approve there, and Nova verifies the account live when you come back. Setup can also be driven in chat, on the connect card; the state above is the one state the card, this page and the Connectors door all read.")
+        NovaScreens.mutedText(act, inner, "Tap Connect and ${spec.name}'s own sign-in opens in your browser — approve there, and Nova verifies the account live when you come back. The state above is the one state this page and the Connectors door both read.")
+        var connectAttempts = 0
         NovaScreens.actionButton(act, inner, "Connect") {
             status.text = "Opening ${spec.name} sign-in in your browser…"
+            connectAttempts++
+            val attemptKey = "connect:${spec.slot}:$connectAttempts"
             connect(spec, act) { ok, line ->
                 act.runOnUiThread {
                     status.text = if (ok) statusText(spec) else "Not connected — $line"
+                    NovaConfirm.postConnect(
+                        "$attemptKey:${if (ok) "ok" else "fail"}",
+                        spec.name,
+                        if (ok) verifiedIdentity(spec) else "",
+                        ok, line
+                    )
                     if (ok) refresh()
                 }
             }

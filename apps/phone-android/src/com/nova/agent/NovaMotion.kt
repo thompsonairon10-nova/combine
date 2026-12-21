@@ -21,10 +21,7 @@ import java.util.WeakHashMap
  *
  * The family, in one place:
  *  - ENTER 300 ms from 0.96 scale / transparent, on the
- *    spring (OvershootInterpolator) — the card entrance
- *    Leg C pinned; [NovaCardMotion]'s constants delegate
- *    here with the SAME values (its appliers stay local:
- *    CardsFixture pins the spring's use in that file).
+ *    spring (OvershootInterpolator).
  *  - GLIDE 220 ms, FADE 180 ms, both on the ease
  *    (DecelerateInterpolator) — content changes, the
  *    drawer slide, the scrim fade, page entrances.

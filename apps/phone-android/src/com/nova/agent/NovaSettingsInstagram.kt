@@ -101,45 +101,6 @@ object NovaSettingsInstagram {
         }
     }
 
-    /** Fire the generic connector setup card for this door
-     *  (the platform's NovaConnectorCard, by connector id;
-     *  the card renders this door's standing state from
-     *  [CARD_SPEC] through the platform's spec table). */
-    fun postSetupCard() {
-        NovaConnectorCard.postCard("instagram")
-    }
-
-    /** The card spec (the platform's top-level CardSpec,
-     *  NovaConnectorCard.kt): the generic card reads this
-     *  door's state through these lambdas — no fields, nothing
-     *  is pasted on this road. Connect drives the one missing
-     *  piece: already live → the card settles connected; the
-     *  app missing → the honest failure line; accessibility
-     *  off → it opens Accessibility settings and the card
-     *  stays actionable with the plain reason, so a second
-     *  Connect tap verifies the road live once he is back. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "instagram",
-        title = "Instagram",
-        subtitle = "Nova drives Instagram in its own app — no API key, no password, nothing to paste",
-        steps = listOf(
-            "Install/open Instagram and sign in yourself — Nova never types passwords",
-            "Connect ADB through Wireless debugging",
-            "Nova verifies the road live"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ ->
-            when {
-                doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
-                !NovaInstagram.appInstalled() ->
-                    NovaConnectorCard.markFailed("Instagram is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> NovaConnectorCard.markFailed("ADB is disconnected — reconnect through Wireless debugging, then tap Connect again.")
-                else -> NovaConnectorCard.markConnected()
-            }
-        }
-    )
-
     // ---------- the page (Connectors detail dispatch renders this) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
@@ -150,7 +111,8 @@ object NovaSettingsInstagram {
         }
         val acc = accessibilityOn()
         NovaScreens.section(act, inner, "Status")
-        NovaScreens.bodyText(act, inner, statusText())
+        val statusView = NovaUi.text(act, statusText(), 13.5f, act.theme.text)
+        inner.addView(statusView)
         NovaScreens.section(act, inner, "How this road works")
         NovaScreens.mutedText(
             act, inner,
@@ -168,9 +130,25 @@ object NovaSettingsInstagram {
                 openApp(act)
             }
         }
-        NovaScreens.secondaryButton(act, inner, "Set up in chat") {
-            postSetupCard()
-            act.show("chat")
+        var checkAttempts = 0
+        NovaScreens.mutedText(act, inner, "The connection is the app, signed in on this phone, plus ADB phone control connected — nothing to paste.")
+        NovaScreens.actionButton(act, inner, "Check connection") {
+            checkAttempts++
+            val installedNow = try { NovaInstagram.appInstalled() } catch (e: Exception) { false }
+            val accNow = accessibilityOn()
+            val ok = doorState() == "CONNECTED"
+            statusView.text = when {
+                ok -> statusText()
+                !installedNow -> "Not connected — Instagram is not installed — install it, sign in yourself there, then tap Check connection again."
+                !accNow -> "Not connected — ADB is disconnected — reconnect through Wireless debugging, then tap Check connection again."
+                else -> statusText()
+            }
+            NovaConfirm.postConnect(
+                "connect:instagram:$checkAttempts:${if (ok) "ok" else "fail"}",
+                "Instagram",
+                if (ok) "Instagram — driven in its app" else "",
+                ok, statusView.text.toString().removePrefix("Not connected — ")
+            )
         }
     }
 }

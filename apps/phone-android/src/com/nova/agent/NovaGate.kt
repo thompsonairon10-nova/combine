@@ -48,6 +48,72 @@ object NovaGate {
     val pending = CopyOnWriteArrayList<PendingAsk>()
     @Volatile var onPendingChanged: (() -> Unit)? = null
 
+    // ---------- plain-chat approvals ----------
+
+    /** The plain-chat line that asks the owner for an approval. */
+    fun approvalRequestText(label: String): String =
+        "Approval needed — $label\n\nReply Yes (this time only), Always (allow this kind from now on), No (decline this one), or Never (block this kind from now on). Purchases always ask; calls and texts follow the choice you make here. Or press STOP to cancel."
+
+    /** Pure: the decision a typed plain-chat reply names, or null
+     *  when the text is not an approval answer. */
+    fun parseDecision(text: String): String? {
+        val w = text.trim().lowercase().trimEnd('.', '!', '?', ',')
+        return when (w) {
+            "yes", "y", "yes please", "allow", "approve", "ok", "okay", "yes this time", "yes this time only", "once" -> "once"
+            "always", "always allow", "yes always", "allow always" -> "always"
+            "no", "n", "nope", "deny", "decline", "no thanks", "no thank you", "not now", "don't", "dont" -> "deny"
+            "never", "never allow", "block", "block always", "never again" -> "never"
+            else -> null
+        }
+    }
+
+    private fun capLabel(cap: String): String = CAPS.firstOrNull { it.first == cap }?.second ?: cap
+
+    private fun postPlain(kind: String, text: String) {
+        try { NovaChat.appendMessage(kind, text) } catch (e: Exception) { }
+    }
+
+    private fun announceAsk(ask: PendingAsk) {
+        postPlain("nova", approvalRequestText(ask.label))
+    }
+
+    /** A typed plain-chat reply answers the oldest waiting ask. */
+    fun answerFromWords(text: String): Boolean {
+        val ask = pending.firstOrNull() ?: return false
+        val decision = parseDecision(text) ?: return false
+        answer(ask.id, decision)
+        return true
+    }
+
+    private fun answerNote(ask: PendingAsk, decision: String): String {
+        val label = capLabel(ask.cap)
+        return when (decision) {
+            "once" -> "Approved — this time only: ${ask.label}"
+            "always" -> if (ask.cap == "purchases") "Approved — this one only (purchases always ask): ${ask.label}"
+                else "Approved — Always: ${ask.label}. $label is set to Free from now on."
+            "never" -> if (ask.cap == "purchases") "Declined — ${ask.label}. Purchases always ask."
+                else "Blocked — Never: ${ask.label}. $label is set to Never from now on."
+            else -> "Declined — ${ask.label}"
+        }
+    }
+
+    /** Withdraw every waiting ask because the owner pressed STOP.
+     *  Returns how many asks were withdrawn. */
+    fun withdrawAllForStop(): Int {
+        val asks = pending.toList()
+        var n = 0
+        for (ask in asks) {
+            if (pending.remove(ask)) {
+                ask.verdict = Verdict.DENY_STOPPED
+                try { NovaJournal.write("gate", ask.cap, "ask withdrawn — stopped at the gate (the owner stopped): ${ask.label}") } catch (e: Exception) { }
+                NovaPendingRequests.clear(ask.id)
+                ask.latch.countDown()
+                n++
+            }
+        }
+        return n
+    }
+
     // ---------- vc88: the owner-authored cron run scope ----------
     // Owner order 2026-11-18 13:57 EST (Change 7, named cases
     // A + B): a cron job HE authored — naming the recipient
@@ -190,8 +256,9 @@ object NovaGate {
                 // vc88 Change 21: the ask joins the one
                 // pending-card registry (kind "approval") for
                 // as long as it waits on him.
-                NovaPendingCards.register(ask.id, "approval", ask.label)
+                NovaPendingRequests.register(ask.id, "approval", ask.label)
                 onPendingChanged?.invoke()
+                announceAsk(ask)
                 if (stopRequested == null) {
                     // Shipped path, byte-for-byte: one park on
                     // the latch, woken only by an answer, a
@@ -200,12 +267,12 @@ object NovaGate {
                         ask.latch.await()
                     } catch (e: InterruptedException) {
                         pending.remove(ask)
-                        NovaPendingCards.clear(ask.id)
+                        NovaPendingRequests.clear(ask.id)
                         onPendingChanged?.invoke()
                         return Verdict.DENY_OWNER
                     }
                     pending.remove(ask)
-                    NovaPendingCards.clear(ask.id)
+                    NovaPendingRequests.clear(ask.id)
                     onPendingChanged?.invoke()
                     ask.verdict
                 } else {
@@ -226,19 +293,19 @@ object NovaGate {
                                 ask.verdict = Verdict.DENY_STOPPED
                                 NovaJournal.write("gate", ask.cap, "ask withdrawn — stopped at the gate (the owner stopped the turn): ${ask.label}")
                                 pending.remove(ask)
-                                NovaPendingCards.clear(ask.id)
+                                NovaPendingRequests.clear(ask.id)
                                 onPendingChanged?.invoke()
                                 return Verdict.DENY_STOPPED
                             }
                         }
                     } catch (e: InterruptedException) {
                         pending.remove(ask)
-                        NovaPendingCards.clear(ask.id)
+                        NovaPendingRequests.clear(ask.id)
                         onPendingChanged?.invoke()
                         return Verdict.DENY_OWNER
                     }
                     pending.remove(ask)
-                    NovaPendingCards.clear(ask.id)
+                    NovaPendingRequests.clear(ask.id)
                     onPendingChanged?.invoke()
                     ask.verdict
                 }
@@ -270,20 +337,21 @@ object NovaGate {
         pending.add(ask)
         // vc88 Change 21: explicit asks register the same way
         // (kind "approval") — one mechanism for all her cards.
-        NovaPendingCards.register(ask.id, "approval", ask.label)
+        NovaPendingRequests.register(ask.id, "approval", ask.label)
         onPendingChanged?.invoke()
+        announceAsk(ask)
         if (stopRequested == null) {
             // Shipped path, byte-for-byte (see awaitApproval).
             try {
                 ask.latch.await()
             } catch (e: InterruptedException) {
                 pending.remove(ask)
-                NovaPendingCards.clear(ask.id)
+                NovaPendingRequests.clear(ask.id)
                 onPendingChanged?.invoke()
                 return false
             }
             pending.remove(ask)
-            NovaPendingCards.clear(ask.id)
+            NovaPendingRequests.clear(ask.id)
             onPendingChanged?.invoke()
             return ask.verdict == Verdict.ALLOW
         }
@@ -299,19 +367,19 @@ object NovaGate {
                     ask.verdict = Verdict.DENY_STOPPED
                     NovaJournal.write("gate", ask.cap, "ask withdrawn — stopped at the gate (the owner stopped the turn): ${ask.label}")
                     pending.remove(ask)
-                    NovaPendingCards.clear(ask.id)
+                    NovaPendingRequests.clear(ask.id)
                     onPendingChanged?.invoke()
                     return false
                 }
             }
         } catch (e: InterruptedException) {
             pending.remove(ask)
-            NovaPendingCards.clear(ask.id)
+            NovaPendingRequests.clear(ask.id)
             onPendingChanged?.invoke()
             return false
         }
         pending.remove(ask)
-        NovaPendingCards.clear(ask.id)
+        NovaPendingRequests.clear(ask.id)
         onPendingChanged?.invoke()
         return ask.verdict == Verdict.ALLOW
     }
@@ -342,7 +410,7 @@ object NovaGate {
         NovaJournal.write("gate", ask.cap, "ask withdrawn (waiter stopped waiting): ${ask.label}")
         // vc88 Change 21: the card stops waiting here too —
         // the parked thread's own clear below is then a no-op.
-        NovaPendingCards.clear(ask.id)
+        NovaPendingRequests.clear(ask.id)
         ask.latch.countDown()
     }
 
@@ -368,9 +436,10 @@ object NovaGate {
             else -> ask.verdict = Verdict.DENY_OWNER
         }
         NovaJournal.write("gate", ask.cap, "ask answered '$decision': ${ask.label}")
-        // vc88 Change 21: an answered card is no longer
-        // waiting (the parked thread's own clear is a no-op).
-        NovaPendingCards.clear(ask.id)
+        // An answered ask is no longer waiting (the parked
+        // thread's own clear is a no-op).
+        NovaPendingRequests.clear(ask.id)
+        postPlain("note", answerNote(ask, decision))
         ask.latch.countDown()
     }
 

@@ -539,46 +539,13 @@ object NovaSettingsPlaid {
 
     // ---------- the setup card spec (C0 generic card) ----------
 
-    /** The generic-card spec for this door: the card
-     *  collects the three fields and hands them to
-     *  [connectWithCreds] — the only save path. */
-    val CARD_SPEC = CardSpec(
-        connectorId = SLOT,
-        title = "Plaid — Finance",
-        subtitle = "Your own Plaid developer account — bank accounts, balances and transactions, read live; moves no money",
-        steps = listOf(
-            "This connects YOUR OWN Plaid developer account — sign up at plaid.com as a developer first if you have none.",
-            "Nova never ships Plaid credentials: the client ID and secret you paste are yours, and they live only in this phone's vault.",
-            "Nova verifies them live with Plaid before calling this connected — saved is not connected.",
-            "Plaid here reads accounts and moves NO money."
-        ),
-        fields = listOf(
-            FieldSpec("clientId", "Plaid client ID", password = false),
-            FieldSpec("secret", "Plaid secret", password = true),
-            FieldSpec("env", "Environment: sandbox or production", password = false)
-        ),
-        connectLabel = "Connect",
-        doorState = { doorState() },
-        statusText = { statusText() },
-        detailText = { detailText() },
-        onConnect = { _, fields ->
-            connectWithCreds(
-                fields["clientId"] ?: "",
-                fields["secret"] ?: "",
-                fields["env"] ?: ""
-            ) { r ->
-                if (r.ok) NovaConnectorCard.markConnected(verifiedIdentity())
-                else NovaConnectorCard.markFailed(r.reason)
-            }
-        }
-    )
 
     // ---------- the page (the former mail page's shape) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "This is YOUR OWN Plaid developer account. Nova never ships Plaid credentials — the client ID and secret are yours, from your own Plaid dashboard, and they live only in this phone's vault. Plaid here reads accounts and moves NO money: accounts, balances, transactions, identity, liabilities, investments and statements — read, refresh, disconnect, nothing else. Setup happens in chat, on the Plaid card; this page is the standing switch, and Connected is shown only after Plaid itself answers a live check."
+            "This is YOUR OWN Plaid developer account. Nova never ships Plaid credentials — the client ID and secret are yours, from your own Plaid dashboard, and they live only in this phone's vault. Plaid here reads accounts and moves NO money: accounts, balances, transactions, identity, liabilities, investments and statements — read, refresh, disconnect, nothing else. Setup happens here on this page, which is also the standing switch, and Connected is shown only after Plaid itself answers a live check."
         )
         NovaScreens.section(act, inner, "Status")
         val status = NovaUi.text(act, statusText(), 13.5f, act.theme.text)
@@ -607,14 +574,45 @@ object NovaSettingsPlaid {
         }
 
         NovaScreens.section(act, inner, "Connect")
-        NovaScreens.mutedText(act, inner, "Tap Connect and she drives the setup in chat, on a card — you paste your own Plaid client ID and secret there, and she verifies them live with Plaid. The state above is the one state the card, this page and the Connectors door all read.")
+        NovaScreens.mutedText(act, inner, "Paste your own Plaid client ID and secret here, and Nova verifies them live with Plaid. The state above is the one state this page and the Connectors door both read.")
+        val clientIdInput = NovaScreens.styledInput(act)
+        clientIdInput.hint = "Plaid client ID"
+        clientIdInput.setSingleLine(true)
+        inner.addView(clientIdInput)
+        val secretInput = NovaScreens.styledInput(act)
+        secretInput.hint = "Plaid secret"
+        secretInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        secretInput.setSingleLine(true)
+        inner.addView(secretInput)
+        val envInput = NovaScreens.styledInput(act)
+        envInput.hint = "Environment: sandbox or production"
+        envInput.setSingleLine(true)
+        inner.addView(envInput)
+        var connectAttempts = 0
         NovaScreens.actionButton(act, inner, "Connect") {
-            NovaConnectorCard.postCard(SLOT)
-            act.show("chat")
+            status.text = "Verifying with Plaid…"
+            connectAttempts++
+            val attempt = connectAttempts
+            connectWithCreds(
+                clientIdInput.text.toString(),
+                secretInput.text.toString(),
+                envInput.text.toString()
+            ) { r ->
+                act.runOnUiThread {
+                    status.text = if (r.ok) statusText() else "Not connected — ${r.reason}"
+                    NovaConfirm.postConnect(
+                        "connect:plaid:$attempt:${if (r.ok) "ok" else "fail"}",
+                        "Plaid — Finance",
+                        if (r.ok) verifiedIdentity() else "",
+                        r.ok, r.reason
+                    )
+                    if (r.ok) refresh()
+                }
+            }
         }
         if (credentialSaved()) {
             NovaScreens.section(act, inner, "Saved credentials")
-            NovaScreens.mutedText(act, inner, "Credentials are saved but Plaid has not verified them yet — verify them here, or replace them on the card in chat (tap Connect above).")
+            NovaScreens.mutedText(act, inner, "Credentials are saved but Plaid has not verified them yet — verify them here, or replace them above (tap Connect).")
             NovaScreens.secondaryButton(act, inner, "Verify the saved credentials") {
                 status.text = "Checking with Plaid…"
                 verify { r ->

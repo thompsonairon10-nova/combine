@@ -23,9 +23,8 @@ import java.io.File
  * SETTLED is the whole safety story. [isSettled] is the pure
  * record predicate (5-day rule + every live marker the chat
  * record and its messages carry). [convert] widens the net
- * with the store-neighbour markers (job-card drafts tied to
- * the chat) and the in-process session markers (gate asks,
- * pending cards, smart reply, an unsettled AutoRun, a turn
+ * with the in-process session markers (gate asks, pending
+ * requests, smart reply, an unsettled AutoRun, a turn
  * in flight — those are global state that belongs to the
  * ACTIVE chat, plus the per-chat compaction lock and turn-
  * reply capture, which name their chat). Any doubt = live:
@@ -330,11 +329,9 @@ object NovaChatSummaries {
      * unknown-last-activity, younger-than-5-days,
      * live-flag:<key>, live-state:<value>, live-ref:<key>,
      * compacting-note-message (a compaction in flight leaves
-     * this element in the messages), embedded-job-card-draft
-     * (a message carrying a draft jobCard), unanswered-user-
-     * message (the last message is his, with no reply
-     * recorded after it), unanswered-options-card (the last
-     * message carries options he has not chosen from).
+     * this element in the messages), unanswered-user-message
+     * (the last message is his, with no reply recorded after
+     * it).
      */
     fun liveMarkers(chat: JSONObject, now: Long): List<String> {
         val out = mutableListOf<String>()
@@ -352,10 +349,6 @@ object NovaChatSummaries {
                 if ("already-summarized" !in out) out.add("already-summarized")
             }
             if (m.optBoolean("compactingNote", false)) out.add("compacting-note-message")
-            val card = m.optJSONObject("jobCard")
-            if (card != null && card.optString("state", "") == "draft") {
-                out.add("embedded-job-card-draft")
-            }
         }
         val last = lastActivityMs(chat)
         if (last <= 0L) {
@@ -376,10 +369,6 @@ object NovaChatSummaries {
         val lastMsg = msgs.optJSONObject(msgs.length() - 1)
         if (lastMsg != null) {
             if (lastMsg.optString("kind", "") == "user") out.add("unanswered-user-message")
-            val opts = lastMsg.optJSONArray("options")
-            if (opts != null && opts.length() > 0 && !lastMsg.has("chosenOption")) {
-                out.add("unanswered-options-card")
-            }
         }
         return out
     }
@@ -388,29 +377,13 @@ object NovaChatSummaries {
     fun isSettled(chat: JSONObject, now: Long): Boolean = liveMarkers(chat, now).isEmpty()
 
     /**
-     * Live markers in the chat's STORE NEIGHBOURS: a job-card
-     * draft tied to this chat (the store's "jobCards" array,
-     * NovaJobCards' registry — a draft awaits his Set /
-     * Change-in-words tap). Cron records are NOT markers: a
-     * job's deliverChatId names a delivery target, not live
-     * work in the chat, and cronPending holds plain notice
-     * strings with no chat tie (surveyed — see the report).
+     * Live markers in the chat's STORE NEIGHBOURS. Cron records
+     * are NOT markers: a job's deliverChatId names a delivery
+     * target, not live work in the chat, and cronPending holds
+     * plain notice strings with no chat tie.
      */
     fun liveMarkersInStore(store: JSONObject, chat: JSONObject): List<String> {
-        val out = mutableListOf<String>()
-        val id = chat.optString("id", "")
-        if (id.isEmpty()) return out
-        val cards = store.optJSONArray("jobCards")
-        if (cards != null) {
-            for (i in 0 until cards.length()) {
-                val d = cards.optJSONObject(i) ?: continue
-                if (d.optString("chatId", "") == id && d.optString("state", "") == "draft") {
-                    out.add("job-card-draft")
-                    break
-                }
-            }
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -418,7 +391,7 @@ object NovaChatSummaries {
      * Per-chat where the registry names its chat (the
      * compaction lock, the turn-reply capture); the rest are
      * global waits that render / park in the ACTIVE chat's
-     * thread (NovaGate.pending asks, NovaPendingCards
+     * thread (NovaGate.pending asks, NovaPendingRequests
      * entries of every kind, NovaSmartReply's pending set,
      * NovaChat's busy / streaming / typing / queued state,
      * and any unsettled NovaAutoRun run — runs carry no
@@ -468,9 +441,9 @@ object NovaChatSummaries {
                 out.add("pending-reminder-unreadable")
             }
             try {
-                if (!NovaPendingCards.isEmpty()) out.add("pending-card")
+                if (!NovaPendingRequests.isEmpty()) out.add("pending-request")
             } catch (e: Exception) {
-                out.add("pending-card-unreadable")
+                out.add("pending-request-unreadable")
             }
             try {
                 if (NovaSmartReply.hasPending()) out.add("smart-reply-pending")

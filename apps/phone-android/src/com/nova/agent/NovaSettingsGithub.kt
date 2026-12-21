@@ -607,64 +607,13 @@ object NovaSettingsGithub {
         return ""
     }
 
-    /**
-     * The spec the generic connector card renders for this
-     * door. onConnect: the device flow when this build is
-     * configured and no token was pasted; the PAT driver
-     * when the field carries a token (a pasted token is the
-     * user's explicit choice of road, configured or not).
-     */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "GitHub",
-        subtitle = "Your GitHub account — repositories, issues, pull requests, gists and notifications",
-        steps = listOf(
-            "Create or sign in to GitHub in your browser",
-            "Approve Nova (or paste a token)",
-            "Nova verifies the account live"
-        ),
-        fields = listOf(
-            FieldSpec(
-                "pat", "Personal access token (classic — full access)", password = true,
-                hint = "Full-power road: in GitHub settings → Developer settings → Personal access tokens → Tokens (classic), create a token with the scopes on (repo covers repositories, issues, pull requests and releases) — Nova then works the full reach of your account. A fine-grained token also works, but only reaches what you scoped it to."
-            )
-        ),
-        connectLabel = "Connect",
-        doorState = { doorState() },
-        statusText = { statusText() },
-        detailText = { detailText() },
-        onConnect = { _, fields ->
-            // The Cabinet build (confirmation fix): the
-            // verify verdict reaches the card seam, which
-            // speaks it once in the chat — these callbacks
-            // stood EMPTY, so GitHub's card sat in its
-            // connecting dress until a settled re-render
-            // quietly swapped in the muted status line.
-            val done: (VerifyResult) -> Unit = { r ->
-                if (r.ok) NovaConnectorCard.markConnected(
-                    if (r.identity.isNotEmpty()) r.identity else verifiedIdentity()
-                ) else NovaConnectorCard.markFailed(r.reason)
-            }
-            val pat = fields["pat"]?.trim().orEmpty()
-            if (pat.isNotEmpty()) {
-                connectWithPat(pat, done)
-            } else if (NovaBakedClients.hasClient(SLOT)) {
-                startDeviceFlow(done)
-            } else {
-                // No token pasted and no device road in this
-                // build: the card's field is the road — its
-                // detail line already states this plainly.
-                connectWithPat("", done)
-            }
-        }
-    )
 
     // ---------- the page (standing switch; detail-page arm renders it) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "One door: GitHub. Connect it and Nova works your GitHub in chat through her github tool — repositories (create, settings, delete), issues, pull requests (including merge), files, releases, gists, notifications and search. Writes are governed by GitHub's own switch on the Permissions page (the GitHub card there) — Free acts, Ask first asks, Never refuses. This page is the standing switch for that door; setup itself happens in her chat, on the connect card. The credential is a token record encrypted in the vault, and Connected is shown only after GitHub itself answers and names your login."
+            "One door: GitHub. Connect it and Nova works your GitHub in chat through her github tool — repositories (create, settings, delete), issues, pull requests (including merge), files, releases, gists, notifications and search. Writes are governed by GitHub's own switch on the Permissions page (the GitHub card there) — Free acts, Ask first asks, Never refuses. This page is the standing switch for that door; setup happens right here on this page. The credential is a token record encrypted in the vault, and Connected is shown only after GitHub itself answers and names your login."
         )
         if (!NovaBakedClients.hasClient(SLOT)) {
             NovaScreens.mutedText(act, inner, DEVICE_NOT_CONFIGURED)
@@ -696,14 +645,55 @@ object NovaSettingsGithub {
         }
 
         NovaScreens.section(act, inner, "Connect")
-        NovaScreens.mutedText(act, inner, "Tap Connect and she drives the setup in chat, on a card — the device sign-in when this build carries it, or a pasted personal access token (a classic token with its scopes on carries the full reach of your account). The state above is the one state the card, this page and the Connectors door all read.")
+        NovaScreens.mutedText(act, inner, "Paste a personal access token (a classic token with its scopes on carries the full reach of your account), or leave the field empty to use GitHub's device sign-in when this build carries it. The state above is the one state this page and the Connectors door both read.")
+        val patInput = NovaScreens.styledInput(act)
+        patInput.hint = "Personal access token (classic — full access)"
+        patInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        patInput.setSingleLine(true)
+        inner.addView(patInput)
+        var connectAttempts = 0
+        var deviceFinished = false
+        val deviceHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val showDeviceCode = object : Runnable {
+            override fun run() {
+                if (deviceFinished || !status.isAttachedToWindow) return
+                val d = detailText()
+                if (d.isNotEmpty() && d != DEVICE_NOT_CONFIGURED) status.text = d
+                deviceHandler.postDelayed(this, 800)
+            }
+        }
         NovaScreens.actionButton(act, inner, "Connect") {
-            NovaConnectorCard.postCard("github")
-            act.show("chat")
+            status.text = "Connecting to GitHub…"
+            connectAttempts++
+            val attempt = connectAttempts
+            deviceFinished = false
+            val done: (VerifyResult) -> Unit = { r ->
+                deviceFinished = true
+                act.runOnUiThread {
+                    status.text = if (r.ok) statusText() else "Not connected — ${r.reason}"
+                    NovaConfirm.postConnect(
+                        "connect:github:$attempt:${if (r.ok) "ok" else "fail"}",
+                        "GitHub",
+                        if (r.ok) { if (r.identity.isNotEmpty()) r.identity else verifiedIdentity() } else "",
+                        r.ok, r.reason
+                    )
+                    if (r.ok) refresh()
+                }
+            }
+            val pat = patInput.text.toString().trim()
+            patInput.setText("")
+            if (pat.isNotEmpty()) {
+                connectWithPat(pat, done)
+            } else if (NovaBakedClients.hasClient(SLOT)) {
+                startDeviceFlow(done)
+                deviceHandler.post(showDeviceCode)
+            } else {
+                connectWithPat("", done)
+            }
         }
         if (credentialSaved()) {
             NovaScreens.section(act, inner, "Saved credential")
-            NovaScreens.mutedText(act, inner, "A credential is saved but GitHub has not verified it yet — verify it here, or replace it on the card in chat (tap Connect above).")
+            NovaScreens.mutedText(act, inner, "A credential is saved but GitHub has not verified it yet — verify it here, or replace it above (tap Connect).")
             NovaScreens.secondaryButton(act, inner, "Verify the saved credential") {
                 status.text = "Checking with GitHub…"
                 verify { r ->

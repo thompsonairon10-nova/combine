@@ -54,12 +54,6 @@ object NovaSettingsYouTube {
         notConfiguredText = NOT_CONFIGURED_TEXT,
         disconnectNote = DISCONNECT_NOTE,
         intro = "One door: YouTube — HIS channel and account, through Google's own API. Connect it and Nova reads his channel and videos, searches YouTube, reads and posts comments and rates videos in chat through her youtube tool. Sign-in happens in his browser, on Google's own page; Nova never sees his Google password, and Connected is shown only after YouTube itself answers and names the channel. This is her door to his Google account — nothing here connects Nova to any workshop or PC.",
-        cardSubtitle = "His YouTube — channel, videos, search, comments and ratings",
-        cardSteps = listOf(
-            "Sign in to YouTube in your browser",
-            "Approve Nova",
-            "Nova verifies the account live"
-        )
     )
 
     // ---------- the pure verify parser (fixture-driven) ----------
@@ -92,8 +86,6 @@ object NovaSettingsYouTube {
     fun verifiedIdentity(): String = NovaOAuthDoorEngine.verifiedIdentity(SPEC)
     fun disconnect() = NovaOAuthDoorEngine.disconnect(SPEC)
 
-    val CARD_SPEC: CardSpec
-        get() = NovaOAuthDoorEngine.cardSpec(SPEC)
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) =
         NovaOAuthDoorEngine.page(SPEC, act, inner, refresh)

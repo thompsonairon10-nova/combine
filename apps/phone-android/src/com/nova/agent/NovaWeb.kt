@@ -442,7 +442,7 @@ object NovaWeb {
      *  order, found = "N results — <first title>", pics EMPTY:
      *  the DuckDuckGo HTML source returns no per-result
      *  picture, DESIGN §2.1) and the turn's results set for
-     *  the linksCard. A failed search's payload is empty. */
+     *  the Found links note. A failed search's payload is empty. */
     fun searchTextDetailed(fetcher: Fetcher, query: String): Pair<String, NovaStepPayload.Payload> {
         val q = query.trim()
         if (q.isEmpty()) return "web_search failed: no query was given." to NovaStepPayload.Payload()

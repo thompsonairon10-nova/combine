@@ -92,20 +92,4 @@ object NovaSettingsTikTok {
         }
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "tiktok",
-        title = "TikTok",
-        subtitle = "No TikTok driver is available in this build",
-        steps = listOf(
-            "TikTok installed on this phone",
-            "A TikTok driver is not shipped",
-            "No connection is available"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, _ ->
-            if (isConnected()) NovaConnectorCard.markConnected("TikTok — driven in its app")
-            else NovaConnectorCard.markFailed(statusText())
-        }
-    )
 }

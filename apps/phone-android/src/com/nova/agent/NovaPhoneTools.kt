@@ -1084,7 +1084,7 @@ object NovaPhoneTools {
             // in the grant walkthrough offer — never another
             // road for those kinds (a substitute road is how
             // the permission would never land) and never
-            // silence. This block stands BEFORE the manner card
+            // silence. This block stands BEFORE the manner question
             // on purpose: the manner park below must never hold
             // a settings-carried ask hostage (the Bluetooth
             // silence, the lane's DESIGN.md §1 — the diagnosis

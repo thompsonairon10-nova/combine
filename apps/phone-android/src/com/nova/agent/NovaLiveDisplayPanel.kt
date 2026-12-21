@@ -6,102 +6,28 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
- * vc235 (build 143) — §LIVE-DISPLAY: the live phone
- * display as an IN-CHAT CARD (owner's placement
- * direction, 2026-12-06 12:13 EST: the display pops
- * open into the chat as one of her cards; the handoff
- * of record is workshop-records/for-codex/
- * Nova-Live-Phone-Display.md).
+ * NovaLiveDisplayPanel — the live phone display's controls and
+ * frames area, rendered inside the Live view page as ordinary
+ * rows: the real current screen from the consented MediaProjection
+ * session (real frames only; with no frame it says so), the
+ * capture state in the machine's exact words, the frame size
+ * control, Take over / Return to Nova / Stop sharing, paired
+ * computer sharing, and the camera preview controls.
  *
- * The card is the control surface while sharing runs:
- *  - the live frames area (the actual current screen
- *    from the consented MediaProjection session —
- *    real frames only; with no frame it says so, it
- *    never paints a still and calls it live);
- *  - the capture state, always visible, in the
- *    machine's exact words (Live / Paused — you have
- *    control / Permission denied / …);
- *  - a SIZE control (Small / Medium / Large) for the
- *    frames area;
- *  - TAKE OVER and RETURN TO NOVA;
- *  - STOP SHARING — the control that ends the session;
- *  - EXIT (✕) — closes THIS card only. Exit drops the
- *    frames the view held and the card renders closed
- *    from then on; it does NOT end sharing (the
- *    session stands in the system notification and on
- *    the live view until Stop sharing, a revoke, or
- *    Nova's Stop ends it). The card can be reopened
- *    from the live view or by asking in words.
- *
- * Reachability (the handoff): posted into the chat
- * from the live-view door while a phone task runs,
- * and from the live view page's own button. The card
- * carries no state of its own — it renders
- * NovaLiveDisplay's machine and NovaLiveDisplayFrames'
- * one held frame, refreshed on a poll while attached;
- * on detach the poll stops and the view's frame
- * reference is dropped.
+ * The panel carries no state of its own — it renders
+ * NovaLiveDisplay's machine and NovaLiveDisplayFrames' one held
+ * frame, refreshed by a poll while attached; on detach the poll
+ * stops and the view's frame reference is dropped.
  */
-object NovaLiveDisplayCard {
+object NovaLiveDisplayPanel {
 
-    const val RIDER_KEY = "liveDisplayCard"
-    private const val CLOSED_KEY = "liveDisplayClosedCards"
-
-    /** Post the card into the active chat as a note
-     *  rider (the NovaConnectorCard.postCard road). */
-    fun postCard() {
-        NovaLiveDisplay.openCard()
-        NovaChat.appendMessage(
-            "note",
-            "Live display — the phone I'm working on shows on this card while I work. " +
-                "Start sharing asks Android's permission first; Take over pauses my hands the moment you tap it.",
-            JSONObject().put(
-                RIDER_KEY,
-                JSONObject().put("cardId", novaNewId())
-            )
-        )
-    }
-
-    private fun closedIds(): MutableSet<String> {
-        val out = mutableSetOf<String>()
-        try {
-            val arr = NovaStore.settings().optJSONArray(CLOSED_KEY) ?: JSONArray()
-            for (i in 0 until arr.length()) out.add(arr.optString(i))
-        } catch (e: Exception) { }
-        return out
-    }
-
-    private fun markClosed(cardId: String) {
-        if (cardId.isEmpty()) return
-        try {
-            val ids = closedIds()
-            ids.add(cardId)
-            val arr = JSONArray()
-            for (id in ids) arr.put(id)
-            NovaStore.mutate { NovaStore.settings().put(CLOSED_KEY, arr) }
-            NovaStore.saveNow()
-        } catch (e: Exception) { }
-    }
-
-    fun isClosed(cardId: String): Boolean = cardId.isNotEmpty() && closedIds().contains(cardId)
-
-    fun view(act: NovaMainActivity, rider: JSONObject): View {
+    fun view(act: NovaMainActivity): View {
         val t = act.theme
-        val cardId = rider.optString("cardId")
-        if (isClosed(cardId)) {
-            val closed = NovaUi.text(act, "Live display — closed. Ask me to open it again and it comes back.", 12.5f, t.muted)
-            closed.setPadding(NovaUi.dp(act, 4), NovaUi.dp(act, 4), NovaUi.dp(act, 4), NovaUi.dp(act, 4))
-            return closed
-        }
-        NovaLiveDisplay.openCard()
         val m = NovaLiveDisplay.machine
 
         val wrap = LinearLayout(act)
@@ -111,7 +37,7 @@ object NovaLiveDisplayCard {
         lp.topMargin = NovaUi.dp(act, 6)
         wrap.layoutParams = lp
 
-        // Header: title, size control, exit.
+        // Header: title, size control.
         val header = LinearLayout(act)
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
@@ -121,11 +47,6 @@ object NovaLiveDisplayCard {
         val sizeBtn = NovaScreens.styledButton(act)
         sizeBtn.text = "Size: ${m.sizeLabel()}"
         header.addView(sizeBtn)
-        val exitBtn = NovaScreens.styledButton(act)
-        exitBtn.text = "✕"
-        val exitLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        exitLp.leftMargin = NovaUi.dp(act, 8)
-        header.addView(exitBtn, exitLp)
         wrap.addView(header)
 
         // Capture state — always visible, exact words.
@@ -179,12 +100,6 @@ object NovaLiveDisplayCard {
             p.height = NovaUi.dp(act, NovaLiveDisplay.machine.frameHeightDp())
             frameView.layoutParams = p
         }
-        exitBtn.setOnClickListener {
-            markClosed(cardId)
-            NovaLiveDisplay.exitCard()
-            wrap.removeAllViews()
-            wrap.addView(NovaUi.text(act, "Live display — closed. Ask me to open it again and it comes back.", 12.5f, t.muted))
-        }
 
         val pcShareState = NovaUi.text(act, NovaPhonePcShare.status, 12f, t.muted)
         wrap.addView(pcShareState)
@@ -192,7 +107,8 @@ object NovaLiveDisplayCard {
         pcShareStart.text = "Share screen with paired computer"
         val pcShareStop = NovaScreens.styledButton(act)
         pcShareStop.text = "Stop sharing with computer"
-        wrap.addView(pcShareStart); wrap.addView(pcShareStop)
+        wrap.addView(pcShareStart)
+        wrap.addView(pcShareStop)
         pcShareStart.setOnClickListener {
             NovaPhonePcShare.start()
             pcShareState.text = NovaPhonePcShare.status
@@ -230,11 +146,10 @@ object NovaLiveDisplayCard {
             } else cameraState.text = "Start the camera preview and wait for a frame first."
         }
 
-        // Live refresh while the card stands in the
-        // thread: state words, the run line, the held
-        // frame, and which controls stand. Detach stops
-        // the poll and drops the view's frame reference
-        // (the slot owns the bitmap; the view never
+        // Live refresh while the panel stands in the page: state
+        // words, the run line, the held frame, and which controls
+        // stand. Detach stops the poll and drops the view's frame
+        // reference (the slot owns the bitmap; the view never
         // recycles it).
         val handler = Handler(Looper.getMainLooper())
         var shownFrame: android.graphics.Bitmap? = null

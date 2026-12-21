@@ -293,17 +293,13 @@ object NovaCalendarDoor {
         }
     }
 
-    // ---------- the CARD in the conversation ----------
+    // ---------- the calendar in the conversation ----------
 
     /**
-     * Post the calendar CARD for [view] ("month" / "week" /
-     * "agenda") anchored at [anchorMs]: a "note" message
-     * whose text is the plain fallback and whose
-     * `calendarCard` rider carries the grid (the
-     * options/attachment rider precedent — NovaMainActivity
-     * renders the rider; the text is what shows where the
-     * card cannot). Also sets the numbered list the
-     * delete/cancel doors resolve.
+     * Post the calendar for [view] ("month" / "week" / "agenda")
+     * anchored at [anchorMs] as a plain-text note: the title,
+     * the event count and the numbered event lines. Also sets
+     * the numbered list the delete/cancel doors resolve.
      */
     fun postCard(view: String, anchorMs: Long) {
         val now = System.currentTimeMillis()
@@ -315,15 +311,22 @@ object NovaCalendarDoor {
         }
         lastNovaCalendarIds = ids
         val title = payload.optString("title")
-        val text = when {
-            evs.length() == 0 -> "Your calendar — $title: nothing on. Say \u201Cadd to calendar: …\u201D to put something on it."
-            evs.length() == 1 -> "Your calendar — $title: 1 event. Say \u201Cdelete calendar event N\u201D to remove one."
-            else -> "Your calendar — $title: ${evs.length()} events. Say \u201Cdelete calendar event N\u201D to remove one."
+        val sb = StringBuilder()
+        if (evs.length() == 0) {
+            sb.append("Your calendar — $title: nothing on. Say \u201Cadd to calendar: …\u201D to put something on it.")
+        } else {
+            sb.append("Your calendar — $title: ${evs.length()} event")
+            if (evs.length() != 1) sb.append("s")
+            sb.append(". Say \u201Cdelete calendar event N\u201D to remove one.")
+            for (i in 0 until evs.length()) {
+                val e = evs.optJSONObject(i) ?: continue
+                sb.append("\n${e.optInt("n", i + 1)}. ${e.optString("title")} — ${e.optString("when")}")
+            }
         }
-        NovaChat.appendMessage("note", text, JSONObject().put("calendarCard", payload))
+        NovaChat.appendMessage("note", sb.toString())
     }
 
-    /** A day-cell tap on the card: that day's agenda card. */
+    /** Open that day's agenda as a plain-text note. */
     fun showDay(dayStartMs: Long) {
         postCard("agenda", dayStartMs)
     }

@@ -62,7 +62,7 @@ import kotlin.math.ceil
  *
  * The model is NovaSteps (unchanged); the ask / secure-tab
  * cards that used to live beside this renderer now live in
- * NovaCards — they are not steps presentation.
+ * the chat — they are not steps presentation.
  *
  * vc223 §CODEX-STEPS (owner's settled Codex form, verdicts
  * 2026-12-03 00:40–03:52 EST): the RAIL half of this file

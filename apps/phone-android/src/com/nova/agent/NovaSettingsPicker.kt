@@ -1166,8 +1166,8 @@ object NovaSettingsPicker {
             val enabled = keyPresent && !restrictedFree
             val subParts = mutableListOf<String>()
             if (provider == "opencode") subParts.add(entry.name.let {
-                NovaOpenCodeConsole.entries(act).firstOrNull { model -> model.id == entry.id }?.let { model ->
-                    if (restrictedFree) "${model.detail} · unavailable in Nova" else model.detail
+                NovaOpenCodeConsole.detail(act, entry.id)?.let { modelDetail ->
+                    if (restrictedFree) "$modelDetail · unavailable in Nova" else modelDetail
                 } ?: "OpenCode Console model"
             }) else subParts.add("Google Gemini")
             val checked = pickedProvider == provider && pickedModel == entry.id

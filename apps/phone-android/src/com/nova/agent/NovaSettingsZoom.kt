@@ -160,22 +160,6 @@ object NovaSettingsZoom {
             redirectUri = REDIRECT_URI
         )
 
-    /** The chat-card spec (NovaConnectorCard): Road B's two
-     *  fields ride the generic card; [routeConnect] decides
-     *  the road from the submitted values. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Zoom",
-        subtitle = "Connect your Zoom account — meetings and recordings.",
-        steps = listOf("Sign in with Zoom, or use your own Zoom app", "Zoom names your account", "Connected"),
-        fields = listOf(
-            FieldSpec(key = "client_id", label = "Client ID", hint = "Your Zoom app's Client ID (only for your own app)", password = false),
-            FieldSpec(key = "client_secret", label = "Client Secret", hint = "Your Zoom app's Client Secret (only for your own app)", password = true)
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, values -> routeConnect(values) }
-    )
 
     // ================= the wrapper codec (pure) =================
 

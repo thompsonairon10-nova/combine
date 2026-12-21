@@ -25,9 +25,6 @@ import org.json.JSONObject
  *    role-dispatched sync send ([NovaBrains.sendSyncForRole],
  *    INV-070) — a whole reply is NEVER re-chunked and labelled
  *    streaming.
- *  - [[options:]] cards (INV-049): parsed out of assistant/note
- *    text at store time into a structured `options` array on the
- *    message; [chooseOption] is the tap — the tap IS the answer.
  *  - Natural-time reminders (INV-357/454): [NovaNaturalTime] is
  *    the full grammar; a timed reminder is written to BOTH the
  *    `reminders` list (Settings) and a `tracked` reminder item
@@ -193,6 +190,14 @@ object NovaChat {
         // thread), and each road halts at its next action
         // boundary and settles stopped.
         try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+        // STOP also withdraws every waiting approval ask — the
+        // parked worker is woken with the stopped-at-the-gate
+        // verdict and nothing is approved.
+        try {
+            if (NovaGate.withdrawAllForStop() > 0) {
+                appendMessage("note", "Stopped — the pending approval request was withdrawn; nothing was approved.")
+            }
+        } catch (e: Exception) { }
         // Owner STOP also stops this chat's running delegated sub-agent and
         // workflow runs (a run that outlived its turn is reached here too).
         try { NovaSubAgents.Registry.requestStopChat(NovaStore.store().optString("activeChatId", "")) } catch (e: Exception) { }
@@ -323,13 +328,7 @@ object NovaChat {
         // outgoing account's live wait — it dies here too.
         NovaSmartReply.resetForAccountSwitch()
         pendingReplyQuote = null
-        pendingReminderId = null
-        pendingReminderWhat = null
-        pendingReminderMsgId = null
-        pendingReminderSource = null
-        pendingReminderSourceRef = null
-        pendingReminderReply = null
-        pendingReminderSuggestion = null
+        clearPendingReminder()
         // Voice-note state is account state: a recording made
         // under the outgoing account must not be sendable into
         // the incoming account's thread. A live recording is
@@ -1447,55 +1446,24 @@ object NovaChat {
     }
 
 
-    // ---------- [[options:]] cards (INV-049) ----------
+    // ---------- legacy choice-markup cleanup ----------
 
-    private val optionsRe = Regex("""\[\[options:\s*(.+?)\]\]""", RegexOption.DOT_MATCHES_ALL)
+    /** Older stored messages may still carry the retired inline
+     *  choice markup; it is stripped at the display read so it
+     *  never prints as raw text. Nothing is parsed into actions. */
+    private val legacyChoiceRe = Regex("""\[\[\s*options\s*:.*?\]\]""", RegexOption.DOT_MATCHES_ALL)
 
-    /**
-     * Split a trailing/inline [[options: A | B | …]] block out of
-     * [text]. Returns the display text (block removed) and the
-     * option labels; fewer than two real options is not a card
-     * and the text is returned untouched.
-     */
-    fun splitOptions(text: String): Pair<String, List<String>> {
-        // vc216 §STEPS-INFORMATION (§3.3.1): scan ALL matches;
-        // split on the first match yielding >= 2 options. A
-        // match yielding < 2 (malformed, single-option, or
-        // split by an early ]]) is left as text but NEVER
-        // vetoes a later well-formed block.
-        for (m in optionsRe.findAll(text)) {
-            val opts = m.groupValues[1].split('|').map { it.trim() }.filter { it.isNotEmpty() }
-            if (opts.size < 2) continue
-            val clean = (text.substring(0, m.range.first) + text.substring(m.range.last + 1))
-                .replace(Regex("""\n{3,}"""), "\n\n").trim()
-            return clean to opts
-        }
-        return text to emptyList()
-    }
-
-    /** vc216 §STEPS-INFORMATION (§3.3.2): the kinds that
-     *  render as her words in the thread — the split door
-     *  applies to every one of them. */
+    /** The kinds that render as her words in the thread. */
     fun isHerWordsKind(kind: String): Boolean =
         kind == "nova" || kind == "note" || kind == "sister"
 
-    /**
-     * vc216 §STEPS-INFORMATION (§3.3.3): THE RENDER GATE —
-     * a pure seam over [splitOptions]: given a stored
-     * record's text, returns the body with any options block
-     * stripped (first) and the labels it carried (second).
-     * Applied at the render read, so a record that reached
-     * the store unsplit — older builds, imports, edits, a
-     * future road — renders clean with working chips: the
-     * markup never prints, as a property of the render.
-     */
-    fun displayTextFor(storedText: String): Pair<String, List<String>> {
+    /** The clean display text for a stored message: thought tags
+     *  and any retired inline choice markup are removed. */
+    fun displayTextFor(storedText: String): String {
         val cleanedText = NovaCodeDisplayPolicy.stripThoughtTags(storedText)
-        val labels0 = splitOptions(cleanedText).second
-        if (!cleanedText.contains("[[options:")) return cleanedText to labels0
-        val body0 = optionsRe.replace(cleanedText, "")
+        if (!cleanedText.contains("[[options:")) return cleanedText
+        return legacyChoiceRe.replace(cleanedText, "")
             .replace(Regex("""\n{3,}"""), "\n\n").trim()
-        return body0 to labels0
     }
 
     // ---------- her emoji reactions (F-AB, 2026-11-16) ----------
@@ -1536,32 +1504,14 @@ object NovaChat {
     const val REACTION_PROMPT: String =
         "\n\nEmoji reactions: when one genuinely fits, you MAY react to the user's latest message the way a person taps a reaction — by beginning your reply with [[react:<emoji>]] (for example [[react:❤️]]), followed by your reply text. The directive is never shown to the user; it becomes a small reaction badge on HIS message. At most one per reply, only when one fits — most replies carry none. The moments that fit are the ones a friend would tap back on: a joke, a win, a plan coming together, good news — and a hard moment gets a caring one, never a celebration. In your own messages, use emoji the same way: naturally and sparingly, a playful nod to the thing mentioned (a rocket when something launches, a coffee on a slow morning), at most one in a message and most messages carry none — never decoration spam, and never inside code, diffs, records or error reports; those stay plain. Never mention the directive, never use it mid-reply, and never react with words instead. This directive is the ONLY reaction form: never react through a tool call — the workshop contract's nova.react_to_user_message call form is superseded by this line (vc59, 2026-11-16) — and never describe a reaction in prose instead of giving it. A reaction is a badge on his message, never a message of its own: never send an emoji as a standalone message — if a reaction is all you have to say, the badge alone is the reply."
 
-    /**
-     * BUILD 67 — the suggestion-card teaching (the restore;
-     * charter DEFECT-suggestion-cards-not-showing). The
-     * [[options:]] machinery (splitOptions → the append door
-     * → the card render → chooseOption) stands whole in this
-     * build, but NOTHING in the assembled prompt taught the
-     * form — grep across the shipped prompt sources (the
-     * contract, phone-core, NovaContext, the runTurn appends)
-     * finds no occurrence, so her free-form suggestions
-     * arrived as plain prose and no card was ever raised;
-     * the only [[options:]] producers left were canned code
-     * strings. This block re-teaches the form, appended
-     * beside REACTION_PROMPT in both assemblies (the cloud
-     * runTurn system and the local brain's localSystem), in
-     * the same directive family: his tap is the order.
-     */
-    const val OPTIONS_PROMPT: String =
-        "\n\nSuggestion cards: when you offer him a choice, a next step, or a yes/no on something you propose, end your reply with a suggestion card — [[options: First choice | Second choice]] — in your own plain words, two to four short choices, the one you recommend first. The card is never shown as text; it becomes big tappable buttons under your reply, and his tap IS his answer — it comes back to you as his next message, so never ask him to type the choice instead. One card per reply, at the very end, only when you are genuinely offering him the pick — never for a plain answer, never mid-reply, and never mention the markup itself."
-
     /** Every reply carries one useful next move and, when a
      *  decision has consequences, a concise look at what
      *  follows — immediate result, next effect, and material
      *  downside or uncertainty. Suggestions never authorize
-     *  the action they describe. */
+     *  the action they describe. Choices are offered in plain
+     *  words and the owner answers in the chat. */
     const val SUGGESTION_OUTCOMES_PROMPT: String =
-        "\n\nSuggestions and looking ahead: End every user-facing reply with one brief, relevant suggestion for a useful next action, check, or follow-up. Keep it natural and specific; on a simple answer, make it a light optional follow-up rather than inventing work. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. Use an options card only when the owner truly has a choice, under the separate card rule; place the recommendation and outcome note immediately before that card."
+        "\n\nSuggestions and looking ahead: End every user-facing reply with one brief, relevant suggestion for a useful next action, check, or follow-up. Keep it natural and specific; on a simple answer, make it a light optional follow-up rather than inventing work. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. When the owner truly has a choice, offer the options in plain words in your reply — the owner answers by typing in the chat."
 
     /** A parsed reply: the display text plus the reaction she chose, if any. */
     data class ReactionParse(val text: String, val emoji: String?)
@@ -1774,16 +1724,9 @@ object NovaChat {
                 .put("dels", diff.dels)
         )
         if (!msg.has("editedAt")) msg.put("editedAt", now)
-        // vc216 §STEPS-INFORMATION (§3.3.2): the edit door's
-        // write routes its text through the same split as
-        // every road — no stored text carries unsplit markup.
-        if (isHerWordsKind(msg.optString("kind", ""))) {
-            val (splitText, splitOpts) = splitOptions(newText)
-            msg.put("text", splitText)
-            if (splitOpts.isNotEmpty()) msg.put("options", JSONArray(splitOpts)) else msg.remove("options")
-        } else {
-            msg.put("text", newText)
-        }
+        msg.put("text", newText)
+        msg.remove("options")
+        msg.remove("card")
         // Scrollfix lane: an in-place edit is a non-append
         // mutation — the history cache re-extracts next turn.
         bumpHistoryEpoch()
@@ -2037,10 +1980,9 @@ object NovaChat {
         return q
     }
 
-    /** The untimed reminder waiting on an option-card time pick. */
+    /** The untimed reminder waiting on a plain-chat time reply. */
     @Volatile private var pendingReminderId: String? = null
     @Volatile private var pendingReminderWhat: String? = null
-    @Volatile private var pendingReminderMsgId: String? = null
 
     // vc83 items 3+5: the pending-source seam — when an
     // untimed reminder was saved FROM something (a
@@ -2052,84 +1994,42 @@ object NovaChat {
     @Volatile private var pendingReminderReply: String? = null
     @Volatile private var pendingReminderSuggestion: String? = null
 
-    /**
-     * An option card was tapped: the tap IS the answer. The pick
-     * is recorded on the message, a step is produced, and the
-     * option text re-enters chat as the user's answer — except
-     * the untimed-reminder time pick, which completes that
-     * reminder instead of starting a new conversation turn.
-     */
-    fun chooseOption(messageId: String, option: String) {
-        val msgs = messages()
-        var target: JSONObject? = null
-        for (i in 0 until msgs.length()) {
-            val m = msgs.optJSONObject(i) ?: continue
-            if (m.optString("id") == messageId) {
-                target = m
-                break
-            }
-        }
-        if (target == null) return
-        if (target.has("chosenOption")) {
-            appendMessage("note", "You already picked “${target.optString("chosenOption")}” on that card.")
-            return
-        }
-        target.put("chosenOption", option)
-        NovaStore.saveNow()
-        val step = NovaSteps.emit("option", "generic", "Picked an option", option, tell = "I'm noting your pick — “$option” — and I'll run with that choice.", doing = "Noting your pick")
-        step.done()
-        // vc90 Change 4: the app-flow cards' special case
-        // (INV-493) stood here — REMOVED with NovaAppFlow
-        // entire; no card of that kind can be created in
-        // this build, and a stale one falls through to the
-        // ordinary option path below.
-        val snap = idleStepSnapshot()
-        appendMessage("note", "You picked: $option", snap?.let { JSONObject().put("steps", it) })
-        // Untimed-reminder time pick completes the saved reminder.
-        if (pendingReminderMsgId == messageId && pendingReminderId != null) {
-            val id = pendingReminderId!!
-            val what = pendingReminderWhat ?: option
-            // vc83: the pending-source seam flows into the
-            // timed record (and is consumed either way).
-            val seamSource = pendingReminderSource
-            val seamRef = pendingReminderSourceRef
-            val seamReply = pendingReminderReply
-            val seamSuggestion = pendingReminderSuggestion
-            pendingReminderId = null
-            pendingReminderWhat = null
-            pendingReminderMsgId = null
-            pendingReminderSource = null
-            pendingReminderSourceRef = null
-            pendingReminderReply = null
-            pendingReminderSuggestion = null
-            if (option.equals("Just save it", ignoreCase = true)) {
-                appendMessage("note", "Saved without a timed ping: $what")
-                return
-            }
-            val parsed = NovaNaturalTime.parse(option)
-            if (parsed != null) {
-                activateReminder(id, what, parsed.fireAt, parsed.recurrence, seamSource, seamRef, seamReply, seamSuggestion)
-                return
-            }
-            appendMessage("note", "I could not read “$option” as a time, so that reminder is still saved without a ping. Say “remind me …” with a time and I will set it properly.")
-            return
-        }
-        onTranscriptChanged?.invoke()
-        sendUser(option)
+    private fun clearPendingReminder() {
+        pendingReminderId = null
+        pendingReminderWhat = null
+        pendingReminderSource = null
+        pendingReminderSourceRef = null
+        pendingReminderReply = null
+        pendingReminderSuggestion = null
     }
 
-    /** Persist dismissal on the chat message so recreation cannot
-     * restore its action surface as an inline transcript card. */
-    fun dismissDecisionAction(messageId: String): Boolean {
-        if (messageId.isBlank()) return false
-        val msgs = messages()
-        val target = (0 until msgs.length())
-            .mapNotNull { msgs.optJSONObject(it) }
-            .firstOrNull { it.optString("id") == messageId } ?: return false
-        if (!target.optBoolean("decisionActionDismissed")) {
-            target.put("decisionActionDismissed", true)
-            NovaStore.saveNow()
+    /**
+     * Plain-chat reply to an untimed reminder's question: a time
+     * ("in 1 hour", "tonight at 8pm", ...) sets the saved
+     * reminder's alarm, and "just save it" keeps it untimed.
+     * Anything else returns false and takes the ordinary route.
+     */
+    private fun handlePendingReminderReply(text: String): Boolean {
+        val id = pendingReminderId ?: return false
+        val low = text.trim().lowercase().trimEnd('.', '!')
+        if (low.startsWith("remind me") || low.startsWith("set a reminder") || low.startsWith("reminder:")) return false
+        val what = pendingReminderWhat ?: return false
+        if (low == "just save it" || low == "save it" || low == "no" || low == "no thanks") {
+            clearPendingReminder()
+            appendMessage("note", "Saved without a timed ping: $what")
+            return true
         }
+        val parsed = NovaNaturalTime.parse(text) ?: return false
+        if (parsed.fireAt <= System.currentTimeMillis()) {
+            appendMessage("note", "That time (“${NovaNaturalTime.formatFireTime(parsed.fireAt)}”) is already past, so the reminder stays saved without a ping. Give me a future time and I will set it for real.")
+            return true
+        }
+        val seamSource = pendingReminderSource
+        val seamRef = pendingReminderSourceRef
+        val seamReply = pendingReminderReply
+        val seamSuggestion = pendingReminderSuggestion
+        clearPendingReminder()
+        activateReminder(id, what, parsed.fireAt, parsed.recurrence, seamSource, seamRef, seamReply, seamSuggestion)
         return true
     }
 
@@ -3997,37 +3897,13 @@ object NovaChat {
         if (kind == "nova" && (extra == null || !extra.has("review"))) {
             backstageReviewRecord(text)
         }
-        val funnelled = text
-        // [[options:]] (INV-049): the card markup never reaches
-        // the thread as raw text — it is stored as structured
-        // options on the message and rendered as tap cards.
-        val (finalText, cardOptions) = if (isHerWordsKind(kind)) {
-            splitOptions(funnelled)
-        } else {
-            funnelled to emptyList()
-        }
+        val finalText = text
         val msg = JSONObject()
             .put("id", novaNewId())
             .put("kind", kind)
             .put("text", finalText)
             .put("ts", System.currentTimeMillis())
-        if (cardOptions.isNotEmpty()) {
-            msg.put("options", JSONArray(cardOptions))
-            if (!msg.has("card")) {
-                NovaCardRegistry.decisionRider(finalText, cardOptions)?.let { msg.put("card", it) }
-            }
-        }
         if (extra != null) {
-            // The rider keys ride THIS one merge, verbatim:
-            // every card rider — calendarCard, jobCard and
-            // vc129's bookCard (the Book's
-            // reference rider, {card, customerId}, rendered
-            // live from the store by NovaBookCard) — is stored
-            // on the message exactly as its door posted it.
-            // There is no per-key allowlist here to extend, so
-            // bookCard needs no new plumbing; it is named here
-            // so the merge is never later "helpfully" filtered
-            // into dropping it.
             val keys = extra.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
@@ -4068,8 +3944,8 @@ object NovaChat {
      * and persists through the same store discipline
      * [appendMessage] uses; every rider on the message dies with
      * it, but a file the delivery hook published to his storage
-     * is NEVER deleted — the receipt stays true, only the card
-     * in the thread is gone. Refusals (false, nothing touched):
+     * is NEVER deleted — the receipt stays true, only the
+     * message in the thread is gone. Refusals (false, nothing touched):
      * a turn is busy, the id names no stored message, or the
      * message is the live reveal target (deleting the text the
      * reveal is typing from would strand the reveal).
@@ -4127,27 +4003,15 @@ object NovaChat {
     // ---------- local routing (tab truth) ----------
 
     private fun localRoute(text: String): Boolean {
+        // A plain-chat reply to the untimed-reminder question lands
+        // before the doors so a time answer is not misread as a task.
+        if (doorMachineSend.get() != true && handlePendingReminderReply(text)) return true
+        // A typed Yes / Always / No / Never answers the oldest
+        // waiting approval ask in plain chat.
+        if (doorMachineSend.get() != true && NovaGate.answerFromWords(text)) return true
         // The chat doors (EGM, link, phone commands, status,
         // intake, memory recall…) run before the furniture routes.
         if (NovaChatDoors.tryHandle(text, doorMachineSend.get() == true)) return true
-        // vc87 piece 12: job cards — a create-shaped ask she can fully
-        // parse becomes a pre-filled card, not an instant arm. The
-        // words bypass (a draft closed with "Change in words") skips
-        // the card door once and lets the cron door take the ask.
-        try {
-            val cctx = appCtx
-            if (cctx != null) {
-                val cid = activeChat().optString("id", "")
-                if (!NovaJobCards.consumeWordsBypass(cid)) {
-                    val rider = NovaJobCardDoor.tryHandle(cctx, cid, text)
-                    if (rider != null) {
-                        appendMessage("note", rider.optString("lead"),
-                            JSONObject().put("jobCard", rider.getJSONObject("card")))
-                        return true
-                    }
-                }
-            }
-        } catch (e: Exception) { }
         // vc76 (SCHEDULER build): scheduled-task & hook requests
         // in plain words ("every morning at 7, check my email…",
         // "what jobs do you have", "if a job fails, tell me").
@@ -4293,9 +4157,9 @@ object NovaChat {
         val what = NovaNaturalTime.extractWhat(t).ifEmpty { t.trim() }
         if (parsed == null) {
             // Honest failure shape (shipped behaviour): the
-            // reminder is SAVED untimed and a time is offered on
-            // an options card — never a silent drop, never a
-            // guessed time.
+            // reminder is SAVED untimed and a time is asked in
+            // plain chat — never a silent drop, never a guessed
+            // time.
             // vc88 Change 26 (steps census): the step emits
             // BEFORE the save it narrates, like every other
             // action site — never after its own work.
@@ -4310,14 +4174,13 @@ object NovaChat {
             NovaStore.saveNow()
             step.done("Saved — no time read")
             val snap = idleStepSnapshot()
-            val msg = appendMessage(
+            appendMessage(
                 "note",
-                "I could not read a time in that, so I saved the reminder without a ping: “$what”. Want me to also ping you at a set time, even if Nova is closed?[[options: In 1 hour | Tonight at 8pm | Tomorrow at 9am | Just save it]]",
+                "I could not read a time in that, so I saved the reminder without a ping: “$what”. Want me to also ping you at a set time, even if Nova is closed? Reply with a time — like “in 1 hour”, “tonight at 8pm”, or “tomorrow at 9am” — or say “just save it”.",
                 snap?.let { JSONObject().put("steps", it) }
             )
             pendingReminderId = id
             pendingReminderWhat = what
-            pendingReminderMsgId = msg.optString("id")
             NovaJournal.logAction("Reminder saved untimed from chat (no parseable time)", "done")
             return true
         }
@@ -4428,8 +4291,8 @@ object NovaChat {
      * untimed shape with the source fields written to the
      * one record and the pending-source seam armed, so the time
      * pick (or "Just save it") completes it with its source
-     * intact. The options card is the same one remindRoute
-     * offers. Called by the chat doors.
+     * intact. The plain-chat question is the same one
+     * remindRoute offers. Called by the chat doors.
      */
     fun saveUntimedSourcedReminder(
         what: String, source: String, sourceRef: String?,
@@ -4453,14 +4316,13 @@ object NovaChat {
         NovaStore.saveNow()
         step.done("Saved — pick a time")
         val snap = idleStepSnapshot()
-        val msg = appendMessage(
+        appendMessage(
             "note",
-            "Saved the reminder without a ping: “$what”. Want me to also ping you at a set time, even if Nova is closed?[[options: In 1 hour | Tonight at 8pm | Tomorrow at 9am | Just save it]]",
+            "Saved the reminder without a ping: “$what”. Want me to also ping you at a set time, even if Nova is closed? Reply with a time — like “in 1 hour”, “tonight at 8pm”, or “tomorrow at 9am” — or say “just save it”.",
             snap?.let { JSONObject().put("steps", it) }
         )
         pendingReminderId = id
         pendingReminderWhat = what
-        pendingReminderMsgId = msg.optString("id")
         pendingReminderSource = source
         pendingReminderSourceRef = sourceRef
         pendingReminderReply = suggestedReply
@@ -4581,34 +4443,6 @@ object NovaChat {
             o.put("confirmedTs", System.currentTimeMillis())
             NovaStore.saveNow()
             NovaJournal.logAction("Reminder confirmed from the schedule card ($id)", "done")
-            return true
-        }
-        return false
-    }
-
-    /** Dismiss a secure-entry card (the registry card's
-     *  Dismiss tap): the dismissal lands ON the host
-     *  message's card payload — dismissed + dismissedTs,
-     *  persisted — so the renderer stands the card down for
-     *  good and a re-render never resurrects it. The message
-     *  and its payload stay in the record (nothing is taken
-     *  out); only the live entry face closes. False when no
-     *  such secure card stands in the active thread. No
-     *  entered value is read, carried, or logged here. */
-    fun dismissSecureCard(messageId: String): Boolean {
-        if (messageId.isEmpty()) return false
-        val msgs = messages()
-        for (i in 0 until msgs.length()) {
-            val m = msgs.optJSONObject(i) ?: continue
-            if (m.optString("id") != messageId) continue
-            val card = m.optJSONObject("card") ?: return false
-            if (card.optString("kind") != "secure") return false
-            val payload = card.optJSONObject("payload")
-                ?: JSONObject().also { card.put("payload", it) }
-            payload.put("dismissed", true)
-            payload.put("dismissedTs", System.currentTimeMillis())
-            NovaStore.saveNow()
-            NovaJournal.logAction("Secure entry card dismissed by the owner; nothing was saved", "done")
             return true
         }
         return false
@@ -5028,6 +4862,11 @@ object NovaChat {
             // including the idle return, so a bare-thread batch
             // running under an idle chat is stopped too.
             try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+            try {
+                if (NovaGate.withdrawAllForStop() > 0) {
+                    appendMessage("note", "Stopped — the pending approval request was withdrawn; nothing was approved.")
+                }
+            } catch (e: Exception) { }
             val stopChatId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
             // nova-concurrent lane: the halt fans out over the
             // chat's whole RUNNING SET — with jobs running in
@@ -6783,7 +6622,7 @@ object NovaChat {
                 ""
             }
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
-            val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
+            val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
@@ -8176,12 +8015,11 @@ object NovaChat {
         }
     }
 
-    /** Card markup ([[options:]]) or a composed attachment
-     *  suffix ([Attachment: …]): structure the render path
-     *  parses after the funnel — a prose rewrite must not
-     *  touch it. */
+    /** A composed attachment suffix ([Attachment: …]): structure
+     *  the render path parses after the funnel — a prose rewrite
+     *  must not touch it. */
     private fun reviewMarkupCarrying(text: String): Boolean =
-        text.contains("[[options:") || text.contains("[Attachment:")
+        text.contains("[Attachment:")
 
     /**
      * vc115: the settle seam's review pass over a brain-answer
@@ -8194,7 +8032,7 @@ object NovaChat {
      * Unflagged: (text, null) — no call, no journal entry, no
      * record; byte-identical to before. Flagged: exactly ONE
      * rewrite attempt when the answer may be rewritten (it did
-     * not stream live; it carries no card/attachment markup);
+     * not stream live; it carries no attachment markup);
      * the rewrite ships even if it still flags — never a
      * second pass. A failed or blank rewrite ships the
      * original, unannotated. Streamed and markup answers are
@@ -8283,7 +8121,7 @@ object NovaChat {
         if (reviewMarkupCarrying(text)) {
             journalReview(
                 "Turn answer flagged by the automatic check: " + findings.joinToString("; ") +
-                    ". It carries card/attachment markup, so it was recorded, not rewritten. [text " +
+                    ". It carries attachment markup, so it was recorded, not rewritten. [text " +
                     textDigest(text) + "]"
             )
             return text to record("recorded-markup", findings)
@@ -8397,13 +8235,13 @@ object NovaChat {
                     (deliverReport?.let { NovaDeliver.claimGuard(text, it.receipts) } ?: emptyList()) +
                     // APP-BUILD lane (2026-11-23): the no-code
                     // rule, scoped to app deliveries — when this
-                    // turn's delivery carries an install card,
-                    // code text in her answer is a finding in
-                    // the same funnel (his correction: on a
-                    // build, code lives in the project files
-                    // and enters the chat only when he asks).
+                    // turn's delivery carries an APK, code text
+                    // in her answer is a finding in the same
+                    // funnel (his correction: on a build, code
+                    // lives in the project files and enters the
+                    // chat only when he asks).
                     (deliverReport?.let { report ->
-                        if (report.outcomes.any { it.installCard != null }) {
+                        if (report.outcomes.any { it.candidateName.lowercase().endsWith(".apk") }) {
                             NovaAppBuild.chatCodeFindings(text)
                         } else {
                             emptyList()
@@ -8577,15 +8415,12 @@ object NovaChat {
             extra.put("attachment", rec)
             ctx.pendingAttachRecord = null
         }
-        // vc216 §STEPS-INFORMATION (§2.4): this turn's results
-        // set rides the reply as its linksCard — produced
-        // mechanically from the branches' stash, never
-        // model-authored; empty on a talk turn.
-        try {
-            NovaStepPayload.consumeResults()?.let { items ->
-                if (items.isNotEmpty()) extra.put("linksCard", NovaStepPayload.linksCardJson(items))
-            }
-        } catch (e: Exception) { }
+        // This turn's result links are posted as a plain note
+        // after the reply — produced mechanically from the
+        // branches' stash, never model-authored; empty on a talk turn.
+        val resultsNotice: String? = try {
+            NovaStepPayload.consumeResults()?.takeIf { it.isNotEmpty() }?.let { NovaStepPayload.linksText(it) }
+        } catch (e: Exception) { null }
         // CHAT RENDER (2026-11-22): this turn's live diffs
         // ride THIS message as its liveDiffs record — the
         // streamed diff IS the record, so the settle consumes
@@ -8609,19 +8444,15 @@ object NovaChat {
             revealMessageId = settledMsg.optString("id")
             revealText = settledMsg.optString("text")
         }
-        // Defect-fix lane (defect 1; IMPL-1 §C move 2): her
-        // answer has landed — now the code-authored delivery
-        // notes follow it, carrying the deliver receipt + the
-        // install / HTML-preview card riders.
+        if (!resultsNotice.isNullOrEmpty()) {
+            try { appendMessage("note", resultsNotice, chatId = ctx.chatId) } catch (e: Exception) { }
+        }
+        // Her answer has landed — now the code-authored delivery
+        // notes follow it, carrying the deliver receipt.
         deliverReport?.let { report ->
             for (o in report.outcomes) {
                 try {
                     val extra2 = JSONObject().put("deliver", NovaDeliver.receiptJson(o.receipt))
-                    if (o.installCard != null) extra2.put("installCard", o.installCard)
-                    if (o.htmlCard != null) {
-                        extra2.put("htmlCard", NovaDeliver.htmlCardJson(
-                            o.candidateName, o.receipt, settledMsg.optString("id")))
-                    }
                     appendMessage("note", o.noteText, extra2, chatId = ctx.chatId)
                 } catch (e: Exception) { }
             }
@@ -12924,22 +12755,10 @@ object NovaChat {
         // belong to the result drain. Phone-job steps (which
         // set remoteActive but never remoteTouched) still ride
         // their notes exactly as before.
-        // vc217 §CLONE-TELL: a note may also carry a linksCard
-        // (the §STEPS-INFORMATION rider, composed mechanically
-        // through the payload door — the clone road's repo
-        // card). The parameter defaults to none: every
-        // standing caller appends exactly as before.
         val snap = if (!busy && !NovaSteps.remoteTouched) NovaSteps.takeLiveSnapshot() else null
-        val card = if (!linksItems.isNullOrEmpty()) {
-            try { NovaStepPayload.linksCardJson(linksItems) } catch (e: Exception) { null }
-        } else null
-        if (snap != null || card != null) {
-            val extra = JSONObject()
-            if (snap != null) extra.put("steps", snap)
-            if (card != null) extra.put("linksCard", card)
-            appendMessage("note", text, extra)
-        } else {
-            appendMessage("note", text)
+        if (snap != null) appendMessage("note", text, JSONObject().put("steps", snap)) else appendMessage("note", text)
+        if (!linksItems.isNullOrEmpty()) {
+            try { appendMessage("note", NovaStepPayload.linksText(linksItems)) } catch (e: Exception) { }
         }
     }
 }

@@ -152,24 +152,6 @@ object NovaImport {
                 continue
             }
             val copy = JSONObject(c.toString())
-            // vc216 §STEPS-INFORMATION (§3.3.2): the restore
-            // road routes every her-words message's stored
-            // text through splitOptions before the put — an
-            // imported thread re-enters split, never raw.
-            try {
-                val msgs = copy.optJSONArray("messages")
-                if (msgs != null) {
-                    for (j in 0 until msgs.length()) {
-                        val m = msgs.optJSONObject(j) ?: continue
-                        if (!NovaChat.isHerWordsKind(m.optString("kind", ""))) continue
-                        val (splitText, splitOpts) = NovaChat.splitOptions(m.optString("text", ""))
-                        m.put("text", splitText)
-                        if (splitOpts.isNotEmpty() && !m.has("options")) {
-                            m.put("options", JSONArray(splitOpts))
-                        }
-                    }
-                }
-            } catch (e: Exception) { }
             current.put(copy)
             ids.add(id)
             added++

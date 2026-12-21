@@ -650,7 +650,7 @@ object NovaToolGithub {
         return parseObject(resp.body)
     }
 
-    /** vc217 §CLONE-TELL: the linksCard item for a repo
+    /** vc217 §CLONE-TELL: the Found link item for a repo
      *  record — the "repo" op's results stash, composed
      *  for the clone road. Null when the record names no
      *  repo URL. Pure over the API object. */

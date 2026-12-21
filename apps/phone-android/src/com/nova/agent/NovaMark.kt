@@ -165,7 +165,7 @@ object NovaMark {
      * matching [blockPredicate] ELIDED — the render-layer
      * seam of TRACK-1 §3.1/§3.2: messageView renders the
      * bubble from this string and renders each elided block
-     * as its own view (htmlCard / codeBlockView) below it.
+     * as its own view (the preview action / codeBlockView) below it.
      * Non-block segments are never elided, whatever the
      * predicate says. The stored text is untouched; only the
      * rendered string changes. Surrounding newlines that

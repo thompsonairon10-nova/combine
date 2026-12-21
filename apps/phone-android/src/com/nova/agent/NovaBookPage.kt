@@ -19,8 +19,8 @@ import org.json.JSONObject
  * The page holds NO state beyond the search query string
  * and the overview/pipeline toggle. It shapes NO display
  * line of its own: every line it renders comes from
- * NovaBookCardLines (the one shaping seam the chat cards
- * also consume, so the tab and a card in the thread can
+ * NovaBookLines (the one shaping seam the chat notes
+ * also consume, so the tab and a note in the thread can
  * never disagree) or from NovaBook's data seams
  * (profile / pipelineStripData / pipelineColumnsData /
  * suggestions / search), with amounts formatted only
@@ -110,7 +110,7 @@ object NovaBookPage {
             NovaScreens.mutedText(act, overviewBody, "Nothing due — the book is empty.")
             NovaScreens.bodyText(
                 act, overviewBody,
-                "All set — the book is ready and empty. When the first customer comes, add them with the button below — the form is right here in the tab — or tell Nova in chat and she'll start the card there."
+                "All set — the book is ready and empty. When the first customer comes, add them with the button below — the form is right here in the tab — or tell Nova in chat and she'll start the add flow there."
             )
             // vc138 (FORM-IN-TAB ruling, 2026-11-21): the
             // skeleton book carries the same in-tab add
@@ -133,8 +133,8 @@ object NovaBookPage {
         standingDraftRow(act, overviewBody)
 
         // Unknown-sender suggestions wait on his word; the
-        // row doors into chat, where the suggestion card
-        // waits (design §4.3).
+        // row doors into chat, where the suggestion note
+        // waits.
         val suggestionCount = try { NovaBook.suggestions().length() } catch (e: Exception) { 0 }
         if (suggestionCount > 0) {
             NovaScreens.row(
@@ -159,9 +159,9 @@ object NovaBookPage {
             act, overviewBody,
             if (bookChatOn) "Book in chat — On" else "Book in chat — Off",
             if (bookChatOn) {
-                "The Book may post new-sender cards and due-task reminders in chat. Tap to turn off."
+                "The Book may post new-sender notes and due-task reminders in chat. Tap to turn off."
             } else {
-                "The Book stays out of chat until you ask it. Tap to let it post new-sender cards and due-task reminders."
+                "The Book stays out of chat until you ask it. Tap to let it post new-sender notes and due-task reminders."
             },
             1
         ) {
@@ -176,7 +176,7 @@ object NovaBookPage {
 
         NovaScreens.section(act, overviewBody, "Due today")
         val dueLines = try {
-            NovaBookCardLines.dueLines(System.currentTimeMillis())
+            NovaBookLines.dueLines(System.currentTimeMillis())
         } catch (e: Exception) {
             emptyList<String>()
         }
@@ -251,7 +251,7 @@ object NovaBookPage {
     }
 
     /** The searchable customer list: one card per record,
-     *  its lines wholly from NovaBookCardLines.customerLines;
+     *  its lines wholly from NovaBookLines.customerLines;
      *  a tap opens the record screen. */
     private fun renderCustomerList(act: NovaMainActivity, listBox: LinearLayout) {
         listBox.removeAllViews()
@@ -266,7 +266,7 @@ object NovaBookPage {
         for (customer in results) {
             val customerId = customer.optString("id", "")
             val lines = try {
-                NovaBookCardLines.customerLines(customer)
+                NovaBookLines.customerLines(customer)
             } catch (e: Exception) {
                 emptyList<String>()
             }
@@ -298,7 +298,7 @@ object NovaBookPage {
 
     /** The pipeline columns: one column per stage (name +
      *  total at its head) with its deals as cards, from
-     *  NovaBook.pipelineColumnsData. NovaBookCardLines has
+     *  NovaBook.pipelineColumnsData. NovaBookLines has
      *  no deal-line seam, so a deal card renders from the
      *  column data's own fields — title, customer, and the
      *  amount through NovaBook.formatCents only. */
@@ -562,7 +562,7 @@ object NovaBookPage {
         // from the seam (full = true: the whole timeline,
         // no foot line).
         val lines = try {
-            NovaBookCardLines.recordLines(record, true)
+            NovaBookLines.recordLines(record, true)
         } catch (e: Exception) {
             emptyList<String>()
         }

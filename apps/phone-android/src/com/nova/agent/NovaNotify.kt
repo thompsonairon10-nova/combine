@@ -554,7 +554,7 @@ object NovaNotify {
      *  postTurnReply reads it (vc88: every posting path in
      *  this object honours it, not just postTurnReply). Public
      *  since vc88 Change 21: the pending-card wiring site
-     *  (NovaMainActivity's NovaPendingCards consumer) consults
+     *  (NovaMainActivity's NovaPendingRequests consumer) consults
      *  this same read for its shouldNotify gate. */
     fun notificationsOn(): Boolean = try {
         NovaStore.settings().optBoolean("notifications", true)
@@ -628,13 +628,13 @@ object NovaNotify {
      *  chat id (4300+hash) and never the presence/work ids:
      *  successive waiting cards REPLACE this one entry, and
      *  the registry emptying cancels exactly it. */
-    const val CARD_WAITING_ID = 4401
+    const val PENDING_REQUEST_ID = 4401
 
     /**
      * Post the "a card is waiting" shade entry (Change 21):
      * a card became pending while he is NOT in the app. The
-     * caller (NovaMainActivity's NovaPendingCards consumer)
-     * has already passed the gate — NovaPendingCards
+     * caller (NovaMainActivity's NovaPendingRequests consumer)
+     * has already passed the gate — NovaPendingRequests
      * .shouldNotify(count, markerFresh, notificationsOn) —
      * this poster only builds the entry, in postShade's
      * builder idiom, on the same nova_chat channel, with a
@@ -643,17 +643,17 @@ object NovaNotify {
      * card take it from there). No reply action: a card is
      * answered on its card, never from the shade.
      */
-    fun postCardWaiting(ctx: Context, label: String) {
+    fun postPendingRequest(ctx: Context, label: String) {
         val appCtx = ctx.applicationContext ?: ctx
         ensureChannel(appCtx)
         val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         if (nm == null) {
-            journal("post-failed", "No NotificationManager — the card-waiting notice could not be posted.")
+            journal("post-failed", "No NotificationManager — the pending-request notice could not be posted.")
             // BUILD 95: the unposted notice records its hit
             // on the notifications' own blocker.
             NovaBlockerLog.programHit(
-                "notification-not-posted", "notify · card waiting", "no NotificationManager",
-                "post the card-waiting notice", "the notification did not post"
+                "notification-not-posted", "notify · request waiting", "no NotificationManager",
+                "post the pending-request notice", "the notification did not post"
             )
             return
         }
@@ -661,8 +661,8 @@ object NovaNotify {
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         var contentFlags = PendingIntent.FLAG_UPDATE_CURRENT
         if (Build.VERSION.SDK_INT >= 23) contentFlags = contentFlags or PendingIntent.FLAG_IMMUTABLE
-        val contentPI = PendingIntent.getActivity(appCtx, CARD_WAITING_ID, open, contentFlags)
-        val body = "$label is waiting for your choice in the chat."
+        val contentPI = PendingIntent.getActivity(appCtx, PENDING_REQUEST_ID, open, contentFlags)
+        val body = "$label is waiting for your reply in the chat."
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(appCtx, CHANNEL_ID) else Notification.Builder(appCtx)
         b.setContentTitle("Nova is waiting on you")
             .setContentText(body)
@@ -672,24 +672,24 @@ object NovaNotify {
             .setAutoCancel(true)
             .setContentIntent(contentPI)
         try {
-            nm.notify(CARD_WAITING_ID, b.build())
-            journal("card-waiting", "Card-waiting notice posted (notification $CARD_WAITING_ID): $label.")
+            nm.notify(PENDING_REQUEST_ID, b.build())
+            journal("pending-request", "Pending-request notice posted (notification $PENDING_REQUEST_ID): $label.")
         } catch (e: Exception) {
             journal("post-failed", "Card-waiting post failed: ${e.message}")
             // BUILD 95: the failed post records its hit on
             // the notifications' own blocker.
             NovaBlockerLog.programHit(
-                "notification-not-posted", "notify · card waiting", e.message ?: e.javaClass.simpleName,
-                "post the card-waiting notice", "the notification did not post"
+                "notification-not-posted", "notify · request waiting", e.message ?: e.javaClass.simpleName,
+                "post the pending-request notice", "the notification did not post"
             )
         }
     }
 
     /** Take the card-waiting entry down (the registry emptied). */
-    fun cancelCardWaiting(ctx: Context) {
+    fun cancelPendingRequest(ctx: Context) {
         try {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            nm.cancel(CARD_WAITING_ID)
+            nm.cancel(PENDING_REQUEST_ID)
         } catch (e: Exception) {
         }
     }

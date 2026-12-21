@@ -42,7 +42,7 @@ object NovaSettingsLinkedIn {
     const val REDIRECT_URI = "com.nova.agent:/oauth2redirect"
 
     const val NOT_CONFIGURED_TEXT =
-        "LinkedIn sign-in needs your own LinkedIn app first: LinkedIn's road asks for an app registration's client ID and secret, and no secret can be built into the app. Create the app at linkedin.com/developers (sign-in with LinkedIn + Share on LinkedIn products), add the redirect URI com.nova.agent:/oauth2redirect to it, and paste its client ID and secret on the card above — they are kept only in Nova's vault on this phone."
+        "LinkedIn sign-in needs your own LinkedIn app first: LinkedIn's road asks for an app registration's client ID and secret, and no secret can be built into the app. Create the app at linkedin.com/developers (sign-in with LinkedIn + Share on LinkedIn products), add the redirect URI com.nova.agent:/oauth2redirect to it, and paste its client ID and secret on the app registration above — they are kept only in Nova's vault on this phone."
 
     const val DISCONNECT_NOTE =
         "Removed from this phone; to revoke at LinkedIn itself, visit your LinkedIn settings' permitted-services page."
@@ -107,13 +107,7 @@ object NovaSettingsLinkedIn {
         parseVerify = { code, body -> parseVerifyResponse(code, body) },
         notConfiguredText = NOT_CONFIGURED_TEXT,
         disconnectNote = DISCONNECT_NOTE,
-        intro = "One door: LinkedIn — HIS LinkedIn account, through LinkedIn's own API. Connect it and Nova reads his profile and posts to his feed in chat through her linkedin tool. LinkedIn's road needs his own app registration (the card above): its ID and secret stay in Nova's vault on this phone, the sign-in itself happens in his browser on LinkedIn's own page, and Connected is shown only after LinkedIn itself answers and names the account.",
-        cardSubtitle = "His LinkedIn — profile and posting to his feed",
-        cardSteps = listOf(
-            "Create a LinkedIn app and paste its ID + secret",
-            "Sign in to LinkedIn in your browser and approve",
-            "Nova verifies the account live"
-        ),
+        intro = "One door: LinkedIn — HIS LinkedIn account, through LinkedIn's own API. Connect it and Nova reads his profile and posts to his feed in chat through her linkedin tool. LinkedIn's road needs his own app registration (the app registration above): its ID and secret stay in Nova's vault on this phone, the sign-in itself happens in his browser on LinkedIn's own page, and Connected is shown only after LinkedIn itself answers and names the account.",
         refreshExtra = {
             val appKey = appRecord()?.second ?: ""
             if (appKey.isNotEmpty()) mapOf("client_secret" to appKey) else emptyMap()
@@ -161,36 +155,8 @@ object NovaSettingsLinkedIn {
         NovaJournal.logAction("LinkedIn app registration removed from this phone with the disconnect", "done")
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "LinkedIn",
-        subtitle = "His LinkedIn — profile and posting to his feed",
-        steps = listOf(
-            "Create a LinkedIn app and paste its ID + secret",
-            "Sign in to LinkedIn in your browser and approve",
-            "Nova verifies the account live"
-        ),
-        fields = listOf(
-            FieldSpec("client_id", "LinkedIn app client ID", password = false,
-                hint = "From your app at linkedin.com/developers. Add the redirect URI com.nova.agent:/oauth2redirect to the app first."),
-            FieldSpec("client_secret", "LinkedIn app client secret", password = true,
-                hint = "Kept only in Nova's vault on this phone; LinkedIn's exchange requires it. It is never built into the app and never leaves the phone except to LinkedIn's own token endpoint.")
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, fields ->
-            val id = fields["client_id"]?.trim() ?: ""
-            val appKey = fields["client_secret"]?.trim() ?: ""
-            if (id.isNotEmpty() && appKey.isNotEmpty()) saveAppRecord(id, appKey)
-            NovaOAuthDoorEngine.connect(SPEC, act) { ok, reason ->
-                if (ok) NovaConnectorCard.markConnected(verifiedIdentity())
-                else NovaConnectorCard.markFailed(reason)
-            }
-        }
-    )
-
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        // The app-registration card stands first: without it
+        // The app-registration rows stand first: without them
         // the door cannot launch, and the engine page below
         // says exactly that in the same words.
         NovaScreens.section(act, inner, "Your LinkedIn app")

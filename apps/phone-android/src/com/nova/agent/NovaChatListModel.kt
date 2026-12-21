@@ -45,7 +45,7 @@ package com.nova.agent
  */
 object NovaChatListModel {
 
-    enum class Kind { HELLO, MESSAGE, ASK, MANNER, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS }
+    enum class Kind { HELLO, MESSAGE, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
 
     data class Item(val kind: Kind, val id: Long, val version: Long)
 
@@ -59,14 +59,6 @@ object NovaChatListModel {
     data class Input(
         val chatId: String,
         val messages: List<MsgSnap>,
-        val askIds: List<String>,
-        val mannerIds: List<String>,
-        val sizeCardKey: String?,
-        /** Gate build (build 65): the pending device-proof
-         *  case's id + a version folding its summary, or null
-         *  when no case waits on the owner. */
-        val deviceProofKey: String? = null,
-        val deviceProofVersion: Long = 0L,
         val turnLive: Boolean,
         val thinkingVersion: Long,
         val streamVersion: Long,
@@ -79,7 +71,11 @@ object NovaChatListModel {
          *  standing positional constructions keep their shape. */
         val stepsVersion: Long = 0L,
         /** Diffs are visible only for a turn whose owner explicitly asked. */
-        val showDiffs: Boolean = false
+        val showDiffs: Boolean = false,
+        /** A reversible display-only fold of up to 50 oldest messages. */
+        val historySummaryCount: Int = 0,
+        val historySummary: String = "",
+        val historyExpanded: Boolean = false
     )
 
     sealed class Op {
@@ -94,15 +90,12 @@ object NovaChatListModel {
     private fun kindTag(kind: Kind): Long = when (kind) {
         Kind.HELLO -> 0x05L
         Kind.MESSAGE -> 0x01L
-        Kind.ASK -> 0x02L
-        Kind.MANNER -> 0x03L
-        Kind.SIZE -> 0x04L
-        Kind.DEVICEPROOF -> 0x0AL
         Kind.WORKING -> 0x06L
         Kind.THINKING -> 0x07L
         Kind.STREAM -> 0x08L
         Kind.DIFFS -> 0x09L
         Kind.STEPS -> 0x0BL
+        Kind.HISTORY -> 0x0CL
     }
 
     fun stableIdFor(kind: Kind, key: String): Long =
@@ -112,6 +105,11 @@ object NovaChatListModel {
 
     fun buildItems(input: Input): List<Item> {
         val out = ArrayList<Item>(input.messages.size + 8)
+        val historyCount = input.historySummaryCount.coerceIn(0, minOf(50, input.messages.size))
+        if (historyCount > 0) {
+            val historyVersion = historyCount.toLong() * 31 + input.historySummary.hashCode() * 31L + if (input.historyExpanded) 1L else 0L
+            out.add(Item(Kind.HISTORY, stableIdFor(Kind.HISTORY, input.chatId), historyVersion))
+        }
         // Appearance build (owner order 2026-11-24 13:56 EST):
         // an empty thread builds NO items — the HELLO greeting
         // line ("Hey, I'm Nova. Ask me anything…") that used to
@@ -122,16 +120,9 @@ object NovaChatListModel {
         // NovaMainActivity.refreshOpeningFace off this list
         // being empty). Kind.HELLO and its id tag stand in the
         // enum so the kind-tagged id space is unchanged.
-        for (m in input.messages) {
+        for ((index, m) in input.messages.withIndex()) {
+            if (!input.historyExpanded && index < historyCount) continue
             out.add(Item(Kind.MESSAGE, stableIdFor(Kind.MESSAGE, m.storedId), m.version))
-        }
-        for (id in input.askIds) out.add(Item(Kind.ASK, stableIdFor(Kind.ASK, id), 1L))
-        for (id in input.mannerIds) out.add(Item(Kind.MANNER, stableIdFor(Kind.MANNER, id), 1L))
-        if (input.sizeCardKey != null) {
-            out.add(Item(Kind.SIZE, stableIdFor(Kind.SIZE, input.sizeCardKey), input.sizeCardKey.hashCode().toLong()))
-        }
-        if (input.deviceProofKey != null) {
-            out.add(Item(Kind.DEVICEPROOF, stableIdFor(Kind.DEVICEPROOF, input.deviceProofKey), input.deviceProofVersion))
         }
         // vc214 amendment §STEPS: while the rail stands it IS
         // the working signal in the chat — the STEPS item

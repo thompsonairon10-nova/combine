@@ -445,7 +445,6 @@ object NovaStore {
         // — the inside engine's first session starts here;
         // empty until a stored cwd has been re-rooted.
         d.put("linuxTermCwd", "")
-        d.put("pendingAskKind", ""); d.put("pendingAskTitle", ""); d.put("pendingAskBody", ""); d.put("pendingAskMs", 0L)
         // vc206 (owner order 2026-11-30 06:27 EST): the direct
         // route's bookkeeping seeds (directArmed / directPaired
         // / directLastState) are REMOVED with the helper whole.

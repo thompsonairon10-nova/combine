@@ -8,7 +8,7 @@ import org.json.JSONObject
  * the payload a step's result fills its record with, the caps
  * that bound it, the secrets scrub every payload string passes,
  * the generic derivation (the engine net's pure seam), and the
- * per-turn results stash the linksCard rides.
+ * per-turn results stash the Found lines ride.
  *
  * THE DISCIPLINE. Every string that enters a step record
  * through this door is scrubbed with
@@ -364,18 +364,12 @@ object NovaStepPayload {
         return v?.toList()
     }
 
-    /** The linksCard rider JSON for a results set (≤5 items). */
-    fun linksCardJson(items: List<ResultItem>): JSONObject {
-        val arr = JSONArray()
+    /** Plain-text result lines for a results set (≤5 items). */
+    fun linksText(items: List<ResultItem>): String {
+        val lines = mutableListOf("Found:")
         for (it in items.take(5)) {
-            val o = JSONObject()
-                .put("title", clipLine(it.title, TERM_LINE_CHARS))
-                .put("url", it.url)
-                .put("snippet", clipLine(it.snippet, 240))
-            if (it.image.isNotEmpty()) o.put("image", it.image)
-            if (it.icon.isNotEmpty()) o.put("icon", it.icon)
-            arr.put(o)
+            lines.add("• ${clipLine(it.title, TERM_LINE_CHARS)} — ${it.url}")
         }
-        return JSONObject().put("items", arr)
+        return lines.joinToString("\n")
     }
 }

@@ -2280,13 +2280,7 @@ object NovaScreens {
         val displayLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         displayLineLp.topMargin = NovaUi.dp(act, 14)
         inner.addView(displayLine, displayLineLp)
-        val openDisplayBtn = styledButton(act)
-        openDisplayBtn.text = "Open the live display card"
-        openDisplayBtn.setOnClickListener {
-            NovaLiveDisplayCard.postCard()
-            act.show("chat")
-        }
-        inner.addView(openDisplayBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        inner.addView(NovaLiveDisplayPanel.view(act), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         fun render() {
             displayLine.text = "Live phone display: ${NovaLiveDisplay.stateLabel()}"
             val lv = NovaAutoRun.liveViewJson()

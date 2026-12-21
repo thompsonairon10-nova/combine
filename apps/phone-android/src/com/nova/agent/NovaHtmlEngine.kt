@@ -10,7 +10,7 @@ import org.json.JSONObject
  * 2026-11-25: "build the engine into her — its own build
  * after 72"; lane nova-html-engine).
  *
- * Why this exists beside NovaHtmlCard (the BUILD 67 card):
+ * Why this exists beside the message preview:
  * the 67 surface could not produce on his phone. Inspect of
  * the shipped tree (vc163) found four root causes:
  *  1. The derived card required NovaDeliver.singleHtmlBlock
@@ -108,8 +108,8 @@ object NovaHtmlEngine {
         if (fenced != text) return fenced
         // A whole-document page is also a preview, even when
         // the model omitted Markdown fences. Keep its source
-        // out of the settled chat bubble; NovaHtmlCard renders
-        // the extracted page below it.
+        // out of the settled chat bubble; NovaHtmlPreview renders
+        // the extracted page when opened.
         val rawDocument = rawDocumentRange(text)
         if (rawDocument != null) {
             val before = text.substring(0, rawDocument.first).trimEnd()

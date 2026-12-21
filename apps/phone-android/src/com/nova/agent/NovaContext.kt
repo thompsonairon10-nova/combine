@@ -449,7 +449,7 @@ object NovaContext {
         // connected; zero cost when none is. This is what lets
         // a seat without a connector tool in its array still
         // answer "what are you connected to?" truthfully and
-        // offer the connect card.
+        // point him to the connector's Settings page.
         try {
             val connLines = NovaConnectorTools.connectedSummaryLines()
             if (connLines.isNotEmpty()) {

@@ -287,11 +287,8 @@ object NovaMessageRead {
         val pairs = mutableListOf<Pair<String, String>>()
         for (j in 0 until msgs.length()) {
             val m = msgs.optJSONObject(j) ?: continue
-            // vc216 §STEPS-INFORMATION (§3.3.3): the render
-            // gate's text element — an unsplit record never
-            // exports / speaks its options markup raw.
             val gateText = if (NovaChat.isHerWordsKind(m.optString("kind"))) {
-                NovaChat.displayTextFor(m.optString("text", "")).first
+                NovaChat.displayTextFor(m.optString("text", ""))
             } else {
                 m.optString("text", "")
             }

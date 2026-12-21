@@ -29,17 +29,9 @@ package com.nova.agent
  *    that capture nothing and block nothing: the session
  *    is over, cleanly, and no job is left stuck behind
  *    a dead session;
- *  - the CARD is a view onto the session, not the
- *    session: [exitCard] detaches the view (its frames
- *    are dropped — [viewGeneration] bumps so a standing
- *    view knows its held frame is dead) and never
- *    touches the capture state; Stop sharing is its own
- *    control and the only card road that ends capture.
- *
  * The Android glue (the MediaProjection foreground
  * service, the consent intent, the frame slot) lives in
- * NovaLiveDisplayService / NovaLiveDisplayCard /
- * NovaMainActivity; this file's [NovaLiveDisplay]
+ * NovaLiveDisplayService / NovaMainActivity / NovaScreens; this file's [NovaLiveDisplay]
  * object is the one holder they all read and drive.
  */
 class NovaLiveDisplayMachine {
@@ -72,15 +64,8 @@ class NovaLiveDisplayMachine {
     @Volatile var lastFrameAt: Long = 0
         private set
 
-    /** Card view state: attached or not, its size step,
-     *  and a generation that bumps on every exit (a view
-     *  holding a frame from an older generation must
-     *  drop it — frames are never kept past the view). */
-    @Volatile var cardAttached: Boolean = false
-        private set
+    /** The panel's frame-area size step (0..2). */
     @Volatile var sizeStep: Int = 1
-        private set
-    @Volatile var viewGeneration: Long = 0
         private set
 
     companion object {
@@ -258,29 +243,8 @@ class NovaLiveDisplayMachine {
         return true
     }
 
-    // ---------- card events ----------
-
-    /** The card opened into the chat (or re-attached):
-     *  a view state only — it never starts capture. */
-    @Synchronized
-    fun openCard() {
-        cardAttached = true
-    }
-
-    /** Exit (the card's close): the view detaches and
-     *  its frames are dropped (the generation bump is
-     *  the drop signal). The capture session is NOT
-     *  touched — Stop sharing is the control that ends
-     *  it; the still-running session stays visible in
-     *  the system notification and on the live view. */
-    @Synchronized
-    fun exitCard() {
-        cardAttached = false
-        viewGeneration++
-    }
-
     /** The size control: cycle Small → Medium → Large →
-     *  Small. Purely the card's geometry; nothing else
+     *  Small. Purely the panel's geometry; nothing else
      *  in the session moves. */
     @Synchronized
     fun resize(): Int {
@@ -288,16 +252,10 @@ class NovaLiveDisplayMachine {
         return sizeStep
     }
 
-    /** Direct size set (clamped to the table). */
-    @Synchronized
-    fun resizeTo(step: Int): Int {
-        sizeStep = step.coerceIn(0, SIZE_DPS.size - 1)
-        return sizeStep
-    }
 }
 
 /**
- * The one holder: the machine the service, the card,
+ * The one holder: the machine the service, the panel,
  * the activity, the automation fences and the
  * accessibility service all read and drive. Side-effect
  * hooks (stopping the service, clearing the frame
@@ -400,17 +358,6 @@ object NovaLiveDisplay {
             try { frameClearHook?.invoke() } catch (e: Exception) { }
         }
         stopHook = null
-    }
-
-    // ---------- card doors ----------
-
-    fun openCard() { machine.openCard() }
-
-    /** Exit: detach the view and drop the frames it
-     *  held. Capture is untouched (see the machine). */
-    fun exitCard() {
-        machine.exitCard()
-        try { frameClearHook?.invoke() } catch (e: Exception) { }
     }
 
     fun resize(): Int = machine.resize()

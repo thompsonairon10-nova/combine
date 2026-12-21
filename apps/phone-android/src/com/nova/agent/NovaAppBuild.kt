@@ -231,7 +231,7 @@ object NovaAppBuild {
      * everything"): the pieces an app delivery must have,
      * named for whichever are missing — an empty list is a
      * complete delivery. [apkVerified] is a VERIFIED
-     * NovaDeliver receipt for the APK; [installCardShown] is
+     * NovaDeliver receipt for the APK; [apkNoteShown] is
      * the app shown in chat (the delivery's install card);
      * [projectPresent] is [projectFilesPresent] over the
      * project the build ran; [deliveryText] is the chat text
@@ -239,13 +239,13 @@ object NovaAppBuild {
      */
     fun deliveryGaps(
         apkVerified: Boolean,
-        installCardShown: Boolean,
+        apkNoteShown: Boolean,
         projectPresent: Boolean,
         deliveryText: String
     ): List<String> {
         val gaps = ArrayList<String>()
         if (!apkVerified) gaps.add("the installable APK, verified from the file itself")
-        if (!installCardShown) gaps.add("the app shown in chat (the install card) — he should never have to ask “let me see it”")
+        if (!apkNoteShown) gaps.add("the app named in chat with how to install it — he should never have to ask “let me see it”")
         if (!projectPresent) gaps.add("the full project kept as files with the build")
         if (chatCodeFindings(deliveryText).isNotEmpty()) gaps.add("the no-code rule: code text stands in the chat, and on a build it belongs in the project files unless he asks for it")
         return gaps

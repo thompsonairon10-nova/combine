@@ -11,31 +11,20 @@ package com.nova.agent
  * steps and your housekeeping stay quiet like I already
  * set — this is only for finished work I asked for."
  *
- * THE ROOT CAUSE THIS ANSWERS (read from this tree): a
- * connector connect's verdict lived only inside its
- * card. NovaConnectorCard.markConnected / markFailed
- * flipped an in-memory phase and re-rendered the card —
- * no chat message was ever appended, and the phase is
- * session state: once the card stopped being the active
- * card (another card, a restart, a settle), its render
- * fell back to a muted live-status line and the verdict
- * — which account was verified, that it was verified at
- * all — was nowhere. Four doors (GitHub, Spotify,
- * Dropbox, Zoom) never called the mark functions at all:
- * their cards sat in "connecting" dress until a settled
- * re-render quietly swapped in the muted line. The
- * The connect card carried the same shape in its own file.
- * The card faded; the chat never heard the verdict.
+ * THE ROOT CAUSE THIS ANSWERS: a connector connect's
+ * verdict once lived only in transient surface state, so
+ * the chat never heard whether the account was verified.
+ * The connect pages now post their completion through this
+ * one seam, so the verdict is spoken once in plain chat.
  *
  * THE SEAM: every connect completion and every finished
  * owner-set job posts exactly ONE line here, in the
  * chat, through the house note road. The line is spoken
  * only after the live verification has passed (success)
  * or has failed (one plain line: what failed + the next
- * step). The once-guard keys on the attempt (a card
- * session + its attempt count, a launch, a run id), so
- * a completion can never post twice — and a NEW attempt
- * always may.
+ * step). The once-guard keys on the attempt (a page
+ * attempt count, a launch, a run id), so a completion can
+ * never post twice — and a NEW attempt always may.
  *
  * THE SCOPE GUARDS, structural: this seam has no other
  * callers and no other triggers. Internal steps confirm
@@ -62,8 +51,8 @@ object NovaConfirm {
     /** A connect that failed: what failed, and the next
      *  step. Door reasons in this house already carry
      *  their next step ("…then tap Connect again"); when
-     *  one does not, the card road's standing next step
-     *  is appended so the line always carries one. */
+     *  one does not, the standing next step is appended so
+     *  the line always carries one. */
     fun connectFailLine(service: String, reason: String): String {
         val r = reason.trim().trimEnd('.')
         val base = "$service is not connected — $r."

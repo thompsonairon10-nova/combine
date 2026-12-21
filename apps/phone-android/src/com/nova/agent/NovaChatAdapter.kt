@@ -54,8 +54,7 @@ class NovaChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val container = LinearLayout(parent.context)
         container.orientation = LinearLayout.VERTICAL
-        // Let the action-card entrance draw in from below the viewport;
-        // the RecyclerView itself still clips to the chat bounds.
+        // The RecyclerView itself still clips to the chat bounds.
         container.clipChildren = false
         container.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
