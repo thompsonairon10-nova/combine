@@ -846,6 +846,7 @@ object NovaChat {
         // begun under the job's own id at its turn head) —
         // a finished job leaves no harness state behind,
         // and no other job's state is touched.
+        NovaWorkBoard.release(ctx)
         try { NovaLoopHarness.endRun(ctx.turnId) } catch (e: Exception) { }
         for (lease in heldLeases) NovaSlot64Audit.emit(NovaSlot64Audit.leaseReleased(lease))
         // TASK-CONTEXT REPAIR (item 8): the settling turn
@@ -6779,7 +6780,7 @@ object NovaChat {
                 ""
             }
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
-            val system = NovaContext.systemPrompt(actx) + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
+            val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
@@ -7384,6 +7385,8 @@ object NovaChat {
                         recordDrop()
                         return
                     }
+                    NovaWorkBoard.gate(ctx)
+                    if (ctx.stale()) { recordDrop(); return }
                     // vc111: the per-tool stop poll — beside the
                     // stale check, BEFORE the call runs: a stop
                     // asked for during the previous call halts
@@ -7442,7 +7445,9 @@ object NovaChat {
                     // like every neighbour: a wiring failure
                     // never breaks the round.
                     try { NovaEngineWiring.onWorkCall(ctx, c.name) } catch (e: Exception) { }
+                    NovaWorkBoard.begin(ctx, c.name)
                     val resultText = executeToolStepped(ctx, c)
+                    runCatching { NovaWorkBoard.result(ctx, c.name, resultText) }
                     try { NovaEngineWiring.onWorkResult(ctx, c.name, resultText) } catch (e: Exception) { }
                     // BUILD 69 (in-hand rule): note every
                     // file/memory search this turn ran on the
@@ -7706,6 +7711,7 @@ object NovaChat {
                     var recoveryPivot: NovaLoopRecovery.Tracker.Decision.Pivot? = null
                     when (val rd = ctx.loopGuard.recovery.note(c.name, c.argsJson, recoveryPre, recoveryPost, resultText)) {
                         is NovaLoopRecovery.Tracker.Decision.Blocked -> {
+                            runCatching { NovaWorkBoard.record(ctx,c.name,"blocked") }
                             try {
                                 NovaJournal.write(
                                     "loop", "recovery-blocked",
@@ -7718,7 +7724,7 @@ object NovaChat {
                             appendNovaWithSteps(ctx, NovaLoopRecovery.blockedLine(rd.tool, rd.targetKey, rd.kind))
                             return
                         }
-                        is NovaLoopRecovery.Tracker.Decision.Pivot -> recoveryPivot = rd
+                        is NovaLoopRecovery.Tracker.Decision.Pivot -> { recoveryPivot = rd; runCatching { NovaWorkBoard.record(ctx,c.name,"switch method") }; Unit }
                         NovaLoopRecovery.Tracker.Decision.Continue -> {
                         }
                     }

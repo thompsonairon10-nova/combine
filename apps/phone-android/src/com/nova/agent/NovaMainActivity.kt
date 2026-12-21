@@ -12713,6 +12713,13 @@ open class NovaMainActivity : Activity() {
      *  drawable (the old gear drawable is deleted and is not
      *  restored); menuRow falls back to the text glyph when
      *  a named drawable is absent. */
+    private fun openWorkBoard() {
+        NovaWorkBoard.open(this, { prompt ->
+            composerInput.append(if (composerInput.length() == 0) prompt else "\n" + prompt)
+            focusComposer()
+        }, { onMicTap() })
+    }
+
     private fun showChatMenu() {
         if (chatMenuCard != null) {
             closeChatMenu()
@@ -12751,6 +12758,7 @@ open class NovaMainActivity : Activity() {
             }
             card.addView(r)
         }
+        menuRow("ic_step_wrench", "▶", "Live work") { openWorkBoard() }
         menuRow("ic_line_share", "⤴", "Share chat") { NovaScreens.shareCurrentChat(this) }
         menuRow("ic_step_search", "🔍", "Search") { show("search") }
         menuRow("ic_step_wrench", "⚙", "Settings") { show("settings") }
@@ -13215,6 +13223,12 @@ open class NovaMainActivity : Activity() {
             // The picked file is still being read — say so and
             // keep the draft, instead of sending without it.
             NovaChat.surfaceNote("That file is still loading — give me a second, then hit Send.")
+            return
+        }
+        if (pendingAttachment == null && composerInput.text.toString().trim() == "/work") {
+            NovaChat.clearComposerDraft(NovaChat.activeChat().optString("id"))
+            composerInput.setText("")
+            openWorkBoard()
             return
         }
         val text = composerInput.text.toString().trim()
