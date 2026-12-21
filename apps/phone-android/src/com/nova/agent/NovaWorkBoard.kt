@@ -85,6 +85,10 @@ object NovaWorkBoard {
         }
     }
 
+    fun refreshDelay(unchanged: Int, elapsed: Long): Long =
+        maxOf(when (unchanged) { 0 -> 300L; 1 -> 750L; 2 -> 1500L; else -> 3500L },
+            (elapsed / 3).coerceIn(0L,3500L))
+
     fun isShortcut(phrase: String) = phrase in setOf(
         "scroll up","scroll down","next tab","previous tab","new tab","find on page"
     )
@@ -183,6 +187,14 @@ object NovaWorkBoard {
         val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
         val screen = label("Mac screen sharing off",15f)
         screen.maxLines = 12
+        val preview = ImageView(dialog.context).apply {
+            adjustViewBounds = true
+            maxHeight = NovaUi.dp(a,200)
+            contentDescription = "Current main Mac display"
+            body.addView(this)
+        }
+        var unchanged = 0
+        val samples = ArrayDeque<Long>()
         var epoch = 0
         var watching = false
         var busy = false
@@ -192,6 +204,9 @@ object NovaWorkBoard {
         var failures = 0
         var job: java.util.concurrent.Future<*>? = null
         fun endWatch(message: String = "Mac screen sharing off") {
+            preview.setImageDrawable(null)
+            samples.clear()
+            unchanged = 0
             epoch++
             watching = false
             job?.cancel(true)
@@ -220,21 +235,32 @@ object NovaWorkBoard {
             }
             val token = epoch
             val args = JSONObject().put("action","live").put("operation",if (quick) "quick" else "watch")
-                .put("frame",frame).put("phrase",phrase)
+                .put("frame",frame).put("phrase",phrase).put("thumbnail",!quick)
             val request = JSONObject().put("server",NovaMcp.SISTER_SERVER).put("tool","nova_powers_computer")
                 .put("arguments",args)
             watchHandler.removeCallbacksAndMessages(null)
             busy = true
             screen.text = if (quick) "Sending $phrase" else "$appName · refreshing\n$lines"
+            val started = android.os.SystemClock.elapsedRealtime()
             job = worker.submit {
                 if (generation != NovaChat.accountGeneration() || Thread.currentThread().isInterrupted) return@submit
                 val response = runCatching {
                     check(NovaMcp.approvalRefusal(NovaMcp.SISTER_SERVER,"nova_powers_computer",request) == null)
                     JSONObject(NovaMcp.runCallMcpToolTool(request)).takeIf { it.optBoolean("ok") }
                 }.getOrNull()
+                val bitmap = runCatching {
+                    val encoded = response?.optString("jpeg").orEmpty()
+                    if (encoded.length !in 1..7200) return@runCatching null
+                    val raw = android.util.Base64.decode(encoded,android.util.Base64.DEFAULT)
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.size,bounds)
+                    if (bounds.outWidth !in 1..320 || bounds.outHeight !in 1..320) return@runCatching null
+                    android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.size)
+                }.getOrNull()
                 watchHandler.post {
                     if (token != epoch || !current() || !dialog.isShowing || !body.hasWindowFocus()) return@post
                     busy = false
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - started
                     if (quick) {
                         frame = ""
                         feedback.text = if (response?.optBoolean("dispatched") == true)
@@ -251,19 +277,25 @@ object NovaWorkBoard {
                         failures = 0
                         frame = response.optString("frame")
                         appName = response.optString("app").take(60)
-                        if (response.optBoolean("changed",true)) {
+                        if (samples.size >= 30) samples.removeFirst()
+                        samples.addLast(elapsed)
+                        unchanged = if (response.optBoolean("changed",true)) 0 else unchanged + 1
+                        if (unchanged == 0) {
+                            preview.setImageBitmap(bitmap)
                             val labels = response.optJSONArray("screenTextUntrusted") ?: JSONArray()
                             lines = (0 until minOf(10,labels.length())).mapNotNull {
                                 labels.optJSONObject(it)?.optString("text")?.take(90)
                             }.joinToString("\n").ifEmpty { "No readable text" }
                         }
-                        screen.text = "$appName · ready · ${response.optLong("elapsedMs")} ms\n$lines"
+                        val sorted = samples.sorted()
+                        val p95 = sorted[(sorted.size * 95 - 1) / 100]
+                        screen.text = "$appName · ready · $elapsed ms · p95 $p95 ms (${sorted.size})\n$lines"
                     }
-                    watchHandler.postDelayed({ updateMac() }, if (quick) 350L else 2500L)
+                    watchHandler.postDelayed({ updateMac() }, if (quick) 350L else if (response == null) 2500L else refreshDelay(unchanged,elapsed))
                 }
             }
         }
-        label("Show text from the main Mac screen here. With hands-free listening on, say scroll up, scroll down, next tab, previous tab, new tab or find on page to act immediately. Say stop sharing to close the view.",14f)
+        label("Show a small image and text from the main Mac screen here. With hands-free listening on, say scroll up, scroll down, next tab, previous tab, new tab or find on page to act immediately. Say stop sharing to close the view.",14f)
         action("Mac screen and voice shortcuts · start or stop") {
             if (watching) endWatch() else {
                 watching = true
@@ -305,7 +337,24 @@ object NovaWorkBoard {
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
-                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        if (token != session || !current() || !body.hasWindowFocus()) return
+                        val part = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull()?.trim()?.lowercase()?.trimEnd('.', '?') ?: return
+                        if (part == "stop" || part == "stop sharing") {
+                            endWatch()
+                            stopListening()
+                            if (part == "stop") {
+                                NovaVoice.stopSpeaking()
+                                NovaChat.requestStop()
+                                resume()
+                            }
+                            feedback.text = "Sharing and listening off"
+                        } else if (part == "pause work") {
+                            pause()
+                            feedback.text = "Pause requested"
+                        }
+                    }
                     override fun onEvent(eventType: Int, params: Bundle?) {}
                     override fun onError(error: Int) {
                         if (token != session) return
@@ -348,6 +397,7 @@ object NovaWorkBoard {
                 })
                 engine.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
                     .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
             } catch (_: RuntimeException) {
                 stopListening()

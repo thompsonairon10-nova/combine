@@ -24,7 +24,7 @@ async function native(args, signal, input) {
   return result;
 }
 
-async function capture(signal) {
+async function capture(signal, thumbnail=false) {
   const dir = await mkdtemp(join(tmpdir(), 'nova-view-'));
   try {
     const path = join(dir,'frame.jpg');
@@ -36,7 +36,15 @@ async function capture(signal) {
     const after = await native(['live-info',path],signal);
     if (before.pid !== after.pid || before.width !== after.width || before.height !== after.height)
       throw new Error('Desktop changed during capture');
-    return {...after, image, digest:hash(image)};
+    let jpeg;
+    if (thumbnail) {
+      for (const size of [320,192,112]) {
+        await exec('/usr/bin/sips',['-Z',String(size),'-s','formatOptions','32',path],options(signal));
+        const bytes = await readFile(path);
+        if (bytes.length <= 5400) { jpeg=bytes.toString('base64'); break; }
+      }
+    }
+    return {...after, image, jpeg, digest:hash(image)};
   } finally { await rm(dir,{recursive:true,force:true}); }
 }
 
@@ -66,7 +74,7 @@ export function createDesktop({read=capture, send=native, lease=desktopLease, no
     const frame = {id:randomUUID(),at:now(),digest,pid,width,height};
     // Leave room for the MCP envelope and escaped Unicode on Android.
     const labels = [];
-    let budget = 8500;
+    let budget = 8500 - (view.jpeg?.length || 0);
     for (const label of view.labels || []) {
       budget -= JSON.stringify(label).length+1;
       if (budget < 0) break;
@@ -74,6 +82,7 @@ export function createDesktop({read=capture, send=native, lease=desktopLease, no
     }
     return {frame, result:{ok:true,frame:frame.id,app,width,height,changed,
       elapsedMs:Math.max(0,frame.at-started),verified:false,
+      jpeg:changed ? view.jpeg : undefined,
       screenTextUntrusted:changed ? labels : undefined}};
   }
   const fail = error => ({ok:false,error});
@@ -102,7 +111,7 @@ export function createDesktop({read=capture, send=native, lease=desktopLease, no
       const started = now();
       if (a.action === 'watch') {
         const previous = watch && watch.id===a.frame ? watch : undefined;
-        const view = await read(signal);
+        const view = await read(signal,a.thumbnail===true);
         guard();
         const next = snapshot(view,previous,started);
         watch = next.frame;

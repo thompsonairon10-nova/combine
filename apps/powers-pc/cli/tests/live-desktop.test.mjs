@@ -70,3 +70,16 @@ test('watch leaves an outstanding planner observation usable',async()=>{
   await call({action:'watch',approved:true});
   assert.equal((await call({action:'scroll',approved:true,frame,amount:2})).ok,true);
 });
+
+test('preview is opt-in, fits the phone envelope and suppresses unchanged images',async()=>{
+  const read=async(signal,enabled)=>({pid:4,width:1000,height:600,digest:'1',app:'Test',
+    jpeg:enabled?'a'.repeat(7200):undefined,labels:Array(80).fill({text:'M'.repeat(100),x:10,y:20})});
+  const call=createDesktop({read,lease:()=>({}),supported:true});
+  const req={action:'watch',approved:true};
+  assert.equal((await call(req)).jpeg,undefined);
+  const first=await call({...req,thumbnail:true});
+  assert.equal(first.jpeg.length,7200);
+  assert.ok(JSON.stringify(first).length<12000);
+  const next=await call({...req,thumbnail:true,frame:first.frame});
+  assert.equal(next.jpeg,undefined);
+});
