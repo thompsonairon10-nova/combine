@@ -41,7 +41,19 @@ test('failed collective verify auto-rolls back the claim-time snapshot (default)
 
 test('capability discovery lists Antigravity and Hermes with honest fields', async () => {
   const { NovaCapabilities } = await import('../nova-capabilities.mjs');
-  const list = NovaCapabilities.discoverAssistants({ probeVersions: false });
+  // Discovery must work even when the host has no Antigravity installation.
+  const bin = mkdtempSync(join(tmpdir(), 'nova-discovery-'));
+  const originalPath = process.env.PATH;
+  let list;
+  try {
+    writeFileSync(join(bin, 'agy'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
+    process.env.PATH = bin;
+    list = NovaCapabilities.discoverAssistants({ probeVersions: false });
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+    rmSync(bin, { recursive: true, force: true });
+  }
   const names = list.map(a => a.name);
   assert.ok(names.includes('antigravity'), `names: ${names}`);
   assert.ok(names.includes('hermes'), `names: ${names}`);
@@ -51,7 +63,8 @@ test('capability discovery lists Antigravity and Hermes with honest fields', asy
     assert.ok(a.interface === null || typeof a.interface === 'string');
   }
   const ag = list.find(a => a.name === 'antigravity');
-  assert.ok(ag.path && ag.path.endsWith('/agy'), `antigravity path: ${ag.path}`);
+  assert.equal(ag.path, join(bin, 'agy'));
+  assert.equal(ag.installed, true);
   const args = NovaCapabilities.buildAssistantArgs('hermes', 'hello');
   assert.deepEqual(args, ['chat', '-q', 'hello', '--oneshot']);
   const aggArgs = NovaCapabilities.buildAssistantArgs('antigravity', 'hello');

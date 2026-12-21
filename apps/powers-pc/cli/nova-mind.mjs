@@ -185,7 +185,7 @@ function writeJson(file, value) {
 /** Cross-process store lock (Phase 4): an exclusive lock file beside the
  *  memory store so read-modify-write cycles (facts, notes index, experience
  *  log) from the CLI, worker and UI processes never lose each other's update.
- *  Stale locks (dead owner pid or older than 30s) are reclaimed. */
+ *  Only reclaim locks when the owner process is known to have exited. */
 export function withStoreLock(name, fn, { timeoutMs = 15000 } = {}) {
   const lock = join(MEM, `.${String(name).replace(/[^a-z0-9_-]/gi, '_')}.lock`);
   try { mkdirSync(MEM, { recursive: true }); } catch {}
@@ -202,15 +202,17 @@ export function withStoreLock(name, fn, { timeoutMs = 15000 } = {}) {
     if (held) break;
     let stale = false;
     try {
-      const st = statSync(lock);
       const owner = Number(readFileSync(lock, 'utf8').trim());
-      if (!owner) stale = true;
-      else if (owner !== process.pid) {
-        try { process.kill(owner, 0); } catch (err) { if (err?.code !== 'EPERM') stale = true; }
+      if (Number.isSafeInteger(owner) && owner > 0 && owner !== process.pid) {
+        try { process.kill(owner, 0); } catch (err) { stale = err?.code === 'ESRCH'; }
       }
-      if (Date.now() - st.mtimeMs > 30000) stale = true;
-    } catch { stale = true; }
-    if (stale) { try { unlinkSync(lock); } catch {} continue; }
+    } catch (err) {
+      // A release between link and read is normal. Never unlink a successor.
+      if (err?.code !== 'ENOENT') throw err;
+    }
+    if (stale) {
+      try { unlinkSync(lock); } catch (err) { if (err?.code !== 'ENOENT') throw err; }
+    }
     if (Date.now() > deadline) throw new Error('memory store is busy (lock timeout)');
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 6);
   }
@@ -560,24 +562,34 @@ async function syncToPhone() {
 
 /** Merge a memory file the phone wrote / carries. */
 async function importFromPhone() {
-  const tmp = join(MEM, 'phone-memory.json');
-  const pull = await adb(['pull', '/sdcard/Nova/brain/memory.json', tmp]);
-  if (!pull.ok || !existsSync(tmp)) return { ok: false, imported: 0, output: pull.output || 'No phone memory file to import.' };
-  const remote = readJson(tmp, null);
-  if (!remote) return { ok: false, imported: 0, output: 'Phone memory file was not valid JSON.' };
-  const facts = factsRead();
-  let imported = 0;
-  const list = Array.isArray(remote.facts) ? remote.facts : Array.isArray(remote.mind_facts?.value) ? remote.mind_facts.value : [];
-  for (const item of list) {
-    if (!item?.key) continue;
-    const existing = facts[item.key];
-    if (!existing || String(existing.ts || '') < String(item.ts || '')) {
-      facts[item.key] = { value: item.value, tags: item.tags || [], source: 'phone', ts: item.ts || nowISO() };
-      imported += 1;
-    }
+  // Concurrent pulls must never share a destination or hold a lock during I/O.
+  mkdirSync(MEM, { recursive: true });
+  const tmp = join(MEM, '.phone-' + randomBytes(16).toString('hex') + '.tmp');
+  try {
+    const pull = await adb(['pull', '/sdcard/Nova/brain/memory.json', tmp]);
+    if (!pull.ok || !existsSync(tmp)) return { ok: false, imported: 0, output: pull.output || 'No phone memory file to import.' };
+    let remote;
+    try { remote = JSON.parse(readFileSync(tmp, 'utf8')); } catch {}
+    if (!remote) return { ok: false, imported: 0, output: 'Phone memory file was not valid JSON.' };
+    return withStoreLock('facts', () => {
+      renameSync(tmp, join(MEM, 'phone-memory.json'));
+      const facts = factsRead();
+      let imported = 0;
+      const list = Array.isArray(remote.facts) ? remote.facts : Array.isArray(remote.mind_facts?.value) ? remote.mind_facts.value : [];
+      for (const item of list) {
+        if (!item?.key) continue;
+        const existing = facts[item.key];
+        if (!existing || String(existing.ts || '') < String(item.ts || '')) {
+          facts[item.key] = { value: item.value, tags: item.tags || [], source: 'phone', ts: item.ts || nowISO() };
+          imported += 1;
+        }
+      }
+      if (imported) writeJson(FACTS, facts);
+      return { ok: true, imported, output: `Imported ${imported} phone fact(s).` };
+    });
+  } finally {
+    try { unlinkSync(tmp); } catch (err) { if (err?.code !== 'ENOENT') throw err; }
   }
-  if (imported) writeJson(FACTS, facts);
-  return { ok: true, imported, output: `Imported ${imported} phone fact(s).` };
 }
 
 function stats() {

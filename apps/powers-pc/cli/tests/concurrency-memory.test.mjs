@@ -103,3 +103,51 @@ test('concurrent logExperience from 6 processes keeps every row, valid JSON, no 
     assert.ok(after.length <= before + 1, 'only one copy appended');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
+
+test('an old lock with a living owner cannot be stolen', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'nova-lock-age-'));
+  try {
+    const result = await spawnScript(`
+      import fs from 'node:fs';
+      import assert from 'node:assert/strict';
+      const { withStoreLock } = await import('./nova-mind.mjs');
+      withStoreLock('facts', () => {
+        const lock = process.env.NOVA_LINK_HOME + '/memory/.facts.lock';
+        fs.utimesSync(lock, 1, 1);
+        assert.throws(() => withStoreLock('facts', () => {}, { timeoutMs: 10 }), /lock timeout/);
+      });
+    `, home);
+    assert.equal(result.status, 0, result.err);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('overlapping phone imports keep separate payloads and commit under the facts lock', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'nova-import-'));
+  try {
+    const result = await spawnScript(`
+      import fs from 'node:fs';
+      import cp from 'node:child_process';
+      import { syncBuiltinESMExports } from 'node:module';
+      import assert from 'node:assert/strict';
+      const dir = process.env.NOVA_LINK_HOME + '/memory';
+      fs.mkdirSync(dir, {recursive:true});
+      let pulls = 0, locked = 0;
+      cp.execFile = (_, args, opts, done) => {
+        assert.equal(args[0], 'pull');
+        fs.writeFileSync(args.at(-1), JSON.stringify({facts:[{key:'item'+(++pulls),value:pulls}]}));
+        done(null, '', '');
+      };
+      const rename = fs.renameSync;
+      fs.renameSync = (src, dest) => {
+        if (dest === dir+'/facts.json' && fs.existsSync(dir+'/.facts.lock')) locked++;
+        return rename(src, dest);
+      };
+      syncBuiltinESMExports();
+      const { SisterMind } = await import('./nova-mind.mjs');
+      await Promise.all([SisterMind.importFromPhone(), SisterMind.importFromPhone()]);
+      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(dir+'/facts.json'))).sort(), ['item1','item2']);
+      assert.equal(locked, 2);
+    `, home);
+    assert.equal(result.status, 0, result.err);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
