@@ -16,7 +16,7 @@ import { createInterface } from 'node:readline';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, unlinkSync, appendFileSync, statSync,} from 'node:fs';
 import { dirname, join } from 'node:path';
-import { homedir, freemem, totalmem, loadavg, availableParallelism } from 'node:os';
+import { homedir, freemem, totalmem, loadavg, availableParallelism, userInfo } from 'node:os';
 import { executionLane, runtimeBudget, relevantFacts } from './nova-runtime-policy.mjs';
 import { compressToolHistory } from './nova-context-compressor.mjs';
 import { fingerprint, requestJobId, readJobRecord, writeJobRecord, reserveJobRecord, reconcileJob } from './nova-job-state.mjs';
@@ -46,6 +46,7 @@ import { skillShelf } from './cli/nova-skill-shelf.mjs';
 import { routeTask } from './cli/nova-router.mjs';
 import { searchHybrid, hybridText, logExperience } from './nova-rag.mjs';
 import { NovaCapabilities } from './nova-capabilities.mjs';
+import { createCollectiveLedger } from './nova-collective.mjs';
 import { NovaTransaction } from './nova-transaction.mjs';
 import { createRecoveryTracker, noteAttempt, checkRecoveryAttempt } from './nova-recovery.mjs';
 import { SisterEngines } from './nova-engines.mjs';
@@ -76,6 +77,53 @@ function mirrorTerminalResult(action, out) {
   if (!result) return;
   try { appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'),
     '[step:result] ' + JSON.stringify(result) + '\n', 'utf8'); } catch {}
+}
+
+// Collective ledger singleton: existing authenticated dispatch is the
+// trust boundary; capability authorization uses discovered adapters only.
+let collectiveSingleton = null;
+function collectiveLedger() {
+  if (collectiveSingleton) return collectiveSingleton;
+  collectiveSingleton = createCollectiveLedger(join(STORE, 'collective'), {
+    authorizedAgents: (agent) => {
+      const a = String(agent || '').toLowerCase();
+      if (['powers', 'nova', 'sister'].includes(a)) return true;
+      // Adapters absent from ASSISTANT_DEFS: authorize by their real installed binary (same resolution as their adapters).
+      // System user home (not $HOME) so discovery survives service/test HOME overrides.
+      let userHome = homedir();
+      try { userHome = userInfo().homedir || userHome; } catch {}
+      if (a === 'antigravity') return existsSync(join(userHome, '.local', 'bin', 'agy'));
+      if (a === 'hermes') return existsSync(join(userHome, '.local', 'bin', 'hermes')) || existsSync(join(userHome, 'hermes-agent', '.venv', 'bin', 'hermes'));
+      try { return NovaCapabilities.discoverAssistants().some(x => String(x.name).toLowerCase() === a && x.installed); }
+      catch { return false; }
+    },
+    onStop: (task) => {
+      const info = {};
+      if (task.processId) {
+        try { info.process = NovaProcesses.stop(task.processId); }
+        catch (e) { info.processError = String(e?.message || e); }
+      }
+      try { abortActiveRun('Collective task stopped by controller.'); info.abortedActiveRun = true; } catch {}
+      return info;
+    },
+    onVerified: (task) => {
+      try { SisterMind.remember(`collective:${task.id}:verified`, `${task.objective} — verified by ${task.verifiedBy} (method ${task.method} by ${task.agent})`, { tags: ['collective', 'verified'], source: 'collective' }); } catch {}
+      try { logExperience({ source: 'collective', task: task.objective, outcome: 'verified', method: task.method || '', evidence: task.evidence || '', lesson: `${task.method} by ${task.agent} verified by ${task.verifiedBy}` }); } catch {}
+    },
+  });
+  return collectiveSingleton;
+}
+function mirrorCollectiveEvent(task, ev) {
+  if (process.env.NOVA_TERMINAL_MIRROR === '0' || !task || !ev) return;
+  try {
+    const displayAgent = ({ powers: 'Powers', sister: 'Powers', nova: 'Nova', antigravity: 'Antigravity', hermes: 'Hermes', opencode: 'OpenCode', codex: 'Codex' })[String(task.agent || 'Powers').toLowerCase()] || 'Powers';
+    const id = `collective-${ev.seq}`;
+    let lines = `[step:record] ${JSON.stringify({ type: 'collective', icon: 'collective', state: 'running', agent: displayAgent, taskId: task.id, seq: ev.seq, target: String(task.objective || '').slice(0, 80), progress: `${displayAgent} · ${ev.kind} · ${task.id}`, id })}\n`;
+    if (ev.kind === 'done') lines += `[step:result] ${JSON.stringify({ id, state: 'done' })}\n`;
+    else if (['blocked', 'cancelled', 'recovered-blocked'].includes(ev.kind)) lines += `[step:result] ${JSON.stringify({ id, state: 'fail' })}\n`;
+    if (['done', 'blocked', 'cancelled'].includes(ev.kind)) lines += terminalChatFrame(displayAgent, `${task.objective} — ${ev.kind} (${task.id})`) + '\n';
+    appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'), lines, 'utf8');
+  } catch {}
 }
 
 // Terminal mirror (owner order): tee console output to
@@ -147,7 +195,7 @@ const DIM_BLUE = tc(128, 128, 128); // OpenCode darkStep11 muted (thinking, foot
 // Nova yellow label/body, warn amber, per-tool icon colours, diff red.
 const STY_USER = tc(0, 255, 0);        // Style H user #00ff00
 const STY_NOVA = tc(250, 204, 21);     // Style H nova label #facc15
-const STY_BODY = tc(254, 240, 138);    // Style H nova body #fef08a
+const STY_BODY = tc(192, 132, 252);    // Powers body purple #c084fc (owner 2026-12-19 visibility)
 const STY_WARN = tc(245, 167, 66);     // Style H --warn #f5a742
 const STY_GR = tc(74, 222, 128);       // Style H green #4ade80 (checks, diff add)
 const STY_RED = tc(248, 113, 113);     // Style H red #f87171 (diff del)
@@ -365,7 +413,7 @@ const TOOL_ICONS = {
   generate_image: '🎨', build_video: '🎬', generate_document: '📝',
   self_heal: '🩹', doctor: '🩺', env_info: '🩺', audit_code: '🔎', diagnose_error: '🩺', parse_errors: '🐛',
   verify_syntax: '✅', adversarial_swarm: '🐝', evolve_tool: '🧬', auto_learn: '🎓', learn: '🎓',
-  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖',
+  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖', collective: '🤝', reach: '📡',
   background_run: '⚡', background_task: '⚡', background_jobs: '⚡', background_result: '⚡',
   debugger: '🐛', debug_note: '📝', last_run: '🔁', process_manager: '⚙️',
   set_model: '🎛️', list_tools: '🧰', clone: '🧬', engine: '⚙️', sync_all_to_nova: '🔄',
@@ -2421,7 +2469,79 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return { ok: true, msg: 'Plan updated.', plan: sessionPlan };
   }
   if (act.tool === 'list_tools') {
-    return { ok: true, tools: ['reach', 'run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
+    return { ok: true, tools: ['reach', 'collective', 'run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
+  }
+  if (act.tool === 'collective') {
+    const action = String(act.action || 'status').toLowerCase();
+    const ledger = collectiveLedger();
+    const mirror = (task) => {
+      try {
+        const evs = ledger.history(task.conversation);
+        const ev = [...evs].reverse().find(e => e.task === task.id);
+        mirrorCollectiveEvent(task, ev);
+      } catch {}
+    };
+    try {
+      if (action === 'create') {
+        const id = ledger.create(act.conversation || act.chatId || 'default', act.objective || act.text || '', act.taskId || act.id);
+        const task = ledger.get(id); mirror(task);
+        return { ok: true, taskId: id, task };
+      }
+      if (action === 'claim') {
+        const task = ledger.claim(act.taskId || act.id, act.agent, act.method, { workspace: act.workspace || act.path || '', pid: act.pid, processId: act.processId || null });
+        mirror(task);
+        return { ok: true, task };
+      }
+      if (action === 'observe') {
+        const state = ledger.observe(act.taskId || act.id, act.agent, act.progress === true, act.evidence || '');
+        const task = ledger.get(act.taskId || act.id); mirror(task);
+        return { ok: true, state, task };
+      }
+      if (action === 'submit') {
+        const task = ledger.submit(act.taskId || act.id, act.agent, act.result || act.text || '', { artifacts: act.artifacts || [] });
+        mirror(task);
+        return { ok: true, task };
+      }
+      if (action === 'verify') {
+        if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can verify collective work.' };
+        let passed = act.passed === true;
+        let evidence = String(act.evidence || '');
+        let verification = null;
+        if (act.cmd || act.command) {
+          verification = await executeAction({ tool: 'verify', cmd: act.cmd || act.command, cwd: act.cwd || '' }, requestLLM, localOnly, signal, workerDepth);
+          if (act.passed === undefined) passed = verification?.ok !== false;
+          if (!evidence) evidence = String(verification?.output || verification?.result || verification?.error || 'verify command ran');
+        }
+        const task = ledger.verify(act.taskId || act.id, act.reviewer || act.agent, passed, evidence);
+        mirror(task);
+        return { ok: passed, task, verification };
+      }
+      if (action === 'stop') {
+        if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can stop collective work.' };
+        const out = ledger.stop(act.taskId || act.id, { reason: act.reason || '' });
+        mirror(out.task);
+        return { ok: true, stopped: out.stopped, state: out.task.state, task: out.task, stopResult: out.stopResult, stopError: out.stopError };
+      }
+      if (action === 'handoff') {
+        const task = ledger.handoff(act.taskId || act.id, act.agent, { toAgent: act.toAgent, artifacts: act.artifacts || [], remainingWork: act.remainingWork || '', verificationRequirements: act.verificationRequirements || '', workspace: act.workspace || act.path || '' });
+        mirror(task);
+        return { ok: true, task };
+      }
+      if (action === 'history') {
+        return { ok: true, events: ledger.history(act.conversation || act.chatId || 'default', act.afterSeq || act.after || 0) };
+      }
+      if (action === 'reconcile') {
+        if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can reconcile collective work.' };
+        const task = ledger.reconcile(act.taskId || act.id, { ownerAlive: act.ownerAlive === undefined ? undefined : act.ownerAlive === true });
+        mirror(task);
+        return { ok: true, task };
+      }
+      if (action === 'list') return { ok: true, tasks: ledger.list(act.conversation || act.chatId || undefined) };
+      const task = ledger.get(act.taskId || act.id);
+      return { ok: true, task };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
   }
   if (act.tool === 'delegate_parallel') {
     if (workerDepth >= 2) return { ok: false, error: 'Parallel worker nesting limit reached.' };

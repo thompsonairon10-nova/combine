@@ -62,6 +62,7 @@ export const TOOL_CATALOG = [
   ['background_jobs', 'List background jobs and their status'],
   ['background_result', 'Fetch a finished background job result by id'],
   ['delegate_parallel', 'Run sub-tasks in parallel (tasks)'],
+  ['collective', 'Collective task ledger (action: create|claim|observe|submit|verify|stop|handoff|history|reconcile|list|status; conversation/taskId/agent/method/evidence)'],
   ['generate_image', 'Generate an image (prompt, filename, style)'],
   ['build_video', 'Build a video (audio, image, filename)'],
   ['generate_document', 'Generate a document (title, content, format, style)'],

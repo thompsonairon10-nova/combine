@@ -1678,6 +1678,29 @@ open class NovaMainActivity : Activity() {
     private val pcTermExpandedSteps = mutableSetOf<String>()
     // Only public action summaries and conversation messages appear in Powers.
     private val pcTermProgressIds = mutableMapOf<String, MutableSet<String>>()
+    // Collective/chat frame dedupe across restarts: terminal poll cursor is
+    // in-memory and resets to 0 on fresh launch (last-80 replay), so frame
+    // ids are persisted (bounded, filesDir) and checked before a
+    // [chat:message] row is appended again. Returns true when already seen.
+    private var pcTermSeenChatIds = mutableSetOf<String>()
+    private var pcTermSeenChatIdsLoaded = false
+    private fun pcTermChatIdSeen(id: String): Boolean {
+        if (id.isEmpty()) return false
+        try {
+            if (!pcTermSeenChatIdsLoaded) {
+                pcTermSeenChatIdsLoaded = true
+                val f = java.io.File(filesDir, "pc-term-seen-chat-ids.txt")
+                if (f.exists()) pcTermSeenChatIds = f.readLines().filter { it.isNotBlank() }.toMutableSet()
+            }
+            if (!pcTermSeenChatIds.add(id)) return true
+            while (pcTermSeenChatIds.size > 500) pcTermSeenChatIds.remove(pcTermSeenChatIds.first())
+            try {
+                java.io.File(filesDir, "pc-term-seen-chat-ids.txt")
+                    .writeText(pcTermSeenChatIds.joinToString("\n"))
+            } catch (_: Exception) {}
+        } catch (_: Exception) {}
+        return false
+    }
     private val pcTermLastFrame = mutableMapOf<String, String>()
     private val pcTermAssistantEchoes = NovaTerminalAssistantEchoSuppressor()
     // A phone-sent message is painted locally before the Mac mirror echoes it.
@@ -2304,7 +2327,8 @@ open class NovaMainActivity : Activity() {
                     val agent = frame.optString("agent").takeIf {
                         it in setOf("Powers", "Nova", "Antigravity", "Hermes", "OpenCode", "Codex")
                     } ?: "Powers"
-                    if (body.isNotEmpty()) {
+                    val fid = frame.optString("id")
+                    if (body.isNotEmpty() && !pcTermChatIdSeen(fid)) {
                         pcTermModel.add(Pair(1, "$agent › $body"))
                         pcTermLastFrame[pcTermSessionId] = body.lineSequence().first()
                         pcTermAssistantEchoes.remember(pcTermSessionId, body, android.os.SystemClock.uptimeMillis())

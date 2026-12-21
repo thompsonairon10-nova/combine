@@ -263,6 +263,7 @@ function mcpTools() {
     A('nova_powers_learn','Learn / research topic','Engines learning/research on a topic with optional URLs.',{ topic:{type:'string'}, query:{type:'string'}, urls:{type:'array',items:{type:'string'}} },[],{needsApproval:true}),
     A('nova_powers_plan','Plan / todo','Get or update session plan/todo.',{ action:{type:'string'}, goal:{type:'string'}, steps:{type:'array',items:{}}, step:{}, done:{type:'boolean'}, index:{type:'number'} },[],{needsApproval:false}),
     A('nova_powers_delegate','Delegate/subtask','Delegate a subtask to a fresh Nova-Powers sub-agent.',{ task:{type:'string'}, prompt:{type:'string'}, model:{type:'string'} },[],{needsApproval:true}),
+    A('nova_powers_collective','Collective task ledger','Create/claim/observe/submit/independently-verify/stop/handoff collective tasks in the existing authenticated Powers runtime. Args: action, conversation/chatId, taskId, agent, method, evidence, result, artifacts, reviewer, cmd (optional verify command).',{ action:{type:'string'}, conversation:{type:'string'}, chatId:{type:'string'}, taskId:{type:'string'}, objective:{type:'string'}, agent:{type:'string'}, method:{type:'string'}, progress:{type:'boolean'}, evidence:{type:'string'}, result:{}, artifacts:{type:'array',items:{type:'string'}}, reviewer:{type:'string'}, passed:{type:'boolean'}, cmd:{type:'string'}, toAgent:{type:'string'}, remainingWork:{type:'string'}, verificationRequirements:{type:'string'}, workspace:{type:'string'}, processId:{type:'string'}, afterSeq:{type:'number'} },[],{needsApproval:true}),
     A('nova_powers_list_skills','List skills (read-only)','List local skills.',{},[]),
     A('nova_powers_load_skill','Load skill (read-only)','Load a local skill by name.',{ name:{type:'string'} },['name']),
     A('nova_powers_absorb_skill','Absorb a skill (Hermes-style)','Absorb a SKILL.md from a URL, GitHub owner/repo, local path, or raw text into local skills and verify it loads.',{ source:{type:'string'}, url:{type:'string'}, path:{type:'string'}, name:{type:'string'}, text:{type:'string'} },[],{needsApproval:true}),
@@ -434,6 +435,7 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       if (name === 'nova_powers_process_manager') return !['status','logs'].includes(String(a.action || '').toLowerCase());
       if (name === 'nova_powers_debugger') return !['list','status','stack','locals'].includes(String(a.action || '').toLowerCase());
       if (name === 'nova_powers_reach') return !['list','status'].includes(a.action);
+      if (name === 'nova_powers_collective') return !['history','status','get','list'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_hermes') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_opencode') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_antigravity') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
