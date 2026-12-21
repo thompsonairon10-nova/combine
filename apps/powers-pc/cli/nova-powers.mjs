@@ -47,6 +47,7 @@ import { routeTask } from './cli/nova-router.mjs';
 import { searchHybrid, hybridText, logExperience } from './nova-rag.mjs';
 import { NovaCapabilities } from './nova-capabilities.mjs';
 import { createCollectiveLedger } from './nova-collective.mjs';
+import { jarvisAction } from './nova-jarvis.mjs';
 import { NovaTransaction } from './nova-transaction.mjs';
 import { createRecoveryTracker, noteAttempt, checkRecoveryAttempt } from './nova-recovery.mjs';
 import { SisterEngines } from './nova-engines.mjs';
@@ -431,7 +432,7 @@ const TOOL_ICONS = {
   generate_image: '🎨', build_video: '🎬', generate_document: '📝',
   self_heal: '🩹', doctor: '🩺', env_info: '🩺', audit_code: '🔎', diagnose_error: '🩺', parse_errors: '🐛',
   verify_syntax: '✅', adversarial_swarm: '🐝', evolve_tool: '🧬', auto_learn: '🎓', learn: '🎓',
-  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖', collective: '🤝', reach: '📡',
+  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖', collective: '🤝', reach: '📡', jarvis: '🛰️',
   background_run: '⚡', background_task: '⚡', background_jobs: '⚡', background_result: '⚡',
   debugger: '🐛', debug_note: '📝', last_run: '🔁', process_manager: '⚙️',
   set_model: '🎛️', list_tools: '🧰', clone: '🧬', engine: '⚙️', sync_all_to_nova: '🔄',
@@ -1780,6 +1781,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     }
     return { ok: false, error: `Unsupported capabilities action: ${act.action}. Use discover|registry|read|route|forge_protocol|run_assistant.` };
   }
+  if (act.tool === 'jarvis') return await jarvisAction(act);
   if (act.tool === 'reach') {
     if (['handoff','check','release','reconcile'].includes(act.action)) {
       if (workerDepth || localOnly) return {ok:false,error:'Only the primary controller can authorize external work.'};
@@ -2495,7 +2497,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return { ok: true, msg: 'Plan updated.', plan: sessionPlan };
   }
   if (act.tool === 'list_tools') {
-    return { ok: true, tools: ['reach', 'collective', 'run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
+    return { ok: true, tools: ['reach', 'collective', 'jarvis', 'run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
   }
   if (act.tool === 'collective') {
     const action = String(act.action || 'status').toLowerCase();
