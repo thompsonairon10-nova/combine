@@ -107,7 +107,7 @@ object NovaSettings {
         // vc92 Lane H (P-17, 2026-11-19, owner "fix everything"): the remaining
         // categories of the owner's 2026-11-16 Settings spec join the index,
         // each with a REAL page in NovaSettingsMore (no dead category).
-        // Connectors hidden from Settings (ADB covers phone control).
+        Category("connectors", "Connectors", "Her connector catalogue and its doors", "ic_step_package", "⚭"),
         Category("devices", "Devices", "This phone, read live", "ic_step_terminal", "▣"),
         // vc102: the Connection page (NovaSettingsLink) — her
         // connection to the owner's computer over Tailscale.

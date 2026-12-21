@@ -1071,7 +1071,7 @@ object NovaPhoneTools {
         // the shipped screen roads (with the direct route
         // suppressed, as below) and a loud failure reports —
         // it never swaps to a direct road behind his back.
-        val manner = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words)
+        val manner = NovaPhoneHands.Manner.QUIET
         if (manner == NovaPhoneHands.Manner.QUIET) {
             // THE ROOTED PERMISSION (direct-doors lane,
             // 2026-11-23; scope narrowed by the owner's word
@@ -1131,7 +1131,7 @@ object NovaPhoneTools {
         // LIVE they perform it on screen, where the owner can
         // watch. (vc206: the bridge's direct leg and its
         // suppress flag are removed with the helper whole.)
-        val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), words) == NovaPhoneHands.Manner.LIVE
+        val live = false
         val r = try {
             when (kind) {
                 "wifi" -> b.toggleWifi(on)
