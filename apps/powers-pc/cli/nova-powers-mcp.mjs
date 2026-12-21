@@ -208,6 +208,9 @@ function mcpTools() {
     A('nova_powers_parse_errors','Parse error locations (read-only)','Extract file:line(:col) locations from error/build output text.',{ text:{type:'string'}, output:{type:'string'} },[]),
 
     A('nova_powers_doctor','PC doctor / env info (read-only)','Check node/npm/git/python/rg + project scripts for a cwd. Args: cwd/path?',{ cwd:{type:'string'}, path:{type:'string'} },[]),
+    // REA discovery and diagnostics (read-only)
+    A('nova_rea_capabilities','REA capability discovery (read-only)','List all REA provider capabilities, versions and available operations. No target required.',{},[]),
+    A('nova_rea_diagnostic','REA read-only diagnostic (read-only)','Execute a read-only diagnostic on a shipped artifact or package. Takes a path or URI; returns evidence summary, capabilities detected, and regression report. No changes to target.',{ path:{type:'string'}, target_type:{type:'string',enum:['apk','exe','bundle','app']}, operation:{type:'string',enum:['inspect','compare','capabilities','regression']} },[]),
     // Commands / debug (consequential)
     A('nova_powers_find_app','Find a program on this PC (read-only)','Search PATH, per-app install folders and shortcuts for a program by name (e.g. hermes) and return the real executable path(s). Use before launching an app you have not launched before.',{ app:{type:'string'}, name:{type:'string'} },[]),
     A('nova_powers_install_repo','Clone/install a GitHub repo','Clone owner/name (or github.com URL) into ~/NovaCLI/repos/<name> (or dir), then install deps when detected (npm via package.json, pip via requirements.txt). Set install=none to clone only.',{ url:{type:'string'}, repo:{type:'string'}, dir:{type:'string'}, install:{type:'string',enum:['auto','none','npm','pip']} },[],{needsApproval:true}),
