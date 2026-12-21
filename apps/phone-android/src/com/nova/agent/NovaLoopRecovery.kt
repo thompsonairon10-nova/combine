@@ -517,6 +517,7 @@ object NovaLoopRecovery {
         private fun atLimit(
             st: Streak, tool: String, targetKey: String, methodKey: String, kind: String
         ): Decision {
+            runCatching { NovaSelfRepair.recordFailure("$tool:$targetKey:$methodKey", kind) }
             return if (pivotsSpent < MAX_RECOVERY_PIVOTS) {
                 pivotsSpent++
                 st.closedMethods[methodKey] = evidenceSeq
