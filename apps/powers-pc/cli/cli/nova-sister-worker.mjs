@@ -12,6 +12,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { groupReachStatus } from '../nova-reach.mjs';
 import { runSisterRequest, recoverBackgroundJobs } from '../nova-powers.mjs';
 
 const HOME_CLI = path.join(homedir(), '.nova-cli');
@@ -258,6 +259,13 @@ async function processJobFile(filePath, fileName) {
     // OpenRouter ONLY (owner order 2026-12-09): phone-origin work runs
     // on the configured OpenRouter model (cfg.ModelOR, Muse Ember) —
     // never the local llama model, whose file the owner removed.
+    const statusReply = await groupReachStatus(promptText);
+    if (statusReply!==null) {
+      steps.push(appendStep(jobId,'done','Read handoff status.'));
+      writeResult(jobId,'done',statusReply,steps,road);
+      console.log(terminalChatFrame('Powers',statusReply));
+      return;
+    }
     const finalAnswer = await runSisterRequest(promptText, {
       context: 'This task arrived from Nova on the phone over the authenticated live link. This PC is her computer/server/Linux desk: use the full PC toolkit to do the real work here - shell/commands, files, browser automation, app building, PC control, memory, and phone-link actions as needed. The one hard rule: signing keys, certificates, keystores, pairing secrets and config credentials stay on this PC and must never be copied into a result, the phone, or the link outbox.',
       onAction: async act => {

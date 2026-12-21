@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { reach } from './nova-reach.mjs';
+import { inventory, workSession, pauseGate, recipes, remoteEvidence } from './nova-work.mjs';
 import { previewSource } from './nova-sandbox.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
@@ -21,7 +23,7 @@ import { fingerprint, requestJobId, readJobRecord, writeJobRecord, reserveJobRec
 import { SisterTools, defaultShell, isGodMode } from './nova-tools.mjs';
 import { slaySamsungPhoneProblems } from './nova-level5.mjs';
 import { SisterForge } from './nova-forge.mjs';
-import { adversarialSwarm, evolveTool, callEvolvedTool, startOmegaDaemon } from './nova-omega.mjs';
+import { evolvedStats, adversarialSwarm, evolveTool, callEvolvedTool, startOmegaDaemon } from './nova-omega.mjs';
 import { SisterPhoneDebug } from './nova-phone-debug.mjs';
 import { SisterComputer } from './nova-computer.mjs';
 import { macDesktop } from './nova-macos-desktop.mjs';
@@ -601,6 +603,7 @@ const session = {
 // theme section below): while a turn runs, a submitted line interrupts
 // it by default; /busy queue waits instead, /busy steer injects between
 // steps. Only the REPL in main() drives this; MCP/UI paths never touch it.
+const terminalGate = pauseGate();
 const termState = {
   busy: false,
   busyMode: 'interrupt', // 'interrupt' | 'queue' | 'steer'
@@ -1151,7 +1154,8 @@ Available actions:
 10. harvest_to_skill: Save researched knowledge as a local Sister skill; absorb_skill: absorb a Hermes-style SKILL.md from a URL, GitHub owner/repo, or local path and verify it loads; harvest_session_skill: turn the route just taken this session into a reusable skill; evolve_tool: create a new callable tool on the fly when a job needs one
 11. phone_workshop: Inspect the PC workshop, build and sign NovaPhoneSource, verify its PC-only signing certificate, or install the verified APK by ADB
 12. adversarial_swarm: Run model-assisted reviews; requires a working model API
-13. evolve_tool: Create and syntax-check a local tool
+12b. reach: list local capabilities. For explicitly authorized edits in the Powers project use handoff with id, target (opencode, hermes, codex or antigravity), relative source file and task. Use status with the same id after an interruption. Never replay an uncertain handoff. Inspect the diff and use check with id and an approved check name before claiming success.
+13. evolve_tool: Supply code and testSource importing ./candidate.mjs and asserting a real result. Functional sandbox tests must pass before registration.
 14. verify_syntax / surgical_edit / diagnose_error / audit_code / self_heal: Local code maintenance tools. For Nova-Powers defects, inspect its own module first; use self_heal repair only with a unique exact block, then verify. Backups are automatic and invalid syntax edits roll back.
 15. phone_link: Send a task or hands-on action to phone Nova over the live PC link (status, pairing, task, tap, swipe, type, shot, shell)
 16. phone_debug: Real ADB debugging of the phone (devices, state, logcat, crash, clear, launch, stop, restart, install, uninstall, shot, tap, swipe, text, key, pull, push, shell, props, dumpsys, meminfo, top, battery, diagnose)
@@ -1707,6 +1711,13 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       return await NovaCapabilities.runAssistant(act.assistant || act.name || '', act.task || act.prompt || '', { cwd: act.cwd || act.path || '', timeoutMs: act.timeout });
     }
     return { ok: false, error: `Unsupported capabilities action: ${act.action}. Use discover|registry|read|route|forge_protocol|run_assistant.` };
+  }
+  if (act.tool === 'reach') {
+    if (['handoff','check','release','reconcile'].includes(act.action)) {
+      if (workerDepth || localOnly) return {ok:false,error:'Only the primary controller can authorize external work.'};
+      if (act.approved !== true) return upgradeHold('reach:'+act.action,{target:act.target,file:act.file,id:act.id});
+    }
+    return reach(act, sub => executeAction(sub,requestLLM,localOnly,signal,workerDepth),signal);
   }
   if (act.tool === 'hermes') {
     const a = String(act.action || 'status').toLowerCase();
@@ -2410,7 +2421,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return { ok: true, msg: 'Plan updated.', plan: sessionPlan };
   }
   if (act.tool === 'list_tools') {
-    return { ok: true, tools: ['run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
+    return { ok: true, tools: ['reach', 'run_command','find_app','launch_terminal_app','shoulder_watch','vault','set_model','gather_phone_source','compile_all','auto_learn','install_repo','watch_repo','repo_events','debug_run/repro','verify','rerun_last','last_run','debug_note','read_file','read_window','list_dir','glob','grep','parse_errors','doctor/env_info','git','write_file','edit_file','web_fetch','search_web','search_resources','research_workaround','open_browser','browser','computer','app_forge','phone_debug','phone_link','phone_workshop','droid_phone','github','memory','go_live','capabilities','transaction','speak','elevenlabs','engine','plan/todo','delegate','delegate_parallel','background_run/background_jobs/background_result (detached background subagents)','self_heal(status/inspect/repair/rollback/rebuild)','verify_syntax','surgical_edit','diagnose_error','audit_code','adversarial_swarm','evolve_tool','list_skills','load_skill','absorb_skill','harvest_session_skill','search_skills','remote_discover','remote_connect','deep_audit','disk_status','transcribe_audio','project_init','project_state','project_checkpoint','project_learn','project_resume','harvest_to_skill','generate_image','build_video','generate_document'] };
   }
   if (act.tool === 'delegate_parallel') {
     if (workerDepth >= 2) return { ok: false, error: 'Parallel worker nesting limit reached.' };
@@ -2453,6 +2464,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'adversarial_swarm') return await adversarialSwarm(act.task, requestLLM);
   if (act.tool === 'evolve_tool') {
     if (act.approved !== true && act.confirm !== true) return upgradeHold('evolve_tool', { name: act.name || '', description: act.description || '', note: 'Evolving adds a new callable tool to her runtime.' });
+    if (typeof act.testSource !== 'string' || !/['"]\.\/candidate\.mjs['"]/.test(act.testSource)) return { ok:false, error:'Supply a functional test importing ./candidate.mjs before registration.' };
+    const trial = previewSource(act.code, act.testSource);
+    if (!trial.ok) return trial;
     const evolved = await evolveTool(act.name, act.code, act.description || '');
     if (evolved?.ok && act.name) TOOL_ICONS[String(act.name)] = '🧬';
     return evolved;
@@ -2865,6 +2879,15 @@ async function runSisterRequestInner(input, opts = {}) {
   let verifyRetries = 0;
   let lastMutatingAction = 0;
   let lastVerifiedAction = 0;
+  const work = workSession(input);
+  if (/\b(refactor|debug|repair|fix|test|implement)\b/i.test(input) && !readOnlyRecovery) {
+    const hint = work.hint();
+    conversation.splice(Math.max(1,conversation.length-1),0,{ role:'system', content: [
+      'Inspect the project and plan acceptance checks. Reproduce bugs with debug_run before editing. After edits use verify with the same regression command and working directory. Check delegated changes locally. A successful command proves only what it checked.',
+      'Use existing authorized tools only. Research missing capabilities in official documentation before proposing additions.',
+      'Local executable discovery (presence only) ' + JSON.stringify(inventory()), hint
+    ].filter(Boolean).join('\n') });
+  }
   let truncationRetried = false;
   const recovery = createRecoveryTracker();
   const explicitLevel = ['low', 'medium', 'high'].includes(String(level).toLowerCase())
@@ -2990,7 +3013,7 @@ async function runSisterRequestInner(input, opts = {}) {
       if (allowTools && verifyRetries < 2 && actionsRun > 0 && lastVerifiedAction < lastMutatingAction && isCompletionClaim(reply)) {
         verifyRetries++;
         conversation.push({ role: 'assistant', content: reply });
-        conversation.push({ role: 'system', content: 'STOP — owner order: never report a task finished until you have verified it with a tool and seen the proof yourself. Run a verification NOW: re-run the failing/test command, read the changed file back, list/stat/delete-check the target, or call verify/verify_syntax/compile_all as fits. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.' });
+        conversation.push({ role: 'system', content: 'For edits or delegated changes, run verify on the relevant regression suite. Repeat any failed debug_run command exactly. File listings and syntax alone cannot close a repair. For other work verify the actual requested outcome. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.' });
         conversation.push({ role: 'user', content: input });
         continue;
       }
@@ -3063,6 +3086,13 @@ async function runSisterRequestInner(input, opts = {}) {
         } else if (!readOnlyTools.has(act.tool)) {
           lastMutatingAction = Math.max(lastMutatingAction, actionNumber);
         }
+      }
+      if (act.tool==='reach' && act.action==='check' && out?.verified===true) lastVerifiedAction=actionNumber;
+      const progress = work.observe(act, out, actionNumber);
+      if (progress) {
+        if (!progress.proven) lastVerifiedAction = 0;
+        else if (['verify','debug_run','repro'].includes(act.tool) || (act.tool==='reach' && act.action==='check')) lastVerifiedAction = actionNumber;
+        await onStep({ type:'work', ...progress });
       }
       try {
         const rec = noteAttempt(recovery, act, out);
@@ -3541,8 +3571,39 @@ export async function handleInput(input, rl = null, opts = {}) {
     const parts = raw.split(/\s+/).filter(Boolean);
     const cmd = (parts.shift() || '').toLowerCase();
     const rest = parts.join(' ').trim();
+    if (cmd === 'work-pause' || cmd === 'work-resume') {
+      if (!termState.busy || !termState.currentController || opts.signal) {
+        console.log('No active foreground work to control.');
+        return;
+      }
+      if (cmd === 'work-pause') terminalGate.pause();
+      else terminalGate.resume();
+      console.log(cmd === 'work-pause' ? 'Paused before the next tool. Use /work-resume or /stop.' : 'Resumed.');
+      return;
+    }
+    if (cmd === 'reach') {
+      const [action='list',id,target,file,...words]=rest.split(/\s+/).filter(Boolean);
+      const parent=action==='handoff' && words[0]?.startsWith('--from=') ? words.shift().slice(7) : undefined;
+      await runSlashTool({tool:'reach',action,id,target,parent,file:action==='inspect'?id:file,
+        line:action==='inspect'?target:undefined,task:words.join(' '),approved:true},opts);
+      return;
+    }
+    if (cmd === 'work-check') {
+      if (rest === 'remote') console.log(await remoteEvidence(process.cwd(),opts.signal));
+      else if (Object.hasOwn(recipes,rest)) await runSlashTool({tool:'verify',cmd:recipes[rest]},opts);
+      else console.log({ ...recipes, remote:'Compare current HEAD with origin on the same branch' });
+      return;
+    }
+    if (cmd === 'work') {
+      console.log({ latest: workSession('').status(), tools: inventory(), evolved: evolvedStats() });
+      return;
+    }
     if (cmd === 'help') {
       console.log([
+        '/reach list | browser | inspect <file> [line] | handoff <id> <assistant> <file> [--from=prior] <task>',
+        '/reach status <id> | release <id> | reconcile <id> | check <id> <suite>',
+        '/work-check [name]   list or run a developer check',
+        '/work   latest code verification and available developer tools',
         'Commands — session: /status /jobs /busy /queue /steer /interrupt /stop /clear',
         'model: /models /model <id> /pick <n> /level /save /provider /openrouter /local',
         'catalog: /commands [search] — every supported slash command and tool alias',
@@ -4114,6 +4175,7 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
         console.log(`${ELECTRIC}⚡${R} ${DIM_BLUE}Steer applied: '${truncPlain(t, 90)}'${R}`);
       },
       onAction: async act => {
+        await terminalGate.wait(opts.signal);
         liveThinkClearLine();
         mirrorTerminalStep(act);
         stepTimers.set(act.tool, Date.now());
@@ -4129,6 +4191,12 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
         console.log(`\n${toolIconColor(act.tool)}${toolIcon(act.tool)}${R} ${ICE}${B}${act.tool}${R}${a ? ` ${D}${a}${R}` : ''}`);
       },
       onStep: async step => {
+        if (step.type === 'work') {
+          console.log('  Step ' + step.step + ' · ' + step.method + ' · ' + step.attempts + ' checks · ' +
+            (step.proven ? 'check passed' : 'unverified') + ' · ' + step.unresolved + ' unresolved · ' +
+            step.cpuMs + ' ms CPU · ' + step.rssMB + ' MB RSS');
+          return;
+        }
         if (step.type === 'phase' && step.phase === 'thinking') {
           streamBuf = '';
           if (!thoughtStartedAt) thoughtStartedAt = Date.now();
@@ -4480,6 +4548,7 @@ In-chat commands:
       if (!stats.interrupted) console.log(`${RD}Nova: ${e?.message || e}${R}`);
     } finally {
       if (termState.currentController?.signal?.aborted) stats.interrupted = true;
+      terminalGate.resume();
       termState.busy = false;
       termState.currentController = null;
       termState.currentRun = null;
@@ -4527,7 +4596,7 @@ In-chat commands:
       rl.close();
       process.exit(0);
     }
-    if (/^\/(busy|queue|stop|cancel|steer|interrupt|theme|banner|logo|clear|cls)\b/i.test(input)) {
+    if (/^\/(work-pause|work-resume|work(?=\s|$)|busy|queue|stop|cancel|steer|interrupt|theme|banner|logo|clear|cls)\b/i.test(input)) {
       if (termState.busy) {
         handleInput(input, rl, {}).catch(() => {});
         if (!/^\/(stop|cancel)\b/i.test(input)) showWorkingPrompt();

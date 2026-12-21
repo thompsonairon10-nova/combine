@@ -606,6 +606,7 @@ open class NovaMainActivity : Activity() {
     private var groupPanelOpen: Boolean = false
     private var groupInput: android.widget.EditText? = null
     private var groupShownVersion: Long = -1L
+    private var groupShownChat = ""
     // BUILD 31 §GROUP-DM: the group sheet's DM view — the
     // member whose direct thread stands (null = the room
     // floor), its thread-version bookkeeping, the sheet
@@ -1101,7 +1102,14 @@ open class NovaMainActivity : Activity() {
         btn.visibility = if (screen == "chat") View.VISIBLE else View.GONE
         badge.visibility = if (groupUnread > 0) View.VISIBLE else View.GONE
         if (groupUnread > 0) badge.text = if (groupUnread > 99) "99+" else groupUnread.toString()
-        groupBtnLabel?.text = if (groupChatModeOn) "Group ON" else "Group"
+        val working = if (groupChatModeOn) NovaRoomJobs.liveJobs(System.currentTimeMillis()).count {
+            it.chatId == NovaChat.activeChat().optString("id")
+        } else 0
+        groupBtnLabel?.text = when {
+            working > 0 -> "Group · $working working"
+            groupChatModeOn -> "Group ON"
+            else -> "Group"
+        }
         btn.contentDescription = if (groupChatModeOn) "Group chat mode on; address participants with at-mentions" else "Turn on group chat mode"
     }
 
@@ -1115,7 +1123,7 @@ open class NovaMainActivity : Activity() {
         val dir = NovaStore.storeFile(applicationContext).parentFile
             ?: java.io.File(filesDir, NovaStore.STORE_DIR)
         val room = try {
-            NovaGroupChat.thread(dir)
+            NovaChat.groupRows(dir)
         } catch (e: Exception) {
             emptyList()
         }
@@ -1216,12 +1224,14 @@ open class NovaMainActivity : Activity() {
             refreshDmPanel(body, scroll, dir)
             return
         }
-        groupInput?.hint = "Message the group…"
+        groupInput?.hint = "Mention @Nova, @Powers or an assistant…"
         groupSendBtn?.text = "Send"
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
         val botNames = NovaChat.groupBotNames()
         val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive(), botNames)
-        val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
+        val renderingVersion = NovaGroupChat.threadVersion
+        groupShownChat = NovaChat.activeChat().optString("id")
+        val msgs = NovaChat.groupRows(dir)
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
         // the head of the panel body.
@@ -1241,7 +1251,9 @@ open class NovaMainActivity : Activity() {
         // the member and the job, standing until the job
         // settles (its outcome then stands in the thread
         // below). Simultaneous jobs stand side by side.
-        val boardJobs = NovaRoomJobs.liveJobs(System.currentTimeMillis())
+        val boardJobs = NovaRoomJobs.liveJobs(System.currentTimeMillis()).filter {
+            it.chatId.isEmpty() || it.chatId == groupShownChat
+        }
         boardShownVersion = NovaRoomJobs.version
         if (boardJobs.isNotEmpty()) {
             val boardHead = NovaUi.text(this, "On the board", 12f, theme.muted, bold = true)
@@ -1343,7 +1355,7 @@ open class NovaMainActivity : Activity() {
         // same server-side ask and the record clears).
         renderRoomAsks(body, shapes)
         if (msgs.isEmpty()) {
-            body.addView(NovaUi.text(this, "No group conversation yet — say the first word below and Nova and her agents answer here, each under their own name.", 13f, theme.muted))
+            body.addView(NovaUi.text(this, "Mention @Nova, @Powers, @OpenCode, @Codex, @Hermes or @Antigravity to start.", 13f, theme.muted))
         }
         for (m in msgs) {
             val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
@@ -1364,7 +1376,7 @@ open class NovaMainActivity : Activity() {
             row.addView(texts, tlp)
             body.addView(row)
         }
-        groupShownVersion = NovaGroupChat.threadVersion
+        groupShownVersion = renderingVersion
         if (scrollToEnd) {
             scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         }
@@ -2476,7 +2488,8 @@ open class NovaMainActivity : Activity() {
                 }
                 is Pair<*, *> -> {
                     @Suppress("UNCHECKED_CAST")
-                    val (kind, text) = item as Pair<Int, String>
+                    val typedItem = item as Pair<Int, String>
+                    val (kind, text) = typedItem
                     when (kind) {
                         5 -> {
                             inNovaBubble = false
@@ -4196,7 +4209,7 @@ open class NovaMainActivity : Activity() {
         gComposer.gravity = Gravity.CENTER_VERTICAL
         gComposer.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
         val gInput = android.widget.EditText(this)
-        gInput.hint = "Message the group…"
+        gInput.hint = "Mention @Nova, @Powers or an assistant…"
         gInput.setTextColor(theme.text)
         gInput.setHintTextColor(theme.muted)
         gInput.textSize = 14f
@@ -5801,7 +5814,8 @@ open class NovaMainActivity : Activity() {
         // last message.
         try {
             if (screen != "chat" && groupPanelOpen) closeGroupPanel()
-            if (groupPanelOpen && NovaGroupChat.threadVersion != groupShownVersion) {
+            if (screen == "chat" && groupChatModeOn) refreshGroupBtn()
+            if (groupPanelOpen && groupPanelDm == null && (NovaGroupChat.threadVersion != groupShownVersion || groupShownChat != NovaChat.activeChat().optString("id"))) {
                 refreshGroupPanel(scrollToEnd = true)
             }
             // BUILD 31 §GROUP-DM: an open DM view rides
@@ -11494,7 +11508,7 @@ open class NovaMainActivity : Activity() {
                     val groupSpeaker = m.optString("groupSpeaker", "").trim()
                     val herName = NovaUi.text(
                         this,
-                        groupSpeaker.ifEmpty { "Nova" },
+                        if (groupSpeaker.isEmpty()) "Nova" else "$groupSpeaker · " + m.optString("groupState", "completed"),
                         12f,
                         if (groupSpeaker.isNotEmpty()) NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.optString("groupSpeakerId", groupSpeaker)))
                         else if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237),

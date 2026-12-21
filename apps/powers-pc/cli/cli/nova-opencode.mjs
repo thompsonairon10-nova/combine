@@ -79,7 +79,7 @@ async function statusAction() {
     opencode: {
       bin: BIN,
       version: (ver.stdout || ver.stderr || '').trim().split('\n')[0].slice(0, 80),
-      installed: existsSync(BIN_CANDIDATE),
+      installed: ver.rc === 0,
     },
     serve: { url: SERVE_URL, ...health },
     openCodeHasPowersMcp: powersMcp,

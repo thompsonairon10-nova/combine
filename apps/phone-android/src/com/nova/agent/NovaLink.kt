@@ -757,16 +757,16 @@ object NovaLink {
         }
     }
 
-    fun sendPcJob(text: String, chatId: String, done: (JobSendResult) -> Unit) {
+    fun sendPcJob(text: String, chatId: String, onReserved: ((String) -> Unit)? = null, done: (JobSendResult) -> Unit) {
         val thread = Thread {
-            val result = sendPcJobNow(text, chatId)
+            val result = sendPcJobNow(text, chatId, onReserved)
             mainHandler.post { done(result) }
         }
         thread.name = "nova-powers-send"
         thread.start()
     }
 
-    private fun sendPcJobNow(text: String, chatId: String): JobSendResult {
+    private fun sendPcJobNow(text: String, chatId: String, onReserved: ((String) -> Unit)?): JobSendResult {
         val request = text.trim()
         if (request.isEmpty()) return JobSendResult(false, "", "The request is empty.")
         if (!NovaStore.isLoaded()) return JobSendResult(false, "", "Nova's chat store is not ready.")
@@ -776,6 +776,9 @@ object NovaLink {
         }
 
         val jobId = "phone-${UUID.randomUUID().toString().replace("-", "")}"
+        try { onReserved?.invoke(jobId) } catch (_: Exception) {
+            return JobSendResult(false, jobId, "The original group message is no longer available.")
+        }
         val saveError = rememberPendingPowerJob(jobId, chatId)
         if (saveError != null) return JobSendResult(false, jobId, saveError)
 
@@ -819,7 +822,7 @@ object NovaLink {
                     try {
                         if (forgetPendingPowerJob(jobId)) {
                             val reason = frame.optString("error", "The PC rejected the request.")
-                            NovaChat.appendMessage("note", "Nova Powers could not accept the request: $reason", null, chatId)
+                            NovaChat.pcRequestRejected(jobId, chatId, reason)
                         }
                     } catch (e: Exception) {
                         NovaJournal.logAction("Rejected Nova Powers request $jobId could not be recorded: ${e.message ?: e.javaClass.simpleName}", "failed")

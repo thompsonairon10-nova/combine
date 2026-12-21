@@ -1453,22 +1453,24 @@ class NovaPhoneTermBridge(
         }
     } catch (e: Exception) { "" }
 
-    private fun connectorDisconnect(id: String): Boolean = try {
-        when (id) {
-            "github" -> NovaSettingsGithub.disconnect()
-            "plaid" -> NovaSettingsPlaid.disconnect()
-            "spotify" -> NovaSettingsSpotify.disconnect()
-            "dropbox" -> NovaSettingsDropbox.disconnect()
-            "zoom" -> NovaSettingsZoom.disconnect()
-            "youtube" -> NovaSettingsYouTube.disconnect()
-            "x" -> NovaSettingsX.disconnect()
-            "linkedin" -> NovaSettingsLinkedIn.disconnect()
-            "slack" -> NovaSettingsSlack.disconnect()
-            "notion" -> NovaSettingsNotion.disconnect()
-            else -> return false
-        }
-        true
-    } catch (e: Exception) { false }
+    private fun connectorDisconnect(id: String): Boolean {
+        return try {
+            when (id) {
+                "github" -> NovaSettingsGithub.disconnect()
+                "plaid" -> NovaSettingsPlaid.disconnect()
+                "spotify" -> NovaSettingsSpotify.disconnect()
+                "dropbox" -> NovaSettingsDropbox.disconnect()
+                "zoom" -> NovaSettingsZoom.disconnect()
+                "youtube" -> NovaSettingsYouTube.disconnect()
+                "x" -> NovaSettingsX.disconnect()
+                "linkedin" -> NovaSettingsLinkedIn.disconnect()
+                "slack" -> NovaSettingsSlack.disconnect()
+                "notion" -> NovaSettingsNotion.disconnect()
+                else -> return false
+            }
+            true
+        } catch (e: Exception) { false }
+    }
 
     @JavascriptInterface
     fun settingsSet(field: String, valueJson: String): String {

@@ -295,6 +295,9 @@ object NovaOpenCodeSeat {
         root.put("sessionActive", sessionActive(messages))
         root.put("lastStepLine", runningStepLine(messages))
         val seen = seenKeysOf(root)
+        if (!NovaGroupChat.isMuted(NovaGroupChat.SPEAKER_OPENCODE)) {
+            NovaChat.acceptGroupOpenCode(sessionId, messages)
+        }
         val fresh = renderNew(messages, seen)
         var landed = 0
         val landedKeys = ArrayList<String>()

@@ -963,19 +963,21 @@ object NovaAutoReply {
     /** Whether any captured notification from [pkg] carried a
      *  reply action (null = none captured yet) — the Settings
      *  workability read. */
-    fun seenCanReply(pkg: String): Boolean? = try {
-        val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
-        var seen = false
-        for (i in 0 until inbox.length()) {
-            val e = inbox.optJSONObject(i) ?: continue
-            if (e.optString("pkg", "") == pkg) {
-                if (e.optBoolean("canReply", false)) return true
-                seen = true
+    fun seenCanReply(pkg: String): Boolean? {
+        return try {
+            val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
+            var seen = false
+            for (i in 0 until inbox.length()) {
+                val e = inbox.optJSONObject(i) ?: continue
+                if (e.optString("pkg", "") == pkg) {
+                    if (e.optBoolean("canReply", false)) return true
+                    seen = true
+                }
             }
+            if (seen) false else null
+        } catch (e: Exception) {
+            null
         }
-        if (seen) false else null
-    } catch (e: Exception) {
-        null
     }
 
     fun isLaunchablePublic(ctx: Context, pkg: String): Boolean = isLaunchable(ctx, pkg)

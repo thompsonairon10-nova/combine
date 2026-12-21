@@ -85,14 +85,7 @@ object NovaGroupChat {
     @Volatile
     var threadVersion: Long = 0L
         private set
-    @Volatile var mainChatMirrorId: String? = null
-        private set
-    @Volatile private var mainChatMirrorUntilMs: Long = 0L
-
-    fun mirrorOpenCodeToMainChat(chatId: String) {
-        mainChatMirrorId = chatId.takeIf { it.isNotBlank() }
-        mainChatMirrorUntilMs = System.currentTimeMillis() + 10 * 60 * 1000L
-    }
+    @Synchronized fun changed() { threadVersion++ }
 
     data class Participant(val id: String, val name: String, val color: Int)
 
@@ -197,6 +190,8 @@ object NovaGroupChat {
         SPEAKER_PC -> "Powers"
         SPEAKER_OPENCODE -> "OpenCode"
         SPEAKER_CODEX -> "Codex"
+        "hermes" -> "Hermes"
+        "antigravity" -> "Antigravity"
         else -> if (speaker.startsWith("bot-")) {
             val botId = speaker.removePrefix("bot-")
             botNames[botId]
@@ -376,10 +371,6 @@ object NovaGroupChat {
         val ok = NovaBus.writeVaultNote(storeDir, noteFor(SPEAKER_OPENCODE, ts, text))
         if (ok) {
             threadVersion++
-            val chatId = mainChatMirrorId
-            if (!chatId.isNullOrBlank() && System.currentTimeMillis() <= mainChatMirrorUntilMs) {
-                NovaChat.appendGroupChatAnswer(chatId, SPEAKER_OPENCODE, text)
-            }
         }
         return ok
     }
@@ -535,19 +526,6 @@ object NovaGroupChat {
 
     /** Main chat group mode accepts explicit @mentions only. */
     fun mainChatMentions(text: String, opencodeSeat: Boolean): List<String> {
-        val allowed = linkedMapOf(
-            "antigravity" to "antigravity",
-            "hermes" to "hermes",
-            "codex" to SPEAKER_CODEX,
-            "opencode" to SPEAKER_OPENCODE,
-            "powers" to SPEAKER_PC
-        )
-        val found = LinkedHashSet<String>()
-        for (m in Regex("@([A-Za-z][A-Za-z0-9_-]*)").findAll(text)) {
-            val speaker = allowed[m.groupValues[1].lowercase()] ?: continue
-            if (speaker == SPEAKER_OPENCODE && !opencodeSeat) continue
-            found.add(speaker)
-        }
-        return found.toList()
+        return NovaGroupReplies.recipients(text)
     }
 }

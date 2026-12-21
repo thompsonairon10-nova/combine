@@ -1,4 +1,5 @@
 import { resolveAdb } from './nova-adb-path.mjs';
+import { readWindow } from './nova-window.mjs';
 import { readIndexedDocument } from './nova-document-index.mjs';
 /**
  * Local tools and skills available to Sister without an external agent host.
@@ -658,6 +659,10 @@ export const SisterTools = {
       if (st.isDirectory()) {
         const entries = readdirSync(path, { withFileTypes: true }).slice(0, 500).map(e => e.isDirectory() ? e.name + '/' : e.name);
         return { ok: true, path, isDirectory: true, totalEntries: entries.length, content: entries.join('\n') };
+      }
+      if (st.isFile() && !/\.(?:md|markdown|txt|rst|adoc)$/i.test(path) && st.size >= 65536) {
+        const first = Math.max(1,Math.floor(Number(startLine)) || 1);
+        return await readWindow(path,first,Math.max(first,Math.floor(Number(endLine)) || first+799));
       }
       const raw = /\.(?:md|markdown|txt|rst|adoc)$/i.test(path) ? readIndexedDocument(path) : readFileSync(path, 'utf8');
       const lines = raw.split(/\r?\n/);

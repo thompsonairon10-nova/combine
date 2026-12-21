@@ -504,7 +504,8 @@ object NovaOpenCodeLink {
         val cost: Double,
         val tokensIn: Long,
         val tokensOut: Long,
-        val parts: List<Part>
+        val parts: List<Part>,
+        val parentId: String = ""
     )
 
     private fun clipJson(v: Any?): String {
@@ -595,7 +596,7 @@ object NovaOpenCodeLink {
                     info.optDouble("cost", 0.0),
                     tokens?.optLong("input", 0L) ?: 0L,
                     tokens?.optLong("output", 0L) ?: 0L,
-                    parts
+                    parts, info.optString("parentID", "").ifEmpty { info.optString("parentId", "") }
                 )
             )
         }

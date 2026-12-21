@@ -280,15 +280,26 @@ export async function evolveTool(toolName, codeContent, description = '') {
 }
 
 /** Call a hot-loaded evolved tool by name; undefined when none registered. */
+export function evolvedStats() {
+  return Object.entries(brain.evolvedTools).map(([name, entry]) => ({
+    name, calls:entry.calls || 0, passes:entry.passes || 0, disabled:entry.failures >= 2
+  }));
+}
+
 export async function callEvolvedTool(name, act) {
   const entry = brain.evolvedTools[String(name || '')];
   if (!entry?.fn) return undefined;
+  if (entry.failures >= 2) return { ok:false, disabled:true, error:'Tool paused after two failures. Repair and retest before registering again.' };
+  entry.calls = (entry.calls || 0) + 1;
   try {
     const out = await entry.fn(act);
+    entry.failures = out?.ok === false ? (entry.failures || 0) + 1 : 0;
+    if (!entry.failures) entry.passes = (entry.passes || 0) + 1;
     if (typeof out === 'string') return { ok: true, output: out };
     if (out && typeof out === 'object') return out.ok === undefined ? { ok: true, ...out } : out;
     return { ok: true, output: String(out ?? '') };
   } catch (e) {
+    entry.failures = (entry.failures || 0) + 1;
     return { ok: false, error: e?.message || String(e) };
   }
 }

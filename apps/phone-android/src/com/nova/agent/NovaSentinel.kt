@@ -246,19 +246,20 @@ object NovaSentinel {
 
     /** Run the ward's standing restart and judge by the
      *  re-read. True only when the road reads back up. */
-    private fun attemptHeal(ctx: Context, ward: String): Boolean =
-        when (ward) {
-            NovaSentinelCore.WARD_LINUX -> {
-                try {
-                    Thread.sleep(1_500)
-                } catch (e: InterruptedException) {
-                    return false
+    private fun attemptHeal(ctx: Context, ward: String): Boolean {
+        return when (ward) {
+                NovaSentinelCore.WARD_LINUX -> {
+                    try {
+                        Thread.sleep(1_500)
+                    } catch (e: InterruptedException) {
+                        return false
+                    }
+                    val r = NovaLinux.execProbe(ctx)
+                    !r.internalError && r.exitCode == 0
                 }
-                val r = NovaLinux.execProbe(ctx)
-                !r.internalError && r.exitCode == 0
+                else -> false
             }
-            else -> false
-        }
+    }
 
     // ---------------- the persisted budget state ----------------
 

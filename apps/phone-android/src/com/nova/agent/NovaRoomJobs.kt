@@ -31,7 +31,8 @@ object NovaRoomJobs {
         val id: String,
         val member: String,
         val title: String,
-        val startedMs: Long
+        val startedMs: Long,
+        val chatId: String = ""
     )
 
     private val live = LinkedHashMap<String, Job>()
@@ -46,10 +47,10 @@ object NovaRoomJobs {
 
     /** A member takes work: the job stands on the board. */
     @Synchronized
-    fun start(member: String, title: String, nowMs: Long): String {
+    fun start(member: String, title: String, nowMs: Long, chatId: String = ""): String {
         counter++
         val id = "job-$nowMs-$counter"
-        live[id] = Job(id, member, title.trim().take(80), nowMs)
+        live[id] = Job(id, member, title.trim().take(80), nowMs, chatId)
         version++
         return id
     }

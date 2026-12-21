@@ -298,6 +298,13 @@ A('nova_powers_search_skills','Search skills/tools: local+GitHub+web (read-only)
     A('nova_powers_sync_all_to_nova','Sync all to Nova (blocked by policy)','Attempts sync of allowed artifacts; secrets/signing material remain blocked.',{},[],{needsApproval:true}),
 
     // Convenience wrapper (kept)
+    A('nova_powers_reach','Project handoffs','Discover adapters, hand off a single Powers project file, inspect its receipt or run an independent suite.',{
+      action:{type:'string',enum:['list','status','handoff','check','reconcile','release','inspect','browser']},
+      id:{type:'string'},target:{type:'string'},file:{type:'string'},task:{type:'string'},parent:{type:'string'},line:{type:'integer'}
+    },['action'],{needsApproval:true}),
+    A('nova_powers_codex','Codex group seat','Ask the existing Codex CLI in the Powers workspace.',{
+      action:{type:'string',enum:['status','ask']},prompt:{type:'string'},timeoutMs:{type:'integer'}
+    },['action'],{needsApproval:true}),
     A('nova_powers_hermes','Hermes Agent (hermes chat)','Delegate work to a local Hermes Agent session: status/metadata (read-only), ask/new/send a prompt via hermes chat --oneshot (approval required).',{ action:{type:'string',enum:['status','ask','new','send','metadata']}, prompt:{type:'string'}, session:{type:'string'}, model:{type:'string'}, timeoutMs:{type:'number'} },['action'],{}),
     A('nova_powers_opencode','OpenCode agent (opencode run)','Delegate work to a local OpenCode agent session: status/metadata (read-only), ask/new/send a prompt via opencode run (approval required).',{ action:{type:'string',enum:['status','ask','new','send','metadata']}, prompt:{type:'string'}, session:{type:'string'}, title:{type:'string'}, model:{type:'string'}, archived:{type:'boolean'}, fork:{type:'boolean'}, timeoutMs:{type:'number'} },['action'],{}),
     A('nova_powers_antigravity','Antigravity agent (agy)','Drive Google Antigravity CLI on this Mac: status/metadata (read-only), ask/new/send a prompt via agy print mode (sandboxed by default; approval required).',{ action:{type:'string',enum:['status','ask','new','send','metadata']}, prompt:{type:'string'}, conversation:{type:'string'}, session:{type:'string'}, model:{type:'string'}, mode:{type:'string',enum:['plan','accept-edits','auto']}, sandbox:{type:'boolean'}, timeoutMs:{type:'number'} },['action'],{}),
@@ -426,6 +433,7 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       }
       if (name === 'nova_powers_process_manager') return !['status','logs'].includes(String(a.action || '').toLowerCase());
       if (name === 'nova_powers_debugger') return !['list','status','stack','locals'].includes(String(a.action || '').toLowerCase());
+      if (name === 'nova_powers_reach') return !['list','status'].includes(a.action);
       if (name === 'nova_powers_hermes') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_opencode') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_antigravity') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
@@ -572,7 +580,11 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
 
     if (needsApproval(toolName, args) && args.approved !== true) return approvalError(toolName);
 
-    const action = { ...args, tool: mapped };
+    if (mapped === 'codex' && !['ask','status'].includes(args.action)) return fail(-32602,'Expected status or ask.');
+    const action = mapped === 'codex'
+      ? {tool:mapped,action:args.action,prompt:String(args.prompt || ''),approved:args.approved === true,
+         timeoutMs:args.timeoutMs,sandboxMode:'workspace-write'}
+      : { ...args, tool: mapped };
     // normalize a few friendly aliases
     if (action.tool === 'models') action.tool = 'status';
     if (action.tool === 'fs_read' || action.tool === 'read') action.tool = 'read_file';

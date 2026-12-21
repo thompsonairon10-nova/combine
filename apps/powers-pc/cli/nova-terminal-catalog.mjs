@@ -1,6 +1,11 @@
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 
 const SHORTCUTS = [
+  ['reach', 'Manage verified assistant handoffs'],
+  ['work-check', 'List or run developer checks'],
+  ['work', 'Show local code checks and developer tools'],
+  ['work-pause', 'Pause before the next foreground tool'],
+  ['work-resume', 'Resume paused foreground tools'],
   ['commands', 'Search the complete slash-command catalog'],
   ['absorb', 'Absorb a skill into Powers'],
   ['help', 'Show the complete command and tool list'],

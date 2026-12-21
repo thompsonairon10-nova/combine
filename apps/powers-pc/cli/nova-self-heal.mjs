@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STORE = path.join(os.homedir(), '.nova-cli', 'self-heal');
@@ -38,6 +38,19 @@ function syntax(file) {
     return { ok:false, unavailable:true, file:path.basename(file), error:`Syntax checker unavailable: ${cause}` };
   }
   return r.status === 0 ? { ok:true, file:path.basename(file) } : { ok:false, file:path.basename(file), error:(r.stderr || r.stdout || 'Syntax check failed').trim() };
+}
+// Reuse only successful syntax checks within this Node process.
+const checked = new Map();
+function incrementalSyntax(file) {
+  let key;
+  try { key = hash(fs.readFileSync(file)); } catch { return syntax(file); }
+  if (checked.get(file)===key) return {ok:true,file:path.basename(file),cached:true};
+  const result=syntax(file);
+  if (result.ok && hash(fs.readFileSync(file))===key) {
+    if (checked.size>=512) checked.delete(checked.keys().next().value);
+    checked.set(file,key);
+  }
+  return result;
 }
 function snapshot(file) {
   fs.mkdirSync(STORE,{recursive:true});
@@ -109,7 +122,7 @@ export const NovaSelfHeal = {
     const file=safeFile(name), before=fs.readFileSync(file,'utf8');
     if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Preview needs an exact source block and replacement text.');
     const first=before.indexOf(target);
-    if(first<0||before.indexOf(target,first+target.length)>=0)throw new Error('The target must match exactly once; no file changed.');
+    if(first<0||before.indexOf(target,first+1)>=0)throw new Error('The target must match exactly once; no file changed.');
     const next=before.slice(0,first)+replacement+before.slice(first+target.length);
     return { ...previewSource(next,testSource), file:path.basename(file), liveChanged:false };
   },
@@ -117,17 +130,42 @@ export const NovaSelfHeal = {
     const file=safeFile(name), before=fs.readFileSync(file,'utf8');
     if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Repair needs an exact source block and replacement text.');
     const first=before.indexOf(target);
-    if(first<0||before.indexOf(target,first+target.length)>=0)throw new Error('The target must match exactly once; no file changed.');
+    if(first<0||before.indexOf(target,first+1)>=0)throw new Error('The target must match exactly once; no file changed.');
     const next=before.slice(0,first)+replacement+before.slice(first+target.length);
     const trial=previewSource(next,testSource);
     if(!trial.ok)return { ok:false, liveChanged:false, stage:trial.stage, error:trial.error };
     if(fs.readFileSync(file,'utf8')!==before)return { ok:false, liveChanged:false, error:'Source changed during preview; inspect it again.' };
     const backup=snapshot(file);
-    fs.writeFileSync(file,next,'utf8');
-    const check=syntax(file);
-    if(!check.ok){fs.writeFileSync(file,before,'utf8');journal({event:'repair-rolled-back',file:path.basename(file),backup,error:check.error});return {ok:false,rolledBack:true,error:check.error,backup};}
-    journal({event:'repair-verified',file:path.basename(file),backup});
-    return {ok:true,file:path.basename(file),backup,verified:true,checks:trial.checks};
+    if (hash(fs.readFileSync(path.join(backup,path.basename(file)))) !== hash(before) ||
+        fs.readFileSync(file,'utf8') !== before)
+      return {ok:false,liveChanged:false,error:'Source changed during snapshot. Inspect again.'};
+    const replace = (expected, content) => {
+      const tmp=path.join(path.dirname(file),'.nova-repair-'+randomUUID());
+      try {
+        fs.writeFileSync(tmp,content,{flag:'wx', mode:fs.statSync(file).mode});
+        if(fs.readFileSync(file,'utf8')!==expected) return false;
+        fs.renameSync(tmp,file);
+        return true;
+      } finally { fs.rmSync(tmp,{force:true}); }
+    };
+    if(!replace(before,next)) return {ok:false,liveChanged:false,error:'Source changed. Inspect again.'};
+    try {
+      const check=syntax(file);
+      if(!check.ok) throw Error(check.error);
+      const installed=fs.readFileSync(file,'utf8');
+      if(installed!==next) throw Error('Installed source changed.');
+      if(testSource) {
+        const regression=previewSource(installed,testSource);
+        if(!regression.ok) throw Error(regression.error);
+      }
+      if(fs.readFileSync(file,'utf8')!==next) throw Error('Concurrent edit during verification.');
+      journal({event:'repair-verified',file:path.basename(file),backup});
+      return {ok:true,file:path.basename(file),backup,verified:true,checks:trial.checks};
+    } catch (err) {
+      const rolledBack=replace(next,before) && fs.readFileSync(file,'utf8')===before;
+      journal({event:rolledBack?'repair-rolled-back':'repair-conflict',file:path.basename(file),backup});
+      return {ok:false,rolledBack,error:err.message,backup};
+    }
   },
   async rollback(name) {
     const file=safeFile(name);
@@ -150,14 +188,14 @@ export const NovaSelfHeal = {
   async rebuild(opts = {}) {
     const install = opts.install === true;
     const files = listSourceFiles();
-    const checks = files.map(n => syntax(path.join(ROOT,n)));
+    const checks = files.map(n => incrementalSyntax(path.join(ROOT,n)));
     const syntaxOk = checks.every(c => c.ok);
     let installResult = null;
     if (install) {
       const r = spawnSync(npmCmd(), ['install'], { cwd: ROOT, encoding:'utf8', timeout: 10*60*1000, windowsHide:true, shell: process.platform === 'win32' });
       installResult = { ok: r.status === 0, status: r.status, output: ((r.stdout||'') + (r.stderr||'')).trim().slice(-4000) };
     }
-    const result = { ok: syntaxOk && (installResult ? installResult.ok : true), root: ROOT, syntaxOk, filesChecked: checks.length, failures: checks.filter(c=>!c.ok), install: installResult };
+    const result = { ok: syntaxOk && (installResult ? installResult.ok : true), root: ROOT, syntaxOk, filesChecked: checks.length, reused: checks.filter(c=>c.cached).length, failures: checks.filter(c=>!c.ok), install: installResult };
     journal({event:'rebuild', ...result, failures: result.failures });
     return result;
   },

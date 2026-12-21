@@ -40,7 +40,6 @@ import org.json.JSONObject
 object NovaChat {
 
     private val groupMainChatByRun = java.util.concurrent.ConcurrentHashMap<String, String>()
-    private val groupModeChatIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun appendGroupChatAnswer(chatId: String, speaker: String, text: String) {
         if (chatId.isBlank() || text.isBlank()) return
@@ -4031,7 +4030,8 @@ object NovaChat {
                 msg.put(k, extra.get(k))
             }
         }
-        val chat = if (chatId != null) (chatById(chatId) ?: activeChat()) else activeChat()
+        val groupRow = msg.has("groupSpeakerId")
+        val chat = if (chatId != null) (chatById(chatId) ?: if (groupRow) return msg else activeChat()) else activeChat()
         NovaStore.mutate {
             messagesOf(chat).put(msg)
             if (kind == "user" && !isPcTaskMessage(msg) && chat.optString("title", "New chat") == "New chat") {
@@ -4043,6 +4043,7 @@ object NovaChat {
             NovaActivityLedger.record("message", JSONObject().put("chatId", chat.optString("id"))
                 .put("speaker", kind).put("text", finalText))
         }
+        if (groupRow) NovaGroupChat.changed()
         onTranscriptChanged?.invoke()
         // AUTOMATION ENGINE (restored 2026-11-29): a landed
         // message is one of the engine's trigger kinds. The
@@ -11082,7 +11083,7 @@ object NovaChat {
      *  the Sister panel's own read (NovaStore.storeFile's
      *  parent). */
     private fun groupStoreDir(): java.io.File? = try {
-        val c = appCtx ?: return null
+        val c = appCtx
         NovaStore.storeFile(c).parentFile ?: java.io.File(c.filesDir, NovaStore.STORE_DIR)
     } catch (e: Exception) {
         null
@@ -11090,35 +11091,107 @@ object NovaChat {
 
     /** Main-chat group mode: only a named participant receives the line.
      * The user's line and each settled answer land in the active chat. */
+    fun groupRows(dir: java.io.File): List<NovaGroupChat.Msg> {
+        val rows = NovaStore.mutate {
+            NovaGroupReplies.rows(activeChat().optJSONArray("messages") ?: JSONArray()).map { m ->
+                NovaGroupChat.Msg(m.optString("groupSpeakerId"), m.optLong("ts"), m.optString("text"), m.optString("id"))
+            }
+        }
+        return rows.ifEmpty { try { NovaGroupChat.thread(dir) } catch (_: Exception) { emptyList() } }
+    }
+
+    private fun groupNote(chatId: String, text: String) {
+        if (chatById(chatId) == null) return
+        appendMessage("note", text, JSONObject().put("groupSpeakerId", "nova"), chatId)
+    }
+
+    @Synchronized fun acceptGroupOpenCode(session: String, messages: List<NovaOpenCodeLink.SessionMessage>) {
+        if (!NovaStore.isLoaded()) return
+        val records = messages.map { m ->
+            NovaGroupReplies.Record(m.id, m.role, m.parentId, m.createdMs,
+                m.parts.filter { it.kind == "text" }.joinToString("\n") { it.text }, m.complete)
+        }
+        val arrivals = NovaStore.mutate { NovaGroupReplies.deliveries(chats(), session, records) }
+        for (reply in arrivals) {
+            if (chatById(reply.chat) == null) continue
+            val extra = JSONObject().put("groupSpeakerId", "opencode").put("groupSpeaker", "OpenCode")
+                .put("groupReceipt", reply.key)
+            appendMessage("nova", reply.text, extra, reply.chat)
+        }
+    }
+
+    private fun sendRoomOpenCode(chatId: String, task: String, original: JSONObject) {
+        if (!NovaOpenCodeLink.steerLive()) {
+            groupNote(chatId, "OpenCode did not receive this message. Its group seat or steering is off.")
+            return
+        }
+        val generation = accountGeneration
+        val session = NovaOpenCodeLink.designatedId(NovaOpenCodeLink.ocRoot())
+        val job = NovaRoomJobs.start("opencode", task, System.currentTimeMillis(), chatId)
+        Thread({
+            try {
+                if (generation != accountGeneration || chatById(chatId) == null) return@Thread
+                NovaStore.mutate { original.put("ocGroupSession", session) }
+                NovaStore.saveSoon()
+                val sent = NovaOpenCodeSeat.steerFromRoom(appCtx, task) {
+                    generation != accountGeneration || NovaOpenCodeLink.designatedId(NovaOpenCodeLink.ocRoot()) != session
+                }
+                if (generation != accountGeneration) return@Thread
+                if (!sent.first) {
+                    NovaStore.mutate { original.remove("ocGroupSession") }
+                    groupNote(chatId, "OpenCode could not accept the message. " + sent.second)
+                    return@Thread
+                }
+                // Follow the existing session. Re-read only, never resend an uncertain prompt.
+                repeat(30) {
+                    if (generation != accountGeneration || !NovaOpenCodeLink.seatLive() ||
+                        NovaOpenCodeLink.designatedId(NovaOpenCodeLink.ocRoot()) != session) return@Thread
+                    NovaOpenCodeSeat.pollNow(appCtx)
+                    if (original.has("ocGroupAnswered")) return@Thread
+                    Thread.sleep(4000L)
+                }
+                if (generation == accountGeneration) groupNote(chatId, "OpenCode is still pending. No duplicate prompt was sent.")
+            } catch (_: Exception) {
+                if (generation == accountGeneration) groupNote(chatId, "OpenCode delivery is unconfirmed. Check the designated session.")
+            } finally { NovaRoomJobs.settle(job) }
+        }, "nova-room-opencode").start()
+    }
+
     fun postGroupMessageToChat(text: String, chatId: String) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        val mentions = NovaGroupChat.mainChatMentions(trimmed, NovaOpenCodeLink.seatLive())
-        appendMessage("user", trimmed, chatId = chatId)
-        groupModeChatIds.add(chatId)
-        if (mentions.isEmpty()) {
-            appendMessage("note", "Mention one or more group members with @ to route this message: @OpenCode, @Antigravity, @Hermes, @Powers, or @Codex.", chatId = chatId)
+        if (trimmed.isEmpty() || chatById(chatId) == null) return
+        val mentions = NovaGroupReplies.recipients(trimmed)
+        val original = appendMessage("user", trimmed, JSONObject().put("groupSpeakerId", "you"), chatId)
+        val task = NovaGroupReplies.task(trimmed)
+        if (mentions.isEmpty() || task.isBlank()) {
+            groupNote(chatId, "Add a task and mention @Nova, @OpenCode, @Antigravity, @Hermes, @Powers or @Codex.")
             return
         }
-        val task = Regex("(?i)@(Antigravity|Hermes|Codex|OpenCode|Powers)\\b")
-            .replace(trimmed, "").trim()
-        if (task.isEmpty()) {
-            appendMessage("note", "Add the task after the @mention so the named agent has something to answer.", chatId = chatId)
-            return
-        }
+        val generation = accountGeneration
         for (speaker in mentions) {
+            if (NovaGroupChat.isMuted(speaker)) {
+                groupNote(chatId, "The $speaker seat is muted. No message was sent to it.")
+                continue
+            }
             when (speaker) {
-                NovaGroupChat.SPEAKER_OPENCODE -> {
-                    NovaGroupChat.mirrorOpenCodeToMainChat(chatId)
-                    postGroupMessage("@OpenCode $task", chatId)
-                }
+                NovaGroupChat.SPEAKER_NOVA -> postGroupMessage("@Nova $task", chatId)
+                NovaGroupChat.SPEAKER_OPENCODE -> sendRoomOpenCode(chatId, task, original)
                 NovaGroupChat.SPEAKER_PC -> {
-                    NovaLink.sendPcJob(task, chatId) { result ->
-                        if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = chatId)
+                    val board = NovaRoomJobs.start(speaker, task, System.currentTimeMillis(), chatId)
+                    NovaLink.sendPcJob(task, chatId, onReserved = { id ->
+                        check(generation == accountGeneration && chatById(chatId) != null)
+                        NovaStore.mutate { original.put("groupPcJob",id).put("groupPcBoard",board) }
+                        NovaStore.saveSoon()
+                    }) { result ->
+                        if (generation == accountGeneration) {
+                            if (!result.ok) {
+                                NovaRoomJobs.settle(board)
+                                groupNote(chatId, "Powers could not take that group message: ${result.reason}")
+                            }
+                        }
                     }
                 }
-                "antigravity", "hermes", NovaGroupChat.SPEAKER_CODEX ->
-                    routeMainChatAgentMention(speaker, task, chatId)
+                else -> routeMainChatAgentMention(speaker, task, chatId)
             }
         }
     }
@@ -11127,7 +11200,11 @@ object NovaChat {
      *  adapters. Their returned text is authored by that named agent and
      *  gets the same colored speaker metadata used by the other group seats. */
     private fun routeMainChatAgentMention(speaker: String, task: String, chatId: String) {
+        val generation = accountGeneration
+        val job = NovaRoomJobs.start(speaker, task, System.currentTimeMillis(), chatId)
         Thread({
+            try {
+            if (generation != accountGeneration || chatById(chatId) == null) return@Thread
             val displayName = when (speaker) {
                 "antigravity" -> "Antigravity"
                 "hermes" -> "Hermes"
@@ -11145,9 +11222,8 @@ object NovaChat {
                     arguments.put("action", "ask").put("prompt", task).put("timeoutMs", 90000)
                 }
                 else -> {
-                    tool = "nova_powers_capabilities"
-                    arguments.put("action", "run_assistant").put("assistant", "codex")
-                        .put("task", task).put("timeout", 90000)
+                    tool = "nova_powers_codex"
+                    arguments.put("action", "ask").put("prompt", task).put("timeoutMs", 90000)
                 }
             }
             val result = try {
@@ -11160,7 +11236,14 @@ object NovaChat {
             }
             val answer = groupExternalAgentAnswer(result, displayName)
             val extra = JSONObject().put("groupSpeaker", displayName).put("groupSpeakerId", speaker)
-            appendMessage("nova", "From $displayName: $answer", extra, chatId)
+            if (generation != accountGeneration || chatById(chatId) == null) return@Thread
+            val payload = try { JSONObject(result) } catch (_: Exception) { null }
+            val failed = result.startsWith("MCP call failed") || result.startsWith("The MCP tool") ||
+                result.isBlank() || payload?.optBoolean("ok",true) == false || payload?.has("error") == true
+            appendMessage(if (failed) "note" else "nova", if (failed) "$displayName failed. $answer" else answer, extra, chatId)
+            } catch (_: Exception) {
+                if (generation == accountGeneration) groupNote(chatId, "The $speaker seat could not return a reply.")
+            } finally { NovaRoomJobs.settle(job) }
         }, "nova-group-${speaker}").apply { isDaemon = true }.start()
     }
 
@@ -11208,16 +11291,19 @@ object NovaChat {
      *  The PC seat is never a subtask: it posts only what
      *  a paired PC writes across the bus. */
     fun postGroupMessage(text: String, mainChatId: String? = null) {
-        val dir = groupStoreDir() ?: return
+        val dir = groupStoreDir() ?: run {
+            if (mainChatId != null) groupNote(mainChatId, "Group storage is unavailable.")
+            return
+        }
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         Thread {
             try {
                 val now = System.currentTimeMillis()
-                NovaGroupChat.append(dir, NovaGroupChat.SPEAKER_YOU, trimmed, now)
+                if (mainChatId == null) NovaGroupChat.append(dir, NovaGroupChat.SPEAKER_YOU, trimmed, now)
                 val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
-                val recent = NovaGroupChat.thread(dir)
-                val task = NovaGroupChat.fanOutTask(trimmed, recent, shapes)
+                val task = if (mainChatId != null) trimmed.removePrefix("@Nova ").trim()
+                    else NovaGroupChat.fanOutTask(trimmed, NovaGroupChat.thread(dir), shapes)
                 // BUILD 31 §GROUP-DM + §ROOM-MENTIONS:
                 // per-member addressing — a line naming a
                 // member (its name at the head, or an
@@ -11235,7 +11321,7 @@ object NovaChat {
                 val botNames = try {
                     NovaBotRegistry.bots(dir).associate { it.id to it.name }
                 } catch (e: Exception) { emptyMap() }
-                val addressee = NovaGroupChat.addresseeOf(
+                val addressee = if (mainChatId != null && trimmed.startsWith("@Nova ")) NovaGroupChat.SPEAKER_NOVA else NovaGroupChat.addresseeOf(
                     trimmed, shapes, NovaOpenCodeLink.seatLive(), botNames
                 )
                 val subtasks = mutableListOf<RosterExecutor.Subtask>()
@@ -11291,14 +11377,16 @@ object NovaChat {
                     val targetChat = mainChatId ?: try { activeChat().optString("id", "") } catch (_: Exception) { "" }
                     val pcText = trimmed.replace(Regex("(?i)^@?Powers\\b[:, ]*"), "").trim()
                     if (targetChat.isNotEmpty() && pcText.isNotEmpty()) {
-                        groupModeChatIds.add(targetChat)
                         NovaLink.sendPcJob(pcText, targetChat) { result ->
                             if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = targetChat)
                         }
                     }
                     return@Thread
                 }
-                if (subtasks.isEmpty() && addressee != NovaGroupChat.SPEAKER_OPENCODE) return@Thread
+                if (subtasks.isEmpty() && addressee != NovaGroupChat.SPEAKER_OPENCODE) {
+                    if (mainChatId != null) groupNote(mainChatId, "The selected group seat is unavailable.")
+                    return@Thread
+                }
                 val genAtStart = accountGeneration
                 val scopeAtStart = try { NovaStore.accountScope } catch (e: Exception) { "" }
                 val chatId = mainChatId?.takeIf { it.isNotBlank() }
@@ -11314,14 +11402,20 @@ object NovaChat {
                 val novaSeatSlug = shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.slug
                 val jobIds = subtasks.map { st ->
                     val member = if (st.slug == novaSeatSlug) NovaGroupChat.SPEAKER_NOVA else st.slug
-                    NovaRoomJobs.start(member, trimmed, System.currentTimeMillis())
+                    NovaRoomJobs.start(member, trimmed, System.currentTimeMillis(), chatId)
                 }
                 val run = launchPartsRun(
                     ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks
                 ) { created ->
+                    NovaRoomJobs.bindRun(created.id, jobIds)
                     if (!mainChatId.isNullOrBlank()) groupMainChatByRun[created.id] = mainChatId
                 }
-                NovaRoomJobs.bindRun(run.id, jobIds)
+                if (run.durableJobId.isNullOrBlank()) {
+                    jobIds.forEach { NovaRoomJobs.settle(it) }
+                    if (mainChatId != null) groupNote(mainChatId, "The group job could not start.")
+                    return@Thread
+                }
+                // The board is bound before the worker can finish.
                 // vc220 (build 29, OpenCode): the OpenCode
                 // seat — while the seat and his steering
                 // switch stand live, a room line ADDRESSED
@@ -11366,6 +11460,7 @@ object NovaChat {
                 } catch (e: Exception) {
                 }
             } catch (e: Exception) {
+                if (mainChatId != null) groupNote(mainChatId, "The group job could not be dispatched.")
             }
         }.start()
     }
@@ -11513,6 +11608,10 @@ object NovaChat {
                 settleJobFor(speaker)
                 if (!p.ok) {
                     val name = NovaGroupChat.nameFor(speaker, shapes)
+                    if (mainChatId != null) {
+                        groupNote(mainChatId, "$name could not complete the group request.")
+                        continue
+                    }
                     NovaGroupChat.append(
                         dir, NovaGroupChat.SPEAKER_NOVA,
                         "$name — that job failed. The failure stands in her journal; nothing was faked.",
@@ -11520,9 +11619,12 @@ object NovaChat {
                     )
                     continue
                 }
-                if (p.text.isBlank()) continue
+                if (p.text.isBlank()) {
+                    if (mainChatId != null) groupNote(mainChatId, "The group member returned an empty reply.")
+                    continue
+                }
                 val answer = p.text.trim()
-                NovaGroupChat.append(dir, speaker, answer, now + i)
+                if (mainChatId == null) NovaGroupChat.append(dir, speaker, answer, now + i)
                 if (!mainChatId.isNullOrBlank()) {
                     appendGroupChatAnswer(mainChatId, speaker, answer)
                 }
@@ -11540,7 +11642,8 @@ object NovaChat {
                 } else {
                     "$name — that job failed. The failure stands in her journal; nothing was faked."
                 }
-                NovaGroupChat.append(dir, NovaGroupChat.SPEAKER_NOVA, line, System.currentTimeMillis())
+                if (mainChatId != null) groupNote(mainChatId, line)
+                else NovaGroupChat.append(dir, NovaGroupChat.SPEAKER_NOVA, line, System.currentTimeMillis())
             }
         } catch (e: Exception) {
         }
@@ -12496,9 +12599,29 @@ object NovaChat {
         return false
     }
 
-    fun surfaceResult(result: JSONObject, road: String, chatId: String? = null) {
+    fun pcRequestRejected(jobId: String, chatId: String, reason: String) {
+        val messages = chatById(chatId)?.optJSONArray("messages") ?: return
+        for (i in messages.length()-1 downTo 0) {
+            val m = messages.optJSONObject(i) ?: continue
+            if (m.optString("groupPcJob") == jobId) {
+                NovaRoomJobs.settle(m.optString("groupPcBoard"))
+                groupNote(chatId, "Powers rejected the request. $reason")
+                return
+            }
+        }
+        appendMessage("note", "Nova Powers could not accept the request: $reason", null, chatId)
+    }
+
+    @Synchronized fun surfaceResult(result: JSONObject, road: String, chatId: String? = null) {
+        if (!chatId.isNullOrBlank() && chatById(chatId) == null) return
         val jobId = result.optString("jobId", "").ifEmpty { result.optString("id", "") }
         if (jobId.isNotEmpty() && hasPcJobResult(jobId)) return
+        val groupRequest = if (chatId.isNullOrBlank() || jobId.isBlank()) null else NovaStore.mutate {
+            val messages = chatById(chatId)?.optJSONArray("messages") ?: return@mutate null
+            (messages.length()-1 downTo 0).mapNotNull { messages.optJSONObject(it) }
+                .firstOrNull { it.optString("groupPcJob") == jobId }
+        }
+        groupRequest?.optString("groupPcBoard")?.let { NovaRoomJobs.settle(it) }
         // vc59 (F7, 2026-11-16): a PC answer is one of her
         // replies and honours the same reaction directive as
         // every other leg (cloud, local, fallback). On the
@@ -12562,17 +12685,19 @@ object NovaChat {
             // key is stored beside them.
             val extra = JSONObject().put("episodes", frozen)
             if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
-            if (!chatId.isNullOrBlank() && groupModeChatIds.contains(chatId)) {
+            if (groupRequest != null) {
                 extra.put("groupSpeaker", "Powers").put("groupSpeakerId", NovaGroupChat.SPEAKER_PC)
+                if (result.optString("status").lowercase() in setOf("failed","failure","fail","error") || text.startsWith("It hit a problem")) extra.put("groupState","failed")
             }
-            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
+            appendMessage("nova", if (groupRequest != null) text else "From Nova Powers: $text", extra, chatId)
         } else {
             val extra = JSONObject()
             if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
-            if (!chatId.isNullOrBlank() && groupModeChatIds.contains(chatId)) {
+            if (groupRequest != null) {
                 extra.put("groupSpeaker", "Powers").put("groupSpeakerId", NovaGroupChat.SPEAKER_PC)
+                if (result.optString("status").lowercase() in setOf("failed","failure","fail","error") || text.startsWith("It hit a problem")) extra.put("groupState","failed")
             }
-            appendMessage("nova", "From Nova Powers: $text", if (extra.length() == 0) null else extra, chatId)
+            appendMessage("nova", if (groupRequest != null) text else "From Nova Powers: $text", if (extra.length() == 0) null else extra, chatId)
         }
     }
 
