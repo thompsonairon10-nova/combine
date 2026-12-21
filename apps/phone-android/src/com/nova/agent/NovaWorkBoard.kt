@@ -302,6 +302,120 @@ object NovaWorkBoard {
                 updateMac()
             }
         }
+        val videoWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val videoClock = android.os.Handler(android.os.Looper.getMainLooper())
+        var feed: NovaLocalSession? = null
+        val video = ImageView(dialog.context).apply {
+            adjustViewBounds = true
+            maxHeight = NovaUi.dp(a,380)
+            contentDescription = "Paired computer display"
+            body.addView(this)
+        }
+        val videoState = label("Continuous view off",14f)
+        fun stopFeed() {
+            videoClock.removeCallbacksAndMessages(null)
+            val old = feed
+            feed = null
+            video.setImageDrawable(null)
+            videoState.text = "Continuous view off"
+            if (old != null) kotlin.concurrent.thread { old.close() }
+        }
+        fun nextFrame(source: NovaLocalSession) {
+            if (feed !== source || !current() || !body.hasWindowFocus()) return
+            val start = android.os.SystemClock.elapsedRealtime()
+            videoWorker.submit {
+                val image = runCatching {
+                    check(generation == NovaChat.accountGeneration())
+                    source.frame()
+                }.getOrNull()
+                videoClock.post {
+                    if (source !== feed || !current() || !body.hasWindowFocus()) return@post
+                    if (image == null) {
+                        stopFeed()
+                        videoState.text = "Display unavailable · check the paired computer and Screen Recording"
+                    } else {
+                        video.setImageBitmap(image)
+                        val ms = android.os.SystemClock.elapsedRealtime() - start
+                        videoState.text = "Live display · $ms ms per capture"
+                        videoClock.postDelayed({ nextFrame(source) },(200L-ms).coerceAtLeast(40))
+                    }
+                }
+            }
+        }
+        action("Continuous computer view · start or stop") {
+            if (feed != null) stopFeed() else {
+                videoState.text = "Connecting to paired display…"
+                feed = NovaLocalSession().also { source -> videoClock.post { nextFrame(source) } }
+            }
+        }
+        val conversation = java.util.concurrent.Executors.newSingleThreadExecutor()
+        var local: NovaLocalSession? = null
+        var selected = ""
+        var waiting = false
+        var speech: android.speech.tts.TextToSpeech? = null
+        var speechReady = false
+        label("Local conversation",20f)
+        label("Uses a model you run on this phone at 127.0.0.1 port 8080. Enter its model ID. Only questions you enter here or say after “Ask local” go to that server.",14f)
+        val model = EditText(dialog.context).apply { hint = "Local model ID"; setSingleLine(); body.addView(this) }
+        val question = EditText(dialog.context).apply { hint = "Ask a question"; body.addView(this) }
+        val answer = label("",16f)
+        answer.setTextIsSelectable(true)
+        fun endTalk() {
+            val old = local
+            local = null
+            waiting = false
+            speechReady = false
+            speech?.stop()
+            speech?.shutdown()
+            speech = null
+            answer.text = ""
+            question.text.clear()
+            if (old != null) kotlin.concurrent.thread { old.close() }
+        }
+        action("Spoken answers · enable or disable") {
+            if (speech != null) {
+                speech?.stop()
+                speech?.shutdown()
+                speech = null
+                speechReady = false
+                feedback.text = "Spoken answers off"
+            } else {
+                speech = android.speech.tts.TextToSpeech(a) { code ->
+                    body.post {
+                        val engine = speech ?: return@post
+                        val voice = if (code == android.speech.tts.TextToSpeech.SUCCESS)
+                            engine.voices?.firstOrNull { !it.isNetworkConnectionRequired && it.locale.language == java.util.Locale.getDefault().language }
+                            else null
+                        speechReady = voice != null && engine.setVoice(voice) == android.speech.tts.TextToSpeech.SUCCESS
+                        feedback.text = if (speechReady) "Local voice ready · speak to interrupt" else "Install an offline system voice"
+                    }
+                }
+            }
+        }
+        fun askLocal(text: String) {
+            val name = model.text.toString().trim()
+            if (name.isBlank() || text.isBlank() || text.length > 4000) {
+                feedback.text = "Enter a model ID and a question up to 4,000 characters"
+                return
+            }
+            if (waiting) { feedback.text = "Still answering · end conversation to cancel"; return }
+            if (selected != name) { local?.close(); local = null; selected = name }
+            val session = local ?: NovaLocalSession().also { local = it }
+            waiting = true
+            answer.text = "Waiting for the local model…"
+            conversation.submit {
+                val reply = runCatching { session.ask(name,text) }.getOrNull()
+                body.post {
+                    if (local !== session || !current() || !dialog.isShowing) return@post
+                    waiting = false
+                    answer.text = reply ?: "Local model unavailable · check the server and model ID"
+                    if (reply != null && speechReady && body.hasWindowFocus())
+                        speech?.speak(reply.take(3500),android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"local")
+                }
+            }
+        }
+        action("Ask local") { askLocal(question.text.toString().trim()) }
+        action("End local conversation") { endTalk() }
         var recognizer: SpeechRecognizer? = null
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         var session = 0
@@ -333,18 +447,28 @@ object NovaWorkBoard {
                 recognizer = engine
                 engine.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {}
-                    override fun onBeginningOfSpeech() {}
+                    private var interrupted = false
+                    override fun onBeginningOfSpeech() {
+                        if (token == session && speech?.isSpeaking == true) {
+                            interrupted = true
+                            speech?.stop()
+                            feedback.text = "Voice interrupted · repeat your command"
+                        }
+                    }
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
                     override fun onPartialResults(partialResults: Bundle?) {
                         if (token != session || !current() || !body.hasWindowFocus()) return
+                        if (interrupted || speech?.isSpeaking == true) return
                         val part = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()?.trim()?.lowercase()?.trimEnd('.', '?') ?: return
                         if (part == "stop" || part == "stop sharing") {
+                            stopFeed()
                             endWatch()
                             stopListening()
                             if (part == "stop") {
+                                endTalk()
                                 NovaVoice.stopSpeaking()
                                 NovaChat.requestStop()
                                 resume()
@@ -365,6 +489,12 @@ object NovaWorkBoard {
                         if (token != session) return
                         stopListening()
                         if (!current() || !dialog.isShowing || !body.hasWindowFocus()) return
+                        if (interrupted || speech?.isSpeaking == true) {
+                            val next = session
+                            listening = true
+                            handler.postDelayed({ if (next == session) listen() },650)
+                            return
+                        }
                         val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()?.trim().orEmpty()
                         desktopDraft(spoken)?.let {
@@ -374,8 +504,10 @@ object NovaWorkBoard {
                         }
                         val phrase = spoken.lowercase().trimEnd('.', '?')
                         if (phrase == "stop sharing" || phrase == "stop") {
+                            stopFeed()
                             endWatch()
                             if (phrase == "stop") {
+                                endTalk()
                                 NovaVoice.stopSpeaking()
                                 NovaChat.requestStop()
                                 resume()
@@ -383,7 +515,8 @@ object NovaWorkBoard {
                             feedback.text = "Sharing and listening off"
                             return
                         }
-                        if (watching && isShortcut(phrase)) updateMac(phrase)
+                        if (spoken.startsWith("ask local ",true)) askLocal(spoken.drop(10).trim())
+                        else if (watching && isShortcut(phrase)) updateMac(phrase)
                         else feedback.text = when (phrase) {
                             "pause work" -> { pause(); "Pause requested for ${held.size} turns" }
                             "resume work" -> { resume(); "Pause released" }
@@ -414,7 +547,7 @@ object NovaWorkBoard {
             }
         }
         body.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
-            if (!focused) { endWatch(); stopListening(); feedback.text = "Listening off" }
+            if (!focused) { stopFeed(); speech?.stop(); endWatch(); stopListening(); feedback.text = "Listening off" }
         }
         label("Recent tools · newest first",20f)
         val search = EditText(dialog.context).apply { hint = "Filter this chat offline"; setSingleLine() }
@@ -471,7 +604,7 @@ object NovaWorkBoard {
                 body.postDelayed(this,1500)
             }
         }
-        dialog.setOnDismissListener { endWatch(); worker.shutdownNow(); stopListening(); body.removeCallbacks(refresh); resume() }
+        dialog.setOnDismissListener { stopFeed(); endTalk(); videoWorker.shutdownNow(); conversation.shutdownNow(); endWatch(); worker.shutdownNow(); stopListening(); body.removeCallbacks(refresh); resume() }
         dialog.show()
         body.post(refresh)
     }
