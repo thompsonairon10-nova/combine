@@ -177,7 +177,7 @@ function sessionsRead() {
 }
 function writeJson(file, value) {
   mkdirSync(dirname(file), { recursive: true });
-  const tmp = file + '.tmp';
+  const tmp = file + '.' + process.pid + '.' + Date.now() + '.tmp'; // unique: concurrent writers never share a tmp
   writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
   renameSync(tmp, file);
 }

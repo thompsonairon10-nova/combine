@@ -243,17 +243,20 @@ export function logExperience(rec = {}) {
         if (JSON.stringify({ ...prev, ts: '' }) === fingerprint) { duplicate = true; break; }
       } catch {}
     }
-    if (!duplicate) lines.push(JSON.stringify(row));
-    const oversized = lines.length > EXPERIENCE_MAX_ROWS;
-    if (oversized) lines = lines.slice(lines.length - EXPERIENCE_KEEP_ROWS);
-    if (!duplicate || oversized) {
-      const tmp = EXPERIENCE_FILE + '.' + process.pid + '.tmp';
-      writeFileSync(tmp, lines.join('\n') + '\n', 'utf8');
-      renameSync(tmp, EXPERIENCE_FILE);
-    }
     if (duplicate) {
       CACHE = null;
       return { ok: true, duplicate: true, output: `Experience already logged (${row.outcome}).` };
+    }
+    if (lines.length + 1 > EXPERIENCE_MAX_ROWS) {
+      // Over the cap: trim to the newest rows and rewrite atomically (unique tmp name).
+      lines.push(JSON.stringify(row));
+      const kept = lines.slice(lines.length - EXPERIENCE_KEEP_ROWS);
+      const tmp = EXPERIENCE_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+      writeFileSync(tmp, kept.join('\n') + '\n', 'utf8');
+      renameSync(tmp, EXPERIENCE_FILE);
+    } else {
+      // Fast path: O_APPEND of one small line — no full rewrite, safe across processes.
+      appendFileSync(EXPERIENCE_FILE, JSON.stringify(row) + '\n', 'utf8');
     }
   } catch (e) { return { ok: false, error: String(e?.message || e).slice(0, 200) }; }
   CACHE = null; // experience is corpus — next search rebuilds

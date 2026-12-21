@@ -195,7 +195,7 @@ object NovaChat {
         try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
         // Owner STOP also stops this chat's running delegated sub-agent and
         // workflow runs (a run that outlived its turn is reached here too).
-        try { NovaSubAgents.Registry.requestStopChat(visibleId) } catch (e: Exception) { }
+        try { NovaSubAgents.Registry.requestStopChat(NovaStore.store().optString("activeChatId", "")) } catch (e: Exception) { }
         // vc220 (build 29, OpenCode): the stop also reaches
         // the OpenCode seat — while the seat stands live and
         // the designated PC session stood EXECUTING at the

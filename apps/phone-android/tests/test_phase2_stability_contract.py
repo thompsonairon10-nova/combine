@@ -20,7 +20,7 @@ class Phase2StabilityContract(unittest.TestCase):
         chat = self.read('NovaChat.kt')
         sub = self.read('NovaSubAgents.kt')
         # owner STOP stops this chat's sub-agent/workflow runs (and only this chat's)
-        self.assertIn('NovaSubAgents.Registry.requestStopChat(visibleId)', chat)
+        self.assertIn('NovaSubAgents.Registry.requestStopChat(NovaStore.store().optString("activeChatId", ""))', chat)
         self.assertIn('fun requestStopChat(chatId: String): Int', sub)
         self.assertIn('if (r.state == State.RUNNING && r.chatId == chatId && !r.stopRequested)', sub)
         # runs carry their chat and the owning turn's stop flag
