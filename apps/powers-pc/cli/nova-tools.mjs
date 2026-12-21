@@ -565,6 +565,9 @@ export const SisterTools = {
   },
 
   async verify(cmd, opts = {}) {
+    if (!String(cmd || '').trim()) {
+      return { ok: false, verified: false, verdict: 'FAIL', exitCode: -1, output: '', stdout: '', stderr: '', error: 'verify needs a non-empty cmd — an empty verify is not a verification receipt.' };
+    }
     const r = await this.debug_run(cmd, opts);
     return { ...r, verified: r.ok, verdict: r.ok ? 'PASS' : 'FAIL' };
   },

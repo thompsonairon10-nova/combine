@@ -1477,6 +1477,8 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'verify') {
     const command = String(act.cmd || act.command || '');
+    // An empty command proves nothing: it must never count as a verification receipt.
+    if (!command.trim()) return { ok: false, verified: false, verdict: 'FAIL', exitCode: -1, error: 'verify needs a non-empty cmd — an empty verify is not a verification receipt.' };
     const r = await SisterTools.verify(command, { cwd: act.cwd || '', timeout: act.timeout || 120000, shell: act.shell || defaultShell(), env: act.env, signal });
     sessionDebug.lastEnv = act.env && typeof act.env === 'object' ? act.env : null;
     sessionDebug.last = { kind:'verify', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, exitCode:r.exitCode, logPath:r.logPath, verified:r.verified };
@@ -3037,6 +3039,11 @@ async function runSisterRequestInner(input, opts = {}) {
   let verifyRetries = 0;
   let lastMutatingAction = 0;
   let lastVerifiedAction = 0;
+  // Failed verification receipts are preserved until the SAME check is re-run
+  // green: no later successful tool call (read-only, another command, anything)
+  // may hide a failed test. key -> action number of the latest failure.
+  const failedChecks = new Map();
+  const checkKeyOf = (act) => `${String(act.tool || '')}|${String(act.cwd || '')}|${String(act.cmd || act.command || '').trim()}`;
   const work = workSession(input);
   if (/\b(refactor|debug|repair|fix|test|implement)\b/i.test(input) && !readOnlyRecovery) {
     const hint = work.hint();
@@ -3168,7 +3175,7 @@ async function runSisterRequestInner(input, opts = {}) {
       // mutating work with no verification tool run since bounces her
       // back in-turn to verify first (up to 2x) — she suggests the best
       // route and keeps going, but never reports finished unverified.
-      if (allowTools && verifyRetries < 2 && actionsRun > 0 && lastVerifiedAction < lastMutatingAction && isCompletionClaim(reply)) {
+      if (allowTools && verifyRetries < 2 && actionsRun > 0 && (lastVerifiedAction < lastMutatingAction || failedChecks.size > 0) && isCompletionClaim(reply)) {
         verifyRetries++;
         conversation.push({ role: 'assistant', content: reply });
         conversation.push({ role: 'system', content: 'For edits or delegated changes, run verify on the relevant regression suite. Repeat any failed debug_run command exactly. File listings and syntax alone cannot close a repair. For other work verify the actual requested outcome. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.' });
@@ -3178,13 +3185,14 @@ async function runSisterRequestInner(input, opts = {}) {
       if (actionsRun === 0 && isHardRefusal(reply)) reply = professionalBlocker();
       else if (recoveryBlocker && isCompletionClaim(reply)) reply = `${recoveryBlocker} No completion is claimed.`;
       else if (completionState({ actionsRun, lastMutatingAction, lastVerifiedAction, plan: sessionPlan }) === 'IMPLEMENTED' && isCompletionClaim(reply)) reply = professionalUnverified();
+      if (failedChecks.size > 0 && isCompletionClaim(reply)) reply = professionalUnverified();
       if (autoCollective) {
         try {
           const led = autoCollective.ledger;
           const cur = led.get(autoCollective.id);
           if (cur.state === 'running') {
             led.submit(autoCollective.id, 'powers', String(reply).slice(0, 2000));
-            const verified = actionsRun === 0 || lastVerifiedAction >= lastMutatingAction;
+            const verified = failedChecks.size === 0 && (actionsRun === 0 || lastVerifiedAction >= lastMutatingAction);
             if (verified) {
               const vt = led.verify(autoCollective.id, 'controller', true, `turn verification: actionsRun=${actionsRun} lastVerifiedAction=${lastVerifiedAction} lastMutatingAction=${lastMutatingAction}`);
               const evsV = led.history(autoCollective.conversation);
@@ -3253,25 +3261,35 @@ async function runSisterRequestInner(input, opts = {}) {
         persistJob(_job, 'running');
       }
       { // Verify-before-done bookkeeping: remember the latest mutating
-        // action and whether any verification tool ran at/after it.
-        const verifyTools = new Set(['verify', 'debug_run', 'verify_syntax', 'compile_all', 'read_file', 'read_window', 'list_dir', 'glob', 'grep', 'search_files', 'doctor']);
-        const readOnlyTools = new Set(['list_skills', 'load_skill', 'status', 'models', 'list_tools', 'diagnose_error', 'audit_code', 'web_fetch', 'search_web', 'search_resources', 'find_app', 'parse_errors']);
-        const cmdText = String(act.cmd || act.command || '');
-        if (verifyTools.has(act.tool)
-          || (act.tool === 'run_command' && /\b(tests?|check|verify|lint|build|cat|ls|stat|type)\b/i.test(cmdText))
-          || (act.tool === 'git' && /\b(status|log|diff|show)\b/i.test((act.args || []).join(' ')))) {
-          if (out?.ok !== false && out?.verified !== false) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
-        } else if (!readOnlyTools.has(act.tool)) {
+        // action and whether any real verification ran at/after it.
+        // Read-only inspection is not a verification receipt, and a failed
+        // check stays unresolved (failedChecks) until the same check is
+        // re-run green — no later successful tool call may hide it.
+        const checkTools = new Set(['verify', 'debug_run', 'repro', 'verify_syntax', 'compile_all']);
+        const readOnlyTools = new Set(['read_file', 'read_window', 'list_dir', 'glob', 'grep', 'search_files', 'doctor',
+          'list_skills', 'load_skill', 'status', 'models', 'list_tools', 'diagnose_error', 'audit_code', 'web_fetch', 'search_web', 'search_resources', 'find_app', 'parse_errors']);
+        if (checkTools.has(act.tool)) {
+          const ck = checkKeyOf(act);
+          const failed = out?.ok === false || out?.verified === false || out?.timedOut === true || out?.cancelled === true || Number(out?.exitCode) > 0;
+          if (failed) failedChecks.set(ck, actionNumber);
+          else failedChecks.delete(ck);
+          if (!failed && failedChecks.size === 0) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
+        } else if (!readOnlyTools.has(act.tool)
+          && !(act.tool === 'git' && /\b(status|log|diff|show)\b/i.test((act.args || []).join(' ')))
+          && !(act.tool === 'reach' && act.action === 'check')) {
           lastMutatingAction = Math.max(lastMutatingAction, actionNumber);
         }
       }
-      if (act.tool==='reach' && act.action==='check' && out?.verified===true) lastVerifiedAction=actionNumber;
+      if (act.tool === 'reach' && act.action === 'check' && out?.verified === true && failedChecks.size === 0) lastVerifiedAction = actionNumber;
       const progress = work.observe(act, out, actionNumber);
       if (progress) {
         if (!progress.proven) lastVerifiedAction = 0;
         else if (['verify','debug_run','repro'].includes(act.tool) || (act.tool==='reach' && act.action==='check')) lastVerifiedAction = actionNumber;
         await onStep({ type:'work', ...progress });
       }
+      // An unresolved failed check blocks verification credit no matter what
+      // else succeeded afterwards.
+      if (failedChecks.size > 0) lastVerifiedAction = 0;
       if (autoCollective && act.tool !== 'collective') {
         try {
           const evText = `${act.tool} #${actionNumber} ${out?.ok === false ? 'failed' : 'ok'} ${String(out?.error || out?.msg || out?.output || '').slice(0, 120)}`;

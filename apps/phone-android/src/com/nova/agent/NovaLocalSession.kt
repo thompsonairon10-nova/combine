@@ -58,9 +58,9 @@ class NovaLocalSession {
     fun frame(): Bitmap {
         val host = NovaStore.settings().optString("linkHost").trim()
         check(validHost(host))
-        val secret = NovaVault.plainKey(NovaLink.VAULT_SLOT)
-        check(secret.isNotEmpty())
-        val bytes = read("http://$host:17659/frame",8*1024*1024,auth=NovaLink.secretHashHex(secret))
+        val linkKey = NovaVault.plainKey(NovaLink.VAULT_SLOT)
+        check(linkKey.isNotEmpty())
+        val bytes = read("http://$host:17659/frame",8*1024*1024,auth=NovaLink.secretHashHex(linkKey))
         val opt = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes,0,bytes.size,opt)
         check(opt.outWidth in 1..16384 && opt.outHeight in 1..16384)
