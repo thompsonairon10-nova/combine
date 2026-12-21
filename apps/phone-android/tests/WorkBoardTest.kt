@@ -26,6 +26,15 @@ fun main(args: Array<String>) {
     fun failed() = tracker.note("shell",argsJson,"same","same","Shell command failed with exit code 1")
     check(failed() !is NovaLoopRecovery.Tracker.Decision.Pivot)
     check(failed() is NovaLoopRecovery.Tracker.Decision.Pivot)
+    check(!NovaWorkBoard.desktopAllowed(ctx))
+    check(NovaWorkBoard.desktopDraft("Desktop Open MyProject") == "/desktop Open MyProject")
+    check(NovaWorkBoard.desktopDraft("status") == null)
+    check(!NovaWorkBoard.desktopRequest("/desktop   "))
+    val mac = NovaTurnRegistry.create("A",NovaChat.accountGeneration(),NovaStore.accountScope,TurnOrigin.OWNER,"/desktop open Notes",false,null)
+    check(NovaWorkBoard.desktopAllowed(mac))
+    check("nova_powers_computer" in NovaWorkBoard.hint(mac))
+    mac.stopRequested = true
+    check(!NovaWorkBoard.desktopAllowed(mac))
     NovaWorkBoard.release(ctx)
     println("Work history bounds, privacy, chat isolation and pending job checks passed")
 }

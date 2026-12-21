@@ -1,4 +1,5 @@
 import Foundation
+import Vision
 import AppKit
 import ApplicationServices
 
@@ -10,9 +11,23 @@ func fail(_ message: String) -> Never {
     reply(["ok": false, "error": message])
     exit(1)
 }
-let args = Array(CommandLine.arguments.dropFirst())
+var args = Array(CommandLine.arguments.dropFirst())
+var livePID: Int32?
+if args.first == "live-input" {
+    guard args.count == 2, let pid = Int32(args[1]),
+          let input = try? JSONDecoder().decode([String].self, from: FileHandle.standardInput.readDataToEndOfFile()),
+          let kind = input.first, ["click","keys","focus","type","scroll"].contains(kind) else { fail("Invalid input") }
+    livePID = pid
+    args = input
+}
+func checkFront() {
+    if let pid = livePID, NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+        fail("Foreground application changed")
+    }
+}
 guard let action = args.first else { fail("Missing desktop action.") }
 func trusted() {
+    checkFront()
     if !AXIsProcessTrusted() {
         fail("Accessibility permission is required for desktop control. Grant it in macOS Settings for the process running Powers.")
     }
@@ -32,6 +47,26 @@ let codes: [String: CGKeyCode] = [
     "left":123,"right":124,"down":125,"up":126
 ]
 switch action {
+case "live-info":
+    guard let app = NSWorkspace.shared.frontmostApplication else { fail("No foreground app") }
+    let bounds = CGDisplayBounds(CGMainDisplayID())
+    var labels = [[String: Any]]()
+    if args.count == 2 {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .fast
+        request.usesLanguageCorrection = false
+        do {
+            try VNImageRequestHandler(url: URL(fileURLWithPath: args[1]), options: [:]).perform([request])
+            for item in (request.results ?? []).prefix(80) {
+                guard let line = item.topCandidates(1).first, line.confidence >= 0.45 else { continue }
+                labels.append(["text": String(line.string.prefix(100)),
+                               "x": Int(item.boundingBox.midX * 1000),
+                               "y": Int((1 - item.boundingBox.midY) * 1000)])
+            }
+        } catch { fail("Could not read screen text") }
+    }
+    reply(["ok": true, "pid": Int(app.processIdentifier), "app": app.localizedName ?? "",
+           "width": bounds.width, "height": bounds.height, "labels": labels])
 case "status":
     reply(["ok": true, "platform": "macos", "accessibility": AXIsProcessTrusted()])
 case "screen-info":
@@ -95,6 +130,7 @@ case "type":
     guard args.count == 2, args[1].utf16.count <= 4000 else { fail("Text must be at most 4000 UTF-16 units.") }
     // Send complete Unicode scalars so surrogate pairs stay together.
     for scalar in args[1].unicodeScalars {
+        checkFront()
         let chars = Array(String(scalar).utf16)
         for down in [true, false] {
             guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { fail("Could not create text event.") }

@@ -9451,7 +9451,11 @@ object NovaChat {
                     tell = "I'm running the tool $tool on the MCP server $server now.",
                     doing = "Running an MCP tool"
                 )
-                val gateRefusal = NovaMcp.approvalRefusal(server, tool, args)
+                val liveMac = tool.trim() == "nova_powers_computer" &&
+                    NovaMcp.argumentsOf(args)?.optString("action")?.equals("live",ignoreCase=true) == true
+                val gateRefusal = if (liveMac && (server != NovaMcp.SISTER_SERVER || !NovaWorkBoard.desktopAllowed(ctx))) {
+                    "Use /desktop followed by your Mac task in a direct chat to authorize screen access for this turn."
+                } else NovaMcp.approvalRefusal(server, tool, args)
                 if (gateRefusal != null) {
                     step.fail(NovaFailureTell.clip(gateRefusal, 240))
                     gateRefusal
@@ -9465,6 +9469,15 @@ object NovaChat {
                         while (true) {
                             if (ctx.isStopRequested()) {
                                 pending.cancel(true)
+                                if (liveMac && !ctx.stale()) {
+                                    // Best effort: a dispatched input can still have landed.
+                                    runCatching {
+                                        val cancel = JSONObject().put("server",server).put("tool",tool)
+                                            .put("arguments",JSONObject().put("action","live").put("operation","stop"))
+                                        if (NovaMcp.approvalRefusal(server,tool,cancel)==null)
+                                            NovaMcp.runCallMcpToolTool(cancel)
+                                    }
+                                }
                                 out = "MCP call stopped here; the PC action may still be running. Check its result before retrying."
                                 break
                             }

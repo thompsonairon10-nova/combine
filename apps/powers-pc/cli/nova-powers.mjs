@@ -1824,6 +1824,12 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'computer') {
     const action = String(act.action || 'exec').toLowerCase();
+    if (action === 'live') {
+      const { liveDesktop } = await import('./nova-live-desktop.mjs');
+      const { image, ...observation } = await liveDesktop({ ...act, action:act.operation });
+      // Text-only MCP clients receive local Vision labels and coordinates.
+      return observation;
+    }
     const a = act.args && typeof act.args === 'object' ? act.args : {};
     if (!['ps','processes','status','screenshot','shot','windows','disk','volumes','profile','machine','sessions'].includes(action) && desktopLease().takenOver)
       return { ok:false, error:'The owner has taken over the computer display. Wait for Return to Powers before controlling the desktop.' };
