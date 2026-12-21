@@ -707,7 +707,6 @@ object NovaSkillCore {
     fun matchSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 2): List<InstalledSkill> {
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
-        val baseSkills = matchSkills(jobText, skills, limit * 2)
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split('-')
