@@ -449,6 +449,14 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       if (name === 'nova_powers_opencode') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_antigravity') return !['status', 'metadata'].includes(String(a.action || 'status').toLowerCase());
       if (name === 'nova_powers_git') return true; // shelling git can write; require approval
+      // REA dynamic discovery and diagnostics (read-only, no target changes)
+      if (name === 'nova_rea_capabilities') {
+        return {};
+      }
+      if (name === 'nova_rea_diagnostic') {
+        const { path: p, target_type: tt, operation: op } = a;
+        return { path: p, target_type: tt, operation: op };
+      }
       return true; // actions/commands/file changes/phone/browser/system tools require explicit approval
     };
 
