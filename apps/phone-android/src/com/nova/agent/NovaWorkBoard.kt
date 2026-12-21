@@ -592,13 +592,15 @@ object NovaWorkBoard {
                     val runtime = Runtime.getRuntime()
                     val mb = (runtime.totalMemory()-runtime.freeMemory())/1048576
                     val battery = a.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                    status.text = listOf(
+                    val statusText = listOf(
                         if (NovaLink.isConnected()) "NovaLink connected" else "NovaLink offline",
                         "Heap $mb MB" + if (battery != null && battery in 0..100) " · Battery $battery%" else "",
                         "Group jobs $team · Active turns " + turns.size,
                         jobs.entries.joinToString(" · ") { it.key + " " + it.value },
                         turns.joinToString("\n") { (if (it.turnId in paused) "Pause requested · " else "") + (live[it.turnId] ?: "Working") }
                     ).filter { it.isNotBlank() }.joinToString("\n")
+                    // Only touch the TextView when the text actually changed (no wasted relayout every tick).
+                    if (status.text.toString() != statusText) status.text = statusText
                     val query = search.text.toString().trim()
                     val rows = history(id)
                     val lines = localAnswer(query,rows) ?: rows.filter { it.contains(query,true) }.joinToString("\n").ifEmpty { "No matching activity" }

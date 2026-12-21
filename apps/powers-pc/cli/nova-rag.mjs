@@ -104,10 +104,16 @@ function buildCorpus() {
     if (!cached || cached.stamp !== stamp) {
       let text = '';
       try { text = readFileSync(p, 'utf8'); } catch { return; }
-      cached = { stamp, chunks: chunkMarkdown(redact(text), relSource(p)) };
+      // Tokenize once per file change (was re-tokenized on every corpus rebuild).
+      cached = { stamp, chunks: chunkMarkdown(redact(text), relSource(p)).map(c => {
+        const tokens = tokenize(c.text + ' ' + c.title);
+        const tf = new Map();
+        for (const tok of tokens) tf.set(tok, (tf.get(tok) || 0) + 1);
+        return { source: c.source, title: c.title, text: c.text, tokens, tf, uniq: [...tf.keys()], dl: tokens.length };
+      }) };
       fileChunks.set(p, cached);
     }
-    // Ranking annotates chunks, so each corpus gets its own objects.
+    // Ranking annotations are per-corpus; the token map is immutable and shared.
     chunks.push(...cached.chunks.map(c => ({ ...c })));
   };
   for (const f of walkMd(join(VAULT, 'Nova'))) addFile(f);
@@ -145,10 +151,15 @@ function buildCorpus() {
   const df = new Map();
   let total = 0;
   for (const c of chunks) {
-    c.tokens = tokenize(c.text + ' ' + c.title);
-    c.dl = c.tokens.length;
+    if (!c.tf) {
+      c.tokens = tokenize(c.text + ' ' + c.title);
+      c.dl = c.tokens.length;
+      c.tf = new Map();
+      for (const t of c.tokens) c.tf.set(t, (c.tf.get(t) || 0) + 1);
+      c.uniq = [...c.tf.keys()];
+    }
     total += c.dl;
-    for (const t of new Set(c.tokens)) df.set(t, (df.get(t) || 0) + 1);
+    for (const t of c.uniq) df.set(t, (df.get(t) || 0) + 1);
   }
   for (const p of fileChunks.keys()) if (!seen.has(p)) fileChunks.delete(p);
   return { chunks, df, avgdl: chunks.length ? total / chunks.length : 0, files: files.length };
@@ -184,7 +195,9 @@ function bm25Rank(query, corpus, topN) {
     const c = chunks[i];
     let score = 0;
     for (const t of q) {
-      const freq = c.tokens ? c.tokens.filter((x) => x === t).length : 0;
+      // Precomputed term-frequency map: O(query terms) per chunk instead of
+      // scanning the whole token array for every query term.
+      const freq = c.tf ? (c.tf.get(t) || 0) : (c.tokens ? c.tokens.filter((x) => x === t).length : 0);
       if (!freq) continue;
       const idf = Math.log(1 + (N - (df.get(t) || 0) + 0.5) / ((df.get(t) || 0) + 0.5));
       const denom = freq + k1 * (1 - b + b * (avgdl ? c.dl / avgdl : 1));

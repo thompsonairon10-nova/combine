@@ -149,8 +149,31 @@ function governingContext({ maxChars = 7000 } = {}) {
   return { ok: true, loaded, chars: text.length, text, output: text };
 }
 
+// Incremental read cache (Phase 3 perf): parsed JSON is reused while the
+// file's size/mtime/ctime stamp is unchanged — exact invalidation, no TTL.
+const jsonCache = new Map();
 function readJson(file, fallback) {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; }
+  try {
+    const st = statSync(file);
+    const key = `${st.size}:${st.mtimeMs}:${st.ctimeMs}`;
+    const hit = jsonCache.get(file);
+    if (hit && hit.key === key) return hit.value;
+    const value = JSON.parse(readFileSync(file, 'utf8'));
+    jsonCache.set(file, { key, value });
+    return value;
+  } catch { return fallback; }
+}
+// sessions.jsonl is append-only: parsed rows are reused until the file changes.
+let sessionsCache = null;
+function sessionsRead() {
+  try {
+    const st = statSync(SESSIONS);
+    const key = `${st.size}:${st.mtimeMs}:${st.ctimeMs}`;
+    if (sessionsCache && sessionsCache.key === key) return sessionsCache.value;
+    const value = readFileSync(SESSIONS, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+    sessionsCache = { key, value };
+    return value;
+  } catch { return []; }
 }
 function writeJson(file, value) {
   mkdirSync(dirname(file), { recursive: true });
@@ -342,7 +365,7 @@ function search(query, { limit = 20 } = {}) {
   }
   let sessions = [];
   try {
-    sessions = readFileSync(SESSIONS, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+    sessions = sessionsRead();
   } catch { /* no sessions yet */ }
   for (const s of sessions) {
     const hay = `${s.title} ${(s.topics || []).join(' ')} ${s.lastUser} ${(s.openItems || []).join(' ')}`.toLowerCase();
