@@ -173,7 +173,7 @@ export class CollectiveLedger {
       const task = {
         id, conversation, objective, state: 'queued', agent: null, method: null,
         failures: 0, pivots: 0, evidence: null, result: null, artifacts: [],
-        handoff: null, workspace: null, processId: null, ownerPid: null,
+        handoff: null, workspace: null, processId: null, ownerPid: null, transactionId: null,
         createdAt: Date.now(), updatedAt: Date.now(),
       };
       state.tasks[id] = task;
@@ -212,6 +212,7 @@ export class CollectiveLedger {
       task.method = method;
       task.ownerPid = opts.pid || process.pid;
       task.processId = opts.processId || null;
+      task.transactionId = opts.transactionId || task.transactionId || null;
       task.updatedAt = Date.now();
       this._event(state, task, 'claimed', { agent, method, workspace: task.workspace, processId: task.processId });
       return structuredClone(task);

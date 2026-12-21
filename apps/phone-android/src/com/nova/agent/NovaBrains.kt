@@ -1441,7 +1441,7 @@ object NovaBrains {
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
                 "engines"
-            ) + NovaConnectorTools.connectedToolNames()
+            )
             ToolSeat.WORKING -> TOOL_CORE + setOf(
                 "download_file", "nova_update", "nova_calendar", "nova_tabs", "skill_shelf", "contacts", "notifications", "sms", "generate_image",
                 // PHONE HANDS (2026-11-21): the seat cure, as
@@ -1462,7 +1462,7 @@ object NovaBrains {
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
                 "engines"
-            ) + NovaConnectorTools.connectedToolNames()
+            )
             // vc118 Track B §2.4 named first cut, applied on the
             ToolSeat.PHONE -> setOf(
                 "web_search", "device_files", "speak", "edit_chat_message",

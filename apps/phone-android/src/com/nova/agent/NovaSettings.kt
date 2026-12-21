@@ -107,7 +107,6 @@ object NovaSettings {
         // vc92 Lane H (P-17, 2026-11-19, owner "fix everything"): the remaining
         // categories of the owner's 2026-11-16 Settings spec join the index,
         // each with a REAL page in NovaSettingsMore (no dead category).
-        Category("connectors", "Connectors", "Her connector catalogue and its doors", "ic_step_package", "⚭"),
         Category("devices", "Devices", "This phone, read live", "ic_step_terminal", "▣"),
         // vc102: the Connection page (NovaSettingsLink) — her
         // connection to the owner's computer over Tailscale.
@@ -1087,6 +1086,32 @@ object NovaSettings {
             refresh()
         }
         NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
+        // The two manner switches (vc332 form, restored Phase 2 final —
+        // owner-reported missing from the Permissions page; deleted by the
+        // HTML-face build): phone-hands road and self-drive road, each on
+        // its OWN saved key, neither writing the other's setting.
+        val mannerCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
+        NovaScreens.switchRow(
+            act, mannerCard,
+            "Show her work live",
+            "On — Live: she performs the work on the real screen, step by step, where you can watch — even when a quieter road exists. Off — Quiet: the shortest honest road, and one line in chat says it's done. This switch rules this road only — her work on your phone; flip it any time, the next job follows it.",
+            NovaPhoneHands.savedLive()
+        ) { on ->
+            NovaPhoneHands.setSavedLive(on)
+            refresh()
+        }
+        val driveCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, driveCard, "Driving her own app", 15f)
+        NovaScreens.switchRow(
+            act, driveCard,
+            "Drive her app live",
+            "On — Live: when she drives her own app, you watch every tap on screen. Off — Headless: she drives without showing it and reports what she did. This switch rules this road only. Saying \u201cshow me\u201d or \u201cjust do it\u201d in an ask changes that drive only — this switch stays where you left it.",
+            NovaSelfDrive.savedLive()
+        ) { on ->
+            NovaSelfDrive.setSavedLive(on)
+            refresh()
+        }
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
         // the section below is the form that last stood in

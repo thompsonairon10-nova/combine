@@ -105,7 +105,7 @@ object NovaSettingsLook {
         NovaScreens.bodyText(act, modeCard, "Mode", 15f)
         NovaScreens.mutedText(
             act, modeCard,
-            "Dark or Light — the pick is yours and it sticks, and it covers every surface: chat, panel, settings, cards, composer."
+            "Dark, Light or System — the pick is yours and it sticks, and it covers every surface: chat, panel, settings, cards, composer. System follows your phone's own dark/light setting."
         )
         val cur = NovaStore.settings().optString("theme", "dark")
         optionRow(
@@ -122,6 +122,14 @@ object NovaSettingsLook {
         ) {
             setTheme("light", act)
         }
+        optionRow(
+            act, modeCard, "System",
+            if (cur == "system") "On now — follows your phone" else "Follows your phone",
+            on = cur == "system"
+        ) {
+            setTheme("system", act)
+        }
+
         // ---------- Her picture size ----------
         val sizeCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, sizeCard, "Her picture size", 15f)
@@ -466,6 +474,7 @@ object NovaSettingsLook {
         NovaJournal.logAction(
             when (value) {
                 "light" -> "Appearance: Light theme"
+                "system" -> "Appearance: System theme"
                 else -> "Appearance: Dark theme"
             },
             "done"
@@ -578,6 +587,7 @@ object NovaSettingsLook {
      *  from then on. The legacy seam above stands as the
      *  migration source (and for any reader not yet split). */
     const val YOUR_BUBBLES_KEY = "yourBubbles"
+    const val HER_BUBBLES_KEY = "novaBubbles"
 
     /** The split's pure decision: a side's own stored value
      *  when one stands, else the legacy switch's value,
@@ -597,8 +607,11 @@ object NovaSettingsLook {
     fun hisBubblesShown(): Boolean =
         bubblesSideShown(storedOrNull(YOUR_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
 
-    /** Nova's replies stay plain text; there is no bubble switch. */
-    fun herBubblesShown(): Boolean = false
+    /** Her side of the split, read live, same migration. Restored with
+     *  the System theme option (Phase 2 final — both were deleted by the
+     *  HTML-face build; NovaTheme still resolves "system" fully). */
+    fun herBubblesShown(): Boolean =
+        bubblesSideShown(storedOrNull(HER_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
 
     /** vc223 §APPEARANCE-PICK — the ROOT FIX for "colours
      *  don't apply until the theme switches": the chat

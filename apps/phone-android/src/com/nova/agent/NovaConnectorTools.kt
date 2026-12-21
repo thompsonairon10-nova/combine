@@ -97,6 +97,13 @@ object NovaConnectorTools {
      *  way — CONNECTED is the one word every door's seam
      *  answers. Each read is fail-safe. */
     fun connectedToolNames(): Set<String> {
+        // OWNER ORDER (Phase 2 final): connectors unwired — Nova never looks
+        // up connector doors at runtime; ADB/phone-hands is the only path.
+        return emptySet()
+    }
+
+    @Suppress("unused")
+    private fun liveConnectedToolNames(): Set<String> {
         connectedOverrideForTests?.let {
             return try {
                 it().intersect(CONNECTOR_TOOLS.toSet())

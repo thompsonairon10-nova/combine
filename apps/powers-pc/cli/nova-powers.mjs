@@ -2488,7 +2488,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         return { ok: true, taskId: id, task };
       }
       if (action === 'claim') {
-        const task = ledger.claim(act.taskId || act.id, act.agent, act.method, { workspace: act.workspace || act.path || '', pid: act.pid, processId: act.processId || null });
+        const task = ledger.claim(act.taskId || act.id, act.agent, act.method, { workspace: act.workspace || act.path || '', pid: act.pid, processId: act.processId || null, transactionId: act.transactionId || null });
         mirror(task);
         return { ok: true, task };
       }
@@ -2514,7 +2514,12 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         }
         const task = ledger.verify(act.taskId || act.id, act.reviewer || act.agent, passed, evidence);
         mirror(task);
-        return { ok: passed, task, verification };
+        let rollback = null;
+        if (!passed && act.rollback === true && task.transactionId) {
+          try { rollback = NovaTransaction.restoreTransaction(task.transactionId); }
+          catch (e) { rollback = { ok: false, error: String(e?.message || e) }; }
+        }
+        return { ok: passed, task, verification, rollback };
       }
       if (action === 'stop') {
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can stop collective work.' };

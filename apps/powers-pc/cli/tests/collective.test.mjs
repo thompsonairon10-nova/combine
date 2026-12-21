@@ -140,6 +140,21 @@ test('collective: handoff transfers work with artifact refs and remaining-work p
   } finally { cleanup(); }
 });
 
+test('collective: second ledger instance on same dir respects workspace lock and claim transactionId', () => {
+  const { dir, ledger, cleanup } = setup();
+  try {
+    const other = new CollectiveLedger(dir);
+    const ws = '/tmp/collective-test-ws-race';
+    const t1 = ledger.create('chat-1', 'one', 'r1');
+    const t2 = other.create('chat-1', 'two', 'r2');
+    ledger.claim(t1, 'a', 'one', { workspace: ws, transactionId: 'tx-123' });
+    assert.equal(ledger.get(t1).transactionId, 'tx-123');
+    assert.throws(() => other.claim(t2, 'b', 'two', { workspace: ws }), /workspace/);
+    ledger.submit(t1, 'a', 'done-ish');
+    other.claim(t2, 'b', 'two', { workspace: ws });
+  } finally { cleanup(); }
+});
+
 test('collective: reconcile blocks a dead owner without replaying work', () => {
   const { ledger, cleanup } = setup();
   try {

@@ -19,9 +19,14 @@ const REPO = dirname(CLI_DIR);
 const VENV = join(HOME, 'hermes-agent', '.venv');
 const BIN_CANDIDATE = join(VENV, 'bin', 'hermes');
 const INSTALLER_BIN = join(HOME, '.local', 'bin', 'hermes');
-// Installer binary (full deps, ~/.hermes install) wins when present;
-// dev venv is the fallback (owner 2026-12-14: installer via Powers).
-const BIN = existsSync(INSTALLER_BIN) ? INSTALLER_BIN : (existsSync(BIN_CANDIDATE) ? BIN_CANDIDATE : 'hermes');
+// Installer binary (full deps, ~/.hermes install) wins when its target is
+// actually reachable; dev venv is the fallback (owner 2026-12-14: installer
+// via Powers). Phase 2: the ~/.local/bin launcher exists but its target
+// under root-owned ~/.hermes is inaccessible — existsSync on the launcher
+// alone sent every run to a dead path (exit 126), so probe the target too.
+const INSTALLER_TARGET = join(HOME, '.hermes', 'hermes-agent', '.hermes', 'bin', 'hermes');
+const INSTALLER_OK = existsSync(INSTALLER_BIN) && existsSync(INSTALLER_TARGET);
+const BIN = INSTALLER_OK ? INSTALLER_BIN : (existsSync(BIN_CANDIDATE) ? BIN_CANDIDATE : 'hermes');
 const SESSIONS_FILE = join(HOME, '.nova-cli', 'hermes-sessions.json');
 
 function runHermes(args, timeoutMs = 30000, opts = {}) {
