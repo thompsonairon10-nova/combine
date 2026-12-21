@@ -14,6 +14,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { groupReachStatus } from '../nova-reach.mjs';
 import { runSisterRequest, recoverBackgroundJobs } from '../nova-powers.mjs';
+import { logExperience } from '../nova-rag.mjs';
 
 const HOME_CLI = path.join(homedir(), '.nova-cli');
 const CLI_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -82,9 +83,17 @@ function writeResult(jobId, status, answer, steps, road) {
 }
 
 function logExperienceLocal(rec) {
+  // Route through the shared experience log (redaction, duplicate-window
+  // skip, row cap) instead of appending raw rows ourselves.
   try {
-    const row = { ts: new Date().toISOString(), ...rec };
-    fs.appendFileSync(path.join(HOME_CLI, 'memory', 'experience.jsonl'), JSON.stringify(row) + '\n', 'utf8');
+    logExperience({
+      source: rec.source || 'phone',
+      task: rec.task || '',
+      outcome: rec.outcome || 'unverified',
+      method: rec.method || '',
+      evidence: rec.evidence || '',
+      lesson: rec.lesson || '',
+    });
   } catch {}
 }
 function stampNow() { return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19); }
@@ -279,7 +288,7 @@ async function processJobFile(filePath, fileName) {
     });
     steps.push(appendStep(jobId, 'done', 'Sister finished the task.'));
     writeResult(jobId, 'done', finalAnswer, steps, road);
-    logExperienceLocal({ jobId, source: 'phone', task: promptText.slice(0, 240), outcome: 'verified', evidence: String(finalAnswer).slice(0, 400) });
+    logExperienceLocal({ jobId, source: 'phone', task: promptText.slice(0, 240), outcome: 'unverified', evidence: String(finalAnswer).slice(0, 400) });
     console.log(terminalChatFrame('Powers', finalAnswer));
     console.log(`Sister › ${finalAnswer}\n[Sister-Worker] Completed ${jobId}\n`);
   } catch (e) {

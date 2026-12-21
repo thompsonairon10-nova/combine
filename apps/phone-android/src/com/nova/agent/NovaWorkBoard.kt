@@ -29,7 +29,9 @@ object NovaWorkBoard {
     }
 
     fun gate(ctx: NovaTurnContext) {
-        while (ctx.turnId in paused && !ctx.isStopRequested()) {
+        // Also exits when the turn goes stale (account switch): a paused turn must
+        // never sleep forever on a flag nobody will release.
+        while (ctx.turnId in paused && !ctx.isStopRequested() && !ctx.stale()) {
             try { Thread.sleep(150) } catch (_: InterruptedException) {
                 ctx.stopRequested = true
                 Thread.currentThread().interrupt()
@@ -546,9 +548,10 @@ object NovaWorkBoard {
                 listen()
             }
         }
-        body.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
+        val focusListener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused ->
             if (!focused) { stopFeed(); speech?.stop(); endWatch(); stopListening(); feedback.text = "Listening off" }
         }
+        body.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
         label("Recent tools · newest first",20f)
         val search = EditText(dialog.context).apply { hint = "Filter this chat offline"; setSingleLine() }
         body.addView(search)
@@ -604,7 +607,7 @@ object NovaWorkBoard {
                 body.postDelayed(this,1500)
             }
         }
-        dialog.setOnDismissListener { stopFeed(); endTalk(); videoWorker.shutdownNow(); conversation.shutdownNow(); endWatch(); worker.shutdownNow(); stopListening(); body.removeCallbacks(refresh); resume() }
+        dialog.setOnDismissListener { stopFeed(); endTalk(); videoWorker.shutdownNow(); conversation.shutdownNow(); endWatch(); worker.shutdownNow(); stopListening(); body.removeCallbacks(refresh); try { body.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener) } catch (_: Exception) {}; resume() }
         dialog.show()
         body.post(refresh)
     }

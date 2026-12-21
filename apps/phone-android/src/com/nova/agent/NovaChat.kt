@@ -193,6 +193,9 @@ object NovaChat {
         // thread), and each road halts at its next action
         // boundary and settles stopped.
         try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+        // Owner STOP also stops this chat's running delegated sub-agent and
+        // workflow runs (a run that outlived its turn is reached here too).
+        try { NovaSubAgents.Registry.requestStopChat(visibleId) } catch (e: Exception) { }
         // vc220 (build 29, OpenCode): the stop also reaches
         // the OpenCode seat — while the seat stands live and
         // the designated PC session stood EXECUTING at the
@@ -11716,6 +11719,8 @@ object NovaChat {
         onCreatedBeforeStart: (NovaSubAgents.Run) -> Unit = {}
     ): NovaSubAgents.Run {
         val run = NovaSubAgents.Registry.open(kind, title, System.currentTimeMillis())
+        run.chatId = ctx.chatId
+        run.stopPredicate = { ctx.stopRequested }
         if (!startDurableSubAgentJob(ctx, run)) return run
         onCreatedBeforeStart(run)
         val (censusEntries, _) = subAgentCensus()
@@ -11784,6 +11789,8 @@ object NovaChat {
         val run = NovaSubAgents.Registry.open(
             NovaSubAgents.Kind.WORKFLOW, wf.name, System.currentTimeMillis()
         )
+        run.chatId = ctx.chatId
+        run.stopPredicate = { ctx.stopRequested }
         if (!startDurableSubAgentJob(ctx, run)) return run
         val step = NovaSteps.emit(
             "tool", "agents", "Workflow: ${wf.name}", "",

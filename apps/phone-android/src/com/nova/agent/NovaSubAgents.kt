@@ -378,6 +378,16 @@ object NovaSubAgents {
         @Volatile
         var durableAccountScope: String = ""
 
+        /** The chat that opened this run ("" in pure/test runs). The
+         *  composer STOP stops the visible chat's running runs, the
+         *  same scope rule the turn flags use. */
+        @Volatile
+        var chatId: String = ""
+
+        /** Optional live stop signal (the owning turn's stop flag). */
+        @Volatile
+        var stopPredicate: (() -> Boolean)? = null
+
         private val partsLock = Object()
         private val partsList = ArrayList<RosterExecutor.WorkerResult>()
 
@@ -388,7 +398,8 @@ object NovaSubAgents {
         fun parts(): List<RosterExecutor.WorkerResult> =
             synchronized(partsLock) { ArrayList(partsList) }
 
-        fun isStopRequested(): Boolean = stopRequested
+        fun isStopRequested(): Boolean =
+            stopRequested || try { stopPredicate?.invoke() == true } catch (e: Exception) { false }
     }
 
     object Registry {
@@ -425,6 +436,23 @@ object NovaSubAgents {
             if (run.state != State.RUNNING) return false
             run.stopRequested = true
             return true
+        }
+
+        /** Composer STOP: stop every RUNNING run opened by this chat.
+         *  Another chat's runs are never reached (same scope rule as the
+         *  turn flags). Returns how many runs were asked to stop. */
+        fun requestStopChat(chatId: String): Int {
+            if (chatId.isEmpty()) return 0
+            var n = 0
+            synchronized(lock) {
+                for (r in runs.values) {
+                    if (r.state == State.RUNNING && r.chatId == chatId && !r.stopRequested) {
+                        r.stopRequested = true
+                        n++
+                    }
+                }
+            }
+            return n
         }
 
         /** Settle a run from its parts: the state is derived,

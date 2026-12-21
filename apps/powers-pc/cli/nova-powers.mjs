@@ -107,7 +107,25 @@ function collectiveLedger() {
       return info;
     },
     onVerified: (task) => {
-      try { SisterMind.remember(`collective:${task.id}:verified`, `${task.objective} — verified by ${task.verifiedBy} (method ${task.method} by ${task.agent})`, { tags: ['collective', 'verified'], source: 'collective' }); } catch {}
+      // Persistent-memory growth guard (Phase 2 stability): a normal
+      // conversation's auto-turn must not create one fact per turn — its
+      // verified lesson goes to the bounded experience log only. Explicit
+      // collective tasks also get a fact; collective facts are pruned to the
+      // newest 30 by timestamp.
+      if (task.method !== 'auto-turn') {
+        try {
+          SisterMind.remember(`collective:${task.id}:verified`, `${task.objective} — verified by ${task.verifiedBy} (method ${task.method} by ${task.agent})`, { tags: ['collective', 'verified'], source: 'collective' });
+          try {
+            const factsFile = SisterMind.paths.FACTS;
+            const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
+            const keys = Object.keys(facts).filter(k => k.startsWith('collective:'))
+              .sort((a, b) => String(facts[a]?.ts || '').localeCompare(String(facts[b]?.ts || '')));
+            let dropped = false;
+            while (keys.length > 30) { delete facts[keys.shift()]; dropped = true; }
+            if (dropped) writeFileSync(factsFile, JSON.stringify(facts, null, 1), 'utf8');
+          } catch {}
+        } catch {}
+      }
       try { logExperience({ source: 'collective', task: task.objective, outcome: 'verified', method: task.method || '', evidence: task.evidence || '', lesson: `${task.method} by ${task.agent} verified by ${task.verifiedBy}` }); } catch {}
     },
   });

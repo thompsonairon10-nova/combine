@@ -4,7 +4,7 @@
 // (Reciprocal Rank Fusion). Pure JS — no downloads, no API calls.
 // The index lives on this Mac only; the phone asks through the link.
 // Credentials are hard-excluded: secret-bearing files are never chunked.
-import { readFileSync, readdirSync, statSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, appendFileSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';
 import { join, dirname, basename, relative } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -17,6 +17,13 @@ const CLI_DIR = dirname(fileURLToPath(import.meta.url));
 const STORE = join(HOME, '.nova-cli');
 const VAULT = join(HOME, 'NovaVault');
 const EXPERIENCE_FILE = join(STORE, 'memory', 'experience.jsonl');
+// Persistent-memory hygiene (Phase 2 stability): the experience log is a
+// bounded corpus. An identical record (content, ts ignored) inside the
+// recent window is not written again; when the log grows past the cap the
+// oldest rows are dropped so storage cannot grow without bound.
+const EXPERIENCE_MAX_ROWS = 2000;
+const EXPERIENCE_KEEP_ROWS = 1500;
+const EXPERIENCE_DEDUPE_WINDOW = 200;
 
 const EXCLUDE_NAMES = new Set(['.env', 'vault.json', 'config.json', 'nova-link-ledger.json', '.vault-key', 'term-token.txt']);
 const EXCLUDE_DIRS = new Set(['.obsidian', '.git', 'node_modules', 'account-archives']);
@@ -213,7 +220,28 @@ export function logExperience(rec = {}) {
   };
   try {
     mkdirSync(dirname(EXPERIENCE_FILE), { recursive: true });
-    appendFileSync(EXPERIENCE_FILE, JSON.stringify(row) + '\n', 'utf8');
+    let lines = [];
+    try { lines = readFileSync(EXPERIENCE_FILE, 'utf8').split('\n').filter(Boolean); } catch {}
+    const fingerprint = JSON.stringify({ ...row, ts: '' });
+    let duplicate = false;
+    for (let i = lines.length - 1, seen = 0; i >= 0 && seen < EXPERIENCE_DEDUPE_WINDOW; i--, seen++) {
+      try {
+        const prev = JSON.parse(lines[i]);
+        if (JSON.stringify({ ...prev, ts: '' }) === fingerprint) { duplicate = true; break; }
+      } catch {}
+    }
+    if (!duplicate) lines.push(JSON.stringify(row));
+    const oversized = lines.length > EXPERIENCE_MAX_ROWS;
+    if (oversized) lines = lines.slice(lines.length - EXPERIENCE_KEEP_ROWS);
+    if (!duplicate || oversized) {
+      const tmp = EXPERIENCE_FILE + '.' + process.pid + '.tmp';
+      writeFileSync(tmp, lines.join('\n') + '\n', 'utf8');
+      renameSync(tmp, EXPERIENCE_FILE);
+    }
+    if (duplicate) {
+      CACHE = null;
+      return { ok: true, duplicate: true, output: `Experience already logged (${row.outcome}).` };
+    }
   } catch (e) { return { ok: false, error: String(e?.message || e).slice(0, 200) }; }
   CACHE = null; // experience is corpus — next search rebuilds
   return { ok: true, output: `Experience logged (${row.outcome}).` };
