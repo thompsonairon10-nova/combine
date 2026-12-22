@@ -751,7 +751,10 @@ object NovaSkillCore {
         val intent = resolveIntent(jobText)
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
-        val baseSkills = matchSkills(jobText, skills, limit * 2)
+        // Bounded multiplication: prevent integer overflow when scaling limit for base skill discovery.
+        // Typical use: limit=2 → 4; absolute ceiling ensures we never exceed Int.MAX_VALUE / 2.
+        val safeLimit = if (limit > 0 && limit <= Int.MAX_VALUE / 2) limit * 2 else Int.MAX_VALUE
+        val baseSkills = matchSkills(jobText, skills, safeLimit)
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split("-")
