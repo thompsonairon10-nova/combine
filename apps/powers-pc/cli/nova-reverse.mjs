@@ -257,7 +257,7 @@ export async function runReverseTask(operation, targets, options = {}) {
           executionResult = auditApkPermissions(target);
           break;
         case 'debug':
-          executionResult = debugNativeProgram(target, [], { approvalCode });
+          executionResult = debugNativeProgram(target, [], { approvalCode, backend: preferredBackend });
           break;
         case 'firmware':
           executionResult = identifyFirmware(target);
@@ -603,6 +603,7 @@ export function reverseActions(act) {
       return runReverseTask('debug', act.file || act.path, {
         timeoutMs: act.timeoutMs || 300000,
         approvalCode: act.approvalCode,
+        backend: act.backend,
       });
 
     case 'firmware':

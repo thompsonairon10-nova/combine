@@ -895,9 +895,17 @@ export function fridaAttach(target, options = {}) {
       }
     }
     if (fridaPythonAvailable()) {
-      const result = spawnSync('python3', ['-c', FRIDA_RUNNER, String(target ?? ''), scriptSrc, String(waitMs / 1000), String(options.spawnProgram || '')], {
-        encoding: 'utf8', timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024,
+      // Invoke via a temp FILE, never `python3 -c`: empirically on
+      // macOS 15.8.5 the -c form stalls in Frida's attach handshake
+      // until its internal ~300s timeout (3/3 hangs), while file
+      // invocation attaches reliably (23-96s). Same runner code.
+      const runnerDir = mkdtempSync(join(tmpdir(), 'nova-frida-runner-'));
+      const runnerFile = join(runnerDir, 'frida_runner.py');
+      writeFileSync(runnerFile, FRIDA_RUNNER + '\n');
+      const result = spawnSync('python3', [runnerFile, String(target ?? ''), scriptSrc, String(waitMs / 1000), String(options.spawnProgram || '')], {
+        encoding: 'utf8', timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
       });
+      try { rmSync(runnerDir, { recursive: true, force: true }); } catch {}
       const line = String(result.stdout || '').split('\n').find(l => l.startsWith('NOVA_FRIDA_RESULT '));
       if (!line) {
         return {
@@ -1107,7 +1115,15 @@ export function debugNativeProgram(program, args = {}, options = {}) {
   // Explicit Frida backend (runtime instrumentation of a running or
   // spawned target); approval gate above applies unchanged.
   if (options.backend === 'frida') {
-    return fridaAttach(options.target || program, options);
+    const t = options.target || program;
+    const isPid = /^\d+$/.test(String(t ?? ''));
+    const isPath = typeof t === 'string' && t.includes('/');
+    // Owned executable path -> spawn-then-attach (reliable topology);
+    // explicit pid/name -> attach to the already-running process.
+    if (options.spawnProgram || (isPath && !isPid)) {
+      return fridaAttach('', { ...options, spawnProgram: options.spawnProgram || t });
+    }
+    return fridaAttach(t, options);
   }
   // Try LLDB first (available on macOS), then GDB
   if (isBackendAvailable('lldb')) {
