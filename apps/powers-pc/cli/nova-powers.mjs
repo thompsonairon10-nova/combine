@@ -3458,10 +3458,13 @@ async function runSisterRequestInner(input, opts = {}) {
           'list_skills', 'load_skill', 'status', 'models', 'list_tools', 'diagnose_error', 'audit_code', 'web_fetch', 'search_web', 'search_resources', 'find_app', 'parse_errors']);
         if (checkTools.has(act.tool)) {
           const ck = checkKeyOf(act);
-          const failed = out?.ok === false || out?.verified === false || out?.timedOut === true || out?.cancelled === true || Number(out?.exitCode) > 0;
+          // RUNNING (duplicate suppressed) and CANCELLED are neutral:
+          // they neither fail the check nor verify it.
+          const neutralCheck = out?.status === 'RUNNING' || out?.status === 'CANCELLED' || out?.running === true || out?.duplicate === true;
+          const failed = !neutralCheck && (out?.ok === false || out?.verified === false || out?.timedOut === true || out?.cancelled === true || Number(out?.exitCode) > 0);
           if (failed) failedChecks.set(ck, actionNumber);
-          else failedChecks.delete(ck);
-          if (!failed && failedChecks.size === 0) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
+          else if (!neutralCheck) failedChecks.delete(ck);
+          if (!failed && !neutralCheck && failedChecks.size === 0) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
         } else if (!readOnlyTools.has(act.tool)
           && !(act.tool === 'git' && /\b(status|log|diff|show)\b/i.test((act.args || []).join(' ')))
           && !(act.tool === 'reach' && act.action === 'check')) {

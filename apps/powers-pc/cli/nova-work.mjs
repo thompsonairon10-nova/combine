@@ -113,7 +113,11 @@ export function workSession(input, root = process.cwd(), store = path.join(os.ho
         matchedRegression = false;
         proven = false;
       }
-      if (check && (out?.ok === false || out?.timedOut || out?.cancelled || out?.verified === false)) {
+      // RUNNING (duplicate suppressed) is neutral: the original execution
+      // owns the outcome; counting it as a failed check here would poison
+      // proven/verification until the same command is re-run green.
+      const neutralResult = out?.status === 'RUNNING' || out?.running === true;
+      if (check && !neutralResult && (out?.ok === false || out?.timedOut || out?.cancelled || out?.verified === false)) {
         failures.add(key);
         const log = String(out?.output || '').slice(-8192);
         causes.add(out?.timedOut ? 'timeout' : /assert/i.test(log) ? 'assertion' :

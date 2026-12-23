@@ -302,6 +302,7 @@ function _elevenVoiceId(opts = {}) {
 export const RUN_COMMAND_STATUS = Object.freeze({
   RUNNING: 'RUNNING', SUCCESS: 'SUCCESS', FAILED: 'FAILED', TIMEOUT: 'TIMEOUT', CANCELLED: 'CANCELLED', UNKNOWN: 'UNKNOWN',
 });
+const RUN_COMMAND_MAX_BUFFER = 1024 * 1024 * 16;
 const inFlightCommands = new Map();   // cwd\0shell\0cmd -> { executionId, startedAt }
 const recentSuccess = new Map();      // cwd\0shell\0cmd -> { at, result } (an identical just-passed command is not retried)
 const RECENT_SUCCESS_DEDUPE_MS = 3000;
@@ -613,8 +614,10 @@ export const SisterTools = {
         else if (!err && exitCode === 0) status = RUN_COMMAND_STATUS.SUCCESS;
         else if (err) status = RUN_COMMAND_STATUS.FAILED;
         else status = RUN_COMMAND_STATUS.UNKNOWN;
+        const outputLimitHit = !!(err && err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
         let error;
-        if (status === RUN_COMMAND_STATUS.CANCELLED) error = 'Command cancelled.';
+        if (outputLimitHit) error = `Command failed: output exceeded the ${RUN_COMMAND_MAX_BUFFER} byte limit and the process was killed (first ${outText.length} bytes preserved in the run log).`;
+        else if (status === RUN_COMMAND_STATUS.CANCELLED) error = 'Command cancelled.';
         else if (status === RUN_COMMAND_STATUS.TIMEOUT) error = `Command timed out after ${timeout} ms and was killed${signal ? ` (${signal})` : ''}.`;
         else if (status === RUN_COMMAND_STATUS.FAILED) {
           const firstErrLine = errText.trim().split(/\r?\n/).find((l) => l.trim()) || '';
@@ -644,7 +647,7 @@ export const SisterTools = {
       };
       inFlightCommands.set(key, { executionId, startedAt: started, cmd: command, cwd: cwdUsed });
       try {
-        exec(command, { shell, cwd, env, timeout, signal: opts.signal, maxBuffer: 1024 * 1024 * 16, windowsHide: true }, finish);
+        exec(command, { shell, cwd, env, timeout, signal: opts.signal, maxBuffer: RUN_COMMAND_MAX_BUFFER, windowsHide: true }, finish);
       } catch (err) {
         finish(err);
       }

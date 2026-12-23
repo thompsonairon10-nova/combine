@@ -232,3 +232,49 @@ test('recovery: RUNNING and CANCELLED results are exempt (not genuine failures)'
   assert.equal(t.failures, 0);
   assert.equal(checkRecoveryAttempt(t, { tool: 'run_command', cmd: 'sleep 9' }).allowed, true);
 });
+
+test('output beyond the buffer limit is FAILED with an honest limit error, never TIMEOUT', async () => {
+  const script = join(HOME, 'bigout.mjs');
+  writeFileSync(script, 'process.stdout.write("x".repeat(20_000_000));\n');
+  const r = await SisterTools.run_command(`node ${JSON.stringify(script)}`, { timeout: 60000 });
+  assert.equal(r.status, 'FAILED');
+  assert.equal(r.ok, false);
+  assert.equal(r.timedOut, false, 'buffer-limit kill must not be misclassified as TIMEOUT');
+  assert.match(r.error, /output exceeded the 16777216 byte limit/);
+  assert.ok(r.logPath && existsSync(r.logPath), 'partial log preserved on disk');
+  assert.equal(r.stdout.length, 16777216, 'stdout kept is exactly the buffer limit');
+});
+
+test('work tracking: a RUNNING duplicate does not poison the failure set', async () => {
+  const { workSession } = await import('../nova-work.mjs');
+  const store = join(HOME, 'work-store');
+  const ws = workSession('fix the thing', REPO, store);
+  ws.observe({ tool: 'write_file', path: join(REPO, 'x.mjs'), content: 'x' }, { ok: true }, 1);
+  const dup = ws.observe(
+    { tool: 'debug_run', cmd: 'node --test x.test.mjs' },
+    { ok: false, status: 'RUNNING', running: true, duplicate: true, exitCode: null, timedOut: false, cancelled: false, output: '', error: 'Already RUNNING' },
+    2,
+  );
+  assert.equal(dup.unresolved, 0, 'RUNNING duplicate must not register as an unresolved failure');
+  const pass = ws.observe(
+    { tool: 'debug_run', cmd: 'node --test x.test.mjs' },
+    { ok: true, status: 'SUCCESS', exitCode: 0, timedOut: false, cancelled: false, output: 'ok 1 - x' },
+    3,
+  );
+  assert.equal(pass.unresolved, 0);
+  assert.equal(pass.proven, true, 'successful check after edit proves completion');
+});
+
+test('formatToolResult last-resort bounding stays valid JSON with structured state', () => {
+  const out = {
+    ok: true, status: 'SUCCESS', exitCode: 0, timedOut: false, cancelled: false,
+    executionId: 'exec-bound-test', cmd: 'x'.repeat(5000), cwd: REPO, shell: 'zsh',
+    stdout: 'y'.repeat(20000), stderr: '', output: 'y'.repeat(20000),
+    durationMs: 10, logPath: '/tmp/run-bound.log', summary: 'Plain output', outputKind: 'text',
+  };
+  const formatted = formatToolResult(out, { outputLimit: 500, excerptChars: 4000 });
+  const parsed = JSON.parse(formatted); // must not throw: never slice JSON text
+  assert.equal(parsed.status, 'SUCCESS');
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.stdout, '(bounded)');
+});

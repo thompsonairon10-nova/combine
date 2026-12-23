@@ -192,8 +192,18 @@ export function formatToolResult(out, { outputLimit = 6000, excerptChars = 4000 
       const body = JSON.stringify(slim);
       if (body.length <= limit) return body;
     }
-    const last = JSON.stringify({ ...base, stdout: '(bounded)', stderr: '(bounded)', rawLog: cap.rawLog });
-    return last.slice(0, limit - 90) + `\n[tool result bounded at ${limit} chars; complete raw output preserved at ${cap.rawLog?.stdoutFile || 'rawLog'}]`;
+    // Last resort stays VALID JSON: structured state + bounded markers
+    // only (never slice JSON text mid-string — consumers parse this).
+    const minimal = {
+      ok: base.ok, status: base.status, exitCode: base.exitCode ?? null,
+      executionId: base.executionId || null, timedOut: !!base.timedOut, cancelled: !!base.cancelled,
+      logPath: base.logPath || null, rawLog: cap.rawLog,
+      stdout: '(bounded)', stderr: '(bounded)',
+      note: `tool result bounded at ${limit} chars; complete raw output preserved at ${cap.rawLog?.stdoutFile || 'rawLog'}`,
+    };
+    const minimalJson = JSON.stringify(minimal);
+    if (minimalJson.length <= limit) return minimalJson;
+    return JSON.stringify({ ok: base.ok, status: base.status, exitCode: base.exitCode ?? null, executionId: base.executionId || null, stdout: '(bounded)', stderr: '(bounded)', logPath: base.logPath || null, rawLog: cap.rawLog });
   }
   const body = JSON.stringify(out);
   return body.length <= limit ? body
