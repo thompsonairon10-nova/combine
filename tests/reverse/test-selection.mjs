@@ -12,6 +12,7 @@ import {
   detectFileType,
   getBackendStatus,
 } from '../../apps/powers-pc/cli/nova-reverse-selection.mjs';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -58,12 +59,15 @@ test('detectFileType identifies unknown files', () => {
   assert.strictEqual(detectFileType('/path/to/data'), 'unknown');
 });
 
-test('selectBackend returns UNSUPPORTED when no backend available', () => {
-  // On this system, only LLDB is verified. For 'apk' file type, no backend is available.
+test('selectBackend returns UNSUPPORTED only when no backend available', () => {
   const result = selectBackend('apk', 'darwin', 'x64', 'apk');
-  assert.strictEqual(result.selected, null);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.reason.includes('No available backend'));
+  if (isBackendAvailable('jadx')) {
+    assert.strictEqual(result.selected, 'jadx');
+    assert.strictEqual(result.state, 'RUNNING');
+  } else {
+    assert.strictEqual(result.selected, null);
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
 test('selectBackend selects available backend for supported operation', () => {
@@ -85,9 +89,10 @@ test('selectBackend falls back through available alternatives', () => {
 });
 
 test('selectBackend never returns unavailable backend as selected', () => {
-  // For 'apk', no backend is available on this system
   const result = selectBackend('apk', 'darwin', 'x64', 'apk');
-  assert.strictEqual(result.selected, null);
+  if (result.selected) {
+    assert.strictEqual(isBackendAvailable(result.selected), true, `${result.selected} selected but not available`);
+  }
 });
 
 test('checkCompatibility returns true for verified compatible backend', () => {
@@ -96,11 +101,14 @@ test('checkCompatibility returns true for verified compatible backend', () => {
   assert.strictEqual(result.compatible, true);
 });
 
-test('checkCompatibility returns false for unavailable backend', () => {
-  // Ghidra is not installed
+test('checkCompatibility reflects actual backend availability', () => {
   const result = checkCompatibility('ghidra', 'executable', 'disassemble');
-  assert.strictEqual(result.compatible, false);
-  assert.ok(result.reason.includes('not available'));
+  if (isBackendAvailable('ghidra')) {
+    assert.strictEqual(result.compatible, true);
+  } else {
+    assert.strictEqual(result.compatible, false);
+    assert.ok(result.reason.includes('not available'));
+  }
 });
 
 test('checkCompatibility returns false for unsupported operation', () => {

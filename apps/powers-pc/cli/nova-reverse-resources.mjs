@@ -230,6 +230,7 @@ export class NovaReverseEngine {
       limitations: results.limitations || [],
       resourceUsage: results.resourceUsage || null,
       recommendedNextAction: results.recommendedNextAction || null,
+      backendVersion: results.backendVersion || null,
     });
 
     task.status = 'completed';
@@ -264,6 +265,7 @@ export class NovaReverseEngine {
       blockers: results.blockers || [],
       limitations: results.limitations || [],
       recommendedNextAction: results.recommendedNextAction || null,
+      backendVersion: results.backendVersion || null,
     });
 
     task.status = 'failed';
@@ -293,6 +295,7 @@ export class NovaReverseEngine {
       blockers: [blocker, ...(results.blockers || [])],
       limitations: results.limitations || [],
       recommendedNextAction: results.recommendedNextAction || null,
+      backendVersion: results.backendVersion || null,
     });
 
     task.status = 'blocked';

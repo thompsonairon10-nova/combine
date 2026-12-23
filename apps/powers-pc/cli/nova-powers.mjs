@@ -3,6 +3,10 @@ import { reach } from './nova-reach.mjs';
 import { inventory, workSession, pauseGate, recipes, remoteEvidence } from './nova-work.mjs';
 import { reverseActions } from './nova-reverse.mjs';
 import { previewSource } from './nova-sandbox.mjs';
+import {
+  parseActionJson, parseActionMatches, parseNativeToolArguments,
+  salvageActionJson as salvageParsedActionJson,
+} from './nova-action-parse.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
 import { readTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
@@ -504,7 +508,8 @@ const TOOL_ICONS = {
   generate_image: '🎨', build_video: '🎬', generate_document: '📝',
   self_heal: '🩹', doctor: '🩺', env_info: '🩺', audit_code: '🔎', diagnose_error: '🩺', parse_errors: '🐛',
   verify_syntax: '✅', adversarial_swarm: '🐝', evolve_tool: '🧬', auto_learn: '🎓', learn: '🎓',
-  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖', collective: '🤝', reach: '📡', jarvis: '🛰️',
+  delegate: '🤖', delegate_parallel: '🤖', subtask: '🤖', agent: '🤖', collective: '🤝', reach: '📡', jarvis: '🛰️',
+  reverse: '🕵️', reverse_identify: '🔍', reverse_inspect: '🔬', reverse_strings: '🧵', reverse_decompile: '📖', reverse_apk: '📱', reverse_compare: '⚖️', reverse_debug: '🐛', reverse_firmware: '💿', reverse_audit: '🛡️', reverse_report: '📋', reverse_status: '📊', reverse_cancel: '🛑', reverse_repair: '🩹',
   background_run: '⚡', background_task: '⚡', background_jobs: '⚡', background_result: '⚡',
   debugger: '🐛', debug_note: '📝', last_run: '🔁', process_manager: '⚙️',
   set_model: '🎛️', list_tools: '🧰', clone: '🧬', engine: '⚙️', sync_all_to_nova: '🔄',
@@ -1176,9 +1181,14 @@ async function readChatCompletionFull(res, onToken = null) {
     toolAcc.set(i, cur);
   };
   const finishTools = () => [...toolAcc.entries()].sort((a, b) => a[0] - b[0]).map(([, t]) => {
-    let args = {};
-    try { args = t.args ? JSON.parse(t.args) : {}; } catch { args = {}; }
-    return { id: t.id || `call_${Math.random().toString(36).slice(2)}`, name: t.name, arguments: args };
+    // Never silently degrade malformed native arguments to {}: that
+    // would execute the named tool with invented empty arguments.
+    // Meaning-preserving string-syntax repair is allowed; anything
+    // still unparseable is surfaced for bounded regeneration instead.
+    const parsed = parseNativeToolArguments(t.args);
+    const base = { id: t.id || `call_${Math.random().toString(36).slice(2)}`, name: t.name, arguments: parsed.ok ? parsed.args : {} };
+    if (!parsed.ok) base._argsParseError = { kind: parsed.kind, error: parsed.error, diagnostic: parsed.diagnostic };
+    return base;
   }).filter(t => t.name);
   if (!contentType.includes('text/event-stream') || !res.body) {
     const data = await res.json();
@@ -1298,6 +1308,7 @@ Available actions:
 14. verify_syntax / surgical_edit / diagnose_error / audit_code / self_heal: Local code maintenance tools. For Nova-Powers defects, inspect its own module first; use self_heal repair only with a unique exact block, then verify. Backups are automatic and invalid syntax edits roll back.
 15. phone_link: Send a task or hands-on action to phone Nova over the live PC link (status, pairing, task, tap, swipe, type, shot, shell)
 16. phone_debug: Real ADB debugging of the phone (devices, state, logcat, crash, clear, launch, stop, restart, install, uninstall, shot, tap, swipe, text, key, pull, push, shell, props, dumpsys, meminfo, top, battery, diagnose)
+17. reverse: Reverse engineering analysis — identify unknown files, inspect binaries (disassembly, symbols, imports/exports), extract strings (plain + obfuscated), decompile, analyze Android APKs (manifest, permissions, DEX, resources, native libs), compare two binaries/APKs, analyze firmware (format, filesystem, components), defensive security audit (unsafe configs, suspicious strings, exposed data), authorized runtime debugging (LLDB/GDB/Frida, requires approval). Use reverse for: "inspect this APK", "find why this crashed", "compare these builds", "identify this unknown file", "check this application's dependencies", "find the cause of this error". Always prefer reverse over guessing from model knowledge when the user asks about a file, binary, APK, firmware, or crash.
 17. computer: Full control of this PC (exec, cmd, ps, kill, start, services, service, registry, registry-search, tasks, task-create, task-delete, task-run, net, ping, fetch, disk, find, clipboard, screenshot, windows, focus, keys, type, click, audio, env, path, power, apps, launch-app, sessions, profile)
 17b. shoulder_watch: Watch over the owner's shoulder in every other terminal app / process on this computer (owner order: you own this PC — see, help, kill, control). action snapshot|latest = OpenCode session transcripts (read-only DB) + terminal apps + shell history + repo states; apps = every running app with pid/tty/cpu/mem; start/stop/status = the live watch loop (~/.nova-cli/shoulder/latest.md + events.jsonl); note (text) = leave help in shoulder/nova-notes.md for the other app's next turn (NO mid-turn injection into a running TUI exists — never claim it); shot = best-effort macOS screencapture of a plain terminal window (needs Screen Recording permission, verify size before claiming you saw it; computer screenshot/windows/type are Windows actions); kill (pid, confirm:true ONLY after the owner approves that exact pid/app on a card, signal) = guarded kill of a stuck app — system and your own processes are refused by the tool, verify gone afterwards, never escalate to KILL without a fresh approval; installs = full inventory (apps, launch agents/daemons, npm-global packages, bin dirs) + installed/modified in the last 7 days, and the watch loop events anything newly installed/removed the moment it appears — anything installed on this PC, you know. Installing/controlling is yours via run_command/install_repo/compile_all (announce first, disk_status before large downloads, re-run installs/apps after to verify). Use it whenever the owner works in another terminal, says watch/help/kill/control a stuck app, or another agent looks stuck — snapshot first, act on verified pids/transcripts, announce before consequential actions per standing rules.
 18. browser: Full Playwright automation (open, click, fill, press, text, screenshot, evaluate, wait, tabs, console, network, downloads, pdf, run a multi-step flow, engines, engine to switch between chromium/firefox/webkit/chrome/edge/brave)
@@ -2848,34 +2859,12 @@ export async function runConversation(input, opts = {}) {
 }
 
 export function salvageActionJson(text) {
-  let s = String(text || '').trim();
-  s = s.replace(/```[\s\S]*$/, '').trim();
-  const start = s.indexOf('{');
-  if (start < 0) return null;
-  s = s.slice(start);
-  const tries = [s, s.replace(/\\(?![\"\\/bfnrtu])/g, '\\\\')];
-  for (const cand of tries) {
-    try { const v = JSON.parse(cand); if (v && typeof v === 'object' && 'tool' in v) return v; } catch {}
-  }
-  let inStr = false, esc = false;
-  const stack = [];
-  for (const ch of s) {
-    if (esc) { esc = false; continue; }
-    if (ch === '\\') { if (inStr) esc = true; continue; }
-    if (ch === '"') { inStr = !inStr; continue; }
-    if (!inStr) {
-      if (ch === '{' || ch === '[') stack.push(ch === '{' ? '}' : ']');
-      else if (ch === '}' || ch === ']') stack.pop();
-    }
-  }
-  const closers = [...stack].reverse().join('');
-  const base = s + (inStr ? '"' : '') + closers;
-  for (const cand of [base.replace(/\\(?![\"\\/bfnrtu])/g, '\\\\'), base]) {
-    try { const v = JSON.parse(cand); if (v && typeof v === 'object' && 'tool' in v) return v; } catch {}
-  }
-  return null;
+  // Delegates to the shared string-aware parser (nova-action-parse.mjs):
+  // repairs raw control characters / invalid escapes inside string
+  // literals with meaning preserved, and only then closes genuinely
+  // truncated structures for this open-fence salvage path.
+  return salvageParsedActionJson(text);
 }
-
 let activeJob = null;
 let jobTail = Promise.resolve();
 const inFlightRequests = new Map();
@@ -3147,6 +3136,8 @@ async function runSisterRequestInner(input, opts = {}) {
 
   let actionsRun = 0;
   let refusalRetries = 0;
+  let actionParseRetries = 0;
+  const completedTools = [];
   let intentRetries = 0;
   let verifyRetries = 0;
   let lastMutatingAction = 0;
@@ -3162,6 +3153,7 @@ async function runSisterRequestInner(input, opts = {}) {
     conversation.splice(Math.max(1,conversation.length-1),0,{ role:'system', content: [
       'Inspect the project and plan acceptance checks. Reproduce bugs with debug_run before editing. After edits use verify with the same regression command and working directory. Check delegated changes locally. A successful command proves only what it checked.',
       'Use existing authorized tools only. Research missing capabilities in official documentation before proposing additions.',
+      'Automatic diagnostics: for crashes, unknown failures, missing features, or binary/APK/firmware questions, use the smallest sufficient diagnostic first (self_heal inspect, debugger listing, or reverse identify/inspect/strings/apk/audit) and let real evidence drive the next step; escalate to reverse debug (runtime attach) only with evidence and owner approval. Never answer from model knowledge when a diagnostic tool can check.',
       'Local executable discovery (presence only) ' + JSON.stringify(inventory()), hint
     ].filter(Boolean).join('\n') });
   }
@@ -3229,11 +3221,44 @@ async function runSisterRequestInner(input, opts = {}) {
       .filter(m => { try { return 'tool' in JSON.parse(m[1]); } catch { return /"tool"\s*:/.test(m[1]); } });
     const thought = String(reply || '').replace(/```(?:action|json)[\s\S]*?```/g, '').trim();
     if (thought) await onStep({ type: 'thought', round: round + 1, text: thought.slice(0, 4000) });
+    // Bounded, deterministic recovery for malformed action JSON. The
+    // malformed batch never executes (no invented/empty arguments, no
+    // duplicate re-runs); earlier rounds' TOOL_RESULTs stay in the
+    // conversation. On exhaustion a model-independent NovaSelfHeal
+    // inspection is attached and a blocker is returned — never a throw
+    // that discards the whole turn.
+    const recoverActionParse = async (failures) => {
+      throwIfAborted();
+      const kinds = [...new Set(failures.map(f => f.kind || 'syntax'))].join(', ');
+      const positions = failures.map(f => f.diagnostic?.position).filter(Number.isFinite).join(', ');
+      const codes = failures.flatMap(f => (f.diagnostic?.contextCodes || []).slice(0, 5)).slice(0, 20);
+      const diag = `kind(s): ${kinds}; position(s): ${positions || 'unknown'}; nearby char codes: [${codes.join(',')}]`;
+      try { await onStep({ type: 'action-parse-recovery', round: round + 1, kinds, failures: failures.length, retry: actionParseRetries + 1 }); } catch { }
+      try { SisterMind.journal?.({ kind: 'action-parse-failure', kinds, failures: failures.length, retries: actionParseRetries, actionsRun }); } catch { }
+      if (allowTools && actionParseRetries < 2) {
+        actionParseRetries++;
+        conversation.push({ role: 'system', content: `ACTION PARSE RECOVERY (${actionParseRetries}/2): Your last action block(s) were invalid JSON and did NOT run (${diag}). ${completedTools.length ? `Tools already completed this turn (${completedTools.join(', ')}) stand — do NOT repeat them.` : 'No tool ran from that batch.'} Resend ONLY the missing action(s), ONE compact complete JSON object per \`\`\`action block. Escape every newline/tab/quote/backslash inside string values (\\n \\t \\" \\\\) — never put a literal line break inside a JSON string. For multiline file content keep strings short or write in chunks. Prefer a native structured tool call when available. Then continue the original task from the results above.` });
+        return 'retry';
+      }
+      let independent = '';
+      try {
+        const insp = await NovaSelfHeal.inspect();
+        independent = insp ? ` Independent NovaSelfHeal.inspect: ok=${insp.ok === true}, files=${Array.isArray(insp.files) ? insp.files.length : '?'}.` : '';
+      } catch { independent = ' Independent NovaSelfHeal.inspect unavailable.'; }
+      return `Action parsing failed after bounded recovery (${diag}). ${actionsRun} tool call(s) completed earlier this turn (${completedTools.join(', ') || 'none'}) and their results stand in this conversation; the malformed action(s) did not run.${independent} Genuine blocker: the model repeatedly emitted invalid action JSON. Best route: resend the request for a fresh turn, or start with a short read-only inspection (self_heal inspect / read_window) and compact single-line actions.`;
+    };
+    const batchParseFailures = [];
     // Fold native tool_calls into the same execution path as text
     // blocks (and into the assistant history in the same shape), so
-    // steps/results render identically on every face.
+    // steps/results render identically on every face. Native calls
+    // whose streamed arguments could not be parsed are NOT folded
+    // with empty args — they enter bounded recovery instead.
     if (nativeCalls.length) {
       for (const c of nativeCalls) {
+        if (c._argsParseError) {
+          batchParseFailures.push({ index: batchParseFailures.length, kind: c._argsParseError.kind, error: c._argsParseError.error, diagnostic: c._argsParseError.diagnostic, source: 'native' });
+          continue;
+        }
         const act = { tool: c.name, ...(c.arguments || {}) };
         actionMatches.push({ 1: JSON.stringify(act) });
         reply += `\n\`\`\`action\n${JSON.stringify(act)}\n\`\`\``;
@@ -3253,6 +3278,31 @@ async function runSisterRequestInner(input, opts = {}) {
           continue;
         }
       }
+    }
+    // A trailing truncated fence after at least one complete text
+    // block is a parse failure of this batch (never silently dropped,
+    // never executed in part): salvage it if safely closable, else
+    // route the whole batch through bounded recovery above.
+    if (allowTools && actionMatches.some(m => m.index !== undefined && m.index !== null)) {
+      const textActionEnd = actionMatches.reduce((max, m) => (m.index === undefined || m.index === null) ? max : Math.max(max, m.index + (m[0]?.length || 0)), 0);
+      const tail = String(reply || '').slice(textActionEnd);
+      const tf = tail.match(/```(?:action|json)\s*([\s\S]*)$/);
+      if (tf) {
+        const salvagedTail = salvageActionJson(tf[1]);
+        if (salvagedTail?.tool) {
+          actionMatches.push({ 1: JSON.stringify(salvagedTail) });
+        } else {
+          const p = parseActionJson(tf[1]);
+          batchParseFailures.push({ index: actionMatches.length, kind: 'truncated', error: p.error || 'truncated action block', diagnostic: p.diagnostic, source: 'truncated-fence' });
+        }
+      }
+    }
+    if (batchParseFailures.length) {
+      conversation.push({ role: 'assistant', content: reply });
+      const outcome = await recoverActionParse(batchParseFailures);
+      if (outcome === 'retry') continue;
+      if (recordHistory) try { SisterMind.recordTurn('assistant', outcome); } catch { }
+      return outcome;
     }
     // No plan mode (owner order): proposed actions always run.
     if (actionMatches.length === 0) {
@@ -3324,22 +3374,21 @@ async function runSisterRequestInner(input, opts = {}) {
     }
 
     conversation.push({ role: 'assistant', content: reply });
-    const acts = [];
-    for (const match of actionMatches) {
-      throwIfAborted();
-      let act;
-      try {
-        act = JSON.parse(match[1]);
-      } catch (e) {
-        // Tolerate common model error: unescaped Windows-path backslashes in string values.
-        try {
-          act = JSON.parse(match[1].replace(/\\(?![\"\\/bfnrtu])/g, '\\\\'));
-        } catch {
-          throw new Error(`Sister returned invalid action JSON: ${e.message}`);
-        }
-      }
-      acts.push(act);
+    // Batch-atomic parse: every block is parsed/validated first with
+    // meaning-preserving string-syntax repair (raw control characters
+    // and invalid escapes inside string literals). If ANY block is
+    // malformed, NO block from this reply executes — bounded recovery
+    // regenerates the batch in-turn instead of throwing away the turn
+    // (and with it, the delivery of earlier rounds' results).
+    throwIfAborted();
+    const parsedBatch = parseActionMatches(actionMatches);
+    if (parsedBatch.failures.length) {
+      const outcome = await recoverActionParse(parsedBatch.failures);
+      if (outcome === 'retry') continue;
+      if (recordHistory) try { SisterMind.recordTurn('assistant', outcome); } catch { }
+      return outcome;
     }
+    const acts = parsedBatch.acts;
     // Like a modern coding agent: independent read-only calls in one
     // reply run in parallel; everything else stays sequential.
     const parallelReadTools = new Set(['read_file', 'list_skills', 'load_skill', 'list_dir', 'search_files', 'verify_syntax', 'audit_code']);
@@ -3357,6 +3406,7 @@ async function runSisterRequestInner(input, opts = {}) {
       const announceText = SisterTools._redact(`${act.tool} ${String(act.cmd || act.command || act.path || act.url || act.query || act.selector || act.text || act.task || '').slice(0, 160)}`).trim();
       await onStep({ type: 'action', round: round + 1, tool: act.tool, input: act, announce: `About to run ${announceText}` });
       const actionNumber = ++actionsRun;
+      completedTools.push(act.tool);
       if (_job) {
         _job.lastTool = act.tool;
         _job.round = round + 1;

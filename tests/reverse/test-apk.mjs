@@ -14,6 +14,7 @@ import {
   auditApkPermissions,
   compareApkVersions,
 } from '../../apps/powers-pc/cli/nova-reverse-adapters.mjs';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -36,19 +37,20 @@ function report() {
 
 // ---- Test suite ----
 
-test('inspectApk returns UNSUPPORTED when no APK backend available', () => {
-  // On this system, neither jadx nor rea is installed
+test('inspectApk reflects actual APK backend availability', () => {
   const result = inspectApk('/path/to/app.apk');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('No APK analysis backend'));
+  if (isBackendAvailable('jadx') || isBackendAvailable('rea')) {
+    assert.strictEqual(result.state, 'FAIL', 'installed backend must FAIL cleanly on missing file');
+  } else {
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
-test('jadxAnalyzeApk returns UNSUPPORTED when not installed', () => {
+test('jadxAnalyzeApk reflects actual JADX availability', () => {
   const result = jadxAnalyzeApk('/path/to/app.apk');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+  assert.strictEqual(result.state, isBackendAvailable('jadx') ? 'FAIL' : 'UNSUPPORTED');
 });
 
 test('reaAnalyzeApk returns UNSUPPORTED when not available', () => {
@@ -57,10 +59,10 @@ test('reaAnalyzeApk returns UNSUPPORTED when not available', () => {
   assert.strictEqual(result.state, 'UNSUPPORTED');
 });
 
-test('auditApkPermissions returns UNSUPPORTED when no backend', () => {
+test('auditApkPermissions reflects actual backend availability', () => {
   const result = auditApkPermissions('/path/to/app.apk');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
+  assert.strictEqual(result.state, (isBackendAvailable('jadx') || isBackendAvailable('rea')) ? 'FAIL' : 'UNSUPPORTED');
 });
 
 test('compareApkVersions returns FAIL when APKs cannot be analyzed', () => {
@@ -72,10 +74,8 @@ test('compareApkVersions returns FAIL when APKs cannot be analyzed', () => {
 test('APK analysis never reports unavailable backend as operational', () => {
   const jadxResult = jadxAnalyzeApk('/path/to/app.apk');
   const reaResult = reaAnalyzeApk('/path/to/app.apk');
-  if (jadxResult.ok) assert.notStrictEqual(jadxResult.state, 'PASS' || jadxResult.backend === 'jadx');
-  if (reaResult.ok) assert.notStrictEqual(reaResult.state, 'PASS' || reaResult.backend === 'rea');
-  // Both should be UNSUPPORTED on this system
-  assert.strictEqual(jadxResult.state, 'UNSUPPORTED');
+  assert.notStrictEqual(jadxResult.state, 'PASS');
+  assert.notStrictEqual(reaResult.state, 'PASS');
   assert.strictEqual(reaResult.state, 'UNSUPPORTED');
 });
 

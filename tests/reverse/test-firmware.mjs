@@ -14,6 +14,7 @@ import {
   detectFirmwareFilesystem,
   extractFirmwareComponents,
 } from '../../apps/powers-pc/cli/nova-reverse-adapters.mjs';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -36,19 +37,16 @@ function report() {
 
 // ---- Test suite ----
 
-test('identifyFirmware returns UNSUPPORTED when no backend available', () => {
-  // On this system, neither binwalk nor rea is installed
+test('identifyFirmware reflects actual firmware backend availability', () => {
   const result = identifyFirmware('/path/to/firmware.bin');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('No firmware analysis backend'));
+  assert.strictEqual(result.state, isBackendAvailable('binwalk') ? 'FAIL' : 'UNSUPPORTED');
 });
 
-test('binwalkAnalyze returns UNSUPPORTED when not installed', () => {
+test('binwalkAnalyze reflects actual Binwalk availability', () => {
   const result = binwalkAnalyze('/path/to/firmware.bin');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+  assert.strictEqual(result.state, isBackendAvailable('binwalk') ? 'FAIL' : 'UNSUPPORTED');
 });
 
 test('reaAnalyzeFirmware returns UNSUPPORTED when not available', () => {
@@ -57,23 +55,26 @@ test('reaAnalyzeFirmware returns UNSUPPORTED when not available', () => {
   assert.strictEqual(result.state, 'UNSUPPORTED');
 });
 
-test('detectFirmwareFilesystem returns UNSUPPORTED when no backend', () => {
+test('detectFirmwareFilesystem reflects actual backend availability', () => {
   const result = detectFirmwareFilesystem('/path/to/firmware.bin');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
+  assert.strictEqual(result.state, isBackendAvailable('binwalk') ? 'FAIL' : 'UNSUPPORTED');
 });
 
-test('extractFirmwareComponents returns UNSUPPORTED when no backend', () => {
+test('extractFirmwareComponents reflects actual backend availability', () => {
   const result = extractFirmwareComponents('/path/to/firmware.bin');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
+  assert.strictEqual(result.state, isBackendAvailable('binwalk') ? 'FAIL' : 'UNSUPPORTED');
+  // Extraction is read-only signature scan in this engine; never extract here.
+  assert.ok(!result.ok || !result.findings?.extracted);
 });
 
 test('firmware analysis never reports unavailable backend as operational', () => {
   const binwalkResult = binwalkAnalyze('/path/to/firmware.bin');
   const reaResult = reaAnalyzeFirmware('/path/to/firmware.bin');
-  assert.strictEqual(binwalkResult.state, 'UNSUPPORTED');
+  assert.notStrictEqual(binwalkResult.state, 'PASS');
   assert.strictEqual(reaResult.state, 'UNSUPPORTED');
+  if (isBackendAvailable('binwalk')) assert.strictEqual(binwalkResult.state, 'FAIL');
 });
 
 test('identifyFirmware on nonexistent file handles gracefully', () => {

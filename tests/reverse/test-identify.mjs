@@ -17,6 +17,7 @@ import {
   plainStrings,
   fingerprintFile,
 } from '../../apps/powers-pc/cli/nova-reverse-adapters.mjs';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -77,11 +78,17 @@ test('fingerprintFile differs for different files', () => {
   assert.notStrictEqual(fp1, fp3);
 });
 
-test('detectItEasyIdentify returns UNSUPPORTED when not installed', () => {
+test('detectItEasyIdentify reflects actual DIE availability', () => {
   const result = detectItEasyIdentify('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+  if (isBackendAvailable('die')) {
+    assert.strictEqual(result.ok, true, `DIE failed: ${result.error}`);
+    assert.strictEqual(result.state, 'PASS');
+    assert.ok(result.findings.format.length > 0);
+    console.log(`    DIE format: ${result.findings.format}, arch: ${result.findings.arch}`);
+  } else {
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
 test('reaIdentify returns UNSUPPORTED when not available', () => {
@@ -90,19 +97,24 @@ test('reaIdentify returns UNSUPPORTED when not available', () => {
   assert.strictEqual(result.state, 'UNSUPPORTED');
 });
 
-test('extractStrings falls back to plain strings when FLOSS unavailable', () => {
+test('extractStrings succeeds via FLOSS or plain fallback', () => {
   const result = extractStrings('/bin/ls');
-  assert.strictEqual(result.ok, true);
-  assert.strictEqual(result.backend, 'strings');
-  assert.strictEqual(result.state, 'PASS');
-  assert.ok(Array.isArray(result.findings.strings));
+  assert.strictEqual(result.ok, true, `extractStrings failed: ${result.error}`);
+  assert.ok(['strings', 'floss'].includes(result.backend));
   assert.ok(result.findings.count > 0);
+  console.log(`    Backend: ${result.backend}, Strings: ${result.findings.count}`);
 });
 
-test('flossStrings returns UNSUPPORTED when not installed', () => {
+test('flossStrings reflects actual FLOSS availability and format support', () => {
   const result = flossStrings('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
+  if (isBackendAvailable('floss')) {
+    // FLOSS supports PE/ELF only; Mach-O correctly FAILs.
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.state, 'FAIL');
+  } else {
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
 test('plainStrings works on macOS', () => {

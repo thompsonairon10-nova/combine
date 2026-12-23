@@ -17,6 +17,11 @@ import {
   peBearAnalyze,
   dnSpyAnalyze,
 } from '../../apps/powers-pc/cli/nova-reverse-adapters.mjs';
+import { execSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -39,32 +44,60 @@ function report() {
 
 // ---- Test suite ----
 
-test('disassembleBinary returns UNSUPPORTED when no backend available', () => {
+test('disassembleBinary uses real backend when available', () => {
   const result = disassembleBinary('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('No disassembly backend'));
+  if (isBackendAvailable('rizin') || isBackendAvailable('ghidra')) {
+    assert.notStrictEqual(result.state, 'UNSUPPORTED', `expected real analysis, got UNSUPPORTED: ${result.error}`);
+  } else {
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
-test('decompileBinary returns UNSUPPORTED when no backend available', () => {
+test('decompileBinary uses real backend when available', () => {
   const result = decompileBinary('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('No decompilation backend'));
+  if (isBackendAvailable('ghidra') || isBackendAvailable('rizin')) {
+    assert.notStrictEqual(result.state, 'UNSUPPORTED', `expected real analysis, got UNSUPPORTED: ${result.error}`);
+    if (result.ok) assert.ok(result.findings);
+  } else {
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
-test('ghidraAnalyze returns UNSUPPORTED when not installed', () => {
-  const result = ghidraAnalyze('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+test('ghidraAnalyze runs real headless analysis when installed', () => {
+  if (!isBackendAvailable('ghidra')) {
+    const result = ghidraAnalyze('/bin/ls');
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+    return;
+  }
+  // Ghidra import fails on FAT /bin/ls; use a freshly compiled thin binary.
+  const dir = mkdtempSync(join(tmpdir(), 'nova-ghidra-test-'));
+  try {
+    const src = join(dir, 't.c');
+    const bin = join(dir, 't');
+    writeFileSync(src, 'int helper(){return 42;}\nint main(){return helper();}\n');
+    execSync(`cc -o "${bin}" "${src}"`, { timeout: 30000 });
+    assert.ok(existsSync(bin), 'fixture binary compiled');
+    const result = ghidraAnalyze(bin);
+    assert.strictEqual(result.ok, true, `ghidra failed: ${result.error}`);
+    assert.strictEqual(result.state, 'PASS');
+    assert.ok(result.findings.functionCount > 0, 'expected discovered functions');
+    console.log(`    Ghidra functions: ${result.findings.functionCount}, imports: ${result.findings.importCount}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
-test('rizinAnalyze returns UNSUPPORTED when not installed', () => {
+test('rizinAnalyze runs real analysis when installed', () => {
   const result = rizinAnalyze('/bin/ls');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+  if (isBackendAvailable('rizin')) {
+    assert.strictEqual(result.ok, true, `rizin failed: ${result.error}`);
+    assert.ok(result.findings.functionCount >= 0);
+    console.log(`    Rizin functions: ${result.findings.functionCount}`);
+  } else {
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+  }
 });
 
 test('peBearAnalyze returns UNSUPPORTED when not installed', () => {

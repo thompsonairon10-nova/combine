@@ -7,14 +7,28 @@
  * Adapters never report unavailable backends as operational.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { accessSync, constants, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { accessSync, constants, readFileSync, writeFileSync, unlinkSync, mkdtempSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { isBackendAvailable, getBackend } from '../../../tools/reverse-backend-verify.mjs';
+// Backend discovery lives in tools/reverse-backend-verify.mjs (Combine)
+// or alongside this module (standalone Nova-Powers-CLI root). Resolve
+// either location so the identical engine file works in both repos.
+let backendVerify = null;
+for (const candidate of [
+  '../../../tools/reverse-backend-verify.mjs',
+  './nova-reverse-backend-verify.mjs',
+  '../../tools/reverse-backend-verify.mjs',
+]) {
+  try { backendVerify = await import(candidate); break; } catch { }
+}
+if (!backendVerify) backendVerify = { getBackend: () => undefined, isBackendAvailable: () => false };
+const { isBackendAvailable, getBackend } = backendVerify;
 import { EvidenceState, createEvidence, transitionState } from './nova-reverse-evidence.mjs';
 
 // ---- Detect It Easy (DIE) adapter ----
 function findDieBinary() {
-  const candidates = ['detect-it-easy', 'die', 'detectiteasy'];
+  const candidates = ['diec', 'detect-it-easy', 'die', 'detectiteasy'];
   const paths = (process.env.PATH || '').split(':').filter(Boolean);
   for (const name of candidates) {
     for (const dir of paths) {
@@ -24,6 +38,7 @@ function findDieBinary() {
   }
   // Common macOS install locations
   const common = [
+    `${process.env.HOME}/.local/bin/diec`,
     `${process.env.HOME}/.local/bin/detect-it-easy`,
     `${process.env.HOME}/bin/die`,
     '/usr/local/bin/detect-it-easy',
@@ -52,15 +67,23 @@ export function detectItEasyIdentify(filePath) {
       encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024,
     });
     const parsed = JSON.parse(out);
+    // DIE JSON shape: { detects: [{ filetype, info, offset, size, values: [{name, string, type, version}] }] }
+    const detects = Array.isArray(parsed.detects) ? parsed.detects : [];
+    const primary = detects[0] || {};
+    const formatStr = String(parsed.type || parsed.format || primary.filetype || 'unknown');
+    const archMatch = formatStr.match(/x86_64|x86|arm64|arm|aarch64/i);
+    const compilerValue = (primary.values || []).find(v => /compiler/i.test(v.type || '') || /compiler/i.test(v.name || ''));
     return {
       ok: true,
       backend: 'detect-it-easy',
+      backendVersion: getBackend('die')?.version || null,
       state: EvidenceState.PASS,
       findings: {
-        format: parsed.type || parsed.format || 'unknown',
-        arch: parsed.arch || 'unknown',
-        compiler: parsed.compiler || 'unknown',
-        metadata: parsed.metadata || {},
+        format: formatStr,
+        arch: parsed.arch || (archMatch ? archMatch[0] : 'unknown'),
+        compiler: parsed.compiler || compilerValue?.string || compilerValue?.name || 'unknown',
+        metadata: parsed.metadata || { detects },
+        detects,
         raw: parsed,
       },
       confidence: 85,
@@ -183,7 +206,7 @@ export function identifyFile(filePath) {
   const fingerprint = fingerprintFile(filePath);
 
   // Try DIE first (best identification)
-  if (isBackendAvailable('detect-it-easy')) {
+  if (isBackendAvailable('die')) {
     const result = detectItEasyIdentify(filePath);
     if (result.ok) {
       return {
@@ -276,16 +299,59 @@ export function plainStrings(filePath) {
 }
 
 export function extractStrings(filePath) {
-  // Prefer FLOSS for obfuscated strings, fall back to plain strings
+  // Prefer FLOSS for obfuscated strings; FLOSS supports PE/ELF only,
+  // so on other formats (e.g. Mach-O) fall back to plain strings and
+  // say so in the limitations instead of failing the whole operation.
   if (isBackendAvailable('floss')) {
-    return flossStrings(filePath);
+    const flossResult = flossStrings(filePath);
+    if (flossResult.ok) return flossResult;
+    const plain = plainStrings(filePath);
+    if (plain.ok) {
+      return {
+        ...plain,
+        limitations: [
+          ...(plain.limitations || []),
+          `FLOSS attempted first but unavailable for this format (${String(flossResult.error || '').slice(0, 160)}); plain strings used`,
+        ],
+      };
+    }
+    return flossResult;
   }
   return plainStrings(filePath);
 }
 
 // ---- Static analysis adapters ----
 
-export function ghidraAnalyze(filePath) {
+const GHIDRA_LIST_SCRIPT = `
+// Nova headless listing script (written by Nova Reverse Engine adapter).
+//@category Analysis
+
+import ghidra.app.script.GhidraScript;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.symbol.Symbol;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+
+public class NovaListFunctions extends GhidraScript {
+    @Override
+    public void run() throws Exception {
+        String[] args = getScriptArgs();
+        String outPath = args.length > 0 ? args[0] : "/tmp/nova-ghidra-out.txt";
+        PrintWriter pw = new PrintWriter(new FileWriter(outPath));
+        pw.println("FUNCTIONS");
+        for (Function f : currentProgram.getFunctionManager().getFunctions(true)) {
+            pw.println(f.getEntryPoint() + " " + f.getName());
+        }
+        pw.println("IMPORTS");
+        for (Symbol s : currentProgram.getSymbolTable().getExternalSymbols()) {
+            pw.println(s.getName());
+        }
+        pw.close();
+    }
+}
+`;
+
+export function ghidraAnalyze(filePath, options = {}) {
   if (!isBackendAvailable('ghidra')) {
     return {
       ok: false,
@@ -296,19 +362,66 @@ export function ghidraAnalyze(filePath) {
     };
   }
   const backend = getBackend('ghidra');
+  let workDir = null;
   try {
-    // Ghidra headless analysis - requires a project and script
-    // This is a placeholder interface; real implementation would run
-    // Ghidra's analyzeHeadless with a custom script
+    workDir = mkdtempSync(join(tmpdir(), 'nova-ghidra-'));
+    const scriptDir = join(workDir, 'scripts');
+    const projDir = join(workDir, 'project');
+    mkdirSync(scriptDir, { recursive: true });
+    mkdirSync(projDir, { recursive: true });
+    writeFileSync(join(scriptDir, 'NovaListFunctions.java'), GHIDRA_LIST_SCRIPT);
+    const outPath = join(workDir, 'functions.txt');
+    const jdkHome = options.javaHome || process.env.JAVA_HOME
+      || (existsSync(join(homedir(), 'workspace', 'nova-apk', 'toolchain', 'jdk17', 'bin', 'java'))
+        ? join(homedir(), 'workspace', 'nova-apk', 'toolchain', 'jdk17') : undefined);
+    const result = spawnSync(backend.binary, [
+      projDir, 'NovaProj',
+      '-import', filePath,
+      '-scriptPath', scriptDir,
+      '-postScript', 'NovaListFunctions.java', outPath,
+    ], {
+      encoding: 'utf8', timeout: options.timeoutMs || 300000, maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, ...(jdkHome ? { JAVA_HOME: jdkHome } : {}) },
+    });
+    const combined = String(result.stdout || '') + String(result.stderr || '');
+    if (!existsSync(outPath)) {
+      const tail = combined.split('\n').filter(l => /ERROR|Exception|error:/i.test(l)).slice(-3).join(' | ');
+      return {
+        ok: false, backend: 'ghidra', state: EvidenceState.FAIL,
+        error: tail || `Ghidra headless produced no listing (exit ${result.status})`,
+        exitCode: result.status ?? -1,
+      };
+    }
+    const text = readFileSync(outPath, 'utf8');
+    const sections = { FUNCTIONS: [], IMPORTS: [] };
+    let current = null;
+    for (const line of text.split('\n')) {
+      const t = line.trim();
+      if (t === 'FUNCTIONS' || t === 'IMPORTS') { current = t; continue; }
+      if (current && t) sections[current].push(t);
+    }
+    const functions = sections.FUNCTIONS.map(line => {
+      const sp = line.indexOf(' ');
+      return sp > 0 ? { address: line.slice(0, sp), name: line.slice(sp + 1) } : { address: '', name: line };
+    });
     return {
-      ok: false,
+      ok: true,
       backend: 'ghidra',
-      state: EvidenceState.BLOCKED,
-      error: 'Ghidra headless analysis requires project setup',
-      blocker: 'Configure Ghidra project directory and analysis script',
+      state: EvidenceState.PASS,
+      backendVersion: backend.version,
+      findings: {
+        functions,
+        functionCount: functions.length,
+        imports: sections.IMPORTS,
+        importCount: sections.IMPORTS.length,
+      },
+      confidence: 85,
+      limitations: ['Headless script lists functions/imports; full decompilation available via Decompile postScript on request'],
     };
   } catch (err) {
     return { ok: false, backend: 'ghidra', state: EvidenceState.FAIL, error: err.message };
+  } finally {
+    if (workDir) { try { rmSync(workDir, { recursive: true, force: true }); } catch { } }
   }
 }
 
@@ -324,23 +437,29 @@ export function rizinAnalyze(filePath) {
   }
   const backend = getBackend('rizin');
   try {
-    const out = execFileSync(backend.binary, ['-q', '-c', 'aa; pdf @ main; iS; iE', filePath], {
-      encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024,
+    const result = spawnSync(backend.binary, ['-q', '-c', 'aa; afl; ii; ie', filePath], {
+      encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024,
     });
+    const out = String(result.stdout || '') + String(result.stderr || '');
+    if (!out.trim()) {
+      return { ok: false, backend: 'rizin', state: EvidenceState.FAIL, error: `Rizin produced no output (exit ${result.status})`, exitCode: result.status ?? -1 };
+    }
+    // afl lines look like: 0x0000470   3      12 fcn.0000470 / _helper
+    const functions = out.split('\n').map(l => l.trim()).filter(l => /^0x[0-9a-fA-F]+$/i.test(l.split(/\s+/)[0] || ''))
+      .map(l => { const parts = l.split(/\s+/); return { address: parts[0], name: parts[parts.length - 1] }; })
+      .filter(f => f.name && !f.name.startsWith('main;') && f.address !== 'FUNCTIONS');
     return {
       ok: true,
       backend: 'rizin',
       state: EvidenceState.PASS,
       backendVersion: backend.version,
       findings: {
-        disassembly: out,
-        functions: [], // would be parsed from rizin output
-        symbols: [],
-        imports: [],
-        exports: [],
+        output: out.slice(0, 20000),
+        functions: functions.slice(0, 500),
+        functionCount: functions.length,
       },
-      confidence: 85,
-      limitations: ['Rizin output parsing is basic; full analysis requires scripting'],
+      confidence: 80,
+      limitations: ['Rizin aa/afl/ii listing; targeted disassembly via pdf @ <function> on request'],
     };
   } catch (err) {
     return { ok: false, backend: 'rizin', state: EvidenceState.FAIL, error: err.message };
@@ -669,12 +788,12 @@ export function lldbDebug(program, args = [], options = {}) {
       'target create ' + program,
       ...args.map((a, i) => `target args add "${a}"`),
       'run',
-      'bt all',
+      'thread backtrace all',
       'quit',
     ];
     const scriptPath = `/tmp/nova-lldb-${Date.now().toString(36)}.cmd`;
     writeFileSync(scriptPath, commands.join('\n'));
-    const result = spawnSync(backend.binary, ['-s', scriptPath], {
+    const result = spawnSync(backend.binary, ['-b', '-s', scriptPath], {
       encoding: 'utf8', timeout: options.timeoutMs || 60000, maxBuffer: 8 * 1024 * 1024,
     });
     unlinkSync(scriptPath);
@@ -683,9 +802,17 @@ export function lldbDebug(program, args = [], options = {}) {
     const err = result.stderr || '';
     const combined = out + '\n' + err;
 
-    // Check output for errors (macOS SIP, missing file, etc.)
-    const hasError = /error:|does not exist|Not allowed to attach|process exited with status -1/.test(combined);
-    if (hasError || result.status !== 0) {
+    // Classify: an inferior that stops on a crash signal is the
+    // desired diagnostic evidence (PASS with stack trace), not a
+    // failure. Only attach denial (e.g. SIP-protected system
+    // binaries) and missing/invalid targets are FAILs.
+    const attachDenied = /Not allowed to attach|attach failed/i.test(combined);
+    const targetCreated = /Current executable set to/.test(combined);
+    const missingTarget = !targetCreated && /does not exist|no such file/i.test(combined);
+    const crashedStop = /stop reason|EXC_BAD_ACCESS|SIGSEGV|SIGABRT|signal SIG/i.test(combined);
+    const traces = extractStackTrace(combined);
+    const hasError = attachDenied || missingTarget || (result.status !== 0 && !crashedStop && traces.length === 0);
+    if (hasError) {
       const errorMsg = combined.split('\n').find(l => l.includes('error:') || l.includes('does not exist') || l.includes('Not allowed')) || combined.trim().slice(0, 500);
       return {
         ok: false,
@@ -703,9 +830,9 @@ export function lldbDebug(program, args = [], options = {}) {
       backend: 'lldb',
       state: EvidenceState.PASS,
       backendVersion: backend.version,
-      findings: { output: combined, program, args, stackTrace: extractStackTrace(combined) },
+      findings: { output: combined, program, args, crashedStop, stackTrace: traces },
       confidence: 85,
-      limitations: ['LLDB batch mode provides basic debugging; interactive use requires terminal'],
+      limitations: ['LLDB batch mode provides basic debugging; interactive use requires terminal', 'Attaching to SIP-protected system binaries is denied by macOS; launching owned/user binaries under LLDB works'],
     };
   } catch (err) {
     return { ok: false, backend: 'lldb', state: EvidenceState.FAIL, error: err.message };
@@ -830,10 +957,21 @@ export function binwalkAnalyze(filePath) {
       encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024,
     });
     const out = result.stdout || '';
-    const entries = out.split('\n').filter(Boolean).map(line => {
-      const parts = line.trim().split(/\s+/);
-      return { offset: parts[0], description: parts.slice(1).join(' ') };
-    }).filter(e => e.description);
+    const errText = String(result.stderr || '');
+    if (result.error || /Cannot open file|General Error|No such file/i.test(errText + out)) {
+      return {
+        ok: false, backend: 'binwalk', state: EvidenceState.FAIL,
+        error: (errText + out).trim().split('\n')[0]?.slice(0, 300) || `Binwalk failed (exit ${result.status})`,
+        exitCode: result.status ?? -1,
+      };
+    }
+    const entries = out.split('\n')
+      .filter(line => /^\d+\s+0x[0-9a-fA-F]+/.test(line.trim()))
+      .map(line => {
+        const parts = line.trim().split(/\s+/);
+        return { offset: parts[0], hexOffset: parts[1], description: parts.slice(2).join(' ') };
+      })
+      .filter(e => e.description);
     return {
       ok: true,
       backend: 'binwalk',

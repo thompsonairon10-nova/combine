@@ -113,11 +113,12 @@ test('discoverBackendsSummary returns accurate counts', () => {
   assert.ok(Array.isArray(summary.backends));
 });
 
-test('commercial backends report licenseRequired', () => {
+test('x64dbg metadata: free/open-source, not license-required', () => {
   const backends = discoverBackends();
   const x64dbg = backends.find(b => b.id === 'x64dbg');
   if (x64dbg) {
-    assert.strictEqual(x64dbg.licenseRequired, true, 'x64dbg should be license-required (commercial)');
+    assert.strictEqual(x64dbg.free, true, 'x64dbg is free and open-source (GPLv3)');
+    assert.strictEqual(x64dbg.licenseRequired, false, 'x64dbg must not be reported license-required');
   }
 });
 

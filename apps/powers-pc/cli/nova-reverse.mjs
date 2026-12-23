@@ -75,7 +75,15 @@ export async function runReverseTask(operation, targets, options = {}) {
     const fileType = detectFileType(target);
 
     // For debug operations, use debug backends regardless of file type
-    const effectiveFileType = operation === 'debug' ? 'debug' : fileType;
+    // Operation-specific selection tables take precedence over the
+    // extension-derived file type (e.g. `strings` on a Mach-O file
+    // must select FLOSS/plain-strings, not the executable table).
+    const effectiveFileType = operation === 'debug' ? 'debug'
+      : operation === 'strings' ? 'strings'
+      : operation === 'firmware' ? 'firmware'
+      : operation === 'apk' ? 'apk'
+      : operation === 'compare' ? 'compare'
+      : fileType;
 
     // Select backend
     const selection = selectBackend(
@@ -131,7 +139,16 @@ export async function runReverseTask(operation, targets, options = {}) {
         blockers: [compatibility.reason],
         recommendedNextAction: 'Use different backend or operation',
       });
-      reverseTasks.set(taskId, { evidence, status: 'unsupported' });
+      novaReverseEngine.tasks.set(taskId, {
+        evidence,
+        controller: new AbortController(),
+        tempDir: null,
+        startTime: Date.now(),
+        timeoutMs: 0,
+        timeoutId: null,
+        isHeavyweight: false,
+        status: 'unsupported',
+      });
       results.push({ target, taskId, evidence: { ...evidence } });
       continue;
     }

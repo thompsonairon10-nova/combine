@@ -7,11 +7,19 @@
  * backend reliability. Never returns an unavailable backend as selected.
  * Provides verified fallback behavior.
  */
-import {
-  discoverBackends,
-  getBackend,
-  isBackendAvailable,
-} from '../../../tools/reverse-backend-verify.mjs';
+// Backend discovery lives in tools/reverse-backend-verify.mjs (Combine)
+// or alongside this module (standalone Nova-Powers-CLI root). Resolve
+// either location so the identical engine file works in both repos.
+let backendVerify = null;
+for (const candidate of [
+  '../../../tools/reverse-backend-verify.mjs',
+  './nova-reverse-backend-verify.mjs',
+  '../../tools/reverse-backend-verify.mjs',
+]) {
+  try { backendVerify = await import(candidate); break; } catch { }
+}
+if (!backendVerify) backendVerify = { discoverBackends: () => [], getBackend: () => undefined, isBackendAvailable: () => false };
+const { discoverBackends, getBackend, isBackendAvailable } = backendVerify;
 import { EvidenceState } from './nova-reverse-evidence.mjs';
 
 const priorities = { allowCommercial: false };

@@ -17,8 +17,10 @@ const RULES = [
   { route: 'rag', reason: 'memory/history lookup', re: /\b(remember|recall|what did we|past fix|search .*?(memory|obsidian|notes)|look up|history of)\b/i },
   { route: 'antigravity', reason: 'Antigravity explicitly named', re: /antigravity|\bagy\b|second opinion|another agent/i },
   { route: 'phone', reason: 'phone-screen work', re: /(on my phone|phone screen|tap |swipe|type on.*phone|screenshot.*phone|open .* app on.*phone)/i },
-  { route: 'opencode', reason: 'code/debug/build work', re: /\b(debug|fix|build|error|broken|crash|bug|refactor|implement|compile|apk|install|lint)\b/i },
-  { route: 'reverse', reason: 'reverse engineering analysis', re: /\b(reverse.?engineer|inspect.*binary|decompile|analyze.*apk|firmware.*analysis|binary.*compar|identify.*file|strings.*extract|security.*audit|crash.*investigation)\b/i },
+  // Reverse engineering must be checked BEFORE opencode — "crash", "error", "apk",
+  // "build" are reverse-specific when paired with file/binary context.
+  { route: 'reverse', reason: 'reverse engineering analysis', re: /\b(reverse.?engineer|inspect.*binary|decompile|analyze.*apk|firmware|binary.*compar|identify.*file|strings.*extract|security.*audit|crash|check.*feature.*apk|find.*cause.*crash|compare.*(build|binary|apk)|inspect.*application.*dependenc|find.*cause.*error.*diagnostic|extract.*string|unknown.*file|file.*type|format.*file|architecture.*file)/i },
+  { route: 'opencode', reason: 'code/debug/build work', re: /\b(debug|fix|build|error|broken|bug|refactor|implement|compile|install|lint)\b/i },
 ];
 
 export function classifyRoute(task) {
@@ -63,11 +65,40 @@ export async function routeTask(act = {}) {
       return { ok: r.ok === true, route, reason, result: String(r.text || r.error || '').slice(0, 12000), sessionId: r.sessionId || null, note: 'OpenCode result — Sister must verify before integration.' };
     }
     if (route === 'reverse') {
-      const { reverseActions } = await import('./nova-reverse.mjs');
-      // Extract file path from task text if present
+      const { reverseActions } = await import('../nova-reverse.mjs');
+      const t = task.toLowerCase();
+      let action = 'identify';
+      let filePath = undefined;
+      let oldPath = undefined;
+      let newPath = undefined;
+      let approvalCode = undefined;
+
+      // Extract quoted file paths
       const fileMatch = task.match(/(['"])(.*?)\1/);
-      const filePath = fileMatch ? fileMatch[2] : undefined;
-      return reverseActions({ action: 'identify', file: filePath || task });
+      if (fileMatch) filePath = fileMatch[2];
+
+      // Determine operation from keywords
+      if (/\b(compare|diff|difference|two build|two binary|two apk|old.*new|new.*old|version.*compar)/i.test(t)) action = 'compare';
+      else if (/\b(decompile|reverse.?compile|source.*from.*binary|java.*from.*apk|kotlin.*from.*apk)/i.test(t)) action = 'decompile';
+      else if (/\b(apk|android.*package|manifest.*apk|permission.*apk|dex.*apk|native.*lib.*apk)/i.test(t)) action = 'apk';
+      else if (/\b(firmware|embedded.*filesystem|binwalk|flash.*image|rom.*image)/i.test(t)) action = 'firmware';
+      else if (/\b(audit|security.*scan|unsafe.*config|suspicious.*string|exposed.*data|vulnerab)/i.test(t)) action = 'audit';
+      else if (/\b(strings|obfuscated.*string|hidden.*string|extract.*string|printable.*string)/i.test(t)) action = 'strings';
+      else if (/\b(debug|crash|stack.*trace|thread|memory.*diagnos|runtime.*attach|runtime.*diagnos|llbd|gdb|frida)/i.test(t)) action = 'debug';
+      else if (/\b(inspect|static.*analysis|disassembly|symbol|import|export|binary.*analy|file.*analy)/i.test(t)) action = 'inspect';
+      else if (/\b(identify|unknown.*file|file.*type|what.*file|format.*file|architecture.*file)/i.test(t)) action = 'identify';
+
+      // Extract old/new paths for compare
+      if (action === 'compare') {
+        const paths = task.match(/(['"])(.*?)\1/g);
+        if (paths && paths.length >= 2) {
+          oldPath = paths[0].replace(/['"]/g, '');
+          newPath = paths[1].replace(/['"]/g, '');
+        }
+      }
+
+      const revResult = await reverseActions({ action, file: filePath, old: oldPath, new: newPath, approvalCode });
+      return { ok: revResult?.summary?.failed === 0 && revResult?.summary?.unsupported === 0, route, reason, ...revResult };
     }
     return { ok: false, route, reason, error: `Unknown route: ${route}` };
   } catch (e) {

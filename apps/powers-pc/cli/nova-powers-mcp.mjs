@@ -2,6 +2,7 @@ import { execFile as runAdbProbe } from 'node:child_process';
 import { isIP } from 'node:net';
 import { resolveAdb as statusAdb } from './nova-adb-path.mjs';
 import { reverseActions } from './nova-reverse.mjs';
+import { discoverBackendsSummary } from './nova-reverse-backend-verify.mjs';
 
 function reverseCapabilities() {
   return { ok: true, operations: ['identify','inspect','strings','decompile','apk','compare','debug','firmware','audit','report','status','cancel','repair'] };
@@ -354,8 +355,8 @@ function mcpTools(rea, assistantBackend, assistantNames) {
     A('nova_powers_debug_note','Save debug note','Store a debug note (hypothesis/experiment/result/next) in session memory.',{ hypothesis:{type:'string'}, experiment:{type:'string'}, result:{type:'string'}, next:{type:'string'} },[],{access:'approval'}),
 
     // Reverse Engineering Engine (read-only by default; debug requires approval)
-    A('nova_rea_reverse_doctor','REA backend doctor','Report installed reverse-engineering backends, versions, and availability status.',{},[],{access:'read',invoke:() => ({ ok: true, backends: null })}),
-    A('nova_rea_reverse_tools','List reverse analysis backends','List available analysis backends and their capabilities.',{},[],{access:'read',invoke:() => ({ ok: true, backends: null })}),
+    A('nova_rea_reverse_doctor','REA backend doctor','Report installed reverse-engineering backends, versions, and availability status.',{},[],{access:'read',invoke:() => ({ ok: true, doctor: discoverBackendsSummary() })}),
+    A('nova_rea_reverse_tools','List reverse analysis backends','List available analysis backends and their capabilities.',{},[],{access:'read',invoke:() => ({ ok: true, backends: discoverBackendsSummary().backends })}),
     A('nova_rea_reverse_capabilities','RE engine capabilities','Report the reverse engine supported operations and evidence contract.',{},[],{access:'read',invoke:() => reverseCapabilities()}),
     A('nova_rea_reverse_identify','Identify file format','Identify file type, architecture, compiler, and metadata. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'identify', file: args.path })}),
     A('nova_rea_reverse_inspect','Static binary inspection','Inspect a binary for disassembly, symbols, imports/exports. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'inspect', file: args.path })}),
