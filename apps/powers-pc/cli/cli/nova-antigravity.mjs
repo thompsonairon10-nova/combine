@@ -7,7 +7,7 @@
 // owner's step (`agy login` once in a terminal) — auth failures are
 // reported as that exact blocker, never bypassed.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, statSync } from 'node:fs';
 import { join, dirname, delimiter } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,28 @@ const AGY_BIN = join(HOME, '.local', 'bin', 'agy');
 const BIN = existsSync(AGY_BIN) ? AGY_BIN : 'agy';
 const SESSIONS_FILE = join(HOME, '.nova-cli', 'antigravity-sessions.json');
 const MCP_CONFIG = join(HOME, '.gemini', 'config', 'mcp_config.json');
+
+function agyCommand(args) {
+  // The Nova-Powers MCP daemon runs as root in launchd's system audit
+  // session. The owner's Antigravity sign-in lives in their login
+  // Keychain, which that session cannot read — agy then reports
+  // "Please sign in" even though the Mac terminal is signed in
+  // (verified live: daemon status signedInHint=false while terminal
+  // and `launchctl asuser` contexts both authenticate). When euid is
+  // root, enter the owner's launchd user domain via the supported
+  // `launchctl asuser` mechanism so agy inherits the owner's session.
+  // No credentials are copied and no macOS protection is disabled;
+  // in a normal user terminal nothing changes.
+  try {
+    if (typeof process.geteuid === 'function' && process.geteuid() === 0 && BIN.startsWith('/')) {
+      const ownerUid = statSync(HOME).uid;
+      if (Number.isInteger(ownerUid) && ownerUid > 0 && ownerUid !== process.geteuid()) {
+        return { cmd: '/bin/launchctl', argv: ['asuser', String(ownerUid), BIN, ...args] };
+      }
+    }
+  } catch {}
+  return { cmd: BIN, argv: args };
+}
 
 function runAgy(args, timeoutMs = 30000, opts = {}) {
   // Async spawn (fix-all 2026-12-14): sync spawns froze the CLI.
@@ -50,7 +72,8 @@ function runAgy(args, timeoutMs = 30000, opts = {}) {
       const wasAborted = cancelled || !!signal?.aborted;
       resolve(wasAborted ? { ...result, error: 'cancelled', cancelled: true } : result);
     };
-    const child = spawn(BIN, args, {
+    const { cmd, argv } = agyCommand(args);
+    const child = spawn(cmd, argv, {
       cwd: REPO,
       env: { ...process.env, PATH: [join(HOME, '.local', 'bin'), process.env.PATH || ''].join(delimiter) },
       stdio: ['ignore', 'pipe', 'pipe'],

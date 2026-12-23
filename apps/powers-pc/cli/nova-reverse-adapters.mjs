@@ -776,15 +776,20 @@ export function compareApkVersions(oldApk, newApk) {
 // ---- Runtime diagnostics adapters ----
 
 const FRIDA_DEFAULT_SCRIPT = `
+function exp(name) {
+  try { return Module.getExportByName(null, name); } catch (e) {}
+  try { return Module.getGlobalExportByName(name); } catch (e) {}
+  return null;
+}
 send({type:'ready', modules: Process.enumerateModules().slice(0, 8).map(m => m.name)});
-const computeAddr = Module.findExportByName(null, 'compute');
+const computeAddr = exp('compute');
 if (computeAddr) {
   Interceptor.attach(computeAddr, {
     onEnter(args) { this.x = args[0].toInt32(); },
     onLeave(ret) { send({type:'compute', arg:this.x, ret:ret.toInt32()}); }
   });
 }
-const printfAddr = Module.findExportByName(null, 'printf');
+const printfAddr = exp('printf');
 if (printfAddr) {
   Interceptor.attach(printfAddr, {
     onEnter(args) { try { send({type:'printf', text: args[0].readCString()}); } catch (e) {} }
@@ -804,7 +809,7 @@ function fridaPythonAvailable() {
 }
 
 const FRIDA_RUNNER = [
-  'import json, os, sys, threading, time',
+  'import json, os, subprocess, sys, threading, time',
   '# Preserve the real stdout for our result line on fd 3, then send',
   '# stdout/stderr to /dev/null: a spawned target inherits our fds,',
   '# and a leaked pipe write-end would hang the parent spawnSync',
@@ -813,14 +818,18 @@ const FRIDA_RUNNER = [
   '_devnull = os.open(os.devnull, os.O_WRONLY)',
   'os.dup2(_devnull, 1); os.dup2(_devnull, 2)',
   'target, script_src, wait_s = sys.argv[1], sys.argv[2], float(sys.argv[3])',
-  'threading.Timer(wait_s + 20, lambda: os._exit(124)).start()',
+  'threading.Timer(wait_s + 300, lambda: os._exit(124)).start()',
   'spawn_program = sys.argv[4] if len(sys.argv) > 4 else ""',
   'out = {"attached": False, "detached": False, "spawnedPid": None, "killedSpawned": False, "messages": [], "error": None}',
   'try:',
   '    import frida',
   '    device = frida.get_local_device()',
   '    if spawn_program:',
-  '        pid = device.spawn(spawn_program)',
+  '        # frida device.spawn stalls on macOS here (gating handshake);',
+  '        # spawning as our own child then attaching uses the supported',
+  '        # parent-child debugging relationship and works reliably.',
+  '        proc = subprocess.Popen([spawn_program])',
+  '        pid = proc.pid',
   '        out["spawnedPid"] = pid',
   '        session = device.attach(pid)',
   '    else:',
@@ -839,8 +848,6 @@ const FRIDA_RUNNER = [
   '        out["messages"].append(m)',
   '    script.on("message", on_message)',
   '    script.load()',
-  '    if spawn_program:',
-  '        device.resume(pid)',
   '    time.sleep(wait_s)',
   '    try:',
   '        script.unload()',
@@ -850,10 +857,12 @@ const FRIDA_RUNNER = [
   '    out["detached"] = True',
   '    if spawn_program:',
   '        try:',
-  '            device.kill(pid)',
-  '            out["killedSpawned"] = True',
+  '            proc.terminate()',
+  '            proc.wait(timeout=5)',
   '        except Exception:',
-  '            pass',
+  '            try: proc.kill()',
+  '            except Exception: pass',
+  '        out["killedSpawned"] = proc.poll() is not None',
   'except Exception as e:',
   '    out["error"] = type(e).__name__ + ": " + str(e)',
   'os.dup2(_real_out, 1)',
@@ -874,7 +883,7 @@ export function fridaAttach(target, options = {}) {
   // (debugNativeProgram). This adapter performs the attach itself.
   const backend = getBackend('frida');
   const waitMs = Number(options.waitMs ?? 3000);
-  const timeoutMs = Number(options.timeoutMs || (waitMs + 20000));
+  const timeoutMs = Math.max(Number(options.timeoutMs || 0), waitMs + 360000);
   const scriptSrc = options.script || FRIDA_DEFAULT_SCRIPT;
   try {
     if (!options.spawnProgram && /^\d+$/.test(String(target ?? ''))) {
