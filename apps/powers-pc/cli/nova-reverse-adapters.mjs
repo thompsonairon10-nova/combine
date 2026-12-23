@@ -261,18 +261,30 @@ export function flossStrings(filePath) {
   }
   const backend = getBackend('floss');
   try {
-    const out = execFileSync(backend.binary, [filePath], {
-      encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024,
+    // Structured JSON instead of scraping human output (which mixed
+    // FLOSS report chrome into the "strings"). Categories let callers
+    // distinguish static/decoded/stack/tight recoveries. Unsupported
+    // formats (e.g. Mach-O) exit non-zero here and the caller falls
+    // back to plain strings with accurate attribution.
+    const out = execFileSync(backend.binary, ['--json', filePath], {
+      encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024,
     });
-    const strings = out.split('\n').filter(Boolean);
+    const parsed = JSON.parse(out);
+    const cats = parsed?.strings || {};
+    const vals = (arr) => (Array.isArray(arr) ? arr.map(v => (v && typeof v === 'object') ? String(v.string ?? '') : String(v)).filter(Boolean) : []);
+    const staticStrings = vals(cats.static_strings);
+    const decodedStrings = vals(cats.decoded_strings);
+    const stackStrings = vals(cats.stack_strings);
+    const tightStrings = vals(cats.tight_strings);
+    const strings = [...new Set([...staticStrings, ...decodedStrings, ...stackStrings, ...tightStrings])];
     return {
       ok: true,
       backend: 'floss',
       state: EvidenceState.PASS,
       backendVersion: backend.version,
-      findings: { strings, count: strings.length },
+      findings: { strings, staticStrings, decodedStrings, stackStrings, tightStrings, count: strings.length },
       confidence: 90,
-      limitations: ['FLOSS extracts obfuscated strings; may miss plain ASCII'],
+      limitations: ['FLOSS structured extraction (static/decoded/stack/tight); decoding supports PE/ELF — other formats fail here and extractStrings falls back to plain strings'],
     };
   } catch (err) {
     return { ok: false, backend: 'floss', state: EvidenceState.FAIL, error: err.message };
@@ -763,6 +775,91 @@ export function compareApkVersions(oldApk, newApk) {
 
 // ---- Runtime diagnostics adapters ----
 
+const FRIDA_DEFAULT_SCRIPT = `
+send({type:'ready', modules: Process.enumerateModules().slice(0, 8).map(m => m.name)});
+const computeAddr = Module.findExportByName(null, 'compute');
+if (computeAddr) {
+  Interceptor.attach(computeAddr, {
+    onEnter(args) { this.x = args[0].toInt32(); },
+    onLeave(ret) { send({type:'compute', arg:this.x, ret:ret.toInt32()}); }
+  });
+}
+const printfAddr = Module.findExportByName(null, 'printf');
+if (printfAddr) {
+  Interceptor.attach(printfAddr, {
+    onEnter(args) { try { send({type:'printf', text: args[0].readCString()}); } catch (e) {} }
+  });
+}
+console.log('FRIDA_ATTACH_OK');
+`;
+
+let _fridaPyCache = null;
+function fridaPythonAvailable() {
+  if (_fridaPyCache !== null) return _fridaPyCache;
+  try {
+    const r = spawnSync('python3', ['-c', 'import frida; print(frida.__version__)'], { encoding: 'utf8', timeout: 10000 });
+    _fridaPyCache = r.status === 0;
+  } catch { _fridaPyCache = false; }
+  return _fridaPyCache;
+}
+
+const FRIDA_RUNNER = [
+  'import json, os, sys, threading, time',
+  '# Preserve the real stdout for our result line on fd 3, then send',
+  '# stdout/stderr to /dev/null: a spawned target inherits our fds,',
+  '# and a leaked pipe write-end would hang the parent spawnSync',
+  '# forever waiting for EOF. A watchdog thread guarantees exit.',
+  '_real_out = os.dup(1)',
+  '_devnull = os.open(os.devnull, os.O_WRONLY)',
+  'os.dup2(_devnull, 1); os.dup2(_devnull, 2)',
+  'target, script_src, wait_s = sys.argv[1], sys.argv[2], float(sys.argv[3])',
+  'threading.Timer(wait_s + 20, lambda: os._exit(124)).start()',
+  'spawn_program = sys.argv[4] if len(sys.argv) > 4 else ""',
+  'out = {"attached": False, "detached": False, "spawnedPid": None, "killedSpawned": False, "messages": [], "error": None}',
+  'try:',
+  '    import frida',
+  '    device = frida.get_local_device()',
+  '    if spawn_program:',
+  '        pid = device.spawn(spawn_program)',
+  '        out["spawnedPid"] = pid',
+  '        session = device.attach(pid)',
+  '    else:',
+  '        t = int(target) if str(target).lstrip("-").isdigit() else target',
+  '        if isinstance(t, int):',
+  '            try:',
+  '                os.kill(t, 0)',
+  '            except ProcessLookupError:',
+  '                raise ProcessLookupError(f"no such process: {t}")',
+  '            except PermissionError:',
+  '                pass  # exists but not ours; frida attach will surface the real error',
+  '        session = device.attach(t)',
+  '    out["attached"] = True',
+  '    script = session.create_script(script_src)',
+  '    def on_message(m, d):',
+  '        out["messages"].append(m)',
+  '    script.on("message", on_message)',
+  '    script.load()',
+  '    if spawn_program:',
+  '        device.resume(pid)',
+  '    time.sleep(wait_s)',
+  '    try:',
+  '        script.unload()',
+  '    except Exception:',
+  '        pass',
+  '    session.detach()',
+  '    out["detached"] = True',
+  '    if spawn_program:',
+  '        try:',
+  '            device.kill(pid)',
+  '            out["killedSpawned"] = True',
+  '        except Exception:',
+  '            pass',
+  'except Exception as e:',
+  '    out["error"] = type(e).__name__ + ": " + str(e)',
+  'os.dup2(_real_out, 1)',
+  'print("NOVA_FRIDA_RESULT " + json.dumps(out))',
+].join('\n');
+
 export function fridaAttach(target, options = {}) {
   if (!isBackendAvailable('frida')) {
     return {
@@ -774,32 +871,86 @@ export function fridaAttach(target, options = {}) {
     };
   }
   // Frida attachment requires explicit approval - checked at engine level
+  // (debugNativeProgram). This adapter performs the attach itself.
   const backend = getBackend('frida');
+  const waitMs = Number(options.waitMs ?? 3000);
+  const timeoutMs = Number(options.timeoutMs || (waitMs + 20000));
+  const scriptSrc = options.script || FRIDA_DEFAULT_SCRIPT;
   try {
-    const result = spawnSync(backend.binary, [target, '-l', options.script || ''], {
-      encoding: 'utf8', timeout: options.timeoutMs || 30000, maxBuffer: 8 * 1024 * 1024,
-    });
-    const out = result.stdout || '';
-    const err = result.stderr || '';
-    const combined = out + '\n' + err;
-    if (result.status !== 0 || /error:|failed|cannot/.test(combined)) {
+    if (!options.spawnProgram && /^\d+$/.test(String(target ?? ''))) {
+      const pidNum = Number(target);
+      try { process.kill(pidNum, 0); }
+      catch (e) {
+        if (e.code === 'ESRCH') return { ok: false, backend: 'frida', state: EvidenceState.FAIL, error: `ProcessNotFoundError: no such process: ${pidNum}` };
+        // EPERM etc: process exists; let frida surface the real error.
+      }
+    }
+    if (fridaPythonAvailable()) {
+      const result = spawnSync('python3', ['-c', FRIDA_RUNNER, String(target ?? ''), scriptSrc, String(waitMs / 1000), String(options.spawnProgram || '')], {
+        encoding: 'utf8', timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024,
+      });
+      const line = String(result.stdout || '').split('\n').find(l => l.startsWith('NOVA_FRIDA_RESULT '));
+      if (!line) {
+        return {
+          ok: false, backend: 'frida', state: EvidenceState.FAIL,
+          error: (result.stderr || 'Frida runner produced no result').trim().slice(0, 500),
+          exitCode: result.status ?? -1,
+        };
+      }
+      const parsed = JSON.parse(line.slice('NOVA_FRIDA_RESULT '.length));
+      if (parsed.error || !parsed.attached) {
+        return {
+          ok: false, backend: 'frida', state: EvidenceState.FAIL,
+          error: String(parsed.error || 'Frida attach failed').slice(0, 500),
+        };
+      }
+      const messages = (parsed.messages || []).slice(0, 50);
+      const hookHits = messages.filter(m => ['compute', 'printf'].includes(m?.payload?.type)).length;
       return {
-        ok: false,
+        ok: true,
         backend: 'frida',
-        state: EvidenceState.FAIL,
-        error: combined.trim().slice(0, 500) || 'Frida attach failed',
-        exitCode: result.status || -1,
+        state: EvidenceState.PASS,
+        backendVersion: backend.version,
+        findings: {
+          target, scriptKind: options.script ? 'custom' : 'default-interception',
+          spawnedPid: parsed.spawnedPid, killedSpawned: parsed.killedSpawned === true,
+          detached: parsed.detached === true, hookHits, messages,
+          output: messages.map(m => JSON.stringify(m)).join('\n').slice(0, 4000),
+        },
+        confidence: 85,
+        limitations: ['Frida instrumentation requires explicit authorization (engine-level approval gate)'],
       };
     }
-    return {
-      ok: true,
-      backend: 'frida',
-      state: EvidenceState.PASS,
-      backendVersion: backend.version,
-      findings: { output: combined, target, script: options.script },
-      confidence: 85,
-      limitations: ['Frida instrumentation requires explicit authorization'],
-    };
+    // CLI fallback: script file + marker detection. The CLI drops to a
+    // REPL after loading, so success is judged by the script's marker
+    // in output before the spawn timeout kills the session.
+    const workDir = mkdtempSync(join(tmpdir(), 'nova-frida-'));
+    try {
+      const scriptFile = join(workDir, 'agent.js');
+      writeFileSync(scriptFile, scriptSrc);
+      const result = spawnSync(backend.binary, ['-p', String(target), '-l', scriptFile], {
+        encoding: 'utf8', timeout: waitMs + 10000, maxBuffer: 8 * 1024 * 1024,
+      });
+      const combined = `${result.stdout || ''}\n${result.stderr || ''}`;
+      if (!combined.includes('FRIDA_ATTACH_OK')) {
+        return {
+          ok: false, backend: 'frida', state: EvidenceState.FAIL,
+          error: combined.trim().slice(0, 500) || 'Frida attach produced no attach marker',
+          exitCode: result.status ?? -1,
+        };
+      }
+      return {
+        ok: true,
+        backend: 'frida',
+        state: EvidenceState.PASS,
+        backendVersion: backend.version,
+        findings: { output: combined.slice(0, 4000), target, script: options.script || 'default-interception', transport: 'frida-cli' },
+        confidence: 75,
+        limitations: ['Frida CLI fallback transport (python frida binding unavailable)', 'Frida instrumentation requires explicit authorization (engine-level approval gate)'],
+      };
+    } finally {
+      try { rmSync(workDir, { recursive: true, force: true }); } catch {}
+    }
   } catch (err) {
     return { ok: false, backend: 'frida', state: EvidenceState.FAIL, error: err.message };
   }
@@ -944,6 +1095,11 @@ export function debugNativeProgram(program, args = {}, options = {}) {
     };
   }
 
+  // Explicit Frida backend (runtime instrumentation of a running or
+  // spawned target); approval gate above applies unchanged.
+  if (options.backend === 'frida') {
+    return fridaAttach(options.target || program, options);
+  }
   // Try LLDB first (available on macOS), then GDB
   if (isBackendAvailable('lldb')) {
     return lldbDebug(program, args, options);
