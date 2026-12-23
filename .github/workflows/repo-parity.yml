@@ -1,0 +1,40 @@
+name: repo-parity
+
+# Mandatory cross-repository parity: apps/powers-pc/cli (this repo's
+# mirror) must stay byte-identical to the canonical Nova-Powers-CLI
+# repo in all synchronized scopes. Checks out BOTH repositories
+# fresh — no pre-existing sibling checkout required. Documented
+# exceptions live in tools/repo-parity-check.mjs (header); anything
+# else failing here is real drift and blocks merge.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: combine
+      - uses: actions/checkout@v4
+        with:
+          repository: thompsonairon10-nova/Nova-Powers-CLI
+          path: powers
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: cross-repository parity check
+        env:
+          NOVA_POWERS_ROOT: ${{ github.workspace }}/powers
+          NOVA_COMBINE_CLI_ROOT: ${{ github.workspace }}/combine/apps/powers-pc/cli
+        run: |
+          node combine/tools/repo-parity-check.mjs \
+            --powers "$NOVA_POWERS_ROOT" \
+            --combine-cli "$NOVA_COMBINE_CLI_ROOT"
+      - name: parity regression tests (live sibling enforced)
+        env:
+          NOVA_POWERS_ROOT: ${{ github.workspace }}/powers
+          NOVA_COMBINE_CLI_ROOT: ${{ github.workspace }}/combine/apps/powers-pc/cli
+        run: node --test combine/apps/powers-pc/cli/tests/repo-parity.test.mjs
