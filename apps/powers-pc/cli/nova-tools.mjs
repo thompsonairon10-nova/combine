@@ -10,6 +10,7 @@ import { exec, execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { parseDuckDuckGoResults } from './nova-search-results.mjs';
+import { loadedIdentity, assessFreshness, describeRuntimeFreshness } from './nova-runtime-version.mjs';
 import { skillShelf } from './cli/nova-skill-shelf.mjs';
 
 // Root PATH repair: when Sister is launched by the Electron app, a
@@ -791,7 +792,14 @@ export const SisterTools = {
     try { pkg = JSON.parse(readFileSync(join(root,'package.json'),'utf8')); } catch {}
     let lock = null;
     for (const f of ['package-lock.json','pnpm-lock.yaml','yarn.lock']) { if (existsSync(join(root,f))) { lock = f; break; } }
-    return { ok: true, cwd: root, checks, packageName: pkg?.name || null, scripts: pkg?.scripts ? Object.keys(pkg.scripts).slice(0,30) : [], lockfile: lock };
+    const runtimeFreshness = assessFreshness();
+    return { ok: true, cwd: root, checks, packageName: pkg?.name || null, scripts: pkg?.scripts ? Object.keys(pkg.scripts).slice(0,30) : [], lockfile: lock,
+      runtime: { pid: process.pid, startedAt: loadedIdentity.startedAt, rootDir: loadedIdentity.rootDir,
+        loadedHead: loadedIdentity.gitHead, loadedHeadShort: runtimeFreshness.loadedHeadShort,
+        diskHead: runtimeFreshness.diskHead, diskHeadShort: runtimeFreshness.diskHeadShort,
+        stale: runtimeFreshness.stale, verdict: runtimeFreshness.verdict,
+        changedFiles: runtimeFreshness.changedFiles, missingFiles: runtimeFreshness.missingFiles,
+        description: describeRuntimeFreshness(runtimeFreshness) } };
   },
 
   async git(args = [], opts = {}) {

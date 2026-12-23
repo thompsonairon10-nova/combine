@@ -28,6 +28,8 @@ const SHORTCUTS = [
   ['local', 'Use the Mac local model'],
   ['level', 'Set reasoning level'],
   ['status', 'Show provider and model status'],
+  ['runtime', 'Show loaded runtime revision, staleness, processes and duplicates (/runtime [freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart])'],
+  ['version', 'Alias for /runtime'],
   ['save', 'Save the selected model'],
   ['busy', 'Choose interrupt, queue, or steer while Powers works'],
   ['queue', 'Show, clear, or add queued messages'],

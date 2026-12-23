@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync, execFile } from 'node:child_process';
 import { SisterTools } from './nova-tools.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
+import { loadedIdentity, assessFreshness } from './nova-runtime-version.mjs';
 
 const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
 const STORE = process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli');
@@ -210,9 +211,24 @@ async function probeServices() {
 
 export async function buildCapabilityRegistry() {
   const assistants = discoverAssistants();
+  const runtimeFreshness = assessFreshness();
   return {
     version: 1,
     generatedAt: new Date().toISOString(),
+    runtime: {
+      pid: process.pid,
+      startedAt: loadedIdentity.startedAt,
+      rootDir: loadedIdentity.rootDir,
+      loadedHead: loadedIdentity.gitHead,
+      loadedHeadShort: runtimeFreshness.loadedHeadShort,
+      diskHead: runtimeFreshness.diskHead,
+      diskHeadShort: runtimeFreshness.diskHeadShort,
+      stale: runtimeFreshness.stale,
+      verdict: runtimeFreshness.verdict,
+      changedFiles: runtimeFreshness.changedFiles,
+      missingFiles: runtimeFreshness.missingFiles,
+      gitDirtyCount: loadedIdentity.gitDirtyCount,
+    },
     source: 'generated from nova-powers-mcp.mjs registrations + nova-powers.mjs TOOL_DEFS (do not hand-edit)',
     mcpTools: parseMcpTools().map(name => ({ name })),
     nativeTools: parseNativeTools().map(name => ({ name })),

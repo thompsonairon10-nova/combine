@@ -16,6 +16,7 @@ import { homedir } from 'node:os';
 import { exec, spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assessFreshnessCached, describeRuntimeFreshness } from './nova-runtime-version.mjs';
 
 const STORE     = join(homedir(), '.nova-cli');
 const HERE      = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +49,7 @@ const brain = {
   whitelistFixedFor: null, // serial the silent whitelist fix already ran for
   droidPairedKey: null,   // last announced Droid MCP url (announce once per pairing)
   resurrecting: false,
+  runtimeStaleHead: null, // disk head last reported as stale (report once per revision)
   buildRunning: false,
   evolvedTools: {},       // hot-loaded dynamic tools
   sharedMemory: {},       // the live synchronized nervous system
@@ -121,6 +123,20 @@ function probeCoreHealth() {
 }
 
 async function proactiveGuardCore() {
+  // Runtime version awareness: if this long-lived process loaded code
+  // that has since been replaced on disk, say so ONCE per disk revision
+  // (never auto-restart — replacement needs owner authorization and a
+  // checkpoint check). This keeps stale terminals from being mistaken
+  // for defects in current source.
+  try {
+    const freshness = assessFreshnessCached();
+    if (freshness.stale && brain.runtimeStaleHead !== freshness.diskHead) {
+      brain.runtimeStaleHead = freshness.diskHead;
+      proactiveReport(`This Nova Powers process is running outdated code (${describeRuntimeFreshness(freshness)}). Restart this terminal to load the current revision before diagnosing or repairing defects — already-fixed defects must not be re-repaired. Work checkpoints are preserved on disk across the restart.`);
+    } else if (!freshness.stale) {
+      brain.runtimeStaleHead = null;
+    }
+  } catch {}
   // Project verification now runs through Nova Powers itself (MCP :17658 +
   // stream :17655) — the Codex bundle Python core (:8765) and its llama-server
   // (:8081) are retired; this guard only watches Powers' own health.

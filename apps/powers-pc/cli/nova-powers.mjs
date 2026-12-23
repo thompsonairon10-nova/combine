@@ -60,6 +60,7 @@ import { createRecoveryTracker, noteAttempt, checkRecoveryAttempt } from './nova
 import { SisterEngines } from './nova-engines.mjs';
 import { startNovaPowersMcp } from './nova-powers-mcp.mjs';
 import { NovaSelfHeal } from './nova-self-heal.mjs';
+import { loadedIdentity, assessFreshness, assessFreshnessCached, describeRuntimeFreshness, findRepairRevision, findDuplicateImplementations, candidateDuplicateRoots, assessRestartSafety, inspectRunningProcesses, buildRuntimeReport, readPhoneManifest, verifyRestartOutcome } from './nova-runtime-version.mjs';
 import { droidPhone, configureDroidFromPrompt } from './nova-droid-mcp.mjs';
 import { runNovaGitHub } from './nova-github.mjs';
 import { renderSearchItems } from './nova-search-results.mjs';
@@ -699,7 +700,8 @@ export function statusBarText({ model = '', ctxPct = 0, elapsedSecs = 0, health 
   const dot = v => v === true ? '●' : v === false ? '○' : '…';
   const mm = String(Math.floor(Math.max(0, elapsedSecs) / 60)).padStart(2, '0');
   const ss = String(Math.floor(Math.max(0, elapsedSecs) % 60)).padStart(2, '0');
-  return `⬢ Nova-Powers · ${model || 'model'} · ctx ${ctxPct}% · ⏱ ${mm}:${ss} · GOD_MODE · ${approvalMode === 'auto' ? 'AUTO-APPROVAL' : 'REVIEW'} · MCP ${dot(health.mcp)} UI ${dot(health.ui)} stream ${dot(health.stream)} · /help`;
+  const staleNote = (() => { try { const f = assessFreshnessCached(); return f.stale ? ` · STALE ${f.loadedHeadShort || '?'}→${f.diskHeadShort || '?'}` : ''; } catch { return ''; } })();
+  return `⬢ Nova-Powers · ${model || 'model'} · ctx ${ctxPct}% · ⏱ ${mm}:${ss} · GOD_MODE · ${approvalMode === 'auto' ? 'AUTO-APPROVAL' : 'REVIEW'}${staleNote} · MCP ${dot(health.mcp)} UI ${dot(health.ui)} stream ${dot(health.stream)} · /help`;
 }
 
 function loadConfig() {
@@ -1408,7 +1410,7 @@ The editable Android source lives at ${join(dirname(fileURLToPath(import.meta.ur
 For phone-origin work, use the PC workshop for source builds and signing. The signing key stays on this PC and must never be copied, serialized, or pushed to the phone. Nova cannot hot-swap its compiled UI or source over the link; install only a verified APK through the explicit workshop install action after the owner asks to install/push it.
 For asked repairs, inspect the real source and failing record, use a focused test, and search official documentation, GitHub, YouTube, and X with sanitized public queries (or one search_resources call across all of them) when the first approach hits a real wall. Do not repeat an identical failed action; try a bounded, evidence-backed alternative and retest. Never promise an unbounded search or claim there is always a workaround: if the available local workshop or evidence still blocks the fix, name the exact blocker and what was checked.
 
-When debugging/fixing: reproduce with debug_run (captures log + exit code + parsed file:line locations), inspect with read_window/grep/read_file, make the smallest safe edit_file/write_file change (diff returned), then verify with the real test/build/lint command before claiming fixed. Use doctor for env/tooling checks and git for status/diff/blame/log (dangerous git actions blocked by default). self_heal can inspect/repair/rollback/rebuild Nova-Powers source modules (rebuild checks syntax; restart process to load repaired code). Redact secrets/tokens. Use rerun_last/last_run/debug_note to keep a debugging trail.
+When debugging/fixing: reproduce with debug_run (captures log + exit code + parsed file:line locations), inspect with read_window/grep/read_file, make the smallest safe edit_file/write_file change (diff returned), then verify with the real test/build/lint command before claiming fixed. Use doctor for env/tooling checks (it reports loaded-vs-disk runtime freshness) and, before repairing any defect, check runtime_version freshness — if this process is stale, restart/re-check on current code instead of re-repairing already-fixed defects; git for status/diff/blame/log (dangerous git actions blocked by default). self_heal can inspect/repair/rollback/rebuild Nova-Powers source modules (rebuild checks syntax; restart process to load repaired code). Redact secrets/tokens. Use rerun_last/last_run/debug_note to keep a debugging trail.
 
 Always talk naturally, warmly, and casually. Execute actions immediately.`;
 
@@ -2061,6 +2063,36 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'diagnose_error') return await GrandmasterEngine.diagnoseError(act.error, act.context);
   if (act.tool === 'audit_code') return await GrandmasterEngine.auditCode(act.path);
   if (act.tool === 'sandbox_test') return previewSource(act.code, act.testSource || '');
+  if (act.tool === 'runtime_version' || act.tool === 'runtime') {
+    const action = String(act.action || act.mode || 'status').toLowerCase();
+    const savedJobs = listBackground();
+    const restartState = {
+      busy: !!termState.busy,
+      backgroundRunning: listBackgroundJobs().filter(j => j.status === 'running').map(j => j.id),
+      savedJobs: savedJobs.filter(j => j.status === 'running' || j.status === 'blocked').length,
+      pendingApprovals: Number(act.pendingApprovals || 0),
+    };
+    if (action === 'freshness') {
+      const freshness = assessFreshness();
+      return { ok: true, freshness, description: describeRuntimeFreshness(freshness), loadedIdentity: { pid: process.pid, gitHead: loadedIdentity.gitHead, rootDir: loadedIdentity.rootDir, startedAt: loadedIdentity.startedAt } };
+    }
+    if (action === 'processes') return { ok: true, ...inspectRunningProcesses() };
+    if (action === 'duplicates' || action === 'duplicate') return { ok: true, duplicates: findDuplicateImplementations(candidateDuplicateRoots()), phone: readPhoneManifest() };
+    if (action === 'repair_lookup' || action === 'already_fixed' || action === 'repair-lookup') {
+      return { ok: true, ...findRepairRevision({ loadedHead: loadedIdentity.gitHead, keywords: act.keywords || (act.keyword ? [act.keyword] : []), paths: act.paths || act.files || [] }) };
+    }
+    if (action === 'restart_safety' || action === 'restart-safety') return { ok: true, safety: assessRestartSafety(restartState), state: restartState };
+    if (action === 'verify_restart' || action === 'verify-restart') {
+      const probes = [['mcp', 'http://127.0.0.1:17658/health'], ['stream', 'http://127.0.0.1:17655/health'], ['ui', 'http://127.0.0.1:17660/api/status']];
+      const services = [];
+      for (const [name, url] of probes) {
+        try { const r = await fetch(url, { signal: AbortSignal.timeout(2000) }); services.push({ name, url, up: r.status < 500, status: r.status }); }
+        catch { services.push({ name, url, up: false, status: null }); }
+      }
+      return { ok: true, ...verifyRestartOutcome({ identity: loadedIdentity, freshness: assessFreshness(), services, recoveredCheckpoints: savedJobs.filter(j => j.status === 'running').length, expectedHead: act.expectedHead || null }) };
+    }
+    return { ok: true, ...buildRuntimeReport({ restartState }) };
+  }
   if (act.tool === 'self_heal') {
     const action=String(act.action||'inspect').toLowerCase();
     if (['repair','rollback','rebuild'].includes(action) && act.approved !== true && act.confirm !== true) return upgradeHold('self_heal:' + action, { file: act.file || '', note: 'Self-repair changes her own source code.' });
@@ -2069,6 +2101,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if(action==='preview')return await NovaSelfHeal.preview(act.file,act.target,act.replacement,act.testSource || '');
     if(action==='repair')return await NovaSelfHeal.repair(act.file,act.target,act.replacement,act.testSource || '');
     if(action==='rebuild')return await NovaSelfHeal.rebuild({ install: act.install === true });
+    if(action==='runtime'||action==='version')return await NovaSelfHeal.runtime();
     if(action==='status')return await NovaSelfHeal.status();
     return await NovaSelfHeal.inspect(act.file);
   }
@@ -4316,6 +4349,7 @@ export async function handleInput(input, rl = null, opts = {}) {
       if (cmd === 'grep') { if (!t0) { usage('/grep <pattern> [path]'); return; } await runSlashTool({ tool: 'grep', pattern: t0, path: afterT0 || undefined }, opts); return; }
       if (cmd === 'parse') { if (!rest) { usage('/parse <error text...>'); return; } await runSlashTool({ tool: 'parse_errors', text: rest }, opts); return; }
       if (cmd === 'doctor') { await runSlashTool({ tool: 'doctor', cwd: t0 || '.' }, opts); return; }
+      if (cmd === 'runtime' || cmd === 'version') { await runSlashTool({ tool: 'runtime_version', action: t0 || 'status' }, opts); return; }
       if (cmd === 'find') { if (!rest) { usage('/find <app name>'); return; } await runSlashTool({ tool: 'find_app', app: rest }, opts); return; }
       if (cmd === 'launch') { if (!rest) { usage('/launch <app>'); return; } await runSlashTool({ tool: 'launch_terminal_app', app: rest, args: [] }, opts); return; }
       if (cmd === 'open') {
@@ -4804,6 +4838,7 @@ In-chat commands:
     }
   }
 
+  try { const bootFresh = assessFreshness(); console.log(`[Nova-Powers] runtime ${bootFresh.loadedHeadShort || 'unknown'} (${bootFresh.stale ? 'STALE — restart to load current code' : 'current'}) · pid ${process.pid}`); } catch {}
   NovaSelfHeal.startup().then(async result=>{
     if(!result.ok&&result.unavailable){console.error(`[Self-heal] Syntax checks unavailable; no source rollback was attempted. ${result.findings?.[0]?.error||''}`);return;}
     if(!result.ok)for(const finding of result.findings){const restored=await NovaSelfHeal.rollback(finding.file);console.error(`[Self-heal] ${finding.file}: ${restored.ok?'restored verified backup':finding.error}`);}

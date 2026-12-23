@@ -1,4 +1,5 @@
 import { previewSource } from './nova-sandbox.mjs';
+import { loadedIdentity, assessFreshness, assessFreshnessCached, describeRuntimeFreshness } from './nova-runtime-version.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STORE = path.join(os.homedir(), '.nova-cli', 'self-heal');
-const DEFAULT_SOURCES = new Set(['nova-powers.mjs','nova-powers-ui/fancy-server.mjs','nova-grandmaster.mjs','nova-tools.mjs','nova-search-results.mjs','nova-self-heal.mjs']);
+const DEFAULT_SOURCES = new Set(['nova-powers.mjs','nova-powers-ui/fancy-server.mjs','nova-grandmaster.mjs','nova-tools.mjs','nova-search-results.mjs','nova-self-heal.mjs','nova-runtime-version.mjs','nova-capabilities.mjs','nova-omega.mjs']);
 
 function listSourceFiles() {
   try {
@@ -103,8 +104,9 @@ export const NovaSelfHeal = {
     if(findings.length){journal({event:'startup-check-failed',findings});return {ok:false,findings};}
     for(const name of listSourceFiles()){const file=path.join(ROOT,name);if(!fs.existsSync(file))continue;if(latestSnapshotHash(name)!==hash(fs.readFileSync(file)))snapshot(file);}
     pruneSnapshots();
-    journal({event:'healthy-start',files:listSourceFiles().length});
-    return {ok:true,files:listSourceFiles()};
+    const runtimeFreshness = assessFreshness();
+    journal({event:'healthy-start',files:listSourceFiles().length,runtime:{loadedHead:runtimeFreshness.loadedHeadShort,stale:runtimeFreshness.stale,changedFiles:runtimeFreshness.changedFiles}});
+    return {ok:true,files:listSourceFiles(),runtime:runtimeFreshness,runtimeDescription:describeRuntimeFreshness(runtimeFreshness)};
   },
   async inspect(name) {
     if (!name) {
@@ -124,9 +126,15 @@ export const NovaSelfHeal = {
     const first=before.indexOf(target);
     if(first<0||before.indexOf(target,first+1)>=0)throw new Error('The target must match exactly once; no file changed.');
     const next=before.slice(0,first)+replacement+before.slice(first+target.length);
-    return { ...previewSource(next,testSource), file:path.basename(file), liveChanged:false };
+    return { ...previewSource(next,testSource), file:path.basename(file), liveChanged:false, runtimeFreshness: assessFreshnessCached() };
   },
   async repair(name,target,replacement,testSource = '') {
+    const runtimeStale = assessFreshnessCached();
+    if (runtimeStale.stale) {
+      journal({event:'repair-refused-stale-runtime',file:String(name||''),loadedHead:runtimeStale.loadedHeadShort,diskHead:runtimeStale.diskHeadShort,changedFiles:runtimeStale.changedFiles});
+      return { ok:false, liveChanged:false, staleRuntime:true, runtimeFreshness:runtimeStale,
+        error:`Refusing source repair from a stale runtime (${describeRuntimeFreshness(runtimeStale)}). Restart this process to load current code, re-inspect, then repair — defects fixed after the loaded revision must not be re-repaired.` };
+    }
     const file=safeFile(name), before=fs.readFileSync(file,'utf8');
     if(typeof target!=='string'||!target||typeof replacement!=='string')throw new Error('Repair needs an exact source block and replacement text.');
     const first=before.indexOf(target);
@@ -199,7 +207,19 @@ export const NovaSelfHeal = {
     journal({event:'rebuild', ...result, failures: result.failures });
     return result;
   },
+  runtime() {
+    const freshness = assessFreshness();
+    return { ok:true, pid: process.pid,
+      identity: { startedAt: loadedIdentity.startedAt, argvPath: loadedIdentity.argvPath, rootDir: loadedIdentity.rootDir,
+        gitHead: loadedIdentity.gitHead, gitDirtyCount: loadedIdentity.gitDirtyCount,
+        modulesWatched: Object.keys(loadedIdentity.moduleHashes || {}) },
+      freshness, description: describeRuntimeFreshness(freshness),
+      note: freshness.stale ? 'This process is running outdated code. Restart it (with checkpoints preserved) before diagnosing or repairing defects — the defect may already be fixed on disk.' : 'This process runs the current on-disk code.' };
+  },
   status() {
-    return { ok:true, root: ROOT, store: STORE, files: listSourceFiles(), note: 'Repairs are source-level (syntax-verified). A running process must be restarted to load repaired code.' };
+    const freshness = assessFreshnessCached();
+    return { ok:true, root: ROOT, store: STORE, files: listSourceFiles(), runtime: freshness,
+      runtimeDescription: describeRuntimeFreshness(freshness),
+      note: freshness.stale ? 'STALE runtime: this process loaded older code than disk. Restart to load current code before repairing. Repairs are source-level (syntax-verified) and only take effect after restart.' : 'Repairs are source-level (syntax-verified). A running process must be restarted to load repaired code.' };
   }
 };
