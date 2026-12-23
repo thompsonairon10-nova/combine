@@ -319,7 +319,7 @@ function mcpTools(rea, assistantBackend, assistantNames) {
   return [
     A('nova_android_shell','Android full-control shell via adb','Run a shell command (or raw adb subcommand) on the connected Android phone over adb. Args: command/cmd, optional serial, timeoutMs, su, raw.',{ command:{type:'string'}, cmd:{type:'string'}, serial:{type:'string'}, timeoutMs:{type:'number'}, su:{type:'boolean'}, raw:{type:'boolean'} },[],{access:'approval'}),
     A('nova_powers_status','Nova-Powers PC tool status (read-only)','Discovery/status. Shows Nova-Powers is available as a PC MCP tool server and lists capabilities. Nova remains the assistant/active model.',{},[],{access:'read'}),
-    A('nova_powers_models','List Nova-Powers PC models (read-only)','Lists OpenRouter/local models configured on this PC for Nova-Powers tasks. Does NOT change Nova active model.',{ filter:{type:'string',description:'Optional filter (free,coder,gemini,claude)'}, limit:{type:'number',description:'Max models (default 40)'} },[],{access:'read'}),
+    A('nova_powers_models','List Nova-Powers PC models (read-only)','Lists OpenRouter/local models configured on this PC for Nova-Powers tasks. Does NOT change Nova active model.',{ filter:{type:'string',description:'Optional filter (free,coder,gemini,claude)'}, limit:{type:'number',description:'Max models returned (default: all models)'} },[],{access:'read'}),
     A('nova_powers_list_tools','List all Nova-Powers tools (read-only)','Returns the full Nova-Powers tool/action catalog available on this PC.',{},[],{access:'read'}),
 
     // Files / workspace (read)
@@ -644,10 +644,12 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       if (stream) startKeepalive();
       try {
         const filter = typeof args.filter === 'string' ? args.filter.trim() : '';
-        const limit = Math.max(1, Math.min(200, Number(args.limit || 40) || 40));
         const { fetchOpenRouterModels, recommendOpenRouterModels, providerStatus } = await import(pathToFileURL(entry).href);
         const s = typeof providerStatus === 'function' ? providerStatus() : {};
         const models = typeof fetchOpenRouterModels === 'function' ? await fetchOpenRouterModels({ filter }) : [];
+        // Owner order (2026-12-23): default returns ALL models; an
+        // explicit limit still caps when the caller asks for one.
+        const limit = args.limit ? Math.max(1, Math.min(5000, Number(args.limit) || models.length)) : models.length;
         stopKeepalive();
         const picks = typeof recommendOpenRouterModels === 'function' ? recommendOpenRouterModels(models) : [];
         return finish({ isError: false, content: [{ type: 'text', text: JSON.stringify({

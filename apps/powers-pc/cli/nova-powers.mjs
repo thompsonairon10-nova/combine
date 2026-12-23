@@ -1005,7 +1005,9 @@ async function printOpenRouterModels(filter = '', opts = {}) {
   const models = await fetchOpenRouterModels({ filter });
   const s = providerStatus();
   const selected = s.provider === 'openrouter' ? s.model : String(cfg.ModelOR || DEFAULT_OPENROUTER_MODEL);
-  const limit = 120;
+  // Owner order (2026-12-23): the FULL OpenRouter catalogue, not a
+  // selective window — every model the API returns is pickable here.
+  const limit = models.length;
   if (opts.rl) {
     try {
       let ordered;

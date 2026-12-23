@@ -106,7 +106,7 @@ object NovaSettingsPicker {
      * model is reachable by tapping, never only by guessing
      * its name in search.
      */
-    const val MAX_ROWS = 200
+    const val MAX_ROWS = 1000 // owner order (2026-12-23): first window covers the FULL catalogue (all ~600 models), never a selective subset
 
     /** The window predicate: a row is held back only while
      *  the window is unexpanded AND full. One seam for every
