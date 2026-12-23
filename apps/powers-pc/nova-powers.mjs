@@ -4,6 +4,7 @@ import {
   parseActionJson, parseActionMatches, parseNativeToolArguments,
   salvageActionJson as salvageParsedActionJson,
 } from './nova-action-parse.mjs';
+import { fitLine, physicalRows, terminalCols } from './nova-terminal-render.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
 import { readTerminalModelSelection, writeTerminalModelSelection, planStepText } from './nova-terminal-model.mjs';
@@ -742,7 +743,9 @@ async function modelPickerChild(itemsFile, resultFile) {
   let sel = items.findIndex(m => m.id === data.selectedId);
   if (sel < 0) sel = 0;
   let offset = sel >= PAGE ? sel - PAGE + 1 : 0;
-  let lastLines = 0;
+  // DECSC/DECRC anchor: repaint jumps back to the saved prompt-row
+  // position regardless of async lines printed between frames.
+  let menuSaved = false;
   let menuTop = 0;
   let lastClickIdx = -1;
   if (stdin.isTTY) {
@@ -756,28 +759,30 @@ async function modelPickerChild(itemsFile, resultFile) {
   }
   const render = () => {
     const visible = items.slice(offset, offset + PAGE);
-    const w = Math.max(40, (process.stdout.columns || 80) - 2);
+    // Fit every line to the terminal width so logical lines == physical
+    // rows; otherwise wrapped lines break the cursor-up repaint math
+    // and previous frames ghost through (stacked headers).
+    const cols = terminalCols();
+    const w = Math.max(20, cols - 2);
     const lines = [];
     let header = 'Pick a model — arrow keys or click, Enter to confirm, Esc to cancel';
-    lines.push(`\x1b[38;2;56;189;248m\x1b[1m${header.slice(0, w)}\x1b[0m`);
+    lines.push(`\x1b[38;2;56;189;248m\x1b[1m${fitLine(header, w)}\x1b[0m`);
     visible.forEach((m, i) => {
       const idx = offset + i;
       const cur = idx === sel;
       const price = m.isFree ? '  free' : '  paid';
       const ctx = m.context ? `  ${Math.round(m.context / 1024)}k ctx` : '';
-      let plain = `${cur ? '› ' : '  '}${String(idx + 1).padStart(3, ' ')}. ${m.id}${price}${ctx}`;
-      if (plain.length > w) plain = plain.slice(0, Math.max(10, w - 3)) + '...';
+      const plain = fitLine(`${cur ? '› ' : '  '}${String(idx + 1).padStart(3, ' ')}. ${m.id}${price}${ctx}`, w);
       lines.push(cur ? `\x1b[7m${plain}\x1b[0m` : plain);
     });
     let foot = `${sel + 1}/${items.length} — up/down move · Enter select · Esc cancel${menuTop ? '' : ' · (mouse unavailable here)'} · PgUp/PgDn jump`;
-    lines.push(`\x1b[2m${foot.slice(0, w)}\x1b[0m`);
+    lines.push(`\x1b[2m${fitLine(foot, w)}\x1b[0m`);
     let out = '';
-    if (lastLines > 0) out += `\x1b[${lastLines - 1}A\r`;
+    if (!menuSaved) { out += '\x1b7'; menuSaved = true; }
+    else out += '\x1b8';
     out += lines.map(l => '\x1b[2K' + l).join('\r\n');
-    const extra = lastLines - lines.length;
-    if (extra > 0) { out += '\r\n\x1b[2K'.repeat(extra); out += `\x1b[${extra}A\r`; }
+    out += '\x1b[0J';
     process.stdout.write(out + '\r');
-    lastLines = lines.length;
   };
   try { stdin.setRawMode?.(true); } catch {}
   if (menuTop) { try { process.stdout.write('\x1b[?1000h\x1b[?1006h'); } catch {} }
@@ -785,7 +790,7 @@ async function modelPickerChild(itemsFile, resultFile) {
     try { stdin.off('data', onData); } catch {}
     try { stdin.setRawMode?.(false); } catch {}
     if (menuTop) { try { process.stdout.write('\x1b[?1000l\x1b[?1006l'); } catch {} }
-    try { process.stdout.write('\r\n'); } catch {}
+    try { process.stdout.write(menuSaved ? '\x1b8\x1b[0J\r\n' : '\r\n'); } catch {}
     try { writeFileSync(resultFile, JSON.stringify(value ? { id: value.id } : { cancelled: true })); } catch {}
     process.exit(0);
   };
@@ -4524,32 +4529,48 @@ In-chat commands:
       let filter = '';
       let idx = 0;
       const maxRows = 12;
-      let renderedLines = 0;
+      // Cursor save/restore (DECSC/DECRC) anchors the popup below the
+      // prompt row. Line-counting repaints break whenever an async log
+      // line prints between frames (cursor shifts an extra row, the
+      // move-up lands short, and ghost headers accumulate — the
+      // stacked-headers bug). Restore jumps back to the saved row
+      // regardless of what printed in between.
+      let menuSaved = false;
       const getMatches = () => {
         const f = filter.toLowerCase();
         return f ? all.filter(c => c.command.toLowerCase().includes(f) || c.description.toLowerCase().includes(f)) : all;
       };
       const clearMenu = () => {
-        if (renderedLines > 0) {
-          process.stdout.write(`\x1b[${renderedLines}A\x1b[0J`);
-          renderedLines = 0;
+        if (menuSaved) {
+          process.stdout.write('\x1b8\x1b[0J');
         }
       };
       const renderMenu = () => {
-        clearMenu();
+        if (!menuSaved) {
+          // First frame: step below the prompt row and save there.
+          process.stdout.write('\r\n\x1b7');
+          menuSaved = true;
+        } else {
+          clearMenu();
+        }
         const matches = getMatches();
         if (idx >= matches.length) idx = Math.max(0, matches.length - 1);
         const start = Math.max(0, Math.min(idx - Math.floor(maxRows / 2), Math.max(0, matches.length - maxRows)));
         const slice = matches.slice(start, start + maxRows);
-        const lines = [`${CY}${B}Slash commands${R} ${D}(↑/↓ move · Enter select · Esc cancel)${R} /${filter}`];
+        // Every line is fitted to the terminal width BEFORE writing:
+        // a wrapped line occupies two physical rows while the repaint
+        // math counts logical lines, which is exactly how ghost copies
+        // of previous frames survived (stacked headers). \r\n (not
+        // bare \n) keeps the cursor at column 0 in raw mode.
+        const cols = terminalCols();
+        const lines = [fitLine(`${CY}${B}Slash commands${R} ${D}(↑/↓ move · Enter select · Esc cancel)${R} /${filter}`, cols)];
         if (!slice.length) lines.push(`  ${D}(no matching commands)${R}`);
         for (let i = 0; i < slice.length; i++) {
           const item = slice[i];
           const active = start + i === idx;
-          lines.push(active ? ` ${CY}${B}▸ ${item.command.padEnd(22)}${R} ${item.description}` : `   ${ICE}${item.command.padEnd(22)}${R} ${D}${item.description}${R}`);
+          lines.push(fitLine(active ? ` ${CY}${B}▸ ${item.command.padEnd(22)}${R} ${item.description}` : `   ${ICE}${item.command.padEnd(22)}${R} ${D}${item.description}${R}`, cols));
         }
-        process.stdout.write('\n' + lines.join('\n') + '\n');
-        renderedLines = lines.length + 1;
+        process.stdout.write(lines.join('\r\n') + '\r\n');
       };
       rl.pause();
       try { process.stdin.setRawMode?.(true); } catch { }
@@ -4583,7 +4604,12 @@ In-chat commands:
       };
       const cleanup = (chosen) => {
         process.stdin.removeListener('data', onData);
-        clearMenu();
+        if (menuSaved) {
+          // Restore to just below the prompt row, step up onto the
+          // prompt row itself, and clear everything the menu drew.
+          process.stdout.write('\x1b8\x1b[1A\x1b[0J');
+          menuSaved = false;
+        }
         try { process.stdin.setRawMode?.(false); } catch { }
         slashPickerOpen = false;
         rl.resume();
