@@ -200,6 +200,28 @@ def main():
             failures.append(f'expected menu fully cleared after Esc, found {final.count("Slash commands")} header(s) remaining')
         if 'You ›' not in final:
             failures.append('prompt did not return after Esc')
+
+        # Phase 2: typed commands must do what they say.
+        def typed(cmd_text, expect_any, reject_any=(), max_seconds=15):
+            for bad in reject_any:
+                if bad in ''.join(raw_parts):
+                    failures.append(f'"{cmd_text}" already shows forbidden "{bad}" before it ran')
+            os.write(master, cmd_text.encode() + b'\r')
+            # Wait for the expected output itself (long backends run
+            # silently for seconds; quiet-based draining would stop early).
+            deadline = time.time() + max_seconds
+            while time.time() < deadline:
+                drain_until_quiet(max_seconds=4)
+                if expect_any and any(x in snapshot(''.join(raw_parts)) for x in expect_any):
+                    break
+            screen_now = snapshot(''.join(raw_parts))
+            if expect_any and not any(x in screen_now for x in expect_any):
+                failures.append(f'"{cmd_text}" did not produce expected output {expect_any}')
+
+        typed('/agent', ['Agent mode — always on'], reject_any=['Pick a model'])
+        typed('/mode review', ['request review'])
+        typed('/mode auto', ['AUTO-APPROVAL'])
+        typed('/reverse_identify /bin/ls', ['Mach-O', 'detect-it-easy'], max_seconds=90)
     finally:
         try:
             os.killpg(proc.pid, signal.SIGKILL)

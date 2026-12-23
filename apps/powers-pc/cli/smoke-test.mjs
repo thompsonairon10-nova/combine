@@ -248,6 +248,7 @@ try {
   });
   await checkAsync('self-upgrade approval holds (absorb/evolve/install/self-heal)', async () => {
     const pw = await import('./nova-powers.mjs');
+    await pw.handleInput('/mode review'); // holds fire in review mode (auto bypasses)
     const noLlm = async () => { throw new Error('no llm needed'); };
     const a1 = await pw.executeAction({ tool: 'absorb_skill', source: 'https://example.com/SKILL.md', name: 'approval-gate-test' }, noLlm);
     assert.equal(a1.needsApproval, true);
@@ -277,6 +278,12 @@ try {
     assert.match(String(ok1.output || ''), /approval-gate-ok/);
     const tr = await pw.executeAction({ tool: 'transcribe_audio', path: '/nonexistent/nova-missing.wav' }, noLlm);
     assert.equal(tr.ok, false);
+    // Auto-approval (full access): the same consequential actions run
+    // without a hold; hard safety blocks (signing material) still apply.
+    await pw.handleInput('/mode auto');
+    const autoVault = await pw.executeAction({ tool: 'vault', action: 'get', name: 'definitely-not-a-real-entry' }, noLlm);
+    assert.notEqual(autoVault.needsApproval, true);
+    assert.match(String(autoVault.error || ''), /No vault entry/);
   });
   await checkAsync('project workspace init/checkpoint/learn/resume round-trip', async () => {
     const init = await SisterTools.project_init('smoke-project', { goal: 'Smoke project', steps: ['Write', 'Verify'], acceptance: ['file exists'] });

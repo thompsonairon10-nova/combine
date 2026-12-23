@@ -30,7 +30,9 @@ import {
   isHeavyweight,
   acquireHeavyweightLock,
   releaseHeavyweightLock,
+  getHardwareProfile,
 } from './nova-reverse-resources.mjs';
+import { discoverBackendsSummary } from './nova-reverse-backend-verify.mjs';
 import {
   identifyFile,
   extractStrings,
@@ -463,27 +465,52 @@ export function reverseActions(act) {
   const action = act.action || act.operation;
 
   switch (action) {
-    case 'doctor':
+    case 'doctor': {
+      const summary = discoverBackendsSummary();
       return {
         ok: true,
         action: 'reverse_doctor',
-        hardware: null, // populated by caller
-        backends: null, // populated by caller
+        hardware: getHardwareProfile(),
+        memoryPressure: checkMemoryPressure(),
+        runtimeBudget: getRuntimeBudget(),
+        backends: summary.backends,
+        summary: {
+          total: summary.total, verified: summary.verified, installed: summary.installed,
+          unavailable: summary.unavailable, unsupported: summary.unsupported,
+          licenseRequired: summary.licenseRequired,
+        },
       };
+    }
 
-    case 'tools':
+    case 'tools': {
+      const summary = discoverBackendsSummary();
       return {
         ok: true,
         action: 'reverse_tools',
-        backends: null,
+        backends: summary.backends,
+        summary: {
+          total: summary.total, verified: summary.verified, installed: summary.installed,
+          unavailable: summary.unavailable, unsupported: summary.unsupported,
+          licenseRequired: summary.licenseRequired,
+        },
       };
+    }
 
-    case 'capabilities':
+    case 'capabilities': {
+      const summary = discoverBackendsSummary();
       return {
         ok: true,
         action: 'reverse_capabilities',
-        backends: null,
+        operations: ['identify', 'inspect', 'strings', 'decompile', 'apk', 'compare', 'debug', 'firmware', 'audit', 'report', 'status', 'cancel', 'repair'],
+        evidenceStates: Object.values(EvidenceState),
+        backends: summary.backends,
+        summary: {
+          total: summary.total, verified: summary.verified, installed: summary.installed,
+          unavailable: summary.unavailable, unsupported: summary.unsupported,
+          licenseRequired: summary.licenseRequired,
+        },
       };
+    }
 
     case 'identify':
       return runReverseTask('identify', act.file || act.path, {

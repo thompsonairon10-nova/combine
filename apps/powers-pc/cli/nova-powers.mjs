@@ -292,7 +292,8 @@ const DIM_BLUE = tc(128, 128, 128); // OpenCode darkStep11 muted (thinking, foot
 const STY_USER = tc(0, 255, 0);        // Style H user #00ff00
 const STY_NOVA = tc(250, 204, 21);     // Style H nova label #facc15
 const STY_BODY = tc(192, 132, 252);    // Powers body purple #c084fc (owner 2026-12-19 visibility)
-const STY_WARN = tc(245, 167, 66);     // Style H --warn #f5a742
+const STY_WARN = tc(245, 167, 66);
+const AM = STY_WARN; // amber alias used by /mode review wording     // Style H --warn #f5a742
 const STY_GR = tc(74, 222, 128);       // Style H green #4ade80 (checks, diff add)
 const STY_RED = tc(248, 113, 113);     // Style H red #f87171 (diff del)
 const STY_READ = tc(96, 165, 250);     // Style H read blue #60a5fa
@@ -698,7 +699,7 @@ export function statusBarText({ model = '', ctxPct = 0, elapsedSecs = 0, health 
   const dot = v => v === true ? '●' : v === false ? '○' : '…';
   const mm = String(Math.floor(Math.max(0, elapsedSecs) / 60)).padStart(2, '0');
   const ss = String(Math.floor(Math.max(0, elapsedSecs) % 60)).padStart(2, '0');
-  return `⬢ Nova-Powers · ${model || 'model'} · ctx ${ctxPct}% · ⏱ ${mm}:${ss} · GOD_MODE · MCP ${dot(health.mcp)} UI ${dot(health.ui)} stream ${dot(health.stream)} · /help`;
+  return `⬢ Nova-Powers · ${model || 'model'} · ctx ${ctxPct}% · ⏱ ${mm}:${ss} · GOD_MODE · ${approvalMode === 'auto' ? 'AUTO-APPROVAL' : 'REVIEW'} · MCP ${dot(health.mcp)} UI ${dot(health.ui)} stream ${dot(health.stream)} · /help`;
 }
 
 function loadConfig() {
@@ -829,7 +830,8 @@ function printProviderStatus(prefix = 'Provider') {
   const keyNote = s.provider === 'openrouter' ? `  ${D}|${R} apiKey=${s.hasApiKey ? `set (${s.keySource})` : 'missing'}` : '';
   const levelNote = s.provider === 'openrouter' ? `  ${D}|${R} level=${session.level || 'low'}` : '';
   const godNote = s.godMode ? `  ${D}|${R} GOD_MODE=on` : '';
-  console.log(`${CY}${prefix}:${R} ${s.provider}  ${D}|${R} model=${s.model}  ${D}|${R} base=${s.base}${keyNote}${levelNote}${godNote}`);
+  const modeNote = `  ${D}|${R} approval=${approvalMode === 'auto' ? 'auto (full access)' : 'review'}`;
+  console.log(`${CY}${prefix}:${R} ${s.provider}  ${D}|${R} model=${s.model}  ${D}|${R} base=${s.base}${keyNote}${levelNote}${godNote}${modeNote}`);
 }
 
 export async function fetchOpenRouterModels({ filter = '' } = {}) {
@@ -2765,7 +2767,16 @@ export async function executeAction(act, requestLLM, localOnly, signal, workerDe
     return result;
   };
   try {
-    return finish(await executeActionInner(act, requestLLM, localOnly, signal, workerDepth));
+    let result = await executeActionInner(act, requestLLM, localOnly, signal, workerDepth);
+    // Auto-approval (full access): approval holds are pre-execution
+    // guards — nothing has run when one returns — so in auto mode the
+    // same action is re-dispatched once as approved. Hard safety
+    // blocks (signing-key transfer, protected paths) are plain errors,
+    // not holds, and are never bypassed here.
+    if (result?.needsApproval && isAutoApproval() && act?.approved !== true && act?.confirm !== true) {
+      result = await executeActionInner({ ...act, approved: true, _autoApproved: true }, requestLLM, localOnly, signal, workerDepth);
+    }
+    return finish(result);
   } catch (e) {
     finish(null, e?.message || String(e));
     throw e;
@@ -2798,6 +2809,14 @@ export function professionalBlocker() {
 // herself only with the owner's approval — absorb/evolve/install/self-
 // repair return this card instead of applying; re-call with approved:true
 // after the owner says yes in chat.
+const APPROVAL_MODE_FILE = join(STORE, 'approval-mode.json');
+let approvalMode = (() => { try { return JSON.parse(readFileSync(APPROVAL_MODE_FILE, 'utf8'))?.mode === 'review' ? 'review' : 'auto'; } catch { return 'auto'; } })(); // 'auto' (full access) | 'review' (request review)
+function setApprovalMode(mode) {
+  approvalMode = mode === 'review' ? 'review' : 'auto';
+  try { writeFileSync(APPROVAL_MODE_FILE, JSON.stringify({ mode: approvalMode, updatedAt: new Date().toISOString() })); } catch { }
+  return approvalMode;
+}
+const isAutoApproval = () => approvalMode === 'auto';
 export function upgradeHold(kind, detail = {}) {
   return {
     ok: false,
@@ -3908,15 +3927,27 @@ async function runSlashTool(act, opts = {}) {
   if (out?.ok === false || out?.error) {
     console.log(`  ${RD}✗${R} ${out.error || 'failed'}`);
     if (out.output || out.outputText) {
-      const et = String(out.output || out.outputText).split('\n');
+      const etRaw = out.output || out.outputText;
+      const et = (typeof etRaw === 'string' ? etRaw : JSON.stringify(etRaw)).split('\n');
       for (const l of et.slice(0, 4)) console.log(l.slice(0, 300));
       if (et.length > 4) console.log(`${D}⎿ output collapsed · ${et.length} lines total${R}`);
     }
     return;
   }
   let body = '';
-  if (Array.isArray(out)) body = JSON.stringify(out, null, 2);
-  else body = String(out?.output || out?.msg || out?.message || out?.result || out?.summary || out?.content || out?.text || '');
+  if (Array.isArray(out?.results)) {
+    // Reverse-engineering evidence summary (one line per target).
+    body = out.results.map(r => {
+      const ev = r.evidence || {};
+      const f = ev.findings || {};
+      const detail = f.format || (f.count !== undefined ? `${f.count} item(s)` : '') || ev.error || '';
+      return `${ev.state || '?'} ${ev.operation || ''} via ${ev.backend || '?'}${detail ? ' — ' + detail : ''} (${r.target || ''})`;
+    }).join('\n');
+  } else {
+    const rawBody = Array.isArray(out) ? out : (out?.output ?? out?.msg ?? out?.message ?? out?.result ?? out?.summary ?? out?.content ?? out?.text);
+    if (typeof rawBody === 'string' && rawBody) body = rawBody;
+    else if (rawBody !== undefined && rawBody !== null) { try { body = JSON.stringify(rawBody, null, 2); } catch { body = String(rawBody); } }
+  }
   if (!body) { try { body = JSON.stringify(out, null, 2); } catch { body = String(out ?? 'done'); } }
   // Collapsed by default (owner 2026-12-14): long tool/command output
   // previews here; the full result stays in the job record/message.
@@ -4003,6 +4034,19 @@ export async function handleInput(input, rl = null, opts = {}) {
       console.log(`${D}Search with /commands <word>.${R}\n`);
       return;
     }
+    if (cmd === 'mode' || cmd === 'auto' || cmd === 'full' || cmd === 'approve' || cmd === 'review') {
+      const arg = cmd === 'mode' ? rest.toLowerCase() : cmd;
+      if (arg === 'auto' || arg === 'full' || arg === 'approve') {
+        setApprovalMode('auto');
+        console.log(`Mode: ${GR}auto (full access / AUTO-APPROVAL)${R} — consequential actions run without asking; hard safety blocks still apply (signing material, protected paths).`);
+      } else if (arg === 'review' || arg === 'ask') {
+        setApprovalMode('review');
+        console.log(`Mode: ${AM}review (request review)${R} — asks before running commands or modifying files.`);
+      } else {
+        console.log(`Mode: ${approvalMode === 'review' ? `${AM}review` : `${GR}auto (full access)`}${R} ${D}(switch with /mode auto | /mode review, or /auto /review)${R}`);
+      }
+      return;
+    }
     if (cmd === 'provider' || cmd === 'p') { await handleProviderCommand('provider ' + rest); return; }
     if (cmd === 'chat') {
       // No chat/plan mode anymore: /chat <text> runs as an agent request.
@@ -4010,7 +4054,7 @@ export async function handleInput(input, rl = null, opts = {}) {
       else console.log(`${GR}Agent mode${R} — always on. Just ask; requests run as commands/tools.`);
       return;
     }
-    if (cmd === 'agent' || cmd === 'task') {
+    if (cmd === 'agent') {
       console.log(`${GR}Agent mode${R} — always on. Requests run as commands/tools.`);
       return;
     }
@@ -4403,6 +4447,31 @@ export async function handleInput(input, rl = null, opts = {}) {
       }
       if (cmd === 'debugger') { await runSlashTool({ tool: 'debugger', action: t0 || 'list', id: tokens[1] }, opts); return; }
       if (cmd === 'forge') { await handleAppCommand(rest ? `app ${rest}` : 'app'); return; }
+      // Reverse-engineering family: /reverse <op> <file> [file2] and
+      // /reverse_<op> <file> [file2] (doctor/tools/capabilities/report/
+      // status take no file). Runtime debug needs --approve=<code>.
+      if (cmd === 'reverse' || cmd.startsWith('reverse_')) {
+        const op = cmd === 'reverse' ? (t0 || 'identify') : cmd.slice('reverse_'.length);
+        const approveTok = tokens.find(t => t.startsWith('--approve='));
+        const approvalCode = approveTok ? approveTok.slice(10) : undefined;
+        const clean = tokens.filter(t => !t.startsWith('--approve='));
+        const f1 = cmd === 'reverse' ? clean[1] : clean[0];
+        const f2 = cmd === 'reverse' ? clean[2] : clean[1];
+        if (op === 'compare' && (!f1 || !f2)) { usage('/reverse compare <old> <new>'); return; }
+        if (!f1 && !['doctor', 'tools', 'capabilities', 'report', 'status'].includes(op)) { usage(`/reverse ${op} <file>`); return; }
+        await runSlashTool({ tool: 'reverse', action: op, file: f1, old: f1, new: f2, approvalCode }, opts); return;
+      }
+      // Every catalogued tool is callable as /<tool> with generic args.
+      if (TOOL_CATALOG.some(([n]) => n === cmd)) {
+        await runSlashTool({
+          tool: cmd,
+          action: t0 || undefined, path: t0 || undefined, file: t0 || undefined,
+          name: t0 || undefined, url: t0 || undefined, id: tokens[1] || undefined,
+          session: tokens[1] || undefined, provider: tokens[1] || undefined, model: tokens[1] || undefined,
+          cmd: rest, command: rest, query: rest, task: rest, text: rest, prompt: rest,
+          subcmd: rest, args: tokens, argv: tokens,
+        }, opts); return;
+      }
     }
     console.log(`${YL}Unknown command:${R} /${cmd}  ${D}(try /help — every tool and skill has a /command)${R}`);
     return;

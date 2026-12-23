@@ -96,7 +96,21 @@ function checkPlatform(platforms) {
   return platforms.includes(current) || platforms.includes('all');
 }
 
+// Discovery probes every binary (some version probes spawn JVMs /
+// Python interpreters and take seconds). Backends do not change
+// mid-session, so cache the scan briefly instead of re-probing on
+// every getBackend/isBackendAvailable lookup.
+let _discoveryCache = null;
+let _discoveryAt = 0;
+const DISCOVERY_TTL_MS = 60_000;
+export function refreshBackendDiscovery() {
+  _discoveryCache = null;
+  _discoveryAt = 0;
+  return discoverBackends();
+}
+
 export function discoverBackends() {
+  if (_discoveryCache && Date.now() - _discoveryAt < DISCOVERY_TTL_MS) return _discoveryCache;
   const results = [];
   for (const backend of BACKENDS) {
     const binary = findBinary(backend.id === 'rea' ? 'rea' : backend.bins[0]);
@@ -156,6 +170,8 @@ export function discoverBackends() {
       automation: backend.automation || null,
     });
   }
+  _discoveryCache = results;
+  _discoveryAt = Date.now();
   return results;
 }
 
