@@ -138,6 +138,19 @@ object NovaLoopHarness {
      *  wall classifier knows it, else the generic error
      *  head; "" when the step did not fail. */
     fun failureKind(resultText: String): String {
+        // Structured execution state (JSON command results) is the source of
+        // truth: success/failure comes from the real process outcome (status /
+        // exit code), never from words inside stdout ("failed:", TAP lines).
+        // RUNNING and CANCELLED are neutral (see isRefusal).
+        NovaToolStatus.read(resultText)?.let { r ->
+            return when (r.state) {
+                NovaToolStatus.State.SUCCESS -> ""
+                NovaToolStatus.State.RUNNING, NovaToolStatus.State.CANCELLED -> ""
+                NovaToolStatus.State.TIMEOUT -> "timeout" + (r.exitCode?.let { ":$it" } ?: "")
+                NovaToolStatus.State.FAILED -> "error:exit-" + (r.exitCode?.toString() ?: "signal")
+                NovaToolStatus.State.UNKNOWN -> "error:unknown-status"
+            }
+        }
         NovaTurnWall.kindFor(resultText)?.let { return it }
         val t = resultText.trim()
         val failed = t.startsWith("Error") || t.startsWith("Failed") ||
@@ -156,6 +169,9 @@ object NovaLoopHarness {
      *  —", the unknown-tool line, and this harness's own
      *  lines): neutral to the harness. */
     fun isRefusal(resultText: String): Boolean {
+        // A still-running command (duplicate suppressed) or a cancelled one is
+        // neutral: it never counts as a failure or as new progress.
+        if (NovaToolStatus.isNeutral(resultText)) return true
         val t = resultText.trimStart()
         return t.startsWith("Not run —") || t.startsWith("Not done —") ||
             t.startsWith("Unknown tool:") || t.startsWith(LINE_MARK)

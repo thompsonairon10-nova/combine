@@ -610,6 +610,10 @@ object NovaLoop {
      *  send and door refusals all speak that way),
      *  and not the unknown-tool refusal. */
     fun outcomeOk(resultText: String): Boolean {
+        // Structured execution state (JSON command results) decides first: only
+        // the process outcome (status/exit code) says success — output text,
+        // including an individual TAP "ok N" line, never does.
+        NovaToolStatus.read(resultText)?.let { return it.state == NovaToolStatus.State.SUCCESS }
         if (NovaTurnWall.kindFor(resultText) != null) return false
         if (resultText.startsWith("Not run —")) return false
         if (resultText.startsWith("Not done —")) return false

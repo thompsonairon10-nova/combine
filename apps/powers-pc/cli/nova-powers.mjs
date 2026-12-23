@@ -22,6 +22,7 @@ import { executionLane, runtimeBudget, relevantFacts } from './nova-runtime-poli
 import { compressToolHistory } from './nova-context-compressor.mjs';
 import { fingerprint, requestJobId, readJobRecord, writeJobRecord, reserveJobRecord, reconcileJob } from './nova-job-state.mjs';
 import { SisterTools, defaultShell, isGodMode } from './nova-tools.mjs';
+import { formatToolResult } from './nova-context-manager.mjs';
 import { slaySamsungPhoneProblems } from './nova-level5.mjs';
 import { SisterForge } from './nova-forge.mjs';
 import { evolvedStats, adversarialSwarm, evolveTool, callEvolvedTool, startOmegaDaemon } from './nova-omega.mjs';
@@ -1544,9 +1545,9 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         /(?:\bpush\b|nova-release|\.jks\b|\.p12\b|private.?key|keystore)/i.test(command)) {
       return { ok: false, error: 'Signing keys and certificates cannot be transferred to the phone or link outbox.' };
     }
-    const r = await SisterTools.run_command(command, { cwd: act.cwd || '', timeout: act.timeout || 120000, shell: act.shell || defaultShell(), env: act.env, signal });
+    const r = await SisterTools.run_command(command, { cwd: act.cwd || '', timeout: act.timeout || 120000, shell: act.shell || defaultShell(), env: act.env, signal, force: act.force === true || act.rerun === true });
     sessionDebug.lastEnv = act.env && typeof act.env === 'object' ? act.env : null;
-    sessionDebug.last = { kind:'run_command', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, exitCode:r.exitCode };
+    sessionDebug.last = { kind:'run_command', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, status:r.status, exitCode:r.exitCode, timedOut:r.timedOut, cancelled:r.cancelled, executionId:r.executionId, logPath:r.logPath };
     return { ...r, output: SisterTools._redact(r.output||''), stdout: SisterTools._redact(r.stdout||''), stderr: SisterTools._redact(r.stderr||'') };
   }
   if (act.tool === 'find_app' || act.tool === 'locate_app' || act.tool === 'locate_program' || act.tool === 'find_program') {
@@ -1562,7 +1563,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     const command = String(act.cmd || act.command || '');
     const r = await SisterTools.debug_run(command, { cwd: act.cwd || '', timeout: act.timeout || 120000, shell: act.shell || defaultShell(), env: act.env, signal });
     sessionDebug.lastEnv = act.env && typeof act.env === 'object' ? act.env : null;
-    sessionDebug.last = { kind:'debug_run', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, exitCode:r.exitCode, logPath:r.logPath };
+    sessionDebug.last = { kind:'debug_run', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, status:r.status, exitCode:r.exitCode, timedOut:r.timedOut, cancelled:r.cancelled, executionId:r.executionId, logPath:r.logPath };
     return r;
   }
   if (act.tool === 'verify') {
@@ -1571,7 +1572,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (!command.trim()) return { ok: false, verified: false, verdict: 'FAIL', exitCode: -1, error: 'verify needs a non-empty cmd — an empty verify is not a verification receipt.' };
     const r = await SisterTools.verify(command, { cwd: act.cwd || '', timeout: act.timeout || 120000, shell: act.shell || defaultShell(), env: act.env, signal });
     sessionDebug.lastEnv = act.env && typeof act.env === 'object' ? act.env : null;
-    sessionDebug.last = { kind:'verify', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, exitCode:r.exitCode, logPath:r.logPath, verified:r.verified };
+    sessionDebug.last = { kind:'verify', command, cwd: act.cwd||'', timeout: act.timeout||120000, shell: act.shell||defaultShell(), envKeys:Object.keys(sessionDebug.lastEnv || {}), at: new Date().toISOString(), ok:r.ok, status:r.status, exitCode:r.exitCode, timedOut:r.timedOut, cancelled:r.cancelled, executionId:r.executionId, logPath:r.logPath, verified:r.verified };
     return r;
   }
   if (act.tool === 'rerun_last' || act.tool === 'rerun') {
@@ -3418,13 +3419,15 @@ async function runSisterRequestInner(input, opts = {}) {
       } catch {}
       await onToolResult(act, out);
       const diff = typeof out?.diff === 'string' && out.diff ? out.diff : '';
-      const summary = out?.msg || out?.output || out?.error || (out?.ok === false ? 'failed' : 'ok');
+      const summary = out?.ok === false
+        ? (out?.error || out?.summary || out?.msg || out?.output || 'failed')
+        : (out?.msg || out?.output || out?.error || 'ok');
       await onStep({ type: 'result', round: round + 1, tool: act.tool, ok: out?.ok !== false, summary: String(summary).slice(0, 1200), diff, path: out?.path || act.path || '', plan: sessionPlan.steps.length ? { goal: sessionPlan.goal, steps: sessionPlan.steps.map(s => ({ id: s.id, text: s.text, done: !!s.done })) } : undefined, items: Array.isArray(out?.items) ? out.items.slice(0, 5).map(i => ({ title: String(i.title || ''), url: String(i.url || ''), icon: String(i.icon || '') })) : undefined });
       return { act, out };
     };
     const pushResult = ({ act, out }) => conversation.push({
       role: 'user',
-      content: `TOOL_RESULT (${act.tool}):\n${JSON.stringify(out).slice(0, outputLimit)}`
+      content: `TOOL_RESULT (${act.tool}):\n${formatToolResult(out, { outputLimit })}`
     });
     const flushRecoveryNotes = () => {
       while (pendingRecoveryNotes.length) conversation.push({ role: 'system', content: pendingRecoveryNotes.shift() });

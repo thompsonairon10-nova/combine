@@ -590,11 +590,14 @@ object NovaEngineWiring {
     /** The failure read the loop's own daemon uses — the same
      *  markers, so the wiring's record never disagrees with
      *  the turn's other records about what failed. */
-    fun outcomeOk(resultText: String): Boolean =
-        !(resultText.contains(" failed — ") || resultText.contains(" failed: ") ||
+    fun outcomeOk(resultText: String): Boolean {
+        // Structured execution state (JSON command results) decides first.
+        NovaToolStatus.read(resultText)?.let { return it.state == NovaToolStatus.State.SUCCESS }
+        return !(resultText.contains(" failed — ") || resultText.contains(" failed: ") ||
             resultText.contains("not made —") || resultText.contains(" is not connected") ||
             resultText.startsWith("Unknown ") || resultText.contains(" refused") ||
             resultText.contains("not opened") || resultText.contains("not found"))
+    }
 
     /** Seam 1 (NovaChat, at the work-call funnel): the turn's
      *  first work call runs the plan gate; every work call is

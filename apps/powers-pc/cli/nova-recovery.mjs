@@ -35,8 +35,34 @@ export function actionSignature(act = {}) {
 export function isExemptResult(result = {}) {
   if (!result || typeof result !== 'object') return false;
   if (result.needsApproval === true || result.approvalCard || result.upgradeCard) return true;
+  // Structured execution state: a still-RUNNING command (duplicate suppressed) or a
+  // cancelled one is not a genuine failure — never count it toward the switch/block budget.
+  const status = String(result.status || '');
+  if (status === 'RUNNING' || result.running === true || result.duplicate === true) return true;
+  if (status === 'CANCELLED' || result.cancelled === true) return true;
   const err = String(result.error || '');
   return /(?:approval|held for your approval|owner approval|signing keys|confirmation prompt|protected|STOP|user cancelled|job cancelled)/i.test(err);
+}
+
+/** Human-readable failure description built from STRUCTURED state — never raw
+ *  stdout/TAP body. Uses status, exit code, timeout/cancel flags and the
+ *  command's own error line; falls back to a bounded summary. */
+export function describeResultFailure(result = {}) {
+  if (!result || typeof result !== 'object') return String(result || 'failed').slice(0, 300);
+  const status = typeof result.status === 'string' ? result.status : '';
+  const parts = [];
+  if (status) parts.push(status);
+  if (typeof result.exitCode === 'number' && Number.isFinite(result.exitCode)) parts.push(`exit ${result.exitCode}`);
+  if (result.timedOut === true && status !== 'TIMEOUT') parts.push('timed out');
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const err = typeof result.error === 'string' ? clean(result.error) : '';
+  const summary = typeof result.summary === 'string' ? clean(result.summary) : '';
+  if (err) parts.push(err);
+  else if (summary) parts.push(summary);
+  else if (result.ok === false) parts.push('failed');
+  let text = parts.join(' · ');
+  if (result.logPath) text += ` [log: ${result.logPath}]`;
+  return text.slice(0, 300);
 }
 
 
@@ -94,7 +120,9 @@ export function noteAttempt(tracker, act = {}, result = {}) {
     return { action: 'progress', tool, signature, count: 0 };
   }
   if (result?.ok !== false) return { action: 'observed', tool, signature, count: tracker.failures };
-  const error = String(result?.error || result?.output || 'failed').slice(0, 300);
+  // Explain the failure from structured execution state (status/exit/error/log),
+  // never by quoting raw stdout (a TAP body or "ok 9" line is not an error).
+  const error = describeResultFailure(result);
   tracker.totalFailures++;
   if (!tracker.method) tracker.method = method;
   if (tracker.failures >= 2 && !tracker.alternate && method !== tracker.method) tracker.alternate = method;
