@@ -50,15 +50,47 @@ export function getHardwareProfile() {
   return { ...HARDWARE };
 }
 
+let _availCache = { at: 0, bytes: 0 };
+// Live available memory. The HARDWARE snapshot froze freemem() at
+// module load, so long-lived processes judged pressure from boot-time
+// memory forever. On macOS, os.freemem() counts only truly-free pages
+// and ignores inactive/speculative (reclaimable) cache — a healthy
+// machine idles at ~3% "free" by that measure, permanently blocking
+// every heavyweight operation. Available = free + inactive +
+// speculative (what the kernel can actually hand to a new process).
+export function availableMemBytes() {
+  const now = Date.now();
+  if (_availCache.bytes && now - _availCache.at < 1000) return _availCache.bytes;
+  let bytes = 0;
+  try { bytes = freemem(); } catch {}
+  if (process.platform === 'darwin') {
+    try {
+      const out = execFileSync('vm_stat', { encoding: 'utf8', timeout: 3000 });
+      const pageSize = Number((out.match(/page size of (\d+) bytes/) || [])[1] || 4096);
+      let availPages = 0;
+      for (const label of ['Pages free:', 'Pages inactive:', 'Pages speculative:']) {
+        const m = out.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+(\\d+)'));
+        if (m) availPages += Number(m[1]);
+      }
+      if (availPages > 0) bytes = availPages * pageSize;
+    } catch {}
+  }
+  _availCache = { at: now, bytes };
+  return bytes;
+}
+
 export function checkMemoryPressure() {
-  const { totalMem, freeMem } = HARDWARE;
-  const pressureByBytes = freeMem < MEMORY_PRESSURE_THRESHOLD_FREE;
-  const pressureByPct = totalMem > 0 && freeMem / totalMem < MEMORY_PRESSURE_THRESHOLD_PCT;
+  const { totalMem } = HARDWARE;
+  const freeMem = (() => { try { return freemem(); } catch { return HARDWARE.freeMem; } })();
+  const availMem = availableMemBytes();
+  const pressureByBytes = availMem < MEMORY_PRESSURE_THRESHOLD_FREE;
+  const pressureByPct = totalMem > 0 && availMem / totalMem < MEMORY_PRESSURE_THRESHOLD_PCT;
   return {
     pressure: pressureByBytes || pressureByPct,
     freeMem,
+    availableMem: availMem,
     totalMem,
-    freePct: totalMem > 0 ? (freeMem / totalMem * 100).toFixed(1) : 'unknown',
+    freePct: totalMem > 0 ? (availMem / totalMem * 100).toFixed(1) : 'unknown',
     thresholdBytes: MEMORY_PRESSURE_THRESHOLD_FREE,
     thresholdPct: MEMORY_PRESSURE_THRESHOLD_PCT * 100,
   };
@@ -67,7 +99,7 @@ export function checkMemoryPressure() {
 export function getRuntimeBudget(lane = 'work', overrides = {}) {
   const pressure = checkMemoryPressure();
   const budget = runtimeBudget(lane, {
-    freeBytes: pressure.freeMem,
+    freeBytes: pressure.availableMem,
     totalBytes: pressure.totalMem,
     loadPerCpu: overrides.loadPerCpu,
   });

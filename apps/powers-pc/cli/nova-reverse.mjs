@@ -43,6 +43,7 @@ import {
   inspectApk,
   auditApkPermissions,
   compareApkVersions,
+  compareBinaries,
   debugNativeProgram,
   identifyFirmware,
   auditFile,
@@ -276,7 +277,13 @@ export async function runReverseTask(operation, targets, options = {}) {
           };
       }
 
-      // Map execution result to evidence state
+      // Map execution result to evidence state. Attribute the
+      // evidence to the adapter that actually produced it (selection
+      // picks a primary, adapters may fall back internally).
+      if (executionResult.backend) {
+        const taskRec = novaReverseEngine.tasks.get(taskId);
+        if (taskRec) taskRec.evidence.backend = executionResult.backend;
+      }
       if (executionResult.ok) {
         novaReverseEngine.completeTask(taskId, {
           findings: executionResult.findings || null,
@@ -537,10 +544,60 @@ export function reverseActions(act) {
         timeoutMs: act.timeoutMs || 120000,
       });
 
-    case 'compare':
-      return runReverseTask('compare', [act.old, act.new], {
-        timeoutMs: act.timeoutMs || 60000,
+    case 'compare': {
+      // Pair operation: compare the two artifacts against each other
+      // as ONE task (per-target loop semantics cannot express this).
+      const oldPath = act.old || act.file || act.path;
+      const newPath = act.new;
+      const taskId = `rev-compare-${Date.now().toString(36)}`;
+      const cmp = compareBinaries(oldPath, newPath);
+      const evidence = createEvidence({
+        taskId, operation: 'compare',
+        backend: cmp.backend || 'rea-internal',
+        inputFingerprint: fingerprintFile(oldPath),
       });
+      transitionState(evidence, EvidenceState.RUNNING);
+      if (cmp.ok) {
+        transitionState(evidence, EvidenceState.PASS, {
+          exitCode: 0, findings: cmp.findings,
+          evidenceRefs: [oldPath, newPath].filter(Boolean),
+          confidence: cmp.confidence || 0,
+          limitations: cmp.limitations || [],
+          backendVersion: cmp.backendVersion || null,
+        });
+      } else if (cmp.state === EvidenceState.UNSUPPORTED) {
+        transitionState(evidence, EvidenceState.UNSUPPORTED, {
+          blockers: [cmp.error || cmp.blocker || 'No comparison backend available'],
+          limitations: cmp.limitations || [],
+          recommendedNextAction: cmp.blocker || 'Install rea for binary comparison',
+        });
+      } else {
+        transitionState(evidence, EvidenceState.FAIL, {
+          exitCode: cmp.exitCode || 1,
+          errors: [cmp.error || 'Comparison failed'],
+          blockers: cmp.blocker ? [cmp.blocker] : [],
+          limitations: cmp.limitations || [],
+        });
+      }
+      novaReverseEngine.tasks.set(taskId, {
+        evidence: { ...evidence }, controller: new AbortController(), tempDir: null,
+        startTime: Date.now(), timeoutMs: 0, timeoutId: null, isHeavyweight: false,
+        status: cmp.ok ? 'completed' : (cmp.state === EvidenceState.UNSUPPORTED ? 'unsupported' : 'failed'),
+      });
+      const st = evidence.state;
+      return {
+        operation: 'compare',
+        results: [{ target: `${oldPath} vs ${newPath}`, taskId, evidence: { ...evidence } }],
+        summary: {
+          total: 1,
+          passed: st === 'PASS' ? 1 : 0,
+          failed: st === 'FAIL' ? 1 : 0,
+          blocked: st === 'BLOCKED' ? 1 : 0,
+          unsupported: st === 'UNSUPPORTED' ? 1 : 0,
+          cancelled: st === 'CANCELLED' ? 1 : 0,
+        },
+      };
+    }
 
     case 'debug':
       return runReverseTask('debug', act.file || act.path, {

@@ -20,13 +20,23 @@
     "kind": "tool"
   },
   {
+    "command": "/adbshell",
+    "description": "Android shell via ADB (interactive or one command)",
+    "kind": "shortcut"
+  },
+  {
     "command": "/adversarial_swarm",
     "description": "Model-assisted builder/verifier/red-team review (task)",
     "kind": "tool"
   },
   {
     "command": "/agent",
-    "description": "Start agent mode",
+    "description": "Nova Agent tier (action: status|route|breakdown|task-create|task-list|task-checkpoint|task-resume|task-complete|task-escalate|task-fail|task-recover|task-cancel|task-state|handoff|lock-status|lock-acquire|lock-release). Model routing, task decomposition with checkpoints, verified handoffs, exclusive workload lock.",
+    "kind": "tool"
+  },
+  {
+    "command": "/agentsmd",
+    "description": "Load merged AGENTS.md guidance",
     "kind": "shortcut"
   },
   {
@@ -45,6 +55,11 @@
     "kind": "tool"
   },
   {
+    "command": "/approve",
+    "description": "Alias for /mode auto (full access)",
+    "kind": "shortcut"
+  },
+  {
     "command": "/apps",
     "description": "List installed apps",
     "kind": "shortcut"
@@ -58,6 +73,11 @@
     "command": "/audit_code",
     "description": "Audit a source file/module (path)",
     "kind": "tool"
+  },
+  {
+    "command": "/auto",
+    "description": "Auto-approval FULL ACCESS on (same as /mode auto)",
+    "kind": "shortcut"
   },
   {
     "command": "/auto_learn",
@@ -100,6 +120,11 @@
     "kind": "tool"
   },
   {
+    "command": "/buildnova",
+    "description": "Build NovaPhone APK with vault credentials",
+    "kind": "shortcut"
+  },
+  {
     "command": "/busy",
     "description": "Choose interrupt, queue, or steer while Powers works",
     "kind": "shortcut"
@@ -121,7 +146,7 @@
   },
   {
     "command": "/choose",
-    "description": "Choose an item from a prompt",
+    "description": "Select a model by number (same as /pick)",
     "kind": "shortcut"
   },
   {
@@ -143,6 +168,11 @@
     "command": "/cls",
     "description": "Clear terminal output",
     "kind": "shortcut"
+  },
+  {
+    "command": "/collective",
+    "description": "Collective task ledger (action: create|claim|observe|submit|verify|stop|handoff|history|reconcile|list|status; conversation/taskId/agent/method/evidence)",
+    "kind": "tool"
   },
   {
     "command": "/command",
@@ -296,7 +326,7 @@
   },
   {
     "command": "/exec",
-    "description": "Run an approved command",
+    "description": "Run a command (same as /run)",
     "kind": "shortcut"
   },
   {
@@ -327,6 +357,11 @@
   {
     "command": "/forget",
     "description": "Forget a memory",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/full",
+    "description": "Alias for /mode auto (full access)",
     "kind": "shortcut"
   },
   {
@@ -415,6 +450,11 @@
     "kind": "shortcut"
   },
   {
+    "command": "/jarvis",
+    "description": "JARVIS live public intelligence + managed God's Eye View globe engine (action: status|sources|quakes|storms|flights|weather|news|satellites|brief|command|commands|engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover|mcp_discover|mcp_call|clear_cache; text/context/after/server/tool/arguments/lat/lon/radiusNm)",
+    "kind": "tool"
+  },
+  {
     "command": "/jobs",
     "description": "List active and recent jobs",
     "kind": "shortcut"
@@ -500,13 +540,18 @@
     "kind": "shortcut"
   },
   {
+    "command": "/mediasearch",
+    "description": "Search local media files",
+    "kind": "shortcut"
+  },
+  {
     "command": "/memory",
     "description": "SisterMind memory (action: remember/recall/search/note/notes/stats/sync/governing/journal...; key/value/text)",
     "kind": "tool"
   },
   {
     "command": "/mode",
-    "description": "Show current mode",
+    "description": "Show/set approval mode: auto (full access) | review",
     "kind": "shortcut"
   },
   {
@@ -650,6 +695,11 @@
     "kind": "shortcut"
   },
   {
+    "command": "/reach",
+    "description": "Manage verified assistant handoffs",
+    "kind": "shortcut"
+  },
+  {
     "command": "/read",
     "description": "Read a file",
     "kind": "shortcut"
@@ -710,6 +760,81 @@
     "kind": "tool"
   },
   {
+    "command": "/reverse",
+    "description": "Reverse engineering analysis (action: identify|inspect|strings|decompile|apk|compare|debug|firmware|audit|report|status|cancel|repair; file|path|old|new|approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_apk",
+    "description": "Analyze Android APK (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_audit",
+    "description": "Defensive security audit (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_cancel",
+    "description": "Cancel running reverse task (taskId)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_compare",
+    "description": "Compare two binaries/APKs (old, new)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_debug",
+    "description": "Authorized runtime debugging (file, approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_decompile",
+    "description": "Decompile binary (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_firmware",
+    "description": "Analyze firmware image (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_identify",
+    "description": "Identify file format/architecture (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_inspect",
+    "description": "Static binary inspection (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_repair",
+    "description": "Repair source from finding (finding, sourceFile, targetText, replacementText, approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_report",
+    "description": "Generate structured evidence report",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_status",
+    "description": "List reverse analysis tasks",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_strings",
+    "description": "Extract strings from binary (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/review",
+    "description": "Request review before consequential actions (/mode review)",
+    "kind": "shortcut"
+  },
+  {
     "command": "/route",
     "description": "Route a task to a selected lane",
     "kind": "shortcut"
@@ -723,6 +848,21 @@
     "command": "/run_command",
     "description": "Run a PowerShell/CMD command on this PC (cmd, optional cwd/timeout). One-shot commands only, not interactive TUIs.",
     "kind": "tool"
+  },
+  {
+    "command": "/runtime",
+    "description": "Show loaded runtime revision, staleness, processes and duplicates (/runtime [freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart])",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/runtime_version",
+    "description": "Runtime version awareness (action: status|freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart). Identifies loaded revision vs disk, stale processes, duplicate implementations, already-fixed defects, restart safety.",
+    "kind": "tool"
+  },
+  {
+    "command": "/sandbox",
+    "description": "Run a command in the sandbox",
+    "kind": "shortcut"
   },
   {
     "command": "/sandbox_test",
@@ -766,12 +906,12 @@
   },
   {
     "command": "/select",
-    "description": "Select a tool or action",
+    "description": "Select a model by number (same as /pick)",
     "kind": "shortcut"
   },
   {
     "command": "/self_heal",
-    "description": "Inspect/preview/repair/rollback own Nova-Powers source (action: inspect/repair/rollback; file, target, replacement)",
+    "description": "Inspect/preview/repair/rollback own Nova-Powers source (action: inspect/repair/rollback/runtime/status; file, target, replacement). Runtime freshness is checked before repair — stale runtimes must restart, not re-repair.",
     "kind": "tool"
   },
   {
@@ -788,6 +928,11 @@
     "command": "/set_model",
     "description": "Set session model/provider (model)",
     "kind": "tool"
+  },
+  {
+    "command": "/sharestate",
+    "description": "Shared session state (list|get|set)",
+    "kind": "shortcut"
   },
   {
     "command": "/shoulder_watch",
@@ -851,7 +996,7 @@
   },
   {
     "command": "/task",
-    "description": "Run a task",
+    "description": "Run a task in agent mode (/task <request>)",
     "kind": "shortcut"
   },
   {
@@ -891,7 +1036,7 @@
   },
   {
     "command": "/use",
-    "description": "Use a named tool or skill",
+    "description": "Choose a model by id or number (same as /model)",
     "kind": "shortcut"
   },
   {
@@ -908,6 +1053,11 @@
     "command": "/verify_syntax",
     "description": "Syntax-check a source file (path)",
     "kind": "tool"
+  },
+  {
+    "command": "/version",
+    "description": "Alias for /runtime",
+    "kind": "shortcut"
   },
   {
     "command": "/video",
@@ -942,6 +1092,26 @@
   {
     "command": "/window",
     "description": "Read a section of a large file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work",
+    "description": "Show local code checks and developer tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-check",
+    "description": "List or run developer checks",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-pause",
+    "description": "Pause before the next foreground tool",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-resume",
+    "description": "Resume paused foreground tools",
     "kind": "shortcut"
   },
   {

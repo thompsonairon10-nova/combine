@@ -19,7 +19,7 @@ const RULES = [
   { route: 'phone', reason: 'phone-screen work', re: /(on my phone|phone screen|tap |swipe|type on.*phone|screenshot.*phone|open .* app on.*phone)/i },
   // Reverse engineering must be checked BEFORE opencode — "crash", "error", "apk",
   // "build" are reverse-specific when paired with file/binary context.
-  { route: 'reverse', reason: 'reverse engineering analysis', re: /\b(reverse.?engineer|inspect.*binary|decompile|analyze.*apk|firmware|binary.*compar|identify.*file|strings.*extract|security.*audit|crash|check.*feature.*apk|find.*cause.*crash|compare.*(build|binary|apk)|inspect.*application.*dependenc|find.*cause.*error.*diagnostic|extract.*string|unknown.*file|file.*type|format.*file|architecture.*file)/i },
+  { route: 'reverse', reason: 'reverse engineering analysis', re: /\b(reverse.?engineer|inspect.*binary|decompile|analyze.*apk|firmware|binary.*compar|identify.*file|strings.*extract|security.*audit|crash\w*[^.]{0,40}\b(binary|native|executable|application|apk|firmware)\b|\b(binary|native|executable|application|apk|firmware)\b[^.]{0,40}crash\w*|check.*feature.*apk|find.*cause.*crash|compare.*(build|binary|apk)|inspect.*application.*dependenc|find.*cause.*error.*diagnostic|extract.*string|unknown.*file|file.*type|format.*file|architecture.*file)/i },
   { route: 'opencode', reason: 'code/debug/build work', re: /\b(debug|fix|build|error|broken|bug|refactor|implement|compile|install|lint)\b/i },
 ];
 

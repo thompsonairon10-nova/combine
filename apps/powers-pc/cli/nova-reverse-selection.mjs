@@ -21,6 +21,7 @@ for (const candidate of [
 if (!backendVerify) backendVerify = { discoverBackends: () => [], getBackend: () => undefined, isBackendAvailable: () => false };
 const { discoverBackends, getBackend, isBackendAvailable } = backendVerify;
 import { EvidenceState } from './nova-reverse-evidence.mjs';
+import { readFileSync } from 'node:fs';
 
 const priorities = { allowCommercial: false };
 
@@ -28,7 +29,7 @@ const priorities = { allowCommercial: false };
 // Each entry: fileType → { primary, fallback[], operations: [...] }
 const SELECTION_TABLE = {
   unknown: { primary: 'die', fallback: ['rea'], operations: ['identify'] },
-  executable: { primary: 'ghidra', fallback: ['rizin', 'rea'], operations: ['disassemble', 'decompile', 'inspect', 'symbols', 'imports', 'exports'] },
+  executable: { primary: 'ghidra', fallback: ['rizin', 'rea'], operations: ['disassemble', 'decompile', 'inspect', 'symbols', 'imports', 'exports', 'audit'] },
   'windows-pe': { primary: 'pe-bear', fallback: ['ghidra', 'rizin', 'rea'], operations: ['inspect', 'symbols', 'imports', 'exports'] },
   'dotnet-assembly': { primary: 'dnspy', fallback: ['rea'], operations: ['decompile', 'inspect', 'symbols'] },
   apk: { primary: 'jadx', fallback: ['rea'], operations: ['apk', 'manifest', 'permissions', 'dex', 'resources', 'native-libs', 'compare'] },
@@ -57,15 +58,39 @@ export function detectFileType(filePath) {
     case 'apk': return 'apk';
     case 'exe': case 'dll': case 'sys': return 'windows-pe';
     case 'dylib': case 'so': case 'elf': return 'executable';
-    case 'mach-o': case 'bin': case 'out': return 'executable';
+    case 'mach-o': case 'out': return 'executable';
     case 'jar': return 'dotnet-assembly';
     case 'bin': case 'img': case 'fw': case 'rom': return 'firmware';
-    default: return 'unknown';
   }
+  // Extensionless/unknown-extension binaries (the macOS norm) would
+  // otherwise classify as 'unknown' and route to DIE, which supports
+  // only 'identify'. Sniff magic bytes for the common executable
+  // formats and gzip-wrapped firmware blobs.
+  try {
+    const head = readFileSync(filePath).subarray(0, 4);
+    const h = [...head].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe', 'bebafeca'].includes(h)) return 'executable'; // Mach-O / fat
+    if (h.startsWith('7f454c46')) return 'executable'; // ELF
+    if (h.startsWith('4d5a')) return 'windows-pe'; // MZ
+    if (h.startsWith('1f8b')) return 'firmware'; // gzip
+  } catch {}
+  return 'unknown';
+}
+
+// Resolve the selection row for an operation: when the file-derived
+// row does not support the operation, fall back to the operation's
+// canonical row (OPERATION_FILETYPE) instead of selecting a backend
+// that will then fail compatibility.
+function entryFor(fileType, operation) {
+  let entry = SELECTION_TABLE[fileType] || SELECTION_TABLE.unknown;
+  if (operation && !entry.operations.includes(operation) && OPERATION_FILETYPE[operation]) {
+    entry = SELECTION_TABLE[OPERATION_FILETYPE[operation]] || entry;
+  }
+  return entry;
 }
 
 export function selectBackend(fileType, os, arch, operation, prefs = {}) {
-  const entry = SELECTION_TABLE[fileType] || SELECTION_TABLE.unknown;
+  const entry = entryFor(fileType, operation);
   const candidates = [entry.primary, ...(entry.fallback || [])];
 
   // Filter: only backends that are available and support this operation
@@ -74,6 +99,7 @@ export function selectBackend(fileType, os, arch, operation, prefs = {}) {
     if (!b) return false;
     if (b.status !== 'verified' && b.status !== 'installed') return false;
     if (b.status === 'license-required' && !prefs.allowCommercial) return false;
+    if (!entry.operations.includes(operation)) return false;
     return true;
   });
 
@@ -116,7 +142,7 @@ export function checkCompatibility(backendId, fileType, operation) {
   if (b.status !== 'verified' && b.status !== 'installed') {
     return { compatible: false, reason: `${b.label} not available (status: ${b.status})` };
   }
-  const entry = SELECTION_TABLE[fileType] || SELECTION_TABLE.unknown;
+  const entry = entryFor(fileType, operation);
   const candidates = [entry.primary, ...(entry.fallback || [])];
   if (!candidates.includes(backendId)) {
     return { compatible: false, reason: `${b.label} is not a candidate backend for ${fileType}` };

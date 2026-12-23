@@ -7,7 +7,7 @@
  * Adapters never report unavailable backends as operational.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { accessSync, constants, readFileSync, writeFileSync, unlinkSync, mkdtempSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { accessSync, constants, readFileSync, writeFileSync, unlinkSync, mkdtempSync, mkdirSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -597,10 +597,42 @@ export function jadxAnalyzeApk(apkPath) {
     };
   }
   const backend = getBackend('jadx');
+  const workDir = mkdtempSync(join(tmpdir(), 'nova-jadx-'));
   try {
-    const out = execFileSync(backend.binary, ['-d', '/tmp/jadx-output', apkPath], {
+    const out = execFileSync(backend.binary, ['-d', workDir, apkPath], {
       encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024,
     });
+    // Parse the real JADX output tree (per-task temp dir, cleaned up
+    // below): decoded manifest + permissions, decompiled sources,
+    // resources, and native libraries from the APK zip listing.
+    const readIf = (p) => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
+    const listRel = (dir, cap = 50) => {
+      const found = [];
+      const walk = (d) => {
+        if (found.length >= cap) return;
+        let entries = [];
+        try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
+        for (const e of entries) {
+          if (found.length >= cap) break;
+          const full = join(d, e.name);
+          if (e.isDirectory()) walk(full);
+          else found.push(full.slice(workDir.length + 1));
+        }
+      };
+      walk(dir);
+      return found;
+    };
+    const manifestText = readIf(join(workDir, 'resources', 'AndroidManifest.xml'))
+      || readIf(join(workDir, 'AndroidManifest.xml'));
+    const permissions = manifestText
+      ? [...new Set([...manifestText.matchAll(/android\.permission\.[A-Z_]+/g)].map(m => m[0]))]
+      : [];
+    let nativeLibs = [];
+    try {
+      const listing = execFileSync('unzip', ['-l', apkPath], { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+      nativeLibs = listing.split('\n').map(l => l.trim().split(/\s+/).pop())
+        .filter(x => x && x.startsWith('lib/') && x.endsWith('.so')).slice(0, 50);
+    } catch {}
     return {
       ok: true,
       backend: 'jadx',
@@ -608,17 +640,19 @@ export function jadxAnalyzeApk(apkPath) {
       backendVersion: backend.version,
       findings: {
         decompiledOutput: out,
-        manifest: null, // would be parsed from AndroidManifest.xml
-        permissions: [],
-        dexClasses: [],
-        resources: [],
-        nativeLibs: [],
+        manifest: manifestText ? manifestText.slice(0, 4000) : null,
+        permissions,
+        dexClasses: listRel(join(workDir, 'sources')),
+        resources: listRel(join(workDir, 'resources')),
+        nativeLibs,
       },
       confidence: 85,
-      limitations: ['JADX output parsing is basic; full analysis requires examining decompiled sources'],
+      limitations: ['Decompiled sources parsed from JADX output tree; binary manifest decoded by JADX (text form)'],
     };
   } catch (err) {
     return { ok: false, backend: 'jadx', state: EvidenceState.FAIL, error: err.message };
+  } finally {
+    try { rmSync(workDir, { recursive: true, force: true }); } catch {}
   }
 }
 
@@ -1115,17 +1149,53 @@ export function reaCompare(leftPath, rightPath) {
 }
 
 export function compareBinaries(leftPath, rightPath) {
-  // Try rea compare first, then per-backend comparison
+  // Try rea compare first; when the REA binary is unavailable, fall
+  // back to a genuine internal comparison (fingerprints, sizes,
+  // identification, strings and symbols diff) instead of reporting
+  // the whole operation unsupported — the selection table promises
+  // fallbacks behind the REA primary.
   if (isBackendAvailable('rea')) {
     return reaCompare(leftPath, rightPath);
   }
-  return {
-    ok: false,
-    backend: null,
-    state: EvidenceState.UNSUPPORTED,
-    error: 'No binary comparison backend available',
-    blocker: 'Install rea for binary comparison',
-  };
+  try {
+    const sizeOf = (p) => { try { return statSync(p).size; } catch { return null; } };
+    const strNames = (r) => (r?.ok ? (r.findings?.strings || []) : []);
+    const symNames = (r) => (r?.ok ? (r.findings?.symbols || []).map(s => s.name) : []);
+    const lStr = new Set(strNames(plainStrings(leftPath)));
+    const rStr = new Set(strNames(plainStrings(rightPath)));
+    const lSym = new Set(symNames(inspectSymbols(leftPath)));
+    const rSym = new Set(symNames(inspectSymbols(rightPath)));
+    const diff = (a, b) => [...a].filter(x => !b.has(x)).sort();
+    const lFp = fingerprintFile(leftPath), rFp = fingerprintFile(rightPath);
+    const cap = (arr) => arr.slice(0, 50);
+    return {
+      ok: true,
+      backend: 'rea-internal',
+      state: EvidenceState.PASS,
+      findings: {
+        status: 'compared',
+        identical: lFp === rFp,
+        left: { path: leftPath, fingerprint: lFp, size: sizeOf(leftPath) },
+        right: { path: rightPath, fingerprint: rFp, size: sizeOf(rightPath) },
+        added: { strings: cap(diff(rStr, lStr)), symbols: cap(diff(rSym, lSym)) },
+        removed: { strings: cap(diff(lStr, rStr)), symbols: cap(diff(lSym, rSym)) },
+        modified: lFp === rFp ? [] : [{ left: leftPath, right: rightPath, reason: 'fingerprint differs' }],
+        summary: {
+          stringsOnlyLeft: diff(lStr, rStr).length,
+          stringsOnlyRight: diff(rStr, lStr).length,
+          symbolsOnlyLeft: diff(lSym, rSym).length,
+          symbolsOnlyRight: diff(rSym, lSym).length,
+        },
+      },
+      confidence: 60,
+      limitations: [
+        'REA binary unavailable; internal fingerprint/strings/symbols comparison used',
+        'String/symbol diffs capped at 50 entries each',
+      ],
+    };
+  } catch (err) {
+    return { ok: false, backend: 'rea-internal', state: EvidenceState.FAIL, error: err.message };
+  }
 }
 
 export function generateComparisonReport(results) {
