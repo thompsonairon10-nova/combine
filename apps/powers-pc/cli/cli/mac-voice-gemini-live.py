@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nova Gemini-Live style full-duplex voice (ElevenLabs Conversational AI).
 
-Unlike mac-voice-live.sh (5s record -> transcribe -> TTS turns, half-duplex),
+Unlike mac-voice-live.sh (5s record -> transcribe -> reply turns, back-and-forth one turn at a time),
 this keeps ONE websocket open: continuous mic audio out, continuous agent
 audio in, with server-side turn-taking + interruption (talk over Nova and
 she stops, like Gemini Live).
