@@ -201,6 +201,13 @@ async function cloning({ what = 'site', target = '', dir = '', maxAssets = 300 }
   return { ok: false, engine: 'cloning', error: `Unknown clone target "${what}". Use site, repo, self, apk, dir, or file.` };
 }
 
+async function reverse(params = {}) {
+  const { operation, file, old, newFile, approvalCode } = params;
+  if (!operation) return { ok: false, error: 'reverse engine requires operation' };
+  const { reverseActions } = await import('./nova-reverse.mjs');
+  return reverseActions({ action: operation, file, old, new: newFile, approvalCode });
+}
+
 async function run(name, params = {}) {
   const engine = String(name || '').toLowerCase();
   if (engine === 'learning' || engine === 'learn' || engine === 'research') return learning(params);
@@ -208,7 +215,8 @@ async function run(name, params = {}) {
   if (engine === 'debugging' || engine === 'debug') return debugging(params);
   if (engine === 'coding' || engine === 'code') return coding(params);
   if (engine === 'cloning' || engine === 'clone') return cloning(params);
-  return { ok: false, error: `Unknown engine "${name}". Use learning, building, debugging, coding, or cloning.` };
+  if (engine === 'reverse' || engine === 're') return reverse(params);
+  return { ok: false, error: `Unknown engine "${name}". Use learning, building, debugging, coding, cloning, or reverse.` };
 }
 
-export const SisterEngines = { run, learning, building, debugging, coding, cloning, paths: { CLONES } };
+export const SisterEngines = { run, learning, building, debugging, coding, cloning, reverse, paths: { CLONES } };

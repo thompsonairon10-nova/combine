@@ -856,6 +856,9 @@ async function interactiveModelPick(items, rl, selectedId = '') {
 
 async function printOpenRouterModels(filter = '', opts = {}) {
   const models = await fetchOpenRouterModels({ filter });
+  if (!filter && await glimmerReachable()) {
+    models.unshift({ id: 'glimmer', name: 'Muse Glimmer 30B (local Mac fallback)', context: 16384, isFree: true, recommended: true });
+  }
   const s = providerStatus();
   const selected = s.provider === 'openrouter' ? s.model : String(cfg.ModelOR || DEFAULT_OPENROUTER_MODEL);
   const limit = 120;
@@ -872,7 +875,8 @@ async function printOpenRouterModels(filter = '', opts = {}) {
       session.lastModelList = ordered.map(m => m.id);
       const picked = await interactiveModelPick(ordered, opts.rl, selected);
       if (picked) {
-        saveSessionSelection({ provider: 'openrouter', model: picked.id, persist: false });
+        if (/^(glimmer|muse-glimmer-30b)$/i.test(picked.id)) await glimmerOn();
+        else saveSessionSelection({ provider: 'openrouter', model: picked.id, persist: false });
         printProviderStatus('Model set');
         console.log(`${D}Tip: /save to keep this model${R}\n`);
         return models;
@@ -1079,7 +1083,68 @@ async function readChatCompletion(res, onToken = null) {
   return (await readChatCompletionFull(res, onToken)).text;
 }
 
-export async function callLLM(messages, maxTokens = 1200, { localOnly = false, modelOverride = '', level = 'low', signal, onToken, tools } = {}) {
+// Muse Glimmer 30B local fallback (llama-server via bin/nova-glimmer-serve.sh).
+// Any failed primary call retries once here unless NOVA_GLIMMER_FALLBACK=0
+// or the fallback server isn't reachable.
+const GLIMMER_BASE = (process.env.NOVA_GLIMMER_URL || 'http://127.0.0.1:8080/v1').replace(/\/+$/, '');
+const GLIMMER_MODEL = process.env.NOVA_GLIMMER_MODEL || 'muse-glimmer-30b';
+
+async function glimmerReachable() {
+  try {
+    const res = await fetch(`${GLIMMER_BASE}/models`, { signal: AbortSignal.timeout(2000) });
+    return res.ok;
+  } catch { return false; }
+}
+
+// Switch the local provider onto the Muse Glimmer server (and back).
+async function glimmerOn() {
+  if (!(await glimmerReachable())) {
+    console.log(`${RD}Glimmer not reachable at ${GLIMMER_BASE} — start it with: ~/bin/nova-glimmer-serve.sh${R}`);
+    return;
+  }
+  process.env.NOVA_LOCAL_MODEL_URL = GLIMMER_BASE;
+  saveSessionSelection({ provider: 'local', model: GLIMMER_MODEL, persist: false });
+  printProviderStatus('Switched to Glimmer');
+  console.log(`${D}Tip: /save to keep it · /glimmer off to return to the default local model${R}`);
+}
+
+function glimmerOff() {
+  delete process.env.NOVA_LOCAL_MODEL_URL;
+  session.localModel = '';
+  saveSessionSelection({ provider: 'local', model: cfg.LocalModel || 'qwen3.5:4b', persist: false });
+  printProviderStatus('Switched');
+}
+
+async function callGlimmer(messages, maxTokens, { signal, onToken, tools } = {}) {
+  const requestSignal = timeoutMs => signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  const payload = { model: GLIMMER_MODEL, messages, max_tokens: maxTokens, stream: true };
+  if (Array.isArray(tools) && tools.length) { payload.tools = tools; payload.tool_choice = 'auto'; }
+  const res = await fetch(`${GLIMMER_BASE}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: requestSignal(600000),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Glimmer fallback request failed (${res.status}): ${(await res.text()).slice(0, 500)}`);
+  const full = await readChatCompletionFull(res, onToken);
+  const text = String(full.text || '').trim();
+  if (Array.isArray(tools) && tools.length) return { text, toolCalls: full.toolCalls || [] };
+  if (!text) throw new Error('The Glimmer fallback model did not return a message.');
+  return text;
+}
+
+export async function callLLM(messages, maxTokens = 1200, opts = {}) {
+  try {
+    return await callLLMPrimary(messages, maxTokens, opts);
+  } catch (e) {
+    if (process.env.NOVA_GLIMMER_FALLBACK === '0' || opts.noGlimmerFallback) throw e;
+    if (!(await glimmerReachable())) throw e;
+    console.error(`[fallback] primary model call failed (${String(e?.message || e).slice(0, 200)}); retrying with Muse Glimmer at ${GLIMMER_BASE}`);
+    return await callGlimmer(messages, maxTokens, opts);
+  }
+}
+
+async function callLLMPrimary(messages, maxTokens = 1200, { localOnly = false, modelOverride = '', level = 'low', signal, onToken, tools } = {}) {
   const requestSignal = timeoutMs => signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
   if (localOnly) {
     const base = (process.env.NOVA_LOCAL_MODEL_URL || cfg.LocalBase || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
@@ -3418,8 +3483,14 @@ async function handleProviderCommand(input, rl = null) {
     catch (e) { console.log(`${RD}Could not list models: ${e.message}${R}`); }
     return;
   }
+  if (cmd === 'glimmer') {
+    if (/^off$/i.test(parts[2] || '')) glimmerOff();
+    else await glimmerOn();
+    return;
+  }
   if (cmd === 'openrouter' || cmd === 'or' || cmd === 'cloud') {
     let model = parts.slice(2).join(' ').trim();
+    if (/^(glimmer|muse-glimmer-30b)$/i.test(model)) { await glimmerOn(); return; }
     if (/^(auto|easy|recommended|default|free|pick)$/i.test(model)) model = 'openrouter/free';
     saveSessionSelection({ provider: 'openrouter', model: model || undefined, persist: false });
     printProviderStatus('Switched');
@@ -3443,6 +3514,7 @@ async function handleProviderCommand(input, rl = null) {
       if (!picked) { console.log(`${YL}No model #${model}.${R} Run /models first, then /pick ${model}.`); return; }
       model = picked;
     }
+    if (/^(glimmer|muse-glimmer-30b)$/i.test(model)) { await glimmerOn(); return; }
     saveSessionSelection({ model, persist: false });
     printProviderStatus('Model set');
     console.log(`${D}Tip: /save to keep this model${R}`);
@@ -3459,6 +3531,7 @@ async function handleProviderCommand(input, rl = null) {
       if (!picked) { console.log(`${YL}No model #${model}.${R} Run /models first, then /pick ${model}.`); return; }
       model = picked;
     }
+    if (/^(glimmer|muse-glimmer-30b)$/i.test(model)) { await glimmerOn(); return; }
     saveSessionSelection({ provider: 'openrouter', model, persist: false });
     printProviderStatus('Model set');
     console.log(`${D}Tip: /save to keep this model${R}`);

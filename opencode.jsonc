@@ -1,0 +1,37 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Muse Glimmer 30B local fallback — llama-server (NovaCore90B/ik-llama) on
+  // 127.0.0.1:8080, started with ~/bin/nova-glimmer-serve.sh. The default
+  // model is left to the global config; this only adds the fallback.
+  "providers": {
+    "glimmer": {
+      "name": "Muse Glimmer (local)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1"
+      },
+      "models": {
+        "muse-glimmer-30b": {
+          "modelID": "muse-glimmer-30b",
+          "name": "Muse Glimmer 30B (local fallback)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 16384,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+  "agents": {
+    "glimmer-fallback": {
+      "description": "Local Muse Glimmer fallback agent — use when cloud models fail",
+      "mode": "subagent",
+      "model": "glimmer/muse-glimmer-30b"
+    }
+  }
+}

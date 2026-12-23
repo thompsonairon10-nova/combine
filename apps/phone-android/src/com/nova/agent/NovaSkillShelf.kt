@@ -918,7 +918,8 @@ object NovaSkillShelf {
                 val meta = NovaSkillCore.parseSkillMd(md) ?: continue
                 installed.add(NovaSkillCore.InstalledSkill(o.optString("id"), meta, o.optString("source")))
             }
-            for (hit in NovaSkillCore.matchSkills(jobText, installed, limit = 2)) {
+            val selected = NovaSkillCore.selectSkills(jobText, installed, limit = 2)
+            for (hit in selected) {
                 val md = skillMdText(ctx, hit.id) ?: continue
                 sb.append("\n\n=== SKILL RIDING THIS TURN: ").append(hit.id)
                     .append(" (installed from ").append(hit.source).append(") ===\n")
@@ -926,7 +927,7 @@ object NovaSkillShelf {
                 if (hit.meta.relatedSkills.isNotEmpty()) {
                     sb.append("\n[related skills it links to: ").append(hit.meta.relatedSkills.joinToString(", ")).append("]")
                 }
-                NovaJournal.write("shelf", "match", "Skill '${hit.id}' matched this job and rode the turn.")
+                NovaJournal.write("shelf", "match", "Skill '${hit.id}' matched this job and rode the turn (intent=${NovaSkillCore.resolveIntent(jobText)}).")
                 rides++
             }
             // Route visual web/app work through bundled design skills by

@@ -106,6 +106,7 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/powers-pc/cli/skills/llm-wiki.md](../apps/powers-pc/cli/skills/llm-wiki.md) — `read_file`, `search_files`
 - [apps/powers-pc/cli/skills/local-dev.md](../apps/powers-pc/cli/skills/local-dev.md) — `git`, `memory`
 - [apps/powers-pc/cli/skills/manim-video.md](../apps/powers-pc/cli/skills/manim-video.md) — `write_file`
+- [apps/powers-pc/cli/skills/maps.md](../apps/powers-pc/cli/skills/maps.md) — `reverse`
 - [apps/powers-pc/cli/skills/mcp-oauth-remote-gateway.md](../apps/powers-pc/cli/skills/mcp-oauth-remote-gateway.md) — `capabilities`, `search_files`
 - [apps/powers-pc/cli/skills/meeting-action-items.md](../apps/powers-pc/cli/skills/meeting-action-items.md) — `read_file`
 - [apps/powers-pc/cli/skills/microsoft-office.md](../apps/powers-pc/cli/skills/microsoft-office.md) — `hermes`, `read_file`, `write_file`

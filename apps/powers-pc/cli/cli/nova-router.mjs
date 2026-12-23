@@ -18,6 +18,7 @@ const RULES = [
   { route: 'antigravity', reason: 'Antigravity explicitly named', re: /antigravity|\bagy\b|second opinion|another agent/i },
   { route: 'phone', reason: 'phone-screen work', re: /(on my phone|phone screen|tap |swipe|type on.*phone|screenshot.*phone|open .* app on.*phone)/i },
   { route: 'opencode', reason: 'code/debug/build work', re: /\b(debug|fix|build|error|broken|crash|bug|refactor|implement|compile|apk|install|lint)\b/i },
+  { route: 'reverse', reason: 'reverse engineering analysis', re: /\b(reverse.?engineer|inspect.*binary|decompile|analyze.*apk|firmware.*analysis|binary.*compar|identify.*file|strings.*extract|security.*audit|crash.*investigation)\b/i },
 ];
 
 export function classifyRoute(task) {
@@ -60,6 +61,13 @@ export async function routeTask(act = {}) {
       const { opencodeAction } = await import('./nova-opencode.mjs');
       const r = await opencodeAction({ action: 'ask', prompt: task, timeoutMs, archived: act.archived !== false, model: act.model });
       return { ok: r.ok === true, route, reason, result: String(r.text || r.error || '').slice(0, 12000), sessionId: r.sessionId || null, note: 'OpenCode result — Sister must verify before integration.' };
+    }
+    if (route === 'reverse') {
+      const { reverseActions } = await import('./nova-reverse.mjs');
+      // Extract file path from task text if present
+      const fileMatch = task.match(/(['"])(.*?)\1/);
+      const filePath = fileMatch ? fileMatch[2] : undefined;
+      return reverseActions({ action: 'identify', file: filePath || task });
     }
     return { ok: false, route, reason, error: `Unknown route: ${route}` };
   } catch (e) {

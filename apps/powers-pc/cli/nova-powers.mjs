@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { reach } from './nova-reach.mjs';
 import { inventory, workSession, pauseGate, recipes, remoteEvidence } from './nova-work.mjs';
+import { reverseActions } from './nova-reverse.mjs';
 import { previewSource } from './nova-sandbox.mjs';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
 import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
@@ -2712,6 +2713,11 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (evolved?.ok && act.name) TOOL_ICONS[String(act.name)] = '🧬';
     return evolved;
   }
+  // Reverse Engineering Engine commands
+  if (act.tool === 'reverse' || String(act.tool || '').startsWith('reverse_')) {
+    return reverseActions(act);
+  }
+
   const evolved = await callEvolvedTool(act.tool, act);
   if (evolved !== undefined) return evolved;
   return { ok: false, error: `Unsupported action: ${act.tool}` };

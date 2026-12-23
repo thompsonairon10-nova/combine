@@ -705,8 +705,12 @@ object NovaSkillCore {
     )
 
     fun matchSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 2): List<InstalledSkill> {
+        if (limit <= 0) return emptyList()
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
+        // Bounded multiplication using Long arithmetic, capped by available skill count.
+        // Typical use: limit=2 → 4; Long prevents overflow; cap ensures we never examine more skills than exist.
+        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), skills.size.toLong()).toInt() else Int.MAX_VALUE
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split('-')
@@ -723,13 +727,13 @@ object NovaSkillCore {
 
     /** Intent categories for automatic skill selection. */
     enum class SkillIntent {
-        BRIEFING("briefing"),
-        TASK("task"),
-        RESEARCH("research"),
-        SCHEDULING("scheduling"),
-        MANAGEMENT("management"),
-        ANALYSIS("analysis"),
-        UNKNOWN("unknown")
+        BRIEFING,
+        TASK,
+        RESEARCH,
+        SCHEDULING,
+        MANAGEMENT,
+        ANALYSIS,
+        UNKNOWN
     }
 
     /** Resolve the user's intent from job text. */
@@ -748,57 +752,31 @@ object NovaSkillCore {
 
     /** Select skills based on user intent. */
     fun selectSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 3): List<InstalledSkill> {
-        val intent = resolveIntent(jobText)
         if (limit <= 0) return emptyList()
-        val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
-        if (words.isEmpty()) return emptyList()
-        // Bounded multiplication using Long arithmetic, capped by available skill count.
-        // Typical use: limit=2 → 4; Long prevents overflow; cap ensures we never examine more skills than exist.
-        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), skills.size.toLong()).toInt() else Int.MAX_VALUE
-        val baseSkills = matchSkills(jobText, skills, safeLimit)
-        val scored = skills.map { skill ->
-            var score = 0
-            val nameParts = skill.meta.name.lowercase().split("-")
-            for (w in words) {
-                if (skill.meta.name.lowercase() == w) score += 10
-                if (nameParts.contains(w)) score += 6
-                if (skill.meta.tags.any { it.lowercase() == w }) score += 5
-                if (skill.meta.description.lowercase().split(Regex("[^a-z0-9-]+")) contains w) score += 2
+        val intent = resolveIntent(jobText)
+        val baseSkills = matchSkills(jobText, skills, limit)
+        val picked = when (intent) {
+            SkillIntent.BRIEFING -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null ||
+                    skill.meta.tags.any { it.lowercase().contains("daily") || it.lowercase().contains("weekly") || it.lowercase().contains("summary") }
             }
-            Pair(skill, score)
-        }.filter { it.second > 0 }
-        when (intent) {
-            SkillIntent.BRIEFING -> {
-                return baseSkills.filter { skill ->
-                    skill.meta.blueprint != null ||
-                        skill.meta.tags.any { it.lowercase().contains("daily") || it.lowercase().contains("weekly") || it.lowercase().contains("summary") }
-                }.take(limit)
+            SkillIntent.TASK -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null ||
+                    skill.meta.tags.any { it.lowercase().contains("action") || it.lowercase().contains("todo") }
             }
-            SkillIntent.TASK -> {
-                return baseSkills.filter { skill ->
-                    skill.meta.blueprint != null ||
-                        skill.meta.tags.any { it.lowercase().contains("action") || it.lowercase().contains("todo") }
-                }.take(limit)
+            SkillIntent.RESEARCH -> baseSkills.filter { skill ->
+                skill.meta.tags.any { it.lowercase().contains("research") || it.lowercase().contains("investigate") || it.lowercase().contains("analysis") }
             }
-            SkillIntent.RESEARCH -> {
-                return baseSkills.filter { skill ->
-                    skill.meta.tags.any { it.lowercase().contains("research") || it.lowercase().contains("investigate") || it.lowercase().contains("analysis") }
-                }.take(limit)
+            SkillIntent.SCHEDULING -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null
             }
-            SkillIntent.SCHEDULING -> {
-                return baseSkills.filter { skill ->
-                    skill.meta.blueprint != null
-                }.take(limit)
+            SkillIntent.MANAGEMENT -> baseSkills.filter { skill ->
+                skill.meta.tags.any { it.lowercase().contains("management") || it.lowercase().contains("organization") || it.lowercase().contains("priorit") }
             }
-            SkillIntent.MANAGEMENT -> {
-                return baseSkills.filter { skill ->
-                    skill.meta.tags.any { it.lowercase().contains("management") || it.lowercase().contains("organization") || it.lowercase().contains("priorit") }
-                }.take(limit)
-            }
-            else -> {
-                return baseSkills.take(limit)
-            }
+            else -> baseSkills
         }
+        // Safe fallback: if intent filtering yields nothing suitable, use ordinary match results.
+        return (if (picked.isEmpty()) baseSkills else picked).take(limit)
     }
 
     /** Generate a briefing from installed skills. */
@@ -811,23 +789,23 @@ object NovaSkillCore {
             val description = skill.meta.description
             val blueprint = skill.meta.blueprint
 
-            lines.append("${name}: ${description}")
+            lines.add("$name: $description")
 
             if (blueprint != null) {
-                lines.append("  Schedule: ${blueprint.schedule}")
+                lines.add("  Schedule: ${blueprint.schedule}")
                 if (blueprint.deliver.isNotEmpty()) {
-                    lines.append("  Deliver: ${blueprint.deliver}")
+                    lines.add("  Deliver: ${blueprint.deliver}")
                 }
                 if (blueprint.prompt != null) {
-                    lines.append("  Prompt: ${blueprint.prompt.substring(0, min(blueprint.prompt.length, 100))}...")
+                    lines.add("  Prompt: ${blueprint.prompt.take(100)}...")
                 }
             }
 
             if (skill.meta.tags.isNotEmpty()) {
-                lines.append("  Tags: ${skill.meta.tags.joinToString(", ")}")
+                lines.add("  Tags: ${skill.meta.tags.joinToString(", ")}")
             }
 
-            lines.append("")
+            lines.add("")
         }
 
         return if (lines.isEmpty()) "No skills available for briefing." else lines.joinToString("\n")
@@ -841,7 +819,7 @@ object NovaSkillCore {
     /** Get a skill's blueprint if it has one. */
     fun skillBlueprint(installed: List<InstalledSkill>, name: String): Blueprint? {
         val skill = findSkillByName(installed, name)
-        return skill?.meta.blueprint
+        return skill?.meta?.blueprint
     }
 
     /** The card text she shows for a shelf entry (browse + inspect). */
@@ -956,12 +934,10 @@ object NovaSkillCore {
 
     /** Description-match scoring (the Hermes loading rule): a job
      *  matches a skill by its name and its description. */
-    if (limit <= 0) return emptyList()
-    val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
-    if (words.isEmpty()) return emptyList()
-    // Bounded multiplication using Long arithmetic, capped by available skill count.
-    val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), entries.size.toLong()).toInt() else Int.MAX_VALUE
-    val baseSkills = matchSkills(jobText, entries, safeLimit)
+    fun matchLibrary(jobText: String, entries: List<LibrarySkill>, limit: Int = 2): List<LibrarySkill> {
+        if (limit <= 0) return emptyList()
+        val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
+        if (words.isEmpty()) return emptyList()
         val scored = entries.map { e ->
             var score = 0
             val nameParts = e.name.lowercase().split('-')

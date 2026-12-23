@@ -225,6 +225,10 @@ async function runFancyRequest(req, res) {
         models.sort((a,b)=> (Number(b.isFree)-Number(a.isFree)) || (Number(b.recommended)-Number(a.recommended)) || (b.context-a.context) || a.id.localeCompare(b.id));
       } catch (e) { return respond(res, 502, { error: `Could not load OpenRouter models: ${e.message}` }); }
     }
+    try {
+      const g = await fetch('http://127.0.0.1:8080/v1/models', { signal: AbortSignal.timeout(2000) });
+      if (g.ok) models.unshift({ id: 'glimmer', name: 'Muse Glimmer 30B (Mac local fallback)', context: 16384, level: 'low', isFree: true, recommended: true });
+    } catch { }
     const picks = [
       models.find(m=>m.id==='z-ai/glm-5.3-flash'),
       models.find(m=>m.id==='openrouter/free') || models.find(m=>m.isFree),
@@ -263,6 +267,9 @@ async function runFancyRequest(req, res) {
     const text = String(input.text || '').trim(), model = String(input.model || '').trim(), level = ['low','medium','high'].includes(input.level) ? input.level : 'low';
     const attachRefs = Array.isArray(input.attachments) ? input.attachments.filter(a => a && a.path).map(a => String(a.path)) : [];
     const fullText = attachRefs.length ? text + '\n\n[Attached files saved on this PC: ' + attachRefs.join(', ') + ' — read them with read_file if you need their contents.]' : text;
+    // Glimmer mode: route the local provider at the Muse Glimmer server.
+    if (model === 'glimmer') process.env.NOVA_LOCAL_MODEL_URL = 'http://127.0.0.1:8080/v1';
+    else if (model === 'local' && process.env.NOVA_LOCAL_MODEL_URL === 'http://127.0.0.1:8080/v1') delete process.env.NOVA_LOCAL_MODEL_URL;
     if (!text || text.length > 8000) return respond(res, 400, { error: 'Enter a message of up to 8,000 characters.' });
     /* JSON chat (the terminal UI pane): {answer} + live /api/events steps.
        Explicit Accept: text/event-stream keeps the streaming path below. */
@@ -272,8 +279,8 @@ async function runFancyRequest(req, res) {
       try {
         const answer = await runSisterRequest(fullText, {
           messages: record.messages || undefined,
-          model: model === 'local' ? '' : model,
-          localOnly: model === 'local',
+          model: model === 'local' || model === 'glimmer' ? (model === 'glimmer' ? 'muse-glimmer-30b' : '') : model,
+          localOnly: model === 'local' || model === 'glimmer',
           level,
           onConversation: conversation => { record.messages = conversation; },
           onAction: async action => { publish(sid, { type: 'tool', tool: String(action.tool || 'tool'), status: 'started', message: 'Running ' + String(action.tool || 'tool') }); },
@@ -320,8 +327,8 @@ async function runFancyRequest(req, res) {
       try {
         const answer = await runSisterRequest(fullText, {
           messages: record.messages || undefined,
-          model: model === 'local' ? '' : model,
-          localOnly: model === 'local',
+          model: model === 'local' || model === 'glimmer' ? (model === 'glimmer' ? 'muse-glimmer-30b' : '') : model,
+          localOnly: model === 'local' || model === 'glimmer',
           level,
           signal: task.controller.signal,
           onConversation: conversation => { record.messages = conversation; },

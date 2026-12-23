@@ -1,6 +1,11 @@
 import { execFile as runAdbProbe } from 'node:child_process';
 import { isIP } from 'node:net';
 import { resolveAdb as statusAdb } from './nova-adb-path.mjs';
+import { reverseActions } from './nova-reverse.mjs';
+
+function reverseCapabilities() {
+  return { ok: true, operations: ['identify','inspect','strings','decompile','apk','compare','debug','firmware','audit','report','status','cancel','repair'] };
+}
 
 function readAdbStatus(args) {
   return new Promise(resolve => runAdbProbe(statusAdb(), args, {timeout: 1200, maxBuffer: 65536, windowsHide: true, encoding: 'utf8'},
@@ -347,6 +352,22 @@ function mcpTools(rea, assistantBackend, assistantNames) {
     A('nova_powers_rerun_last','Rerun last command','Rerun the last debug/verify/run command from this server session.',{},[],{access:'approval'}),
     A('nova_powers_last_run','Get last run info (read-only)','Return last command/debug run info from this server session.',{},[],{access:'read'}),
     A('nova_powers_debug_note','Save debug note','Store a debug note (hypothesis/experiment/result/next) in session memory.',{ hypothesis:{type:'string'}, experiment:{type:'string'}, result:{type:'string'}, next:{type:'string'} },[],{access:'approval'}),
+
+    // Reverse Engineering Engine (read-only by default; debug requires approval)
+    A('nova_rea_reverse_doctor','REA backend doctor','Report installed reverse-engineering backends, versions, and availability status.',{},[],{access:'read',invoke:() => ({ ok: true, backends: null })}),
+    A('nova_rea_reverse_tools','List reverse analysis backends','List available analysis backends and their capabilities.',{},[],{access:'read',invoke:() => ({ ok: true, backends: null })}),
+    A('nova_rea_reverse_capabilities','RE engine capabilities','Report the reverse engine supported operations and evidence contract.',{},[],{access:'read',invoke:() => reverseCapabilities()}),
+    A('nova_rea_reverse_identify','Identify file format','Identify file type, architecture, compiler, and metadata. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'identify', file: args.path })}),
+    A('nova_rea_reverse_inspect','Static binary inspection','Inspect a binary for disassembly, symbols, imports/exports. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'inspect', file: args.path })}),
+    A('nova_rea_reverse_strings','Extract strings','Extract printable and obfuscated strings from a binary. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'strings', file: args.path })}),
+    A('nova_rea_reverse_apk','Analyze APK','Inspect Android APK manifest, permissions, DEX, resources, native libs. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'apk', file: args.path })}),
+    A('nova_rea_reverse_compare','Compare binaries','Compare two binary/APK files and report differences. Args: old, new.',{ old:{type:'string'}, new:{type:'string'} },['old','new'],{access:'read',invoke:args => reverseActions({ action: 'compare', old: args.old, new: args.new })}),
+    A('nova_rea_reverse_firmware','Analyze firmware','Identify firmware format, embedded filesystems, components. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'firmware', file: args.path })}),
+    A('nova_rea_reverse_audit','Defensive security audit','Audit a file for unsafe configs, suspicious strings, exposed data. Args: path.',{ path:{type:'string'} },['path'],{access:'read',invoke:args => reverseActions({ action: 'audit', file: args.path })}),
+    A('nova_rea_reverse_report','Evidence report','Generate a structured evidence report from reverse analysis tasks.',{},[],{access:'read',invoke:() => reverseActions({ action: 'report' })}),
+    A('nova_rea_reverse_status','Task status','List reverse analysis task statuses.',{},[],{access:'read',invoke:() => reverseActions({ action: 'status' })}),
+    A('nova_rea_reverse_cancel','Cancel reverse task','Cancel a running reverse analysis task. Args: taskId.',{ taskId:{type:'string'} },['taskId'],{access:'approval',invoke:args => reverseActions({ action: 'cancel', taskId: args.taskId })}),
+    A('nova_rea_reverse_repair','Repair from finding','Apply a narrowly scoped source repair from a verified finding (requires approval). Args: finding, sourceFile, targetText, replacementText, approvalCode.',{ finding:{type:'object'}, sourceFile:{type:'string'}, targetText:{type:'string'}, replacementText:{type:'string'}, approvalCode:{type:'string'} },['sourceFile','targetText','replacementText','approvalCode'],{access:'approval',invoke:args => reverseActions({ action: 'repair', finding: args.finding || {}, sourceFile: args.sourceFile, targetText: args.targetText, replacementText: args.replacementText, approvalCode: args.approvalCode })}),
 
     // File changes (consequential)
     A('nova_powers_write_file','Write file','Write/overwrite a file on PC (creates dirs). Returns diff. Set preview=true to get the diff without writing. Args: path, content, preview?',{ path:{type:'string'}, content:{type:'string'}, preview:{type:'boolean'} },['path','content'],{access:'approval'}),

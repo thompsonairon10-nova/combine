@@ -1,0 +1,44 @@
+================================================================================
+NOVA-REVERSE-ENGINE BASELINE SNAPSHOT
+================================================================================
+Date: 2026-12-22
+Approach: C (Hybrid - new module extending existing infrastructure)
+
+--- REPOSITORY STATE ---
+combine SHA: $(cd /Users/aironthompson/combine && git rev-parse HEAD 2>/dev/null || echo "unknown")
+Nova-Powers-CLI SHA: $(cd /Users/aironthompson/Nova-Powers-CLI && git rev-parse HEAD 2>/dev/null || echo "unknown")
+nova SHA: $(cd /Users/aironthompson/nova && git rev-parse HEAD 2>/dev/null || echo "unknown")
+
+--- BASELINE TEST RESULTS ---
+
+REPO: nova (/Users/aironthompson/nova)
+  compile-only.sh: PASS (345/345 fixtures)
+  run-battery.sh: PASS=163 FAIL=182 BLOCKED=0
+  Baseline failures: 182 fixture assertion mismatches (retired API refs, API drift, retired surfaces, missing assets) - NOT infrastructure issues
+
+REPO: Nova-Powers-CLI (/Users/aironthompson/Nova-Powers-CLI)
+  npm run check (syntax): PASS (all .mjs files parse)
+  npm test (smoke): 1 PRE-EXISTING FAILURE
+    - "terminal theme: banner, logo art, abort detection - tool agent needs a related icon"
+  Pre-existing failure reported separately - NOT related to RE engine
+
+REPO: combine (/Users/aironthompson/combine)
+  Test files present in combine/tests/ (test_linux_adb_path.py, test_phone_hands_shutdown_contract.py, test-power10.py)
+  No compile-only harness at combine level
+
+--- UNTRACKED/MODIFIED FILES BEFORE CHANGES ---
+(combine): modified graphify-out/*, generated/*, project/assets/*
+(Nova-Powers-CLI): no unstaged changes
+(nova): modified tests/fixtures/* (58 arg-shape fixes from prior work)
+
+--- CONSTRAINTS PRESERVED ---
+- Single-worker architecture
+- No new agent, model, daemon, or connection protocol
+- No model routing changes
+- No NovaLink/Tailscale/ADB/pairing/Build 332 changes
+- No UI changes or action cards
+- No APK build or installation
+- No credential exposure
+- Read-only analysis by default
+- Runtime attachment requires explicit approval
+================================================================================
