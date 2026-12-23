@@ -41,6 +41,7 @@ export const TOOL_CATALOG = [
   ['sandbox_test', 'Test standalone JavaScript in a temporary workspace (code, optional testSource importing ./candidate.mjs). Functional tests require the macOS OS sandbox; no live files are changed.'],
   ['self_heal', 'Inspect/preview/repair/rollback own Nova-Powers source (action: inspect/repair/rollback/runtime/status; file, target, replacement). Runtime freshness is checked before repair — stale runtimes must restart, not re-repair.'],
   ['runtime_version', 'Runtime version awareness (action: status|freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart). Identifies loaded revision vs disk, stale processes, duplicate implementations, already-fixed defects, restart safety.'],
+  ['agent', 'Nova Agent tier (action: status|route|breakdown|task-create|task-list|task-checkpoint|task-resume|task-complete|task-escalate|task-fail|task-recover|task-cancel|task-state|handoff|lock-status|lock-acquire|lock-release). Model routing, task decomposition with checkpoints, verified handoffs, exclusive workload lock.'],
   ['memory', 'SisterMind memory (action: remember/recall/search/note/notes/stats/sync/governing/journal...; key/value/text)'],
   ['capabilities', 'Capability discovery/registry + external assistants + model routing (action: discover|registry|read|route|forge_protocol|run_assistant; assistant/name/task)'],
   ['go_live', 'Pull up the live voice loop (Gemini-Live style: ElevenLabs+Muse brain) in its own Terminal window; no args. Call immediately when the owner says live / go live.'],

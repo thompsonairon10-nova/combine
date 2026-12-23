@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applySharedModelCommand, parseSharedModelCommand, validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText } from '../nova-terminal-model.mjs';
+import { applySharedModelCommand, parseSharedModelCommand, validateTerminalModel, readTerminalModelSelection, writeTerminalModelSelection, planStepText, isPlanStepPlaceholder } from '../nova-terminal-model.mjs';
 
 test('model selection validates input and survives a local read', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nova-model-test-'));
@@ -25,6 +25,23 @@ test('plan steps render readable text without object coercion', () => {
   assert.equal(planStepText({ text: 'Build' }), 'Build');
   assert.equal(planStepText({ text: {} }, 2), 'Step 3 (details unavailable)');
   assert.equal(planStepText('[object Object]', 0), 'Step 1 (details unavailable)');
+});
+
+test('plan steps extract readable text from worker-record shapes', () => {
+  assert.equal(planStepText({ text: { title: 'Build the APK' } }), 'Build the APK');
+  assert.equal(planStepText({ type: 'terminal', detail: 'bash', progress: 'Building the project.', target: 'build' }), 'Building the project.');
+  assert.equal(planStepText({ target: 'README.md', details: { path: '~/NovaCLI/README.md' } }), 'README.md');
+  assert.equal(planStepText({ description: 'Run contract tests' }), 'Run contract tests');
+  assert.equal(planStepText({ name: 'Verify signer' }), 'Verify signer');
+  assert.equal(planStepText([{ progress: 'Second item text' }]), 'Second item text');
+});
+
+test('persisted placeholder step text is recognized as synthetic', () => {
+  assert.equal(isPlanStepPlaceholder('Step 2 (details unavailable)'), true);
+  assert.equal(isPlanStepPlaceholder('Step 12 (details unavailable)'), true);
+  assert.equal(isPlanStepPlaceholder('Build the APK'), false);
+  assert.equal(isPlanStepPlaceholder(''), false);
+  assert.equal(isPlanStepPlaceholder(null), false);
 });
 
 test('explicit phone tab model switches resolve to the shared selection', () => {

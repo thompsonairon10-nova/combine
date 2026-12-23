@@ -57,8 +57,8 @@ function redactJournalText(value, maxChars = 400) {
 
 function sanitizeJournalValue(value, key = '', depth = 0) {
   if (/key|token|secret|password|passwd|credential|authorization/i.test(key)) return '[redacted]';
-  // ADB diagnostics are kept out of chat, with their bounded, redacted
-  // output retained in the local action journal for later inspection.
+  // ADB diagnostics are deliberately kept out of chat, but the owner still
+  // needs the bounded raw diagnostic in the local action journal.
   if (key === 'details' && typeof value === 'string') return redactJournalText(value, 60_000);
   if (typeof value === 'string') return redactJournalText(value);
   if (value === null || typeof value === 'number' || typeof value === 'boolean') return value;
@@ -182,6 +182,7 @@ function writeJson(file, value) {
   writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
   renameSync(tmp, file);
 }
+
 /** Cross-process store lock (Phase 4): an exclusive lock file beside the
  *  memory store so read-modify-write cycles (facts, notes index, experience
  *  log) from the CLI, worker and UI processes never lose each other's update.
@@ -193,7 +194,9 @@ export function withStoreLock(name, fn, { timeoutMs = 15000 } = {}) {
   let held = false;
   const tmp = lock + '.' + process.pid + '.' + Date.now() + '.tmp';
   while (!held) {
-    // Atomic create-with-content via hard link: the lock file never exists empty.
+    // Atomic create-with-content: write the pid to a private file, then hard-link
+    // it into place. The lock file therefore NEVER exists empty — a concurrent
+    // reader can always see the owner pid (no empty-lock steal race).
     try {
       writeFileSync(tmp, String(process.pid), { mode: 0o600, flag: 'wx' });
       try { linkSync(tmp, lock); held = true; }
@@ -219,7 +222,6 @@ export function withStoreLock(name, fn, { timeoutMs = 15000 } = {}) {
   try { return fn(); }
   finally { try { unlinkSync(lock); } catch {} }
 }
-
 function clean(text, max = MAX_TURN_CHARS) {
   const s = String(text ?? '').replace(/\r\n/g, '\n').trim();
   return s.length <= max ? s : `${s.slice(0, max)}\n…[${s.length - max} chars trimmed]`;

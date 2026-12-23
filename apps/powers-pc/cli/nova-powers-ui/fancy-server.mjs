@@ -158,6 +158,7 @@ async function runFancyRequest(req, res) {
     return respond(res, 200, { ok: true, stopped });
   }
   if (req.method === 'GET' && path === '/preview.png') return respond(res, 200, readFileSync(join(root, 'preview.png')), 'image/png');
+  if (req.method === 'GET' && path === '/style-h.html') { try { return respond(res, 200, readFileSync(join(root, 'style-h.html')), 'text/html; charset=utf-8'); } catch { return respond(res, 404, { error: 'style-h page not built' }); } }
   if (req.method === 'GET' && path === '/api/status') {
     let governingLoaded = [];
     let journalRecent = [];

@@ -31,10 +31,39 @@ export function writeTerminalModelSelection(store, provider, model) {
   return { ...selection, revision };
 }
 
+export function isPlanStepPlaceholder(text) {
+  return typeof text === 'string' && /^Step \d+ \(details unavailable\)$/.test(text.trim());
+}
+
+const PLAN_STEP_FIELDS = ['text', 'title', 'label', 'step', 'name', 'summary', 'description', 'task', 'action', 'progress', 'detail', 'target'];
+
+function readablePlanValue(v) {
+  return typeof v === 'string' && v.trim() && v.trim() !== '[object Object]' ? v.trim() : null;
+}
+
+function planStepDeepText(v, depth = 0) {
+  const direct = readablePlanValue(v);
+  if (direct) return direct;
+  if (depth >= 3 || v == null) return null;
+  if (Array.isArray(v)) {
+    for (const item of v) {
+      const t = planStepDeepText(item, depth + 1);
+      if (t) return t;
+    }
+    return null;
+  }
+  if (typeof v !== 'object') return null;
+  for (const k of PLAN_STEP_FIELDS) {
+    const t = planStepDeepText(v[k], depth + 1);
+    if (t) return t;
+  }
+  const fromDetails = planStepDeepText(v.details, depth + 1);
+  if (fromDetails) return fromDetails;
+  return readablePlanValue(v.details?.path) || readablePlanValue(v.details?.project);
+}
+
 export function planStepText(step, index = 0) {
-  const values = typeof step === 'string' ? [step] : [step?.text, step?.title, step?.label, step?.step];
-  const text = values.find(v => typeof v === 'string' && v.trim() && v.trim() !== '[object Object]');
-  return text ? text.trim() : 'Step ' + (index + 1) + ' (details unavailable)';
+  return planStepDeepText(step) || 'Step ' + (index + 1) + ' (details unavailable)';
 }
 
 // Recognize explicit model switches sent from a Powers terminal tab.

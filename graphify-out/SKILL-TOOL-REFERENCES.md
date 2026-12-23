@@ -115,7 +115,7 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/powers-pc/cli/skills/obsidian-second-brain.md](../apps/powers-pc/cli/skills/obsidian-second-brain.md) — `clone`
 - [apps/powers-pc/cli/skills/obsidian.md](../apps/powers-pc/cli/skills/obsidian.md) — `grep`, `read_file`, `search_files`, `write_file`
 - [apps/powers-pc/cli/skills/opencode.md](../apps/powers-pc/cli/skills/opencode.md) — `opencode`
-- [apps/powers-pc/cli/skills/openhands.md](../apps/powers-pc/cli/skills/openhands.md) — `opencode`
+- [apps/powers-pc/cli/skills/openhands.md](../apps/powers-pc/cli/skills/openhands.md) — `agent`, `opencode`
 - [apps/powers-pc/cli/skills/osint-investigation.md](../apps/powers-pc/cli/skills/osint-investigation.md) — `read_file`, `search_files`
 - [apps/powers-pc/cli/skills/oss-forensics.md](../apps/powers-pc/cli/skills/oss-forensics.md) — `git`
 - [apps/powers-pc/cli/skills/pdf.md](../apps/powers-pc/cli/skills/pdf.md) — `hermes`, `read_file`, `write_file`
@@ -140,6 +140,7 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/powers-pc/cli/skills/sketch.md](../apps/powers-pc/cli/skills/sketch.md) — `write_file`
 - [apps/powers-pc/cli/skills/social-media-content-calendar.md](../apps/powers-pc/cli/skills/social-media-content-calendar.md) — `read_file`
 - [apps/powers-pc/cli/skills/source-graph-documents.md](../apps/powers-pc/cli/skills/source-graph-documents.md) — `read_file`, `run_command`
+- [apps/powers-pc/cli/skills/speech-to-text.md](../apps/powers-pc/cli/skills/speech-to-text.md) — `agent`
 - [apps/powers-pc/cli/skills/spike.md](../apps/powers-pc/cli/skills/spike.md) — `plan`, `read_file`, `write_file`
 - [apps/powers-pc/cli/skills/stripe-link-cli.md](../apps/powers-pc/cli/skills/stripe-link-cli.md) — `read_file`
 - [apps/powers-pc/cli/skills/subagent-driven-development.md](../apps/powers-pc/cli/skills/subagent-driven-development.md) — `plan`, `read_file`

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { resolveAdb } from './nova-adb-path.mjs';
 /**
  * SisterComputer - full control of this PC for local Nova.
  *
@@ -14,6 +13,7 @@ import { resolveAdb } from './nova-adb-path.mjs';
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
+import { resolveAdb } from './nova-adb-path.mjs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
 
