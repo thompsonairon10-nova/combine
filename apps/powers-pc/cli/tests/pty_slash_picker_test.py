@@ -166,7 +166,7 @@ def main():
         deadline = time.time() + 30
         while time.time() < deadline:
             drain_until_quiet(max_seconds=5)
-            if '›' in ''.join(raw_parts):
+            if '>' in ''.join(raw_parts):
                 break
         os.write(master, b'/')
         deadline = time.time() + 10
@@ -198,7 +198,7 @@ def main():
         print('\n'.join(final.split('\n')[-10:]))
         if final.count('Slash commands') != 0:
             failures.append(f'expected menu fully cleared after Esc, found {final.count("Slash commands")} header(s) remaining')
-        if 'You ›' not in final:
+        if '> ' not in final and not final.rstrip().endswith('>'):
             failures.append('prompt did not return after Esc')
 
         # Phase 2: typed commands must do what they say.

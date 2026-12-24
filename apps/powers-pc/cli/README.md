@@ -1,4 +1,4 @@
-[Adaptive runtime engineering record](ADAPTIVE-RUNTIME.md)
+[Adaptive runtime engineering record](ADAPTIVE-RUNTIME.md) · [Memory skill](skills/adaptive-runtime-memory.md)
 
 # Nova Powers CLI (Sister Terminal)
 
@@ -149,24 +149,18 @@ Agent runs render OpenCode-style, in terminal and web UI (web UI stays folded un
 
 ## Terminal look & busy behaviour (Nova theme)
 
-The interactive terminal wears the Nova logo colours (deep-space navy,
-electric blue, ice-cyan, violet) in a Hermes-style layout — this is the
-PC terminal only; the phone APK app is untouched.
+The interactive Mac terminal is Nova Powers. Phone chrome stays on the
+phone.
 
-- **Boot panel:** `NOVA-POWERS` block banner across the top in the logo
-  gradient, the real Nova logo (truecolour half-blocks from
-  `../NovaBannerArt.ps1`, converted by `make-nova-logo-art.py` into
-  `nova-logo-art.mjs`) in a bordered box at the left, and live
-  Available Tools / MCP Servers / Available Skills beside it. Narrow
-  terminals stack the box above the info instead of wrapping it.
-- **Prompt & answers:** framed `›` prompt (rule above and below your
-  line), dim-italic thinking ending `∴ Thought for Ns`, a `⬢ Nova`
-  answer header between rules, then a run summary
-  (`— 💻 first-command + N commands · 12.3s · ↓ ~tok tok —`) and a
-  status line (`¶ session · ctx ~K/980K · [bar] % · ● live · ⏱ · ↑ t/s`).
-  Token figures are estimates from character counts, marked `~`.
-- **While she works** the prompt reads
-  `⚡ › type to redirect this turn · Tab queues it for after`:
+- **Boot panel:** a gold double-line box, `NOVA POWERS - AI Agent
+  Framework`, then `Nova Powers v1.0.0` and the date. Under it: the
+  active model, tool count, toolsets, and provider, then the welcome
+  line and a redirect tip.
+- **Prompt & answers:** a gold `>` prompt between gold rules, a
+  `(⊙_⊙) musing... · Ns` line while she works, the redirect hint
+  under it, and a status line (`◆ model · -- · time · path`).
+- **While she works** you can type to redirect this turn, and Tab
+  queues the line for after:
   - Sending a line **interrupts** the turn by default (tip shown once),
     aborts the running job/model call, prints
     `— interrupted · Ns · clock —`, then runs your line.
@@ -213,24 +207,29 @@ Read/search: `read_file`, `read_window`, `list_dir`, `glob`, `grep`, `parse_erro
 Commands/debug (approval): `run_command`, `debug_run`, `verify`, `rerun_last`,
 `launch_terminal_app`, `install_repo`, `watch_repo`, `set_model`, `auto_learn`, `vault`
 
-The MCP `verify` response is compact evidence for the phone: verdict, exit code,
-timeout/cancel state, duration, working directory, log path, up to eight diagnostic
-locations, and a bounded output tail. Large output is truncated while preserving
-the useful ending; `nova-verification-evidence.mjs` owns this formatting and its
-regression tests are in `tests/verification-evidence.test.mjs`. After changing the
-MCP source, restart the MCP service before relying on the live phone handoff.
-
 File changes (approval): `write_file`, `edit_file`
 
 Browser/computer/apps (approval): `open_browser`, `browser`, `computer`, `app_forge`
 
 Phone/device (approval): `adb_action`, `phone_debug`, `phone_link`, `phone_workshop`, `droid_phone`
 
+ADB tool results keep full bounded, secret-scrubbed diagnostics in the local
+Powers action journal (`~/.nova-cli/journal/`). Nova receives a compact
+success/failure summary and journal timestamp; use `memory` → `journal` to
+inspect the saved `phone-debug` entry when the details are needed.
+
 Git/GitHub/memory/engines (approval when mutating): `git`, `github`, `memory`, `engine`,
 `clone`, `learn`, `plan`, `delegate`
 
 Build/fix/advanced (approval): `verify_syntax`, `surgical_edit`, `self_heal`,
 `adversarial_swarm`, `evolve_tool`
+
+The MCP `verify` response is compact evidence for the phone: verdict, exit code,
+timeout/cancel state, duration, working directory, log path, up to eight diagnostic
+locations, and a bounded output tail. Large output is truncated while preserving
+the useful ending; `nova-verification-evidence.mjs` owns this formatting and its
+regression tests are in `tests/verification-evidence.test.mjs`. After changing the
+MCP source, restart the MCP service before relying on the live phone handoff.
 
 Media/docs (approval): `generate_image`, `build_video`, `generate_document`,
 `harvest_to_skill`, `sync_all_to_nova` (policy-blocked for secrets by design)
@@ -477,3 +476,116 @@ at the bundle, and the local keepalive runs Powers' own model on `:17656`
 ports — Codex `:8765`/`:8081` (if Codex runs them), Powers `:11434`/`:17656` —
 with no shared port and no respawn of the other side's servers.
 
+
+## Authorized work guidance
+
+The agent guidance prioritizes direct execution of authorized tasks, clear reporting of genuine blockers, and existing security and approval gates. See the applicable AGENTS.md, SOUL.md and AUTHORITY.md documents.
+
+## Build delivery records
+
+See [BUILD-DELIVERY-LOG.md](BUILD-DELIVERY-LOG.md) for verified results, failures and recovery steps. Signed builds are delivered to the phone after verification. Installation requires a separate request.
+
+## Powers Terminal step details
+
+See [the step details guide](POWERS-TERMINAL-STEPS.md) for the source, display behavior, limits and tests.
+
+See the [generic wording audit](GENERIC-WORDING-AUDIT.md) for findings and review locations.
+
+See the [Graphify source guide](GRAPHIFY-SOURCE-GUIDE.md) for the source graph and refresh instructions.
+
+See [compiled documents and text fallback](COMPILED-DOCUMENTS.md) for the index and refresh instructions.
+
+### Powers conversation
+
+The Powers phone conversation shows your messages, agent replies, and short updates about what is happening and why. The banner bubble remains unchanged. Raw tool output stays out of the conversation. See the Powers Terminal step guide for details.
+
+### YouTube Powerful 10
+
+See [Power-10 source notes](generated/youtube-10-powerful-things.md) and [the skill](skills/youtube-powerful-10.md) for the discipline practices used during multi-step work.
+
+### Repository knowledge refresh
+
+After every source update or build, run `bash tools/refresh-repository-knowledge.sh` from the repository root. It regenerates the searchable document index, generated code catalogs, original-text fallback bundle and Graphify document/source references. Edit the original Markdown or text files. Protected documents are excluded from generated text and graph content. Review Graphify's partial-extraction warnings and verify the relevant tests.
+
+### Desktop control and recovery
+
+See [desktop control, recovery and knowledge maintenance](DESKTOP-RECOVERY-KNOWLEDGE.md) for setup, privacy, limits and verification.
+
+### Latest build verification
+
+See [vc324 verification and recovery notes](BUILD-VERIFICATION.md) for passed checks, corrected failures and remaining device checks.
+
+
+[Mobile ADB recovery](MOBILE-ADB-RECOVERY.md) — verified mobile-data connection and recovery precautions.
+
+
+## Phone and Mac control
+
+See [Phone and Mac routing](PHONE-MAC-ROUTING.md) for ADB selection, accessibility shutdown and verification.
+
+## Shared Powers Terminal model
+
+The phone terminal's model picker sends the Mac Powers CLI's existing
+`/openrouter` or `/local` command to the canonical Powers session, regardless
+of which phone tab is selected. The terminal service writes the validated
+selection to `terminal-model-selection.json`; the main REPL and spawned Powers
+tabs apply it before their next request. It does not change Nova's main chat
+model or run slash commands in shell tabs. In-flight replies keep their model.
+
+In Mac Terminal, `/models [filter]` opens the model picker in the current
+terminal. Use arrow/PageUp/PageDown and Enter, or click a row twice to select;
+Escape cancels. `/commands [search]` lists every catalogued slash command and
+tool alias, filtering by command name or description. `/model <id|number>`,
+`/pick <number>`, and `/openrouter <model-id>` update the shared selection as
+well, so the phone Powers worker uses the chosen model on its next request.
+
+## Recovery and temporary previews
+
+Powers can check standalone JavaScript in a temporary workspace using
+`sandbox_test`. On macOS, a supplied functional test runs under the OS
+sandbox with network access denied and file writes restricted to the temporary
+directory. `self_heal preview` checks a proposed module edit without changing
+the live file. An approved repair runs the preview first and keeps a rollback
+snapshot. A syntax-only pass does not establish functional correctness.
+
+Nova's phone `sandbox_test` stages text in app cache and checks read-back,
+optional JSON parsing and required strings. It does not execute code. Use the
+authorized Linux or source workshop tools for functional tests. Nova allows
+three recovery pivots per turn. Genuine failures are reported in plain language
+and detailed evidence remains in the journal. Existing approval gates remain.
+
+## Search in the phone Powers terminal
+
+The Commands picker uses a phone asset generated from Powers' canonical CLI
+shortcut and tool catalog. Search matches command names and descriptions.
+Choosing a command places it in the terminal input. The Model picker loads the
+available OpenRouter model ids from the paired Mac and filters them as you
+type, including a single letter. Search results are case-insensitive.
+
+Regenerate the command asset before a phone build with
+`node tools/export-terminal-catalog.mjs <nova-phone-assets> <combine-phone-assets>`
+from either the Powers CLI or Combine repo.
+
+The phone APK is compiled in the Nova build pipeline. Its Kotlin 2.4.21 build
+uses D8/R8 9.1.57 so the optimizer can handle the emitted Kotlin metadata.
+
+## December 16 source audit
+
+The runtime imports `nova-adb-path.mjs`, `nova-sandbox.mjs`, and
+`nova-tool-catalog.mjs`. These source files must travel with their callers.
+The Mac tool PATH includes the owner's local bins so installed Codex and
+`rg` remain discoverable from noninteractive launches. Full-token MCP calls
+still require `approved:true` for consequential tools even when God Mode is
+on; read-only tokens remain read-only. Existing pairing data was unchanged.
+
+## Standard 10 at task startup
+
+`nova-powers.mjs` reads `skills/youtube-powerful-10.md` when the process starts and includes its full text in the system prompt for every task. Restart the Powers CLI process after changing the skill or this source file. The skill remains subject to the owner's current instructions and the runtime's actual permissions.
+
+## Evidence before completion
+
+The Powers task loop tracks the last mutating action. After changing files or state, use an explicit verification tool (`verify`, `verify_syntax`, `compile_all`, a file read, or a status/diff read) and inspect its successful result before claiming completion. A generic `run_command` no longer counts merely because its command text contains words such as “check”; the agent can still use it for work, then verify through the explicit tool path. Standard 10 is loaded at startup for every task.
+
+## Recovery after a wall
+
+When a Powers task has already used tools and then produces a recoverable blocker response, the agent loop now resumes the same job for up to two additional model rounds. It asks for a materially different permitted tool route and verification on the real task. Approval holds, permission errors, and the recovery tracker's terminal blocker still end at their existing gates; the loop does not retry a forbidden action. This change takes effect when the Powers CLI process reloads the updated source.

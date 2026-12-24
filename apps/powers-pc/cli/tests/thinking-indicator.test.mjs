@@ -45,7 +45,7 @@ test('live thinking redraw stays fixed while streamed response text is shown onl
       const { handleInput } = await import(${JSON.stringify(moduleUrl)});
       await handleInput('Say a short sentence.');
     `], {
-      env: { ...process.env, NOVA_LINK_HOME: store, NOVA_STORE: store, NOVA_TERMINAL_MIRROR: '0', NOVA_LOCAL_MODEL_URL: process.env.NOVA_LOCAL_MODEL_URL },
+      env: { ...process.env, NOVA_LINK_HOME: store, NOVA_STORE: store, NOVA_TERMINAL_MIRROR: '0', NOVA_LOCAL_MODEL_URL: process.env.NOVA_LOCAL_MODEL_URL, NOVA_POWERS_CLASSIC: '', NO_COLOR: '' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -58,15 +58,78 @@ test('live thinking redraw stays fixed while streamed response text is shown onl
     });
     assert.equal(exitCode, 0, stderr);
 
-    const redraws = output.split('\r').map(line => line.replace(/\x1b\[[0-9;]*m/g, ''))
-      .filter(line => /^(?:⠋|⠙|⠹|⠸|⠼|⠴|⠦|⠧|⠇|⠏) /.test(line));
-    assert.ok(redraws.length > 1, 'expected multiple live spinner redraws during streaming');
-    assert.ok(redraws.every(line => /(?:⠋|⠙|⠹|⠸|⠼|⠴|⠦|⠧|⠇|⠏) Thinking… [0-9]+\.[0-9]s\x1b\[K/.test(line)),
-      `spinner redraws must keep the fixed Thinking… label instead of response text: ${JSON.stringify(redraws)}`);
-    assert.ok(output.includes('Thinking…') && output.includes('\x1b[s\x1b[1A\r') && output.includes('\x1b[u'),
-      'live spinner redraws must use their reserved row and restore the cursor to the separate message/input lane');
+    const redraws = output.split('\r').map(line => line.replace(/\x1b\[[0-9;]*[A-Za-z]/g, ''))
+      .filter(line => line.replace(/^\n+/, '').startsWith('(⊙_⊙) '));
+    assert.ok(redraws.length > 1, 'expected multiple live thinking redraws during streaming');
+    assert.ok(redraws.every(line => /\(⊙_⊙\) musing\.\.\. · [0-9]+s/.test(line)),
+      `thinking redraws must keep the fixed musing label instead of response text: ${JSON.stringify(redraws)}`);
+    assert.ok(output.includes('musing...') && output.includes('type to redirect this turn') && output.includes('\x1b[3A'),
+      'live thinking redraws must move back up to the same three rows instead of walking the status line downward');
     assert.ok(output.includes('You › Owner message stays separate.\r\n'), 'the owner message must remain intact on its own line');
     assert.ok(output.includes(streamed.join('')), 'the complete streamed response should still appear in the final answer');
+  } finally {
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    rmSync(store, { recursive: true, force: true });
+  }
+});
+
+test('a phone log during thinking clears the musing block before the line prints', async () => {
+  const store = mkdtempSync(join(tmpdir(), 'nova-thinking-log-'));
+  const originalEnv = {
+    NOVA_LINK_HOME: process.env.NOVA_LINK_HOME,
+    NOVA_STORE: process.env.NOVA_STORE,
+    NOVA_LOCAL_MODEL_URL: process.env.NOVA_LOCAL_MODEL_URL,
+    NOVA_TERMINAL_MIRROR: process.env.NOVA_TERMINAL_MIRROR,
+  };
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Ready.' } }] })}\n\n`);
+    setTimeout(() => res.end('data: [DONE]\n\n'), 450);
+  });
+
+  try {
+    mkdirSync(store, { recursive: true });
+    writeFileSync(join(store, 'config.json'), JSON.stringify({ UseLocalModel: true, LocalModel: 'test-model' }));
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const moduleUrl = new URL('../nova-powers.mjs', import.meta.url).href;
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `
+      process.stdout.isTTY = true;
+      const { handleInput } = await import(${JSON.stringify(moduleUrl)});
+      const pending = handleInput('Say ready.');
+      setTimeout(() => console.log('[phone] Connected — ADB debugging: 100.80.5.3:5555'), 180);
+      await pending;
+    `], {
+      env: {
+        ...process.env,
+        NOVA_LINK_HOME: store,
+        NOVA_STORE: store,
+        NOVA_TERMINAL_MIRROR: '0',
+        NOVA_LOCAL_MODEL_URL: `http://127.0.0.1:${server.address().port}/v1`,
+        NOVA_POWERS_CLASSIC: '',
+        NO_COLOR: '',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+    const exitCode = await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', resolve);
+    });
+    assert.equal(exitCode, 0, stderr);
+    const phoneAt = output.indexOf('[phone] Connected');
+    assert.ok(phoneAt > 0, 'the phone log should print during the turn');
+    const before = output.slice(0, phoneAt);
+    assert.ok(before.includes('\x1b[3A\r\x1b[J'), 'the musing block must be cleared before the phone line prints');
+    const after = output.slice(phoneAt);
+    assert.ok(after.includes('musing...'), 'thinking should resume after the phone line');
+    assert.ok(after.includes('Ready.'), 'the answer should still print after thinking ends');
   } finally {
     for (const [key, value] of Object.entries(originalEnv)) {
       if (value === undefined) delete process.env[key];
