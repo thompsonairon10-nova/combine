@@ -29,6 +29,33 @@ object NovaInteraction {
             jobCanHandle(jobText)
     }
 
+    fun continuousAwarenessHandles(jobText: String): Boolean {
+        val text = jobText.trim()
+        if (text.length < 12) return false
+        val lower = text.lowercase()
+        return !(lower.startsWith("hi") || lower.startsWith("hello") || lower.startsWith("hey") || lower.startsWith("thanks"))
+    }
+
+    fun continuousReason(tool: String, args: String, result: String): String {
+        val text = result.lowercase()
+        val failed = text.contains(" failed — ") || text.contains(" failed: ") ||
+            text.contains("not made —") || text.contains(" is not connected") ||
+            text.startsWith("unknown ") || text.contains(" refused") ||
+            text.contains("not opened") || text.contains("not found") ||
+            text.contains("crash") || text.contains("syntax error")
+        if (failed) return "failure"
+        val hay = (tool + " " + args).lowercase()
+        if (Regex("""\.(?:kt|java|mjs|js|py|json|md|xml|gradle)\b""").containsMatchIn(hay) ||
+            hay.contains("source") || tool == "device_files" || tool == "read_file" || tool == "write_file"
+        ) return "source"
+        return "tool"
+    }
+
+    fun selfAwarenessBrief(jobText: String): String {
+        if (!continuousAwarenessHandles(jobText)) return ""
+        return "\n\n=== SELF-HEAL, EVOLVE, LEARN, AND SKILL: continuous awareness runs on every tool, source touch, and failure. Learn from that result, create or reuse a skill, and keep self-heal and evolve aware without the owner naming them. Repair, rollback, rebuild, and the self_evolve crossing still need the existing approval. ===\n"
+    }
+
     fun jobKinds(jobText: String): List<String> {
         val lower = jobText.lowercase()
         val kinds = mutableListOf<String>()
@@ -42,6 +69,9 @@ object NovaInteraction {
         if (Regex("""\b(code|coding|debug|debugging|refactor|repair|fix|bug|implement|syntax|crash)\b""").containsMatchIn(lower)) {
             kinds.add("coding")
         }
+        if (Regex("""\b(self[- ]?heal|self[- ]?evolve|evolve)\b""").containsMatchIn(lower)) {
+            kinds.add("awareness")
+        }
         return kinds
     }
 
@@ -49,10 +79,13 @@ object NovaInteraction {
         val kinds = jobKinds(jobText)
         val engines = linkedSetOf<String>()
         if (kinds.contains("website") || kinds.contains("file")) {
-            engines.addAll(listOf("clone", "adversarial_swarm", "reverse", "cli_anything", "mika", "learning", "recursive_self_evolution", "skill"))
+            engines.addAll(listOf("clone", "adversarial_swarm", "reverse", "cli_anything", "mika", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill"))
         }
         if (kinds.contains("coding")) {
-            engines.addAll(listOf("clone", "adversarial_swarm", "grandmaster", "learning", "recursive_self_evolution", "skill"))
+            engines.addAll(listOf("clone", "adversarial_swarm", "grandmaster", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill"))
+        }
+        if (kinds.contains("awareness")) {
+            engines.addAll(listOf("self_heal", "evolve", "learning", "skill"))
         }
         return engines.toList()
     }

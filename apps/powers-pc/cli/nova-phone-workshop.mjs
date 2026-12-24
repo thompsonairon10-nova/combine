@@ -110,7 +110,7 @@ async function status() {
   };
 }
 
-async function build(bakedRouterKey, openCodeConsoleKey = process.env.NOVA_BAKED_KEY_OPENCODE || '') {
+async function build(bakedRouterKey) {
   const script = path.join(SOURCE, 'build.sh');
   const toolchain = toolchainPath();
   const bash = BASH_CANDIDATES.find(candidate => fs.existsSync(candidate));
@@ -134,12 +134,11 @@ async function build(bakedRouterKey, openCodeConsoleKey = process.env.NOVA_BAKED
     ...signing,
     NOVA_TOOLCHAIN: bashPath(toolchain),
     NOVA_KEYSTORE: bashPath(KEYSTORE),
-    NOVA_BAKED_KEY_OPENROUTER: bakedRouterKey,
-    NOVA_BAKED_KEY_OPENCODE: openCodeConsoleKey
+    NOVA_BAKED_KEY_OPENROUTER: bakedRouterKey
   };
   const result = await runProcess(bash, [bashPath(script)], { cwd: SOURCE, env });
   const output = tail(`${result.stdout}${result.stderr}`);
-  const safeOutput = [bakedRouterKey, openCodeConsoleKey]
+  const safeOutput = [bakedRouterKey]
     .filter(Boolean)
     .reduce((text, secret) => text.replaceAll(secret, '[redacted]'), output);
   if (!result.ok) {

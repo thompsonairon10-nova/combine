@@ -84,13 +84,13 @@ object NovaBrains {
     // no longer exists, so no pick, chain or dispatch can
     // name it; a stored "local" pick is normalised at the
     // pick() read seam to the standing default system.
-    val PROVIDER_IDS = listOf("google", "openrouter", "opencode", "nova-router")
+    val PROVIDER_IDS = listOf("google", "openrouter", "nova-router")
     // vc101: "nova-router" is deliberately NOT a cloud id —
     // chainFrom walks CLOUD_IDS, and the router must never be
     // walked from or into: a router call is terminal (its seat
     // answers, or one exact error surfaces), and no other
     // provider's chain may land on it.
-    private val CLOUD_IDS = listOf("google", "openrouter", "opencode")
+    private val CLOUD_IDS = listOf("google", "openrouter")
 
     // ---------- vc101: the Nova router ----------
     //
@@ -604,11 +604,9 @@ object NovaBrains {
 
     
     
-    /** The active model-provider tab: this is independent of any
-     * per-chat paired OpenCode session provider. */
+    /** The active model-provider tab. */
     fun activeSystem(): String = when (pick().first) {
         "google" -> "gemini"
-        "opencode" -> "opencode"
         else -> "openrouter"
     }
 
@@ -2635,14 +2633,15 @@ object NovaBrains {
         // pick, from before its removal) normalises HERE, at
         // the read seam, to the standing default system — the
         // local provider no longer exists, and no caller of
-        // pick() may ever receive it again. Any other stored
+        // pick() may ever receive it again. A stored "opencode"
+        // model pick normalises the same way: OpenCode Console
+        // models no longer have a door. Any other stored
         // value stands exactly as made.
         val storedProvider = s.optString("provider", "nova-router")
-        val provider = if (storedProvider == "local") "nova-router" else storedProvider
+        val provider = if (storedProvider == "local" || storedProvider == "opencode") "nova-router" else storedProvider
         val model = when (provider) {
             "google" -> s.optString("googleModel", "gemini-3.8-flash")
             "openrouter" -> s.optString("orModel", "openrouter/auto")
-            "opencode" -> s.optString("opencodeModel", "opencode/kimi-k3")
             // vc101: the system's model field holds the system
             // id itself — the section is chosen per call,
             // never stored as the pick's model.
@@ -2711,7 +2710,6 @@ object NovaBrains {
         when (provider) {
             "google" -> s.put("googleModel", model)
             "openrouter" -> s.put("orModel", model)
-            "opencode" -> s.put("opencodeModel", model)
             "nova-router" -> s.put("routerModel", model)
         }
         NovaStore.saveNow()
@@ -2756,7 +2754,6 @@ object NovaBrains {
         val prevModel = when (provider) {
             "google" -> s.optString("googleModel", "")
             "openrouter" -> s.optString("orModel", "")
-            "opencode" -> s.optString("opencodeModel", "")
             "nova-router" -> s.optString("routerModel", "")
             else -> ""
         }
@@ -2768,7 +2765,6 @@ object NovaBrains {
         when (provider) {
             "google" -> s.put("googleModel", model)
             "openrouter" -> s.put("orModel", model)
-            "opencode" -> s.put("opencodeModel", model)
             "nova-router" -> s.put("routerModel", model)
         }
         NovaStore.saveNow()
@@ -2898,10 +2894,6 @@ object NovaBrains {
                 "openrouter" -> sendOpenAiShape(
                     "https://openrouter.ai/api/v1/chat/completions",
                     model.ifEmpty { "openrouter/auto" }, key, system, messages, withTools, onThinking, stopRequested
-                )
-                "opencode" -> sendOpenAiShape(
-                    NovaOpenCodeConsole.chatUrl(model), NovaOpenCodeConsole.requestModel(model), key, system, messages,
-                    withTools, onThinking, stopRequested
                 )
                 else -> BrainReply("", emptyList(), "unknown provider: $provider")
             }
@@ -3068,9 +3060,8 @@ object NovaBrains {
         // Model sizes (owner, 2026-11-22): the stored size
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
-        if (url == ROUTER_URL || url == NovaOpenCodeConsole.CHAT_URL || url == NovaOpenCodeConsole.GO_CHAT_URL) {
-            val sizeId = if (url != ROUTER_URL) NovaOpenCodeConsole.storedIdForRequest(model) else model
-            val size = modelSize(sizeId)
+        if (url == ROUTER_URL) {
+            val size = modelSize(model)
             if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
         }
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
@@ -3272,9 +3263,6 @@ object NovaBrains {
                     "https://openrouter.ai/api/v1/chat/completions",
                     model.ifEmpty { "openrouter/auto" }, key, system, messages, withTools, sink
                 )
-                "opencode" -> streamOpenAiShape(
-                    NovaOpenCodeConsole.chatUrl(model), NovaOpenCodeConsole.requestModel(model), key, system, messages, withTools, sink
-                )
                 else -> null
             }
         } catch (e: Exception) {
@@ -3428,9 +3416,8 @@ object NovaBrains {
         // Model sizes (owner, 2026-11-22): the stored size
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
-        if (url == ROUTER_URL || url == NovaOpenCodeConsole.CHAT_URL || url == NovaOpenCodeConsole.GO_CHAT_URL) {
-            val sizeId = if (url != ROUTER_URL) NovaOpenCodeConsole.storedIdForRequest(model) else model
-            val size = modelSize(sizeId)
+        if (url == ROUTER_URL) {
+            val size = modelSize(model)
             if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
         }
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
@@ -3932,12 +3919,10 @@ object NovaBrains {
     }
 
     /** Store a reported reasoning effort for [modelId]. OpenRouter
-     *  keeps its three established levels; OpenCode Console can
-     *  additionally report xhigh/max for a specific model. */
+     *  keeps its three established levels. */
     fun setModelSize(modelId: String, size: String) {
         val v = size.trim().lowercase(Locale.US)
-        val allowed = v in MODEL_SIZES ||
-            (modelId.startsWith("opencode/") && v in NovaOpenCodeConsole.variants(modelId))
+        val allowed = v in MODEL_SIZES
         if (!allowed || modelId.isBlank()) return
         try {
             val st = NovaStore.settings()
@@ -3999,7 +3984,7 @@ object NovaBrains {
      * pretending (the owner's rule); the stored size still
      * stands, remembered per model.
      */
-    fun sizeEffortCarried(doorProvider: String): Boolean = doorProvider == "openrouter" || doorProvider == "opencode"
+    fun sizeEffortCarried(doorProvider: String): Boolean = doorProvider == "openrouter"
 
     private fun numOrNull(o: JSONObject, key: String): Double? {
         if (!o.has(key) || o.isNull(key)) return null
@@ -4032,7 +4017,6 @@ object NovaBrains {
     fun providerLabel(provider: String): String = when (provider) {
         "google" -> "Google Gemini"
         "openrouter" -> "OpenRouter"
-        "opencode" -> "OpenCode Console"
         // vc101: the router's label is her name — the router is hers.
         "nova-router" -> "Model picks"
         else -> "Local"
@@ -4736,7 +4720,6 @@ object NovaBrains {
         return when (provider) {
             "google" -> s.optString("googleModel", "gemini-3.8-flash")
             "openrouter" -> s.optString("orModel", "openrouter/auto")
-            "opencode" -> s.optString("opencodeModel", "opencode/kimi-k3")
             "nova-router" -> s.optString("routerModel", "nova-router")
             else -> ""
         }
@@ -4756,11 +4739,6 @@ object NovaBrains {
                     } else null
                     e to cost
                 }
-            "opencode" -> NovaOpenCodeConsole.entries(ctx)
-                .filter { NovaOpenCodeConsole.isSelectable(it.id) }
-                .map { e ->
-                e to if (e.priceClass == "free") 0.0 else null
-            }
             // vc101: the router's catalogue IS its pinned seat
             // set — never the peer provider's catalogue.
             "nova-router" -> routerEntries().map { e -> e to null }
@@ -5055,7 +5033,6 @@ object NovaBrains {
         val entries = when (provider) {
             "google" -> googleEntries(ctx)
             "openrouter" -> orEntries(ctx)
-            "opencode" -> NovaOpenCodeConsole.entries(ctx)
             else -> emptyList()
         }
         return entries.firstOrNull { it.id == id }?.name ?: id

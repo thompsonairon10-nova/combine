@@ -979,6 +979,7 @@ object NovaSkillShelf {
                 sb.append("\n\n[Skill bookkeeping is internal machinery: never append a skills report — no 'Skills used' or 'Skills not used' list — to the reply.]")
             }
             sb.append(NovaSkillEvolution.turnBrief(jobText, installed))
+            sb.append(NovaInteraction.selfAwarenessBrief(jobText))
             sb.append(NovaInteraction.turnBrief(jobText))
             sb.toString()
         } catch (e: Exception) {

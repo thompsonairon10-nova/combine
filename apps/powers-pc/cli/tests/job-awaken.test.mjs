@@ -31,6 +31,8 @@ const fake = {
   swarm: async () => ({ ok: true, engine: 'adversarial_swarm', verdict: 'APPROVED' }),
   grandmaster: async () => ({ ok: true, engine: 'grandmaster' }),
   selfEvolution: async () => ({ ok: true, engine: 'recursive_self_evolution', issues: [] }),
+  selfHeal: async () => ({ ok: true, engine: 'self_heal', awareness: true, repaired: false, broken: [] }),
+  evolve: async () => ({ ok: true, engine: 'evolve', awareness: true, evolved: false, tools: [] }),
 };
 
 test('file, website, and coding jobs select the required engines without naming them', () => {
@@ -46,7 +48,16 @@ test('file, website, and coding jobs select the required engines without naming 
   assert.equal(coding.kinds.includes('coding'), true);
   for (const name of job.CODE_ENGINES) assert.equal(coding.engines.includes(name), true);
   assert.equal(coding.engines.includes('mika'), false);
+  assert.equal(coding.engines.includes('self_heal'), true);
+  assert.equal(coding.engines.includes('evolve'), true);
+  const aware = job.classifyJob('self heal and evolve');
+  assert.equal(aware.kinds.includes('awareness'), true);
+  assert.equal(aware.engines.includes('self_heal'), true);
+  assert.equal(aware.engines.includes('evolve'), true);
+  assert.equal(aware.engines.includes('learning'), true);
+  assert.equal(aware.engines.includes('skill'), true);
   assert.equal(job.jobCanHandle('hello'), false);
+  assert.equal(job.jobCanHandle('read the current parser output and keep going'), false);
 });
 
 test('opening a new file wakes clone, swarm, reverse, CLI-Anything, Mika, learning, self-evolution, and a skill', async () => {
@@ -89,5 +100,44 @@ test('coding and debugging wake clone, swarm, grandmaster, learning, self-evolut
   assert.equal(result.evidence.adversarial_swarm.ok, true);
   assert.equal(result.evidence.grandmaster.ok, true);
   assert.equal(result.evidence.recursive_self_evolution.ok, true);
+  assert.equal(result.evidence.self_heal.ok, true);
+  assert.equal(result.evidence.evolve.ok, true);
   assert.equal(result.evidence.skill.ok, true);
+});
+
+test('a wake-list job runs self-heal, evolve, learn, and skill on demand', async () => {
+  const skipped = await job.awakenJob({ objective: 'read the current parser output and keep going' }, fake);
+  assert.equal(skipped.ok, false);
+  job.resetJobAwaken();
+  const result = await job.awakenJob({ objective: 'debug the parser crash and fix the code' }, { ...fake, force: true });
+  assert.equal(result.ok, true, JSON.stringify(result.evidence));
+  assert.equal(result.evidence.self_heal.awareness, true);
+  assert.equal(result.evidence.self_heal.repaired, false);
+  assert.equal(result.evidence.evolve.awareness, true);
+  assert.equal(result.evidence.evolve.evolved, false);
+  assert.equal(result.evidence.learning.ok, true);
+  assert.equal(result.evidence.skill.ok, true);
+  assert.equal(existsSync(result.evidence.skill.markdownPath), true);
+});
+
+test('self-heal, evolve, learn, and skill run continuously for a tool, a source touch, and a failure', async () => {
+  assert.equal(job.continuousAwarenessReason({ tool: 'capabilities' }), 'tool');
+  assert.equal(job.continuousAwarenessReason({ tool: 'read_file', path: '/tmp/parser.mjs' }), 'source');
+  assert.equal(job.continuousAwarenessReason({ tool: 'verify', failure: true }), 'failure');
+  assert.equal(job.continuousAwarenessFailed({ ok: false, error: 'boom' }), true);
+
+  const tool = await job.awakenContinuousAwareness({ tool: 'capabilities', ok: true }, fake);
+  assert.equal(tool.ok, true, JSON.stringify(tool));
+  assert.equal(tool.reason, 'tool');
+  assert.deepEqual(tool.engines, ['self_heal', 'evolve', 'learning', 'skill']);
+
+  const source = await job.awakenContinuousAwareness({ tool: 'read_file', path: join(HOME, 'parser.mjs'), ok: true }, fake);
+  assert.equal(source.reason, 'source');
+  assert.equal(source.evidence.skill.ok, true);
+
+  const failure = await job.awakenContinuousAwareness({ tool: 'verify', ok: false, failure: true, error: 'parser crash' }, fake);
+  assert.equal(failure.reason, 'failure');
+  assert.equal(failure.evidence.learning.ok, true);
+  assert.equal(failure.evidence.self_heal.repaired, false);
+  assert.equal(failure.evidence.evolve.evolved, false);
 });

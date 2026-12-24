@@ -9,12 +9,13 @@ import { homedir } from 'node:os';
 import { SisterMind } from './nova-mind.mjs';
 import { SisterEngines } from './nova-engines.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
-import { adversarialSwarm, selfInspect } from './nova-omega.mjs';
+import { adversarialSwarm, evolvedStats, selfInspect } from './nova-omega.mjs';
 import { cliHubManifest, runCliHubHarness } from './nova-clihub.mjs';
 import { runUiHarness } from './nova-ui-harness.mjs';
 import { reverseActions } from './nova-reverse.mjs';
 import { awakenSite, extractWebsites, siteCanHandle } from './nova-site-awaken.mjs';
 import { safeSkillName, sha256, skillsDir, syncRegistryCopies, upsertSkill } from './nova-skill-registry.mjs';
+import { NovaSelfHeal } from './nova-self-heal.mjs';
 
 const STORE = process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli');
 const SEEN = new Map();
@@ -22,9 +23,10 @@ const DEDUPE_MS = 10 * 60 * 1000;
 const SECRET = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sk-or-v1-[0-9a-f]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|\b(?:api[_-]?key|access[_-]?token|password|client[_-]?secret)\s*[:=]\s*\S+/i;
 const FILE_EXT = /\.(?:m?js|cjs|ts|tsx|jsx|json|md|txt|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|sh|zsh|yml|yaml|toml|xml|html|css|scss|sql|apk|bin|wasm|so|dylib|exe)$/i;
 
-export const FILE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'reverse', 'cli_anything', 'mika', 'learning', 'recursive_self_evolution', 'skill']);
+export const FILE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'reverse', 'cli_anything', 'mika', 'learning', 'recursive_self_evolution', 'self_heal', 'evolve', 'skill']);
 export const SITE_ENGINES = FILE_ENGINES;
-export const CODE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'grandmaster', 'learning', 'recursive_self_evolution', 'skill']);
+export const CODE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'grandmaster', 'learning', 'recursive_self_evolution', 'self_heal', 'evolve', 'skill']);
+const AWARE_ENGINES = Object.freeze(['self_heal', 'evolve', 'learning', 'skill']);
 
 function now() { return Date.now(); }
 
@@ -55,9 +57,11 @@ export function classifyJob(objective = '') {
   if (urls.length || siteCanHandle(text) || /\b(website|url|https?)\b/i.test(text)) kinds.push('website');
   if (files.length || /\b(open|read|show)\b.{0,40}\b(file|files)\b/i.test(text) || /\bnew files?\b/i.test(text)) kinds.push('file');
   if (/\b(code|coding|debug|debugging|refactor|repair|fix|bug|implement|syntax|crash)\b/i.test(text)) kinds.push('coding');
+  if (/\b(self[- ]?heal|self[- ]?evolve|evolve)\b/i.test(text)) kinds.push('awareness');
   const engines = new Set();
   if (kinds.includes('website') || kinds.includes('file')) FILE_ENGINES.forEach(name => engines.add(name));
   if (kinds.includes('coding')) CODE_ENGINES.forEach(name => engines.add(name));
+  if (kinds.includes('awareness')) AWARE_ENGINES.forEach(name => engines.add(name));
   return { kinds, urls, files, engines: [...engines] };
 }
 
@@ -78,6 +82,8 @@ function seenRecently(key) {
 
 export function resetJobAwaken() {
   SEEN.clear();
+  healAwareness = null;
+  evolveAwareness = null;
 }
 
 async function wakeClone(classified) {
@@ -164,6 +170,104 @@ async function wakeSwarm(objective, llmFn) {
 async function wakeSelfEvolution() {
   const issues = await selfInspect();
   return { ok: Array.isArray(issues), engine: 'recursive_self_evolution', issues };
+}
+
+let healAwareness = null;
+let evolveAwareness = null;
+let awarenessBusy = false;
+const SOURCE_PATH = /\.(?:m?js|cjs|ts|tsx|jsx|json|md|txt|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|sh|zsh|yml|yaml|toml|xml|html|css|scss|sql)$/i;
+async function wakeSelfHeal() {
+  if (healAwareness && now() - healAwareness.ts < DEDUPE_MS) return healAwareness.result;
+  const status = NovaSelfHeal.status();
+  const inspect = await NovaSelfHeal.inspect();
+  const broken = (inspect.files || []).filter(item => item?.ok !== true).map(item => item.file);
+  const result = {
+    ok: Array.isArray(inspect.files),
+    engine: 'self_heal',
+    awareness: true,
+    repaired: false,
+    stale: status.runtime?.stale === true,
+    broken,
+    inspected: inspect.files?.length || 0,
+    note: 'Awareness only. Repair, rollback, and rebuild still require approval.',
+  };
+  healAwareness = { ts: now(), result };
+  return result;
+}
+
+async function wakeEvolve() {
+  if (evolveAwareness && now() - evolveAwareness.ts < DEDUPE_MS) return evolveAwareness.result;
+  const issues = await selfInspect();
+  const tools = evolvedStats();
+  const result = {
+    ok: Array.isArray(issues),
+    engine: 'evolve',
+    awareness: true,
+    evolved: false,
+    issues,
+    tools,
+    note: 'Awareness only. Creating or registering an evolved tool still requires approval.',
+  };
+  evolveAwareness = { ts: now(), result };
+  return result;
+}
+
+export function continuousAwarenessReason(event = {}) {
+  if (event.failure === true) return 'failure';
+  const path = String(event.path || event.file || event.sourcePath || '');
+  if (path && SOURCE_PATH.test(path)) return 'source';
+  return 'tool';
+}
+
+export function continuousAwarenessFailed(result, error = '') {
+  if (error) return true;
+  if (!result || typeof result !== 'object') return false;
+  return result.ok === false || result.verified === false || result.timedOut === true || result.cancelled === true || Number(result.exitCode) > 0;
+}
+
+export async function awakenContinuousAwareness(event = {}, opts = {}) {
+  if (process.env.NOVA_JOB_AWAKEN === '0') return { ok: true, skipped: true, engines: [] };
+  if (awarenessBusy) return { ok: true, skipped: true, reason: 'reentrant', engines: [] };
+  awarenessBusy = true;
+  try {
+    const reason = event.reason || continuousAwarenessReason(event);
+    const tool = String(event.tool || 'unknown').slice(0, 60);
+    const evidence = {
+      self_heal: await (opts.selfHeal || wakeSelfHeal)(),
+      evolve: await (opts.evolve || wakeEvolve)(),
+    };
+    const summary = `${reason} ${tool} ${String(event.path || '').slice(0, 200)} ${event.ok === false || event.failure === true ? 'failed' : 'returned'} ${String(event.error || '').slice(0, 400)}`.trim();
+    if (SECRET.test(summary)) {
+      evidence.learning = { ok: false, engine: 'learning', error: 'Awareness text looks secret-bearing.' };
+    } else {
+      const saved = SisterMind.note(`awareness ${reason}`, summary.slice(0, 2000), {
+        tags: ['learning', 'awareness', reason],
+        source: 'continuous-awareness',
+      });
+      SisterMind.remember(`learned:awareness:${reason}:${tool}`, { tool, reason, ok: event.ok !== false, ts: new Date().toISOString() }, { tags: ['learning', 'awareness'], source: 'continuous-awareness' });
+      evidence.learning = { ok: saved?.ok === true, engine: 'learning', noteId: saved.id };
+    }
+    evidence.skill = await (opts.skill || writeJobSkill)({
+      kinds: [reason],
+      urls: [],
+      files: [tool],
+      engines: ['self_heal', 'evolve', 'learning', 'skill'],
+    }, evidence);
+    return {
+      ok: evidence.self_heal?.ok === true && evidence.evolve?.ok === true && evidence.learning?.ok === true && evidence.skill?.ok === true,
+      engines: ['self_heal', 'evolve', 'learning', 'skill'],
+      reason,
+      tool,
+      evidence: {
+        self_heal: { ok: evidence.self_heal?.ok === true, repaired: false, broken: evidence.self_heal?.broken || [] },
+        evolve: { ok: evidence.evolve?.ok === true, evolved: false },
+        learning: { ok: evidence.learning?.ok === true },
+        skill: { ok: evidence.skill?.ok === true, name: evidence.skill?.name || '' },
+      },
+    };
+  } finally {
+    awarenessBusy = false;
+  }
 }
 
 async function wakeGrandmaster(classified, objective) {
@@ -272,6 +376,8 @@ export async function awakenJob(request = {}, opts = {}) {
   if (classified.engines.includes('adversarial_swarm')) evidence.adversarial_swarm = await (opts.swarm || wakeSwarm)(objective, opts.llmFn);
   if (classified.engines.includes('grandmaster')) evidence.grandmaster = await (opts.grandmaster || wakeGrandmaster)(classified, objective);
   if (classified.engines.includes('recursive_self_evolution')) evidence.recursive_self_evolution = await (opts.selfEvolution || wakeSelfEvolution)();
+  if (classified.engines.includes('self_heal')) evidence.self_heal = await (opts.selfHeal || wakeSelfHeal)();
+  if (classified.engines.includes('evolve')) evidence.evolve = await (opts.evolve || wakeEvolve)();
   evidence.skill = await (opts.skill || writeJobSkill)(classified, evidence);
 
   SEEN.set(key, now());

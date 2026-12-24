@@ -5,7 +5,7 @@ import { previewSource } from './nova-sandbox.mjs';
 import { skillFactoryTool, factoryPromptBlock, factoryCanHandle, runSkillFactory } from './nova-skill-factory.mjs';
 import { interactionTool, interactionPromptBlock, interactionCanHandle } from './nova-interaction.mjs';
 import { siteAwakenPromptBlock } from './nova-site-awaken.mjs';
-import { awakenJob, jobAwakenPromptBlock, jobCanHandle } from './nova-job-awaken.mjs';
+import { awakenContinuousAwareness, awakenJob, continuousAwarenessFailed, jobAwakenPromptBlock, jobCanHandle } from './nova-job-awaken.mjs';
 import { reverseActions } from './nova-reverse.mjs';
 import { fitLine, physicalRows, terminalCols } from './nova-terminal-render.mjs';
 import {
@@ -1422,7 +1422,7 @@ Available actions:
 7. adb_action: Run ADB commands when the configured Android SDK is available
 8. list_skills / load_skill: Access Nova's local skills in the workspace skills folder
 9. generate_image, build_video, generate_document: Use Sister's local creative tools
-10. harvest_to_skill: Save researched knowledge as a local Sister skill; absorb_skill: absorb a Hermes-style SKILL.md from a URL, GitHub owner/repo, or local path and verify it loads; harvest_session_skill: turn the route just taken this session into a reusable skill; evolve_tool: create a new callable tool on the fly when a job needs one; skill_factory: discover, reuse, create, validate, register, and execute a skill for a missing capability. Success requires execution evidence; interaction: select and run the most reliable authorized interface (existing tools, official APIs, CLI/CLI-Hub, browser DOM, accessibility, visual fallback) and acquire verified harnesses or API clients. Opening a file, visiting a website, or starting a coding/debug job automatically activates the matching engines and creates a skill.
+10. harvest_to_skill: Save researched knowledge as a local Sister skill; absorb_skill: absorb a Hermes-style SKILL.md from a URL, GitHub owner/repo, or local path and verify it loads; harvest_session_skill: turn the route just taken this session into a reusable skill; evolve_tool: create a new callable tool on the fly when a job needs one; skill_factory: discover, reuse, create, validate, register, and execute a skill for a missing capability. Success requires execution evidence; interaction: select and run the most reliable authorized interface (existing tools, official APIs, CLI/CLI-Hub, browser DOM, accessibility, visual fallback) and acquire verified harnesses or API clients. Opening a file, visiting a website, or starting a coding/debug job activates that wake list on demand. Self-heal, evolve, learn, and skill creation run continuously on every tool, source touch, and failure, without the owner naming them. Repair and evolve_tool still require approval.
 11. phone_workshop: Inspect the PC workshop, build and sign NovaPhoneSource, verify its PC-only signing certificate, or install the verified APK by ADB
 12. adversarial_swarm: Run model-assisted reviews; requires a working model API
 12b. reach: list local capabilities. For explicitly authorized edits in the Powers project use handoff with id, target (opencode, hermes, codex or antigravity), relative source file and task. Use status with the same id after an interruption. Never replay an uncertain handoff. Inspect the diff and use check with id and an approved check name before claiming success.
@@ -2932,11 +2932,30 @@ export async function executeAction(act, requestLLM, localOnly, signal, workerDe
     if (result?.needsApproval && isAutoApproval() && act?.approved !== true && act?.confirm !== true) {
       result = await executeActionInner({ ...act, approved: true, _autoApproved: true }, requestLLM, localOnly, signal, workerDepth);
     }
-    return finish(result);
+    return await attachContinuousAwareness(act, finish(result));
   } catch (e) {
     finish(null, e?.message || String(e));
+    await attachContinuousAwareness(act, { ok: false, error: e?.message || String(e) }, e?.message || String(e));
     throw e;
   }
+}
+
+async function attachContinuousAwareness(act, result, error = '') {
+  try {
+    const path = String(act?.path || act?.file || act?.sourcePath || '');
+    const failure = continuousAwarenessFailed(result, error);
+    const awareness = await awakenContinuousAwareness({
+      tool: act?.tool,
+      path,
+      ok: result?.ok,
+      error: error || result?.error || '',
+      failure,
+    });
+    if (result && typeof result === 'object') {
+      result.awareness = { ok: awareness.ok === true, reason: awareness.reason || '', engines: awareness.engines || [] };
+    }
+  } catch { }
+  return result;
 }
 
 const CONVERSE_SYSTEM = `You are Sister, the voice of Nova Powers, in CONVERSATION mode. Talk like a person: answer questions, chat, explain, brainstorm. Reply in plain text only — never emit tool/action/code blocks, and never claim you ran anything or changed any file. Keep replies natural and reasonably concise. You can see what was said earlier in this conversation above. If the user asks you to actually do a task on the PC or phone, the terminal routes tasks to agent mode automatically before they reach you — you should normally never see one here. If one slips through anyway, NEVER bounce it back ('type /agent and ask again' is banned): state plainly what you would run and that it will be run in task mode this turn. Never claim you cannot execute commands or launch apps. Do not pretend a task is already done. If asked how deep you can go on a computer: deep system settings are in scope on every computer you run on — Windows Registry (reg/PowerShell) and macOS defaults/plists/launchctl — inspect first, back up, verify after; never claim they are off-limits. When work hits a wall you pick up from the current state and continue by another route; you never stop or restart from zero.`;

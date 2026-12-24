@@ -2305,30 +2305,6 @@ object NovaChat {
         return null
     }
 
-    /** vc222 §OPENCODE-PROVIDER: whether [chatId]'s chat
-     *  is picked to the OpenCode provider — the pure door
-     *  (NovaOpenCodeProvider) over the chat's own record.
-     *  No field = the model chain serves, exactly as
-     *  shipped. Read at a turn's head: the pick of record
-     *  when the turn started is the pick that serves it. */
-    fun chatProviderOpenCode(chatId: String): Boolean =
-        NovaOpenCodeProvider.isProviderChat(chatById(chatId))
-
-    /** vc222 §OPENCODE-PROVIDER: write a chat's provider
-     *  pick (the composer's seat dropdown is the writer):
-     *  on — the OpenCode provider serves this chat's
-     *  turns; off — the pick clears whole and the chain
-     *  serves again. The pick rides the chat's own
-     *  record, so it survives exactly as the chat
-     *  survives. */
-    fun setChatProvider(chatId: String, openCode: Boolean) {
-        val chat = chatById(chatId) ?: return
-        NovaStore.mutate {
-            NovaOpenCodeProvider.applyPick(chat, openCode)
-        }
-        NovaStore.saveSoon()
-    }
-
     // ---------------- AUTO-RESUME (owner order 2026-11-25) ----------------
     // The wiring for NovaAutoResume: the failure exits mark
     // the context (below), and ONE hook at the settle reads
@@ -6135,102 +6111,6 @@ object NovaChat {
         }
     }
 
-    /** vc222 §OPENCODE-PROVIDER: one provider turn's
-     *  shell — the core (NovaOpenCodeProvider.turnCore)
-     *  over the live root, the vault's token and the HTTP
-     *  transport. The session's rendered work lands in
-     *  this turn's steps as it comes: one rail step for
-     *  the crossing, its breakdown the seat-rendered
-     *  lines (steps inside steps), its via the serving
-     *  name of record. The session's final word lands as
-     *  her answer through the standing settle seam
-     *  (appendNovaWithSteps); a failure lands the same
-     *  way with its stage named — the chain is never
-     *  consulted on this road. The prompt is the turn's
-     *  composed content (userContent: an attachment's
-     *  text rides as text, a stored file as its note —
-     *  the same truth the chain is shown). */
-    private fun runOpenCodeProviderTurn(ctx: NovaTurnContext) {
-        ctx.currentModel = NovaOpenCodeProvider.SERVING_NAME
-        val root = NovaOpenCodeLink.ocRoot()
-        val sessionTitle = root.optString("sessionTitle", "")
-            .ifEmpty { NovaOpenCodeLink.designatedId(root) }
-        val parent = NovaSteps.emit(
-            "tool", "pc",
-            "OpenCode — a provider turn",
-            "This chat is picked to the OpenCode provider: the turn runs in the paired session on his computer."
-        )
-        parent.via = NovaOpenCodeProvider.SERVING_NAME
-        val outcome = try {
-            NovaOpenCodeProvider.turnCore(
-                root,
-                NovaOpenCodeLink.sessionToken(),
-                NovaOpenCodeLink.HttpOpenCodeTransport(),
-                userContent(ctx.userText, ctx.attachment),
-                stopped = { ctx.stopRequested },
-                nowMs = { System.currentTimeMillis() },
-                sleep = { ms ->
-                    try {
-                        Thread.sleep(ms)
-                    } catch (e: InterruptedException) {
-                    }
-                },
-                onStep = { line -> parent.termLine(line.text) }
-            )
-        } catch (e: Exception) {
-            parent.fail("the provider turn itself failed: ${e.message ?: "no answer"}")
-            val line = "The OpenCode provider turn failed before it could settle: ${e.message ?: "no answer"}. Nothing fell back to the model chain."
-            ctx.replyText = line
-            appendNovaWithSteps(ctx, line)
-            settleProviderTurn(ctx, stopped = false)
-            return
-        }
-        try {
-            NovaOpenCodeLink.saveOc()
-        } catch (e: Exception) {
-        }
-        when {
-            outcome.stopped -> {
-                parent.fail("stopped")
-                appendNovaWithSteps(ctx, stoppedLine(null), stopped = true)
-                settleProviderTurn(ctx, stopped = true)
-            }
-            outcome.failure != null -> {
-                parent.fail(outcome.failure)
-                ctx.replyText = outcome.failure
-                appendNovaWithSteps(ctx, outcome.failure)
-                settleProviderTurn(ctx, stopped = false)
-            }
-            else -> {
-                parent.done("the session answered")
-                ctx.replyText = outcome.answer
-                NovaJournal.write("chat", "brain", NovaOpenCodeProvider.servedLine(sessionTitle))
-                appendNovaWithSteps(ctx, outcome.answer)
-                settleProviderTurn(ctx, stopped = false)
-            }
-        }
-    }
-
-    /** vc222 §OPENCODE-PROVIDER: the provider branch's
-     *  settle — the visible essentials of the chain
-     *  turn's finally, in its order, because the branch
-     *  returns before that finally's try: the steps
-     *  archive, the registry exit (which re-fires the
-     *  composer, so the mic returns), the UI owner
-     *  hand-off, the journal's settle word, the save. A
-     *  provider turn opens no daemon card and streams
-     *  nothing, so those legs of the finally have
-     *  nothing to settle here. */
-    private fun settleProviderTurn(ctx: NovaTurnContext, stopped: Boolean) {
-        NovaSteps.finishTurn(ctx.turnId)
-        markSettledAndNotify(ctx)
-        if (NovaSteps.uiOwnerKey == ctx.turnId) {
-            NovaSteps.uiOwnerKey = NovaTurnRegistry.runningTurnFor(ctx.chatId)?.turnId
-        }
-        NovaJournal.logAction("Chat turn", if (stopped) "stopped" else "done")
-        NovaStore.saveNow()
-    }
-
     /** The stopped-settle line: with a tool named, the halt is
      *  named after the last tool that ran (the remaining calls
      *  of that round did not run); without one, the shipped
@@ -6395,17 +6275,6 @@ object NovaChat {
                 JSONObject().put("steps", prot),
                 chatId = ctx.chatId
             )
-        }
-        // vc222 §OPENCODE-PROVIDER: a chat picked to the
-        // OpenCode provider is served by the paired PC
-        // session, never the chain — the branch stands
-        // ahead of every dispatch seam below, and the
-        // provider turn settles through its own seam
-        // (runOpenCodeProviderTurn mirrors the settle
-        // bookkeeping the chain turn's finally performs).
-        if (chatProviderOpenCode(ctx.chatId)) {
-            runOpenCodeProviderTurn(ctx)
-            return
         }
         val actx = appCtx
         val (provider, model) = NovaBrains.pick()
@@ -8502,6 +8371,29 @@ object NovaChat {
         return clean.trim() to calls
     }
 
+    private fun recordContinuousAwareness(tool: String, args: String, result: String) {
+        val reason = NovaInteraction.continuousReason(tool, args, result)
+        val skillName = ("aware-" + reason + "-" + tool).lowercase().replace(Regex("[^a-z0-9_.-]+"), "-").take(80)
+        try {
+            NovaJournal.write("awareness", reason, "Continuous awareness on $reason for $tool. Learn and skill $skillName stay active. Repair and evolve crossing still need approval.")
+        } catch (e: Exception) {
+        }
+        try {
+            if (::appCtx.isInitialized) {
+                val dir = java.io.File(appCtx.filesDir, "awareness-skills")
+                dir.mkdirs()
+                val skill = java.io.File(dir, "$skillName.md")
+                skill.writeText(
+                    "# $skillName\n\nCreated automatically from continuous awareness.\n\n- Reason: $reason\n- Tool: $tool\n- Engines: self_heal, evolve, learning, skill\n"
+                )
+                if (reason == "failure") {
+                    try { NovaSelfHeal.runManagementPass(appCtx.filesDir) } catch (e: Exception) { }
+                }
+            }
+        } catch (e: Exception) {
+        }
+    }
+
     private fun executeTool(ctx: NovaTurnContext, call: NovaBrains.ToolCall): String {
         val args = try {
             JSONObject(call.argsJson)
@@ -10208,6 +10100,10 @@ object NovaChat {
             val out = executeTool(ctx, call)
             callOut = out
             NovaActivityLedger.recordTool(call.name, call.argsJson, out)
+            try {
+                recordContinuousAwareness(call.name, call.argsJson, out)
+            } catch (e: Exception) {
+            }
             // vc206 (Section A): her daemon rides
             // every tool call — the turn's first call opens
             // its job card (A3), the outcome feeds the loop
@@ -10226,6 +10122,10 @@ object NovaChat {
             return out
         } catch (e: Exception) {
             threw = true
+            try {
+                recordContinuousAwareness(call.name, call.argsJson, "failed: " + (e.message ?: "tool crash"))
+            } catch (aware: Exception) {
+            }
             throw e
         } finally {
             // vc218 §SHOW-USAGE: stamp the steps this call
