@@ -26,7 +26,7 @@ const phoneSteps = [];
 function publish(sessionId, event) {
   const set = subscribers.get(sessionId);
   if (!set) return;
-  for (const res of set) { try { res.write(`event: task\ndata: ${JSON.stringify(event)}\n\n`); } catch {} }
+  for (const res of set) { try { res.write(`event: task\ndata: ${JSON.stringify(event)}\n\n`); } catch { } }
 }
 function publishAll(event) { for (const sid of subscribers.keys()) publish(sid, event); }
 function cliStoreFile(name) { return join(homedir(), '.nova-cli', name); }
@@ -53,7 +53,7 @@ function safeEventValue(value, key = '') {
   if (/(?:api.?key|token|secret|password|authorization|credential)/i.test(key)) return '[redacted]';
   if (typeof value === 'string') return SisterTools._redact(value).slice(0, 4000);
   if (Array.isArray(value)) return value.slice(0, 100).map(item => safeEventValue(item));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).slice(0, 100).map(([k,v]) => [k, safeEventValue(v, k)]));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).slice(0, 100).map(([k, v]) => [k, safeEventValue(v, k)]));
   return value;
 }
 // Gemini Live bridge control — MANUAL ONLY (owner order 2026-12-14):
@@ -78,19 +78,31 @@ function geminiPids() {
 }
 function geminiStatus() {
   let st = null;
-  try { st = JSON.parse(readFileSync('/tmp/nova-live-status.json', 'utf8')); } catch {}
+  try { st = JSON.parse(readFileSync('/tmp/nova-live-status.json', 'utf8')); } catch { }
   const pids = geminiPids();
   return { keyPresent: geminiKeyPresent(), running: pids.length > 0, pids, bridgeStatus: st && st.gemini === true ? { pid: st.pid || null, at: st.at || null } : null };
 }
+function localLivePids() {
+  try {
+    const out = execFileSync('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf8', timeout: 15000 });
+    return out.split('\n').map((l) => l.trim())
+      .filter((l) => l.includes('local-voice-loop.py') && !l.includes('python3 -'))
+      .map((l) => Number(l.split(/\s+/)[0])).filter((n) => Number.isInteger(n) && n > 0);
+  } catch { return []; }
+}
+function localLiveStatus() {
+  const pids = localLivePids();
+  return { ok: true, local: true, running: pids.length > 0, pids };
+}
 const server = http.createServer((req, res) => {
-  runFancyRequest(req, res).catch(() => { try { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'internal error' })); } catch {} });
+  runFancyRequest(req, res).catch(() => { try { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'internal error' })); } catch { } });
 });
 async function runFancyRequest(req, res) {
   const path = new URL(req.url || '/', 'http://127.0.0.1').pathname;
   // Mutating doors are loopback/tailnet-only (LAN blocked):
   // chat/upload/settings/browser-control must not be open to
   // the home Wi-Fi. Reads (status/models/page) stay open.
-  if ((req.method !== 'GET' || path === '/api/elevenlabs/live-voice/session') && path.startsWith('/api/')) {
+  if (req.method !== 'GET' && path.startsWith('/api/')) {
     const remote = String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
     const tm = remote.match(/^100\.(\d+)\./);
     const okRoad = remote === '::1' || remote.startsWith('127.') || (!!tm && Number(tm[1]) >= 64 && Number(tm[1]) <= 127);
@@ -98,40 +110,44 @@ async function runFancyRequest(req, res) {
   }
   // No origin permit (owner): the pane is the terminal UI itself.
   if (req.method === 'GET' && path === '/') {
-    const page = readFileSync(join(root, 'index.html'), 'utf8').replace('</body>', '<script src="/models-ui.js"></script><script src="/vendor/elevenlabs-client.js"></script><script type="module" src="/live-voice-ui.js"></script></body>');
+    const page = readFileSync(join(root, 'index.html'), 'utf8').replace('</body>', '<script src="/models-ui.js"></script><script type="module" src="/live-voice-ui.js"></script></body>');
     return respond(res, 200, page, 'text/html; charset=utf-8');
   }
   if (req.method === 'GET' && path === '/models-ui.js') return respond(res, 200, readFileSync(join(root, 'models-ui.js')), 'text/javascript; charset=utf-8');
   if (req.method === 'GET' && path === '/live-voice-ui.js') return respond(res, 200, readFileSync(join(root, 'live-voice-ui.js')), 'text/javascript; charset=utf-8');
-  if (req.method === 'GET' && path === '/vendor/elevenlabs-client.js') { try { return respond(res, 200, readFileSync(join(root, '..', 'node_modules', '@elevenlabs', 'client', 'dist', 'lib.iife.js')), 'text/javascript; charset=utf-8'); } catch { return respond(res, 404, { error: 'ElevenLabs client not installed (run npm install in Nova-Powers-CLI)' }); } }
-  if (req.method === 'GET' && path === '/api/elevenlabs/live-voice/session') {
-    const apiKey = process.env.ELEVENLABS_API_KEY || '';
-    if (!apiKey) return respond(res, 500, { error: 'ElevenLabs key not configured (start the UI with --env-file from Nova-Powers-CLI/.env)' });
-    let agentId = '';
-    try { agentId = JSON.parse(readFileSync(join(root, '..', 'elevenlabs-live-voice.json'), 'utf8')).agent_id || ''; } catch {}
-    if (!agentId) return respond(res, 500, { error: 'Live voice agent not configured (elevenlabs-live-voice.json missing agent_id)' });
-    try {
-      const r = await fetch(`https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`, { headers: { 'xi-api-key': apiKey, 'accept': 'application/json' } });
-      const b = await r.json().catch(() => null);
-      if (!r.ok || !b?.signed_url) return respond(res, 502, { error: 'ElevenLabs signed-url request failed', status: r.status, detail: String(b?.detail?.message || b?.detail || '').slice(0, 200) });
-      return respond(res, 200, { signedUrl: b.signed_url });
-    } catch (e) { return respond(res, 502, { error: 'ElevenLabs signed-url request failed', detail: String(e?.message || e).slice(0, 200) }); }
+  if (req.method === 'GET' && path === '/api/local-live/status') return respond(res, 200, localLiveStatus());
+  if (req.method === 'POST' && path === '/api/local-live/start') {
+    const cur = localLivePids();
+    if (cur.length) return respond(res, 200, { ok: true, already: true, local: true, pids: cur });
+    try { execFileSync('pkill', ['-f', 'mac-voice-gemini-live.py'], { timeout: 15000 }); } catch { }
+    const novaRoot = join(homedir(), 'nova');
+    const script = join(novaRoot, 'local-voice-loop.py');
+    if (!existsSync(script)) return respond(res, 500, { error: 'Local voice loop missing at ~/nova/local-voice-loop.py' });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const logPath = `/tmp/nova-local-live-${stamp}.log`;
+    let fd;
+    try { fd = openSync(logPath, 'a'); } catch (e) { return respond(res, 500, { error: 'Cannot open local live log', detail: String(e?.message || e).slice(0, 200) }); }
+    try { execFileSync('rm', ['-f', '/tmp/nova-live-stopped'], { timeout: 5000 }); } catch { }
+    const child = spawn('/usr/bin/python3', [script], { cwd: novaRoot, detached: true, stdio: ['ignore', fd, fd] });
+    child.unref();
+    return respond(res, 200, { ok: true, local: true, pid: child.pid, log: logPath });
   }
-  if (req.method === 'POST' && path === '/api/elevenlabs/tts') {
+  if (req.method === 'POST' && path === '/api/local-live/stop') {
+    const stopped = [];
+    for (const pid of localLivePids()) {
+      try { process.kill(pid, 'SIGTERM'); stopped.push(pid); } catch { }
+    }
+    try { writeFileSync('/tmp/nova-live-stopped', String(Date.now())); } catch { }
+    return respond(res, 200, { ok: true, stopped });
+  }
+  if (req.method === 'POST' && path === '/api/local-tts') {
     let text = '';
     try { text = String((await bodyOf(req)).text || '').trim(); } catch { return respond(res, 400, { error: 'Invalid JSON body' }); }
     if (!text) return respond(res, 400, { error: 'text is required' });
     if (text.length > 2000) return respond(res, 400, { error: 'text too long (max 2000 chars)' });
-    const apiKey = process.env.ELEVENLABS_API_KEY || '';
-    if (!apiKey) return respond(res, 500, { error: 'ElevenLabs key not configured (start the UI with --env-file from Nova-Powers-CLI/.env)' });
-    let voiceId = 'ufIE5LzEQaxC6o6nZyLw';
-    try { voiceId = JSON.parse(readFileSync(join(root, '..', 'elevenlabs-live-voice.json'), 'utf8')).voice_id || voiceId; } catch {}
-    try {
-      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, { method: 'POST', headers: { 'xi-api-key': apiKey, 'accept': 'audio/mpeg', 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_flash_v2', voice_settings: { stability: 0.5, similarity_boost: 0.8 } }) });
-      if (!r.ok) { const b = await r.json().catch(() => null); return respond(res, 502, { error: 'ElevenLabs TTS request failed', status: r.status, detail: String(b?.detail?.message || b?.detail || '').slice(0, 200) }); }
-      const audio = Buffer.from(await r.arrayBuffer());
-      return respond(res, 200, audio, 'audio/mpeg');
-    } catch (e) { return respond(res, 502, { error: 'ElevenLabs TTS request failed', detail: String(e?.message || e).slice(0, 200) }); }
+    const spoken = await SisterTools.speak(text);
+    if (!spoken?.ok) return respond(res, 502, { error: spoken?.error || 'Local TTS failed' });
+    return respond(res, 200, { ok: true, output: spoken.output });
   }
   if (req.method === 'GET' && path === '/api/gemini-live/status') return respond(res, 200, geminiStatus());
   if (req.method === 'POST' && path === '/api/gemini-live/start') {
@@ -153,7 +169,7 @@ async function runFancyRequest(req, res) {
       try {
         const cmd = execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8', timeout: 15000 });
         if (cmd.includes('gemini_live_bridge.py')) { process.kill(pid, 'SIGTERM'); stopped.push(pid); }
-      } catch {}
+      } catch { }
     }
     return respond(res, 200, { ok: true, stopped });
   }
@@ -162,47 +178,47 @@ async function runFancyRequest(req, res) {
   if (req.method === 'GET' && path === '/api/status') {
     let governingLoaded = [];
     let journalRecent = [];
-    try { governingLoaded = SisterMind.governingContext?.().loaded || []; } catch {}
-    try { journalRecent = (SisterMind.journalRecent?.(5).entries || []); } catch {}
-    return respond(res, 200, { ok: true, busy: busyCount > 0, queued: [...tasks.values()].filter(t=>t.status==='queued').length, running: [...tasks.values()].filter(t=>t.status==='running').length, governingLoaded, journalRecent });
+    try { governingLoaded = SisterMind.governingContext?.().loaded || []; } catch { }
+    try { journalRecent = (SisterMind.journalRecent?.(5).entries || []); } catch { }
+    return respond(res, 200, { ok: true, busy: busyCount > 0, queued: [...tasks.values()].filter(t => t.status === 'queued').length, running: [...tasks.values()].filter(t => t.status === 'running').length, governingLoaded, journalRecent });
   }
   if (req.method === 'GET' && path === '/api/session/latest') {
     const saved = NovaUiSessions.latest();
-    if (!saved) return respond(res, 200, { ok:true, session:null });
-    sessions.set(saved.id, { messages:saved.messages, last:Date.now() });
-    return respond(res, 200, { ok:true, session:saved });
+    if (!saved) return respond(res, 200, { ok: true, session: null });
+    sessions.set(saved.id, { messages: saved.messages, last: Date.now() });
+    return respond(res, 200, { ok: true, session: saved });
   }
-  if (req.method === 'GET' && path === '/api/browser/status') return respond(res, 200, { ...(await SisterBrowser.status()), takenOver:SisterBrowser.isTakenOver() });
+  if (req.method === 'GET' && path === '/api/browser/status') return respond(res, 200, { ...(await SisterBrowser.status()), takenOver: SisterBrowser.isTakenOver() });
   if (req.method === 'GET' && path === '/api/browser/view') {
     const status = await SisterBrowser.status();
-    if (!status.open) return respond(res, 409, { error:'Open a browser task first; no live browser page is available.' });
-    const shot = await SisterBrowser.screenshot('nova-powers-ui-browser.png', { fullPage:false });
-    if (!shot.ok) return respond(res, 502, { error:shot.error || 'Could not capture the browser.' });
+    if (!status.open) return respond(res, 409, { error: 'Open a browser task first; no live browser page is available.' });
+    const shot = await SisterBrowser.screenshot('nova-powers-ui-browser.png', { fullPage: false });
+    if (!shot.ok) return respond(res, 502, { error: shot.error || 'Could not capture the browser.' });
     try { return respond(res, 200, readFileSync(shot.path), 'image/png'); }
-    catch (error) { return respond(res, 500, { error:`Could not read the browser preview: ${error.message}` }); }
+    catch (error) { return respond(res, 500, { error: `Could not read the browser preview: ${error.message}` }); }
   }
   if (req.method === 'POST' && path === '/api/browser/takeover') {
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error:e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const result = await SisterBrowser.takeOver(input.takeover === true);
     return respond(res, result.ok ? 200 : 409, result);
   }
   if (req.method === 'POST' && path === '/api/browser/input') {
-    if (!SisterBrowser.isTakenOver()) return respond(res, 409, { error:'Take over the browser before sending input.' });
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error:e.message }); }
+    if (!SisterBrowser.isTakenOver()) return respond(res, 409, { error: 'Take over the browser before sending input.' });
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const result = await SisterBrowser.humanAction(input);
     return respond(res, result.ok ? 200 : 409, result);
   }
   if (req.method === 'POST' && path === '/api/stop') {
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error:e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const task = tasks.get(String(input.taskId || ''));
-    if (!task) return respond(res, 404, { error:'That task is no longer active.' });
-    if (!['queued','running'].includes(task.status)) return respond(res, 200, { ok:true, status:task.status });
+    if (!task) return respond(res, 404, { error: 'That task is no longer active.' });
+    if (!['queued', 'running'].includes(task.status)) return respond(res, 200, { ok: true, status: task.status });
     task.controller.abort(new DOMException('Stopped by the user.', 'AbortError'));
-    return respond(res, 200, { ok:true, status:'stopping' });
+    return respond(res, 200, { ok: true, status: 'stopping' });
   }
   if (req.method === 'GET' && path === '/api/models') {
     const configPath = join(process.env.USERPROFILE || homedir(), '.nova-cli', 'config.json');
-    let config = {}; try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch {}
+    let config = {}; try { config = JSON.parse(readFileSync(configPath, 'utf8')); } catch { }
     const base = String(config.ApiBase || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
     const selection = readTerminalModelSelection(join(homedir(), '.nova-cli'));
     const selected = String(selection?.provider === 'openrouter' ? selection.model : (config.ModelOR || 'z-ai/glm-5.3-flash'));
@@ -223,20 +239,45 @@ async function runFancyRequest(req, res) {
             models.push({ id: model.id, name: String(model.name || model.id), context: Number(model.context_length || 0), level, isFree, recommended });
           }
         }
-        models.sort((a,b)=> (Number(b.isFree)-Number(a.isFree)) || (Number(b.recommended)-Number(a.recommended)) || (b.context-a.context) || a.id.localeCompare(b.id));
+        models.sort((a, b) => (Number(b.isFree) - Number(a.isFree)) || (Number(b.recommended) - Number(a.recommended)) || (b.context - a.context) || a.id.localeCompare(b.id));
       } catch (e) { return respond(res, 502, { error: `Could not load OpenRouter models: ${e.message}` }); }
     }
     try {
       const g = await fetch('http://127.0.0.1:8080/v1/models', { signal: AbortSignal.timeout(2000) });
       if (g.ok) models.unshift({ id: 'glimmer', name: 'Muse Glimmer 30B (Mac local fallback)', context: 16384, level: 'low', isFree: true, recommended: true });
     } catch { }
+    try {
+      const o = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(2000) });
+      if (o.ok) {
+        const od = await o.json();
+        const hasTwil = Array.isArray(od?.models) && od.models.some(m => /TwIL-8B/i.test(m?.name || m?.model || ''));
+        if (hasTwil) {
+          models.unshift({ id: 'hf.co/NovaAi1978/TwIL-8B:Q4_K_M-balanced', name: 'TwIL-8B (Ollama local reasoning/coding)', context: 131072, level: 'medium', isFree: true, recommended: false, local: true });
+        }
+      }
+    } catch { }
+    try {
+      const expKey = process.env.EXPERIENTIAL_API_KEY || config.ExperientialApiKey || '';
+      if (expKey) {
+        const er = await fetch('https://api.experientiallabs.ai/v1/models', { headers: { Authorization: `Bearer ${expKey}` }, signal: AbortSignal.timeout(3000) });
+        if (er.ok) {
+          const ed = await er.json();
+          for (const em of (Array.isArray(ed?.data) ? ed.data : [])) {
+            const id = String(em?.id || '').trim();
+            if (!id || models.some(m => m.id === id)) continue;
+            const isFree = em?.input_cost_per_million_tokens_usd === 0 || /:free$/i.test(id);
+            models.push({ id, name: `${id} (Experiential Labs)`, context: Number(em?.context_window_tokens || 0), level: em?.reasoning_effort || 'medium', isFree, recommended: false });
+          }
+        }
+      }
+    } catch { }
     const picks = [
-      models.find(m=>m.id==='z-ai/glm-5.3-flash'),
-      models.find(m=>m.id==='openrouter/free') || models.find(m=>m.isFree),
-      models.find(m=>m.isFree && /stepfun|coder|deepseek|qwen.*coder/i.test(m.id)),
-      models.find(m=>m.isFree && /gemma|llama|nemotron|thinking|r1/i.test(m.id)),
-      models.find(m=>!m.isFree && /deepseek\/deepseek-chat|gemini.*flash|gpt-4o-mini|claude.*haiku/i.test(m.id)),
-    ].filter((m,i,a)=>m && a.findIndex(x=>x && x.id===m.id)===i).slice(0,4).map(m=>({id:m.id,name:m.name,isFree:m.isFree}));
+      models.find(m => m.id === 'z-ai/glm-5.3-flash'),
+      models.find(m => m.id === 'openrouter/free') || models.find(m => m.isFree),
+      models.find(m => m.isFree && /stepfun|coder|deepseek|qwen.*coder/i.test(m.id)),
+      models.find(m => m.isFree && /gemma|llama|nemotron|thinking|r1/i.test(m.id)),
+      models.find(m => !m.isFree && /deepseek\/deepseek-chat|gemini.*flash|gpt-4o-mini|claude.*haiku/i.test(m.id)),
+    ].filter((m, i, a) => m && a.findIndex(x => x && x.id === m.id) === i).slice(0, 4).map(m => ({ id: m.id, name: m.name, isFree: m.isFree }));
     return respond(res, 200, { provider: 'OpenRouter', selected, models, picks, local: String(config.LocalModel || process.env.NOVA_LOCAL_MODEL || 'qwen3.5:4b'), localBase: String(config.LocalBase || process.env.NOVA_LOCAL_MODEL_URL || 'http://127.0.0.1:11434/v1'), hasKey: !!config.ApiKey });
   }
   if (req.method === 'POST' && path === '/api/session') {
@@ -248,9 +289,9 @@ async function runFancyRequest(req, res) {
     let raw = ''; let tooBig = false;
     for await (const part of req) { raw += part; if (raw.length > 45_000_000) { tooBig = true; break; } }
     if (tooBig) return respond(res, 413, { error: 'File too large (max ~30MB).' });
-    let input; try { input = JSON.parse(raw); } catch(e) { return respond(res, 400, { error: 'Bad upload JSON.' }); }
-    const name = String(input.name || 'upload').replace(/[^\w.\- ]/g,'_').slice(0,120) || 'upload';
-    const mime = String(input.mime || '').slice(0,80);
+    let input; try { input = JSON.parse(raw); } catch (e) { return respond(res, 400, { error: 'Bad upload JSON.' }); }
+    const name = String(input.name || 'upload').replace(/[^\w.\- ]/g, '_').slice(0, 120) || 'upload';
+    const mime = String(input.mime || '').slice(0, 80);
     const b64 = String(input.dataBase64 || '');
     if (!b64) return respond(res, 400, { error: 'File data missing.' });
     if (mime.startsWith('video/')) return respond(res, 400, { error: 'Video upload is not supported.' });
@@ -259,13 +300,13 @@ async function runFancyRequest(req, res) {
       const pth = join(dir, Date.now() + '-' + name);
       writeFileSync(pth, Buffer.from(b64, 'base64'));
       return respond(res, 200, { ok: true, path: pth, name, size: statSync(pth).size });
-    } catch(e) { return respond(res, 500, { error: String(e.message || e) }); }
+    } catch (e) { return respond(res, 500, { error: String(e.message || e) }); }
   }
   if (req.method === 'POST' && path === '/api/chat') {
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error: e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const record = session(input.sessionId);
     if (!record) return respond(res, 400, { error: 'Start a new chat session.' });
-    const text = String(input.text || '').trim(), model = String(input.model || '').trim(), level = ['low','medium','high'].includes(input.level) ? input.level : 'low';
+    const text = String(input.text || '').trim(), model = String(input.model || '').trim(), level = ['low', 'medium', 'high'].includes(input.level) ? input.level : 'low';
     const attachRefs = Array.isArray(input.attachments) ? input.attachments.filter(a => a && a.path).map(a => String(a.path)) : [];
     const fullText = attachRefs.length ? text + '\n\n[Attached files saved on this PC: ' + attachRefs.join(', ') + ' — read them with read_file if you need their contents.]' : text;
     // Glimmer mode: route the local provider at the Muse Glimmer server.
@@ -288,7 +329,7 @@ async function runFancyRequest(req, res) {
           onStep: async step => { publish(sid, { type: 'progress', message: String(step?.message || step?.text || 'Working…') }); },
         });
         record.messages = record.messages || null;
-        try { NovaUiSessions.save(sid, record.messages, SisterTools._redact, { status: 'done' }); } catch {}
+        try { NovaUiSessions.save(sid, record.messages, SisterTools._redact, { status: 'done' }); } catch { }
         publish(sid, { type: 'progress', message: 'Reply ready.' });
         return respond(res, 200, { answer: SisterTools._redact(answer) });
       } catch (e) {
@@ -296,13 +337,13 @@ async function runFancyRequest(req, res) {
         return respond(res, 500, { error: String(e?.message || e) });
       }
     }
-    const task = { id:randomUUID(), sessionId:input.sessionId, controller:new AbortController(), status:'queued', createdAt:Date.now(), steps:0, timeline:[] };
+    const task = { id: randomUUID(), sessionId: input.sessionId, controller: new AbortController(), status: 'queued', createdAt: Date.now(), steps: 0, timeline: [] };
     tasks.set(task.id, task);
     const cleanupTimer = setTimeout(() => tasks.delete(task.id), 15 * 60_000); cleanupTimer.unref?.();
-    res.writeHead(200, { 'content-type':'text/event-stream; charset=utf-8', 'cache-control':'no-store', connection:'keep-alive', 'x-accel-buffering':'no' });
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     res.flushHeaders?.();
-    sendEvent(res, 'task', { id:task.id, status:task.status });
-    res.on('close', () => { if (!res.writableEnded && ['queued','running'].includes(task.status)) task.controller.abort(new DOMException('Client disconnected.', 'AbortError')); });
+    sendEvent(res, 'task', { id: task.id, status: task.status });
+    res.on('close', () => { if (!res.writableEnded && ['queued', 'running'].includes(task.status)) task.controller.abort(new DOMException('Client disconnected.', 'AbortError')); });
     let visibleBuffer = '', hidingCode = false;
     const streamVisible = token => {
       visibleBuffer += String(token || '');
@@ -314,17 +355,17 @@ async function runFancyRequest(req, res) {
         }
         const start = visibleBuffer.indexOf('```');
         if (start >= 0) {
-          if (start) sendEvent(res, 'delta', { text:SisterTools._redact(visibleBuffer.slice(0, start)) });
+          if (start) sendEvent(res, 'delta', { text: SisterTools._redact(visibleBuffer.slice(0, start)) });
           visibleBuffer = visibleBuffer.slice(start + 3); hidingCode = true; continue;
         }
-        if (visibleBuffer.length > 2) { sendEvent(res, 'delta', { text:SisterTools._redact(visibleBuffer.slice(0, -2)) }); visibleBuffer = visibleBuffer.slice(-2); }
+        if (visibleBuffer.length > 2) { sendEvent(res, 'delta', { text: SisterTools._redact(visibleBuffer.slice(0, -2)) }); visibleBuffer = visibleBuffer.slice(-2); }
         return;
       }
     };
     const work = async () => {
-      if (task.controller.signal.aborted) { task.status='cancelled'; sendEvent(res,'cancelled',{id:task.id}); return; }
+      if (task.controller.signal.aborted) { task.status = 'cancelled'; sendEvent(res, 'cancelled', { id: task.id }); return; }
       busyCount++;
-      task.status='running'; sendEvent(res,'status',{id:task.id,status:'running'});
+      task.status = 'running'; sendEvent(res, 'status', { id: task.id, status: 'running' });
       try {
         const answer = await runSisterRequest(fullText, {
           messages: record.messages || undefined,
@@ -333,9 +374,9 @@ async function runFancyRequest(req, res) {
           level,
           signal: task.controller.signal,
           onConversation: conversation => { record.messages = conversation; },
-          onAction: async action => { const event={ at:new Date().toISOString(), type:'action', tool:String(action.tool||'tool') }; task.timeline.push(event); if(task.timeline.length>120)task.timeline.shift(); sendEvent(res,'action',event); },
+          onAction: async action => { const event = { at: new Date().toISOString(), type: 'action', tool: String(action.tool || 'tool') }; task.timeline.push(event); if (task.timeline.length > 120) task.timeline.shift(); sendEvent(res, 'action', event); },
           onToken: token => {
-            if (token && typeof token === 'object' && token.type === 'reset') { visibleBuffer=''; hidingCode=false; sendEvent(res,'reset',{}); }
+            if (token && typeof token === 'object' && token.type === 'reset') { visibleBuffer = ''; hidingCode = false; sendEvent(res, 'reset', {}); }
             else streamVisible(token);
           },
           onStep: async step => {
@@ -343,32 +384,32 @@ async function runFancyRequest(req, res) {
             let safeStep = step;
             if (step?.type === 'action') {
               const pick = {};
-              for (const k of ['tool','action','path','cmd','command','url','query','pattern','name','app','repo','task','model','text','selector']) if (step.input?.[k] !== undefined) pick[k] = step.input[k];
+              for (const k of ['tool', 'action', 'path', 'cmd', 'command', 'url', 'query', 'pattern', 'name', 'app', 'repo', 'task', 'model', 'text', 'selector']) if (step.input?.[k] !== undefined) pick[k] = step.input[k];
               safeStep = { ...step, input: pick };
             }
-            const event=safeEventValue({ ...safeStep, at:new Date().toISOString() });
-            task.timeline.push(event); if(task.timeline.length>120)task.timeline.shift();
-            sendEvent(res,'step',event);
+            const event = safeEventValue({ ...safeStep, at: new Date().toISOString() });
+            task.timeline.push(event); if (task.timeline.length > 120) task.timeline.shift();
+            sendEvent(res, 'step', event);
           },
         });
-        if (!hidingCode && visibleBuffer) sendEvent(res,'delta',{text:SisterTools._redact(visibleBuffer)});
-        task.status='done'; sendEvent(res,'final',{id:task.id,answer:SisterTools._redact(answer)});
-      } catch(e) {
-        if (task.controller.signal.aborted || e?.name==='AbortError') { task.status='cancelled'; sendEvent(res,'cancelled',{id:task.id,steps:task.steps}); }
-        else { task.status='failed'; sendEvent(res,'error',{id:task.id,error:e?.message||String(e)}); }
+        if (!hidingCode && visibleBuffer) sendEvent(res, 'delta', { text: SisterTools._redact(visibleBuffer) });
+        task.status = 'done'; sendEvent(res, 'final', { id: task.id, answer: SisterTools._redact(answer) });
+      } catch (e) {
+        if (task.controller.signal.aborted || e?.name === 'AbortError') { task.status = 'cancelled'; sendEvent(res, 'cancelled', { id: task.id, steps: task.steps }); }
+        else { task.status = 'failed'; sendEvent(res, 'error', { id: task.id, error: e?.message || String(e) }); }
       } finally {
-        NovaUiSessions.save(task.sessionId, record.messages, SisterTools._redact, { id:task.id, at:new Date(task.createdAt).toISOString(), status:task.status, events:task.timeline });
+        NovaUiSessions.save(task.sessionId, record.messages, SisterTools._redact, { id: task.id, at: new Date(task.createdAt).toISOString(), status: task.status, events: task.timeline });
         record.messages = record.messages || null;
         busyCount--;
-        if (!res.destroyed && !res.writableEnded) { sendEvent(res,'done',{id:task.id,status:task.status}); res.end(); }
+        if (!res.destroyed && !res.writableEnded) { sendEvent(res, 'done', { id: task.id, status: task.status }); res.end(); }
       }
     };
     const queued = queueTail.then(work, work);
-    queueTail = queued.catch(() => {});
+    queueTail = queued.catch(() => { });
     return queued;
   }
   if (req.method === 'POST' && path === '/api/session/resume') {
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error: e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const record = session(String(input.sessionId || ''));
     if (!record) return respond(res, 404, { error: 'Session not found.' });
     return respond(res, 200, { ok: true, id: String(input.sessionId) });
@@ -379,38 +420,38 @@ async function runFancyRequest(req, res) {
     res.write(': connected\n\n');
     if (!subscribers.has(sid)) subscribers.set(sid, new Set());
     subscribers.get(sid).add(res);
-    const keep = setInterval(() => { try { res.write(': ping\n\n'); } catch {} }, 25000); keep.unref?.();
+    const keep = setInterval(() => { try { res.write(': ping\n\n'); } catch { } }, 25000); keep.unref?.();
     res.on('close', () => { clearInterval(keep); subscribers.get(sid)?.delete(res); if (subscribers.get(sid)?.size === 0) subscribers.delete(sid); });
     return;
   }
   if (req.method === 'GET' && path === '/api/settings') {
-    let cfg = {}; try { cfg = JSON.parse(readFileSync(cliStoreFile('config.json'), 'utf8')); } catch {}
+    let cfg = {}; try { cfg = JSON.parse(readFileSync(cliStoreFile('config.json'), 'utf8')); } catch { }
     let windowStr = '';
     try {
       const prefs = readFileSync(cliStoreFile('PROACTIVE-PREFERENCES.md'), 'utf8');
       const m = prefs.match(/(\d{2}:\d{2})\s*(?:to|-)\s*(\d{2}:\d{2})/);
       if (m) windowStr = m[1] + '-' + m[2];
-    } catch {}
+    } catch { }
     let mcp = { name: '', url: '', protocol: '', enabled: false };
     try {
       const c = JSON.parse(readFileSync(cliStoreFile('nova-powers-mcp-connection.json'), 'utf8'));
       let en = false;
-      try { en = /enabled|true|1/i.test(readFileSync(cliStoreFile('nova-powers-mcp-enabled'), 'utf8')); } catch {}
+      try { en = /enabled|true|1/i.test(readFileSync(cliStoreFile('nova-powers-mcp-enabled'), 'utf8')); } catch { }
       mcp = { name: c.name || '', url: c.url || '', protocol: c.protocol || '', enabled: en, tokenSet: !!c.token };
-    } catch {}
-    let uiSettings = {}; try { uiSettings = JSON.parse(readFileSync(cliStoreFile('ui-settings.json'), 'utf8')); } catch {}
+    } catch { }
+    let uiSettings = {}; try { uiSettings = JSON.parse(readFileSync(cliStoreFile('ui-settings.json'), 'utf8')); } catch { }
     let link = { connected: false, road: '', sinceISO: '' };
-    try { link = { ...link, ...JSON.parse(readFileSync(cliStoreFile('stream/stream-status.json'), 'utf8')) }; } catch {}
+    try { link = { ...link, ...JSON.parse(readFileSync(cliStoreFile('stream/stream-status.json'), 'utf8')) }; } catch { }
     return respond(res, 200, { model: cfg.ModelOR || '', provider: cfg.Provider || (cfg.ModelOR ? String(cfg.ModelOR).split('/')[0] : ''), progressWindow: windowStr, checkInsOff: /check-ins off/i.test(readFileSyncSafePrefs()), mcp, voice: uiSettings.voice || null, keys: 'Harlem', level: uiSettings.level || 'low', hasKey: !!cfg.ApiKey, chains: uiSettings.chains || {}, permissions: uiSettings.permissions || {}, link, device: { hostname: hostname() || '', platform: process.platform || '' } });
   }
   /* Settings write-back (wired settings subtabs): persists model to
      config.json ModelOR (other keys untouched, ApiKey never returned)
      and voice/level to ui-settings.json. Read-modify-write server-side. */
   if (req.method === 'POST' && path === '/api/settings') {
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error: e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const { writeFileSync } = await import('node:fs');
-    let cfg = {}; try { cfg = JSON.parse(readFileSync(cliStoreFile('config.json'), 'utf8')); } catch {}
-    let uiSettings = {}; try { uiSettings = JSON.parse(readFileSync(cliStoreFile('ui-settings.json'), 'utf8')); } catch {}
+    let cfg = {}; try { cfg = JSON.parse(readFileSync(cliStoreFile('config.json'), 'utf8')); } catch { }
+    let uiSettings = {}; try { uiSettings = JSON.parse(readFileSync(cliStoreFile('ui-settings.json'), 'utf8')); } catch { }
     if (input.model !== undefined) {
       const model = String(input.model || '').trim();
       if (!model || model.length > 120 || /[\s\x00-\x1f]/.test(model)) return respond(res, 400, { error: 'Invalid model id.' });
@@ -457,7 +498,7 @@ async function runFancyRequest(req, res) {
       writeFileSync(cliStoreFile('nova-powers-mcp-connection.json'), JSON.stringify({ name: String(name || 'MCP server').slice(0, 80), url: u.toString(), protocol: 'mcp', token: String(token || '') }, null, 2) + '\n', { mode: 0o600 });
     }
     if (input.mcpRemove === true) {
-      try { const { unlinkSync } = await import('node:fs'); unlinkSync(cliStoreFile('nova-powers-mcp-connection.json')); } catch {}
+      try { const { unlinkSync } = await import('node:fs'); unlinkSync(cliStoreFile('nova-powers-mcp-connection.json')); } catch { }
     }
     if (input.resetUi === true) { uiSettings = {}; }
     writeFileSync(cliStoreFile('ui-settings.json'), JSON.stringify(uiSettings, null, 2) + '\n');
@@ -477,7 +518,7 @@ async function runFancyRequest(req, res) {
   if (path === '/api/phone-steps' && req.method === 'POST') {
     const tok = readTermToken();
     if (!tok || req.headers['x-nova-term-token'] !== tok) return respond(res, 403, { error: 'Bad term token.' });
-    let input; try { input = await bodyOf(req); } catch(e) { return respond(res, 400, { error: e.message }); }
+    let input; try { input = await bodyOf(req); } catch (e) { return respond(res, 400, { error: e.message }); }
     const text = String(input.text || '').trim().slice(0, 500);
     if (!text) return respond(res, 400, { error: 'Empty step text.' });
     const ev = { type: 'phone-step', source: 'phone', kind: String(input.kind || 'step').slice(0, 40), text, at: Date.now() };
@@ -495,13 +536,13 @@ export async function startNovaPowersUi() {
   try {
     const healMod = await import('../nova-self-heal.mjs');
     const r = await healMod.NovaSelfHeal.startup();
-    if (!r.ok && !r.unavailable) for (const f of r.findings || []) await healMod.NovaSelfHeal.rollback(f.file).catch(() => {});
-  } catch {}
+    if (!r.ok && !r.unavailable) for (const f of r.findings || []) await healMod.NovaSelfHeal.rollback(f.file).catch(() => { });
+  } catch { }
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid NOVA_POWERS_UI_PORT.');
   try {
     const response = await fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(500) });
     if (response.ok && (await response.json())?.ok === true) return { server: null, url: `http://127.0.0.1:${port}/` };
-  } catch {}
+  } catch { }
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '0.0.0.0', resolve); });
   return { server, url: `http://127.0.0.1:${port}/` };
 }

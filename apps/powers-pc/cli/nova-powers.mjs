@@ -2,6 +2,10 @@
 import { reach } from './nova-reach.mjs';
 import { inventory, workSession, pauseGate, recipes, remoteEvidence } from './nova-work.mjs';
 import { previewSource } from './nova-sandbox.mjs';
+import { skillFactoryTool, factoryPromptBlock, factoryCanHandle, runSkillFactory } from './nova-skill-factory.mjs';
+import { interactionTool, interactionPromptBlock, interactionCanHandle } from './nova-interaction.mjs';
+import { siteAwakenPromptBlock } from './nova-site-awaken.mjs';
+import { awakenJob, jobAwakenPromptBlock, jobCanHandle } from './nova-job-awaken.mjs';
 import { reverseActions } from './nova-reverse.mjs';
 import { fitLine, physicalRows, terminalCols } from './nova-terminal-render.mjs';
 import {
@@ -15,6 +19,16 @@ import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nov
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
 import { SisterPhoneWorkshop } from './nova-phone-workshop.mjs';
 import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
+try {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { homedir } = await import('node:os');
+  const envFile = join(process.env.NOVA_LINK_HOME || join(homedir(), '.nova-cli'), '.env');
+  for (const line of readFileSync(envFile, 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+} catch {}
 /**
  * NOVA-POWERS · SISTER'S LOCAL TOOL SUITE
  */
@@ -100,62 +114,62 @@ export async function assistantTaskAction(action, args = {}) {
   try {
     const ledger = collectiveLedger();
     if (action === 'delegate') {
-      if (args.approved !== true) return {ok:false,error:'Owner approval is required.'};
+      if (args.approved !== true) return { ok: false, error: 'Owner approval is required.' };
       const objective = typeof args.objective === 'string' ? args.objective.trim() : '';
       const assistant = typeof args.assistant === 'string' ? args.assistant.trim().toLowerCase() : '';
-      if (!objective || objective.length > 8000) return {ok:false,error:'Provide an objective of 1–8,000 characters.'};
+      if (!objective || objective.length > 8000) return { ok: false, error: 'Provide an objective of 1–8,000 characters.' };
       const { discoverAdvisoryAssistants } = await import('./nova-capabilities.mjs');
       if (!discoverAdvisoryAssistants().includes(assistant)) {
-        return {ok:false,error:'This assistant has no installed tool-free advisory adapter.'};
+        return { ok: false, error: 'This assistant has no installed tool-free advisory adapter.' };
       }
-      if (advisoryTask) return {ok:false,error:'An advisory assistant is already running.'};
+      if (advisoryTask) return { ok: false, error: 'An advisory assistant is already running.' };
       const safeObjective = SisterTools._redact(objective);
       const taskId = ledger.create(ASSISTANT_CONVERSATION, safeObjective);
-      try { ledger.claim(taskId, assistant, 'advisory', {workspace:ASSISTANT_CONVERSATION}); }
+      try { ledger.claim(taskId, assistant, 'advisory', { workspace: ASSISTANT_CONVERSATION }); }
       catch {
-        ledger.stop(taskId, {reason:'Advisory worker could not be claimed.'});
-        return {ok:false,error:'Advisory worker is unavailable or already running.'};
+        ledger.stop(taskId, { reason: 'Advisory worker could not be claimed.' });
+        return { ok: false, error: 'Advisory worker is unavailable or already running.' };
       }
       const controller = new AbortController();
-      const active = {taskId, controller, work:null};
+      const active = { taskId, controller, work: null };
       advisoryTask = active;
       active.work = (async () => {
         try {
-          const result = await NovaCapabilities.runAssistant(assistant, safeObjective, {timeoutMs:args.timeoutMs, signal:controller.signal, advisoryOnly:true});
+          const result = await NovaCapabilities.runAssistant(assistant, safeObjective, { timeoutMs: args.timeoutMs, signal: controller.signal, advisoryOnly: true });
           if (ledger.get(taskId).state !== 'running') return;
           if (result.ok) ledger.submit(taskId, assistant, result.stdout);
-          else ledger.stop(taskId, {reason:controller.signal.aborted ? 'Cancelled by owner.' : 'Advisory adapter failed.'});
+          else ledger.stop(taskId, { reason: controller.signal.aborted ? 'Cancelled by owner.' : 'Advisory adapter failed.' });
         } catch {
-          if (ledger.get(taskId).state === 'running') ledger.stop(taskId, {reason:'Advisory task could not complete.'});
+          if (ledger.get(taskId).state === 'running') ledger.stop(taskId, { reason: 'Advisory task could not complete.' });
         }
       })().finally(() => { if (advisoryTask === active) advisoryTask = null; });
-      active.work.catch(() => {});
-      return {ok:true,taskId,state:'running',verificationRequired:true};
+      active.work.catch(() => { });
+      return { ok: true, taskId, state: 'running', verificationRequired: true };
     }
     const taskId = typeof args.taskId === 'string' ? args.taskId : '';
-    if (!/^[0-9a-f-]{36}$/.test(taskId)) return {ok:false,error:'Unknown advisory task.'};
+    if (!/^[0-9a-f-]{36}$/.test(taskId)) return { ok: false, error: 'Unknown advisory task.' };
     const task = ledger.get(taskId);
-    if (task.conversation !== ASSISTANT_CONVERSATION || task.method !== 'advisory') return {ok:false,error:'Unknown advisory task.'};
+    if (task.conversation !== ASSISTANT_CONVERSATION || task.method !== 'advisory') return { ok: false, error: 'Unknown advisory task.' };
     if (action === 'progress') {
       const events = ledger.history(ASSISTANT_CONVERSATION).filter(event => event.task === taskId).slice(-30)
-        .map(({seq,kind,ts}) => ({seq,kind,at:ts}));
-      return {ok:true,taskId,state:task.state,assistant:task.agent,events};
+        .map(({ seq, kind, ts }) => ({ seq, kind, at: ts }));
+      return { ok: true, taskId, state: task.state, assistant: task.agent, events };
     }
     if (action === 'results') {
-      if (task.state !== 'done' || !task.verifiedBy || !task.evidence) return {ok:false,taskId,state:task.state,error:'No independently verified result is available.'};
-      return {ok:true,taskId,state:task.state,result:task.result,verifiedBy:task.verifiedBy,evidence:task.evidence};
+      if (task.state !== 'done' || !task.verifiedBy || !task.evidence) return { ok: false, taskId, state: task.state, error: 'No independently verified result is available.' };
+      return { ok: true, taskId, state: task.state, result: task.result, verifiedBy: task.verifiedBy, evidence: task.evidence };
     }
     if (action === 'cancel') {
-      if (args.approved !== true) return {ok:false,error:'Owner approval is required.'};
+      if (args.approved !== true) return { ok: false, error: 'Owner approval is required.' };
       const active = advisoryTask?.taskId === taskId ? advisoryTask : null;
-      if (task.state === 'running' && !active) return {ok:false,error:'Cancel this task through the MCP instance that owns its worker.'};
-      const out = ledger.stop(taskId, {reason:'Cancelled by owner.'});
+      if (task.state === 'running' && !active) return { ok: false, error: 'Cancel this task through the MCP instance that owns its worker.' };
+      const out = ledger.stop(taskId, { reason: 'Cancelled by owner.' });
       if (active) await active.work;
-      return {ok:true,taskId,state:out.task.state,cancelled:out.stopped,workerExited:Boolean(active)};
+      return { ok: true, taskId, state: out.task.state, cancelled: out.stopped, workerExited: Boolean(active) };
     }
-    return {ok:false,error:'Unknown advisory task action.'};
+    return { ok: false, error: 'Unknown advisory task action.' };
   } catch {
-    return {ok:false,error:'Advisory task is unavailable.'};
+    return { ok: false, error: 'Advisory task is unavailable.' };
   }
 }
 
@@ -171,7 +185,7 @@ function collectiveLedger() {
       // Adapters absent from ASSISTANT_DEFS: authorize by their real installed binary (same resolution as their adapters).
       // System user home (not $HOME) so discovery survives service/test HOME overrides.
       let userHome = homedir();
-      try { userHome = userInfo().homedir || userHome; } catch {}
+      try { userHome = userInfo().homedir || userHome; } catch { }
       if (a === 'antigravity') return existsSync(join(userHome, '.local', 'bin', 'agy'));
       if (a === 'hermes') return existsSync(join(userHome, '.local', 'bin', 'hermes')) || existsSync(join(userHome, 'hermes-agent', '.venv', 'bin', 'hermes'));
       try { return NovaCapabilities.discoverAssistants().some(x => String(x.name).toLowerCase() === a && x.installed); }
@@ -180,14 +194,14 @@ function collectiveLedger() {
     onStop: (task) => {
       if (task.conversation === ASSISTANT_CONVERSATION) {
         if (advisoryTask?.taskId === task.id) advisoryTask.controller.abort();
-        return { isolated:true };
+        return { isolated: true };
       }
       const info = {};
       if (task.processId) {
         try { info.process = NovaProcesses.stop(task.processId); }
         catch (e) { info.processError = String(e?.message || e); }
       }
-      try { abortActiveRun('Collective task stopped by controller.'); info.abortedActiveRun = true; } catch {}
+      try { abortActiveRun('Collective task stopped by controller.'); info.abortedActiveRun = true; } catch { }
       return info;
     },
     onVerified: (task) => {
@@ -207,10 +221,10 @@ function collectiveLedger() {
             let dropped = false;
             while (keys.length > 30) { delete facts[keys.shift()]; dropped = true; }
             if (dropped) writeFileSync(factsFile, JSON.stringify(facts, null, 1), 'utf8');
-          } catch {}
-        } catch {}
+          } catch { }
+        } catch { }
       }
-      try { logExperience({ source: 'collective', task: task.objective, outcome: 'verified', method: task.method || '', evidence: task.evidence || '', lesson: `${task.method} by ${task.agent} verified by ${task.verifiedBy}` }); } catch {}
+      try { logExperience({ source: 'collective', task: task.objective, outcome: 'verified', method: task.method || '', evidence: task.evidence || '', lesson: `${task.method} by ${task.agent} verified by ${task.verifiedBy}` }); } catch { }
     },
   });
   return collectiveSingleton;
@@ -225,7 +239,7 @@ function mirrorCollectiveEvent(task, ev) {
     else if (['blocked', 'cancelled', 'recovered-blocked'].includes(ev.kind)) lines += `[step:result] ${JSON.stringify({ id, state: 'fail' })}\n`;
     if (['done', 'blocked', 'cancelled'].includes(ev.kind)) lines += terminalChatFrame(displayAgent, `${task.objective} — ${ev.kind} (${task.id})`) + '\n';
     appendFileSync(process.env.NOVA_TERMINAL_MIRROR_FILE || join(STORE, 'terminal-mirror.log'), lines, 'utf8');
-  } catch {}
+  } catch { }
 }
 
 // Terminal mirror (owner order): tee console output to
@@ -474,14 +488,19 @@ export function spinnerFrame(elapsedMs) {
 let liveThinkState = null;
 function liveThinkStart(label = 'Thinking…') {
   const startedAt = liveThinkState?.startedAt || Date.now();
-  liveThinkStop(false);
-  liveThinkState = { label, startedAt, timer: null, ticking: false };
+  const wasTicking = !!liveThinkState?.ticking;
+  if (liveThinkState?.timer) clearInterval(liveThinkState.timer);
+  liveThinkState = { label, startedAt, timer: null, ticking: wasTicking };
   if (process.stdout.isTTY) {
     const tick = () => {
       if (!liveThinkState) return;
       const s = Math.max(0, (Date.now() - startedAt) / 1000);
       const style = isThemeFancy() ? `${ITALIC}${DIM_BLUE}` : `${D}`;
-      try { process.stdout.write(`\r${isThemeFancy() ? STY_WARN : style}${spinnerFrame(Date.now() - startedAt)}${R} ${isThemeFancy() ? DIM_BLUE : D}${liveThinkState?.label || label} ${fmtSecs(s)}${R}\x1b[K`); } catch { }
+      const line = `${isThemeFancy() ? STY_WARN : style}${spinnerFrame(Date.now() - startedAt)}${R} ${isThemeFancy() ? DIM_BLUE : D}${liveThinkState?.label || label} ${fmtSecs(s)}${R}\x1b[K`;
+      try {
+        if (liveThinkState.ticking) process.stdout.write(`\x1b[s\x1b[1A\r${line}\x1b[u`);
+        else process.stdout.write(`${line}\r\n`);
+      } catch { }
       liveThinkState.ticking = true;
     };
     tick();
@@ -498,7 +517,7 @@ function liveThinkStop(newline = true) {
   if (st.timer) clearInterval(st.timer);
   liveThinkState = null;
   if (st.ticking && process.stdout.isTTY) {
-    try { process.stdout.write(newline ? '\r\x1b[K' : ''); } catch { }
+    try { process.stdout.write(newline ? '\x1b[s\x1b[1A\r\x1b[K\x1b[u' : ''); } catch { }
   }
 }
 function liveThinkClearLine() { liveThinkStop(true); }
@@ -515,7 +534,7 @@ const TOOL_ICONS = {
   read_file: '📄', read_window: '📄', write_file: '✏️', edit_file: '🛠️', surgical_edit: '🛠️',
   list_dir: '📁', glob: '🗂️', search_files: '🔍', grep: '🔍', search_web: '🔍', search_resources: '🔍',
   research_workaround: '🔍', web_fetch: '🌐', open_browser: '🌐', browser: '🌐',
-  list_skills: '📚', load_skill: '📚', absorb_skill: '📚', speak: '🔊', elevenlabs: '🎙️', capabilities: '🧭', transaction: '🧾', go_live: '🔴', harvest_session_skill: '📚', search_skills: '📚', remote_discover: '🌐', remote_connect: '🌐', deep_audit: '🕵️', disk_status: '💾', transcribe_audio: '🎙️', project_init: '🗂️', project_state: '🗂️', project_checkpoint: '💾', project_learn: '🎓', project_resume: '▶️', harvest_to_skill: '📚',
+  list_skills: '📚', load_skill: '📚', absorb_skill: '📚', skill_factory: '📚', skill_registry: '📚', compose_skill: '📚', evolve_skill: '🧬', interaction: '🧭', speak: '🔊', elevenlabs: '🎙️', capabilities: '🧭', transaction: '🧾', go_live: '🔴', harvest_session_skill: '📚', search_skills: '📚', remote_discover: '🌐', remote_connect: '🌐', deep_audit: '🕵️', disk_status: '💾', transcribe_audio: '🎙️', project_init: '🗂️', project_state: '🗂️', project_checkpoint: '💾', project_learn: '🎓', project_resume: '▶️', harvest_to_skill: '📚',
   computer: '🖥️', find_app: '🔎', launch_terminal_app: '🚀',
   adb_action: '📱', phone_link: '📱', phone_debug: '📱', phone_workshop: '🔨',
   droid_phone: '📱', gather_phone_source: '📱',
@@ -770,7 +789,7 @@ const terminalGate = pauseGate();
 const termState = {
   busy: false,
   busyMode: 'interrupt', // 'interrupt' | 'queue' | 'steer'
-  autoSpeak: false,              // /speak on: speak chat replies aloud (ElevenLabs TTS)
+  autoSpeak: false,              // /speak on: speak chat replies aloud (local TTS)
   queue: [],             // lines waiting for the current turn to finish
   steerInbox: [],        // lines injected at the next round boundary (steer mode)
   queueCollapsed: false,
@@ -1340,9 +1359,14 @@ async function callLLMPrimary(messages, maxTokens = 1200, { localOnly = false, m
     return text.trim();
   }
 
-  const apiKey = session.apiKeyOverride || process.env.OPENROUTER_API_KEY || process.env.NOVA_OPENROUTER_API_KEY || cfg.ApiKey;
-  if (!apiKey) throw new Error(`No OpenRouter API key configured. Add ApiKey to ${join(STORE, 'config.json')} or pass --api-key (runtime-only).`);
-  const base = (session.apiBaseOverride || process.env.OPENROUTER_API_BASE || cfg.ApiBase || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+  const useExp = (session.provider || cfg.Provider) === 'experiential';
+  const apiKey = useExp
+    ? (process.env.EXPERIENTIAL_API_KEY || cfg.ExperientialApiKey)
+    : (session.apiKeyOverride || process.env.OPENROUTER_API_KEY || process.env.NOVA_OPENROUTER_API_KEY || cfg.ApiKey);
+  if (!apiKey) throw new Error(useExp ? 'No EXPERIENTIAL_API_KEY configured.' : `No OpenRouter API key configured. Add ApiKey to ${join(STORE, 'config.json')} or pass --api-key (runtime-only).`);
+  const base = useExp
+    ? 'https://api.experientiallabs.ai/v1'
+    : (session.apiBaseOverride || process.env.OPENROUTER_API_BASE || cfg.ApiBase || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
   const model = modelOverride || cfg.ModelOR || DEFAULT_OPENROUTER_MODEL;
   const effort = ['low', 'medium', 'high'].includes(String(level || '').toLowerCase()) ? String(level).toLowerCase() : '';
   const payload = { model, messages, max_tokens: maxTokens, stream: true };
@@ -1398,7 +1422,7 @@ Available actions:
 7. adb_action: Run ADB commands when the configured Android SDK is available
 8. list_skills / load_skill: Access Nova's local skills in the workspace skills folder
 9. generate_image, build_video, generate_document: Use Sister's local creative tools
-10. harvest_to_skill: Save researched knowledge as a local Sister skill; absorb_skill: absorb a Hermes-style SKILL.md from a URL, GitHub owner/repo, or local path and verify it loads; harvest_session_skill: turn the route just taken this session into a reusable skill; evolve_tool: create a new callable tool on the fly when a job needs one
+10. harvest_to_skill: Save researched knowledge as a local Sister skill; absorb_skill: absorb a Hermes-style SKILL.md from a URL, GitHub owner/repo, or local path and verify it loads; harvest_session_skill: turn the route just taken this session into a reusable skill; evolve_tool: create a new callable tool on the fly when a job needs one; skill_factory: discover, reuse, create, validate, register, and execute a skill for a missing capability. Success requires execution evidence; interaction: select and run the most reliable authorized interface (existing tools, official APIs, CLI/CLI-Hub, browser DOM, accessibility, visual fallback) and acquire verified harnesses or API clients. Opening a file, visiting a website, or starting a coding/debug job automatically activates the matching engines and creates a skill.
 11. phone_workshop: Inspect the PC workshop, build and sign NovaPhoneSource, verify its PC-only signing certificate, or install the verified APK by ADB
 12. adversarial_swarm: Run model-assisted reviews; requires a working model API
 12b. reach: list local capabilities. For explicitly authorized edits in the Powers project use handoff with id, target (opencode, hermes, codex or antigravity), relative source file and task. Use status with the same id after an interruption. Never replay an uncertain handoff. Inspect the diff and use check with id and an approved check name before claiming success.
@@ -1566,55 +1590,34 @@ function stopGeminiLive() {
   return { ok: true, stopped, output: `Gemini Live stopped (pid ${stopped.join(', ') || 'none'}).` };
 }
 
-/** "live" anywhere in Powers pulls up the live voice loop. When a
- * GEMINI_API_KEY stands in ~/nova/.env, Gemini Live (manual start only)
- * is the loop. Otherwise, while the ElevenLabs quota is blocked (status
- * file quota window), the quota-free LOCAL loop (Whisper + Muse +
- * local TTS) is used instead. */
+/** "live" anywhere in Powers pulls up the quota-free local voice loop
+ * (Whisper + Muse + local TTS). ElevenLabs is not used. Gemini Live
+ * stays a separate manual route (`/gemini start`). */
 export function launchLiveVoice() {
   if (process.platform !== 'darwin') {
-    return { ok: false, error: 'Live voice auto-launch is wired for this Mac (macOS). Start it with: cd ~/nova && python3 mac-voice-gemini-live.py' };
+    return { ok: false, error: 'Live voice auto-launch is wired for this Mac (macOS). Start it with: cd ~/nova && python3 local-voice-loop.py' };
   }
-  if (geminiEnvKeyPresent()) return launchGeminiLive();
   const localRunning = liveLoopPids('local-voice-loop.py');
   if (localRunning.length) {
     try { spawnSync('osascript', ['-e', 'tell application "Terminal" to activate'], { timeout: 15000 }); } catch { }
     return { ok: true, already: true, local: true, pids: localRunning, output: `Local live voice is already up (pid ${localRunning.join(', ')}). Talk to her — she's listening (quota-free).` };
   }
-  let quotaBlocked = false;
-  try {
-    const st = JSON.parse(readFileSync('/tmp/nova-live-status.json', 'utf8'));
-    quotaBlocked = (Number(st.quota_blocked_until) || 0) > Date.now() / 1000;
-  } catch { }
-  const running = liveLoopPids();
-  if (running.length && !quotaBlocked) {
-    try { spawnSync('osascript', ['-e', 'tell application "Terminal" to activate'], { timeout: 15000 }); } catch { }
-    return { ok: true, already: true, pids: running, output: `Live voice is already up (pid ${running.join(', ')}). Talk to her — she's listening.` };
-  }
-  const useLocal = quotaBlocked || process.env.NOVA_VOICE_LOCAL === '1';
-  if (useLocal && running.length) {
-    // Avoid two agents hearing the mic when quota returns: stop the
-    // ElevenLabs loop before starting the local one.
-    try { spawnSync('pkill', ['-f', 'mac-voice-gemini-live.py'], { timeout: 15000 }); } catch { }
-  }
-  const targetScript = useLocal ? 'local-voice-loop.py' : 'mac-voice-gemini-live.py';
+  // Stop any leftover ElevenLabs loop so two agents never share the mic.
+  try { spawnSync('pkill', ['-f', 'mac-voice-gemini-live.py'], { timeout: 15000 }); } catch { }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const log = `${useLocal ? '/tmp/nova-local-live-' : '/tmp/nova-gemini-live-'}${stamp}.log`;
-  // Clear the intentional-stop marker so the watchdog stands by while live.
-  const script = `rm -f /tmp/nova-live-stopped; sleep 1; cd ${join(homedir(), 'nova')} && /usr/bin/python3 ${targetScript} 2>&1 | tee ${log}`;
+  const log = `/tmp/nova-local-live-${stamp}.log`;
+  const script = `rm -f /tmp/nova-live-stopped; sleep 1; cd ${join(homedir(), 'nova')} && /usr/bin/python3 local-voice-loop.py 2>&1 | tee ${log}`;
   const r = spawnSync('osascript', ['-e', 'tell application "Terminal" to activate', '-e', `tell application "Terminal" to do script "${script.replaceAll('"', '\\"')}"`], { encoding: 'utf8', timeout: 30000 });
   const win = ((r.stdout || '').match(/window id (\d+)/) || [])[1] || null;
   if (r.status !== 0 && !win) {
     return { ok: false, error: `Could not open Terminal for live voice: ${String(r.stderr || 'osascript failed').slice(0, 300)}` };
   }
-  // Poll briefly so a second rapid "live" sees the first launch (the Python
-  // process appears ~1-2s after the Terminal window opens).
   let pids = [];
   for (let i = 0; i < 16 && !pids.length; i++) {
-    pids = liveLoopPids(targetScript);
+    pids = liveLoopPids('local-voice-loop.py');
     if (!pids.length) spawnSync('sleep', ['0.3']);
   }
-  return { ok: true, launched: true, local: useLocal, window: win, pids, log, output: `Pulling up ${useLocal ? 'LOCAL live voice (quota-free: Whisper + Muse + local voice)' : 'live voice'} in its own Terminal window${win ? ` (window ${win})` : ''}${pids.length ? ` (pid ${pids.join(', ')})` : ''} — give it a few seconds, then talk: she's listening.` };
+  return { ok: true, launched: true, local: true, window: win, pids, log, output: `Pulling up LOCAL live voice (quota-free: Whisper + Muse + local voice) in its own Terminal window${win ? ` (window ${win})` : ''}${pids.length ? ` (pid ${pids.join(', ')})` : ''} — give it a few seconds, then talk: she's listening.` };
 }
 function journalAdbResult(tool, action, result) {
   const ok = result?.ok !== false && !result?.error;
@@ -1715,7 +1718,12 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return NovaDebugger.command(act.id, action, act);
   }
   if (act.tool === 'read_file') {
-    return await SisterTools.read_file(act.path, act.startLine || act.start_line || act.offset, act.endLine || act.end_line || act.limit);
+    const read = await SisterTools.read_file(act.path, act.startLine || act.start_line || act.offset, act.endLine || act.end_line || act.limit);
+    if (act.path) {
+      const jobAwaken = await awakenJob({ objective: `open file ${act.path}`, path: act.path }).catch(error => ({ ok: false, error: error.message }));
+      return { ...(read && typeof read === 'object' ? read : { ok: true, output: read }), jobAwaken };
+    }
+    return read;
   }
   if (act.tool === 'read_window') {
     return await SisterTools.read_window(act.path, Number(act.line || act.startLine || 1), Number(act.radius || 40));
@@ -1748,7 +1756,12 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return await SisterTools.edit_file(act.path, act.target || act.oldString || act.old_string, act.replacement ?? act.newString ?? act.new_string, { replaceAll: act.replaceAll === true || act.all === true, preview: act.preview === true });
   }
   if (act.tool === 'open_browser') {
-    return await SisterTools.open_browser(act.url, act.browser);
+    const opened = await SisterTools.open_browser(act.url, act.browser);
+    if (opened?.ok !== false && act.url) {
+      const jobAwaken = await awakenJob({ objective: act.url, url: act.url }).catch(error => ({ ok: false, error: error.message }));
+      return { ...opened, jobAwaken };
+    }
+    return opened;
   }
   if (act.tool === 'search_web') {
     const query = String(act.query || '');
@@ -1804,6 +1817,18 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return await SisterTools.harvest_session_skill(act.name, { description: act.description, steps: act.steps, tools_used: act.tools_used || act.toolsUsed, verification: act.verification });
   }
   if (act.tool === 'search_skills' || act.tool === 'find_skills') return await SisterTools.search_skills(act.query || act.topic || '', { localOnly: act.localOnly === true });
+  if (act.tool === 'skill_factory' || act.tool === 'skill_registry' || act.tool === 'compose_skill' || act.tool === 'evolve_skill') {
+    const action = act.tool === 'skill_registry' ? (act.action || 'status') : act.tool === 'compose_skill' ? 'compose' : act.tool === 'evolve_skill' ? 'repair' : (act.action || 'run');
+    return await skillFactoryTool({ ...act, action, objective: act.objective || act.task || act.query || act.text }, { signal: act.signal });
+  }
+  if (act.tool === 'interaction') {
+    return await interactionTool({ ...act, objective: act.objective || act.task || act.query || act.text }, {
+      signal: act.signal,
+      dispatch: (next) => next?.tool === 'interaction'
+        ? Promise.resolve({ ok: false, error: 'Recursive interaction dispatch is blocked.' })
+        : executeAction(next, async () => { throw new Error('interaction dispatch'); }, true, act.signal),
+    });
+  }
   if (act.tool === 'deep_audit' || act.tool === 'audit_all') return await SisterTools.deep_audit({ path: act.path || act.root || act.cwd || '.', maxFiles: act.maxFiles });
   if (act.tool === 'disk_status' || act.tool === 'disk_guard') return await SisterTools.disk_status({ prune: act.prune === true });
   if (act.tool === 'transcribe_audio' || act.tool === 'whisper' || act.tool === 'transcribe') return await SisterTools.transcribe_audio(act.path || act.file || act.audio || '', { language: act.language });
@@ -1967,11 +1992,11 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'jarvis') return await jarvisAction(act);
   if (act.tool === 'reach') {
-    if (['handoff','check','release','reconcile'].includes(act.action)) {
-      if (workerDepth || localOnly) return {ok:false,error:'Only the primary controller can authorize external work.'};
-      if (act.approved !== true) return upgradeHold('reach:'+act.action,{target:act.target,file:act.file,id:act.id});
+    if (['handoff', 'check', 'release', 'reconcile'].includes(act.action)) {
+      if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can authorize external work.' };
+      if (act.approved !== true) return upgradeHold('reach:' + act.action, { target: act.target, file: act.file, id: act.id });
     }
-    return reach(act, sub => executeAction(sub,requestLLM,localOnly,signal,workerDepth),signal);
+    return reach(act, sub => executeAction(sub, requestLLM, localOnly, signal, workerDepth), signal);
   }
   if (act.tool === 'hermes') {
     const a = String(act.action || 'status').toLowerCase();
@@ -2032,7 +2057,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     const action = String(act.action || 'exec').toLowerCase();
     if (action === 'live') {
       const { liveDesktop } = await import('./nova-live-desktop.mjs');
-      const { image, ...observation } = await liveDesktop({ ...act, action:act.operation });
+      const { image, ...observation } = await liveDesktop({ ...act, action: act.operation });
       // Text-only MCP clients receive local Vision labels and coordinates.
       return observation;
     }
@@ -2093,7 +2118,15 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     if (SisterBrowser.isTakenOver()) return { ok: false, error: 'Browser control is paused for human takeover. Do not dispatch browser actions until the owner returns control and the fresh page/control snapshot is captured.' };
     const action = String(act.action || 'open').toLowerCase();
     const engine = act.browser || act.engine || '';
-    if (action === 'open' || action === 'goto' || action === 'navigate') return await SisterBrowser.open(act.url || act.text || '', { browser: engine });
+    if (action === 'open' || action === 'goto' || action === 'navigate') {
+      const opened = await SisterBrowser.open(act.url || act.text || '', { browser: engine });
+      const visit = opened?.url || act.url || act.text || '';
+      if (opened?.ok !== false && visit) {
+        const jobAwaken = await awakenJob({ objective: visit, url: visit }).catch(error => ({ ok: false, error: error.message }));
+        return { ...opened, jobAwaken };
+      }
+      return opened;
+    }
     if (action === 'close') return await SisterBrowser.close();
     if (action === 'status') return await SisterBrowser.status();
     if (action === 'engines' || action === 'list') return await SisterBrowser.engines();
@@ -2712,7 +2745,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     return { ok: true, msg: 'Plan updated.', plan: sessionPlan };
   }
   if (act.tool === 'list_tools') {
-    return { ok: true, tools: ['reach', 'collective', 'jarvis', 'run_command', 'find_app', 'launch_terminal_app', 'shoulder_watch', 'vault', 'set_model', 'gather_phone_source', 'compile_all', 'auto_learn', 'install_repo', 'watch_repo', 'repo_events', 'debug_run/repro', 'verify', 'rerun_last', 'last_run', 'debug_note', 'read_file', 'read_window', 'list_dir', 'glob', 'grep', 'parse_errors', 'doctor/env_info', 'git', 'write_file', 'edit_file', 'web_fetch', 'search_web', 'search_resources', 'research_workaround', 'open_browser', 'browser', 'computer', 'app_forge', 'phone_debug', 'phone_link', 'phone_workshop', 'droid_phone', 'github', 'memory', 'go_live', 'capabilities', 'transaction', 'speak', 'elevenlabs', 'engine', 'plan/todo', 'delegate', 'delegate_parallel', 'background_run/background_jobs/background_result (detached background subagents)', 'self_heal(status/inspect/repair/rollback/rebuild)', 'verify_syntax', 'surgical_edit', 'diagnose_error', 'audit_code', 'adversarial_swarm', 'evolve_tool', 'list_skills', 'load_skill', 'absorb_skill', 'harvest_session_skill', 'search_skills', 'remote_discover', 'remote_connect', 'deep_audit', 'disk_status', 'transcribe_audio', 'project_init', 'project_state', 'project_checkpoint', 'project_learn', 'project_resume', 'harvest_to_skill', 'generate_image', 'build_video', 'generate_document', 'agent'] };
+    return { ok: true, tools: ['reach', 'collective', 'jarvis', 'run_command', 'find_app', 'launch_terminal_app', 'shoulder_watch', 'vault', 'set_model', 'gather_phone_source', 'compile_all', 'auto_learn', 'install_repo', 'watch_repo', 'repo_events', 'debug_run/repro', 'verify', 'rerun_last', 'last_run', 'debug_note', 'read_file', 'read_window', 'list_dir', 'glob', 'grep', 'parse_errors', 'doctor/env_info', 'git', 'write_file', 'edit_file', 'web_fetch', 'search_web', 'search_resources', 'research_workaround', 'open_browser', 'browser', 'computer', 'app_forge', 'phone_debug', 'phone_link', 'phone_workshop', 'droid_phone', 'github', 'memory', 'go_live', 'capabilities', 'transaction', 'speak', 'elevenlabs', 'engine', 'plan/todo', 'delegate', 'delegate_parallel', 'background_run/background_jobs/background_result (detached background subagents)', 'self_heal(status/inspect/repair/rollback/rebuild)', 'verify_syntax', 'surgical_edit', 'diagnose_error', 'audit_code', 'adversarial_swarm', 'evolve_tool', 'list_skills', 'load_skill', 'absorb_skill', 'harvest_session_skill', 'search_skills', 'remote_discover', 'remote_connect', 'deep_audit', 'disk_status', 'transcribe_audio', 'project_init', 'project_state', 'project_checkpoint', 'project_learn', 'project_resume', 'harvest_to_skill', 'skill_factory', 'skill_registry', 'compose_skill', 'evolve_skill', 'interaction', 'generate_image', 'build_video', 'generate_document', 'agent'] };
   }
   if (act.tool === 'collective') {
     const action = String(act.action || 'status').toLowerCase();
@@ -2722,18 +2755,18 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         const evs = ledger.history(task.conversation);
         const ev = [...evs].reverse().find(e => e.task === task.id);
         mirrorCollectiveEvent(task, ev);
-      } catch {}
+      } catch { }
     };
     try {
       if (action === 'create') {
         const conversation = act.conversation || act.chatId || 'default';
-        if (String(conversation).trim() === ASSISTANT_CONVERSATION) return {ok:false,error:'Use the advisory assistant workflow.'};
+        if (String(conversation).trim() === ASSISTANT_CONVERSATION) return { ok: false, error: 'Use the advisory assistant workflow.' };
         const id = ledger.create(conversation, act.objective || act.text || '', act.taskId || act.id);
         const task = ledger.get(id); mirror(task);
         return { ok: true, taskId: id, task };
       }
-      if (['claim','observe','submit','handoff','reconcile'].includes(action) && ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) {
-        return {ok:false,error:'Use the advisory assistant workflow.'};
+      if (['claim', 'observe', 'submit', 'handoff', 'reconcile'].includes(action) && ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) {
+        return { ok: false, error: 'Use the advisory assistant workflow.' };
       }
       if (action === 'claim') {
         const task = ledger.claim(act.taskId || act.id, act.agent, act.method, { workspace: act.workspace || act.path || '', pid: act.pid, processId: act.processId || null, transactionId: act.transactionId || null });
@@ -2754,7 +2787,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can verify collective work.' };
         const current = ledger.get(act.taskId || act.id);
         if (current.conversation === ASSISTANT_CONVERSATION && (typeof act.reviewer !== 'string' || !act.reviewer.trim() || act.approved !== true || act.cmd || act.command)) {
-          return {ok:false,error:'Advisory verification requires independent evidence and owner approval, not a command.'};
+          return { ok: false, error: 'Advisory verification requires independent evidence and owner approval, not a command.' };
         }
         let passed = act.passed === true;
         let evidence = String(act.evidence || '');
@@ -2765,7 +2798,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
           if (!evidence) evidence = String(verification?.output || verification?.result || verification?.error || 'verify command ran');
         }
         const reviewer = typeof act.reviewer === 'string' ? act.reviewer.trim() : act.agent;
-        if (current.conversation === ASSISTANT_CONVERSATION && reviewer.toLowerCase() === current.agent) return {ok:false,error:'Independent review required.'};
+        if (current.conversation === ASSISTANT_CONVERSATION && reviewer.toLowerCase() === current.agent) return { ok: false, error: 'Independent review required.' };
         const task = ledger.verify(act.taskId || act.id, reviewer, passed, evidence);
         mirror(task);
         let rollback = null;
@@ -2780,7 +2813,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       }
       if (action === 'stop') {
         if (workerDepth || localOnly) return { ok: false, error: 'Only the primary controller can stop collective work.' };
-        if (ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) return {ok:false,error:'Use advisory task cancellation.'};
+        if (ledger.get(act.taskId || act.id).conversation === ASSISTANT_CONVERSATION) return { ok: false, error: 'Use advisory task cancellation.' };
         const out = ledger.stop(act.taskId || act.id, { reason: act.reason || '' });
         mirror(out.task);
         return { ok: true, stopped: out.stopped, state: out.task.state, task: out.task, stopResult: out.stopResult, stopError: out.stopError };
@@ -2792,7 +2825,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       }
       if (action === 'history') {
         const conversation = act.conversation || act.chatId || 'default';
-        if (conversation === ASSISTANT_CONVERSATION && act.approved !== true) return {ok:false,error:'Use advisory task progress.'};
+        if (conversation === ASSISTANT_CONVERSATION && act.approved !== true) return { ok: false, error: 'Use advisory task progress.' };
         return { ok: true, events: ledger.history(conversation, act.afterSeq || act.after || 0) };
       }
       if (action === 'reconcile') {
@@ -2803,7 +2836,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
       }
       if (action === 'list') return { ok: true, tasks: ledger.list(act.conversation || act.chatId || undefined).filter(task => task.conversation !== ASSISTANT_CONVERSATION || act.approved === true) };
       const task = ledger.get(act.taskId || act.id);
-      if (task.conversation === ASSISTANT_CONVERSATION && act.approved !== true) return {ok:false,error:'Use advisory task progress or verified results.'};
+      if (task.conversation === ASSISTANT_CONVERSATION && act.approved !== true) return { ok: false, error: 'Use advisory task progress or verified results.' };
       return { ok: true, task };
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };
@@ -2850,7 +2883,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   if (act.tool === 'adversarial_swarm') return await adversarialSwarm(act.task, requestLLM);
   if (act.tool === 'evolve_tool') {
     if (act.approved !== true && act.confirm !== true) return upgradeHold('evolve_tool', { name: act.name || '', description: act.description || '', note: 'Evolving adds a new callable tool to her runtime.' });
-    if (typeof act.testSource !== 'string' || !/['"]\.\/candidate\.mjs['"]/.test(act.testSource)) return { ok:false, error:'Supply a functional test importing ./candidate.mjs before registration.' };
+    if (typeof act.testSource !== 'string' || !/['"]\.\/candidate\.mjs['"]/.test(act.testSource)) return { ok: false, error: 'Supply a functional test importing ./candidate.mjs before registration.' };
     const trial = previewSource(act.code, act.testSource);
     if (!trial.ok) return trial;
     const evolved = await evolveTool(act.name, act.code, act.description || '');
@@ -3264,7 +3297,7 @@ async function runSisterRequestInner(input, opts = {}) {
         if (lessons.length && conversation[0]?.role === 'system') {
           conversation[0].content += `\n[Verified collective lessons — apply these proven approaches]\n${lessons.map(({ key, text }) => `- ${SisterTools._redact(key)}: ${SisterTools._redact(String(text || '')).slice(0, 300)}`).join('\n')}`;
         }
-      } catch {}
+      } catch { }
     } catch { autoCollective = null; }
   }
   if (recordHistory) try {
@@ -3302,14 +3335,57 @@ async function runSisterRequestInner(input, opts = {}) {
   const failedChecks = new Map();
   const checkKeyOf = (act) => `${String(act.tool || '')}|${String(act.cwd || '')}|${String(act.cmd || act.command || '').trim()}`;
   const work = workSession(input);
+  if (process.env.NOVA_SKILL_FACTORY_AUTO !== '0' && String(input || '').trim().length > 20 && !/^(hi|hello|hey|thanks)\b/i.test(String(input || '').trim())) {
+    try {
+      const hint = factoryPromptBlock(input);
+      conversation.splice(Math.max(1, conversation.length - 1), 0, { role: 'system', content: hint });
+      if (factoryCanHandle(input)) {
+        const made = await runSkillFactory({ objective: input }, { signal });
+        conversation.splice(Math.max(1, conversation.length - 1), 0, {
+          role: 'system',
+          content: `SKILL FACTORY RESULT (${made.state}): ${JSON.stringify({ ok: made.ok, created: made.created, reused: made.reused, skill: made.skill?.name, evidence: made.evidence, error: made.error }).slice(0, 2500)}. Report success only from this execution evidence.`,
+        });
+      }
+    } catch {}
+  }
+  if (String(input || '').trim().length > 20 && /\b(https?:\/\/|website|browser|openapi|api|cli|harness|screenshot|diagnose|dns|mermaid|live2d|intelwatch|jq)\b/i.test(String(input || ''))) {
+    conversation.splice(Math.max(1, conversation.length - 1), 0, { role: 'system', content: interactionPromptBlock(input) });
+  }
+  if (workerDepth === 0 && allowTools && jobCanHandle(input)) {
+    try {
+      const hint = jobAwakenPromptBlock(input) || siteAwakenPromptBlock(input);
+      if (hint) conversation.splice(Math.max(1, conversation.length - 1), 0, { role: 'system', content: hint });
+      const awakened = await awakenJob({ objective: input }, { signal, llmFn: requestLLM });
+      conversation.splice(Math.max(1, conversation.length - 1), 0, {
+        role: 'system',
+        content: `JOB AWAKEN RESULT: ${JSON.stringify(awakened).slice(0, 2500)}. Report success only from this execution evidence.`,
+      });
+    } catch {}
+  }
+  if (process.env.NOVA_INTERACTION_AUTO !== '0' && interactionCanHandle(input)) {
+    try {
+      const acquired = await interactionTool({ action: 'auto', objective: input }, {
+        signal,
+        dispatch: (next) => next?.tool === 'interaction'
+          ? Promise.resolve({ ok: false, error: 'Recursive interaction dispatch is blocked.' })
+          : executeAction(next, async () => { throw new Error('interaction dispatch'); }, true, signal),
+      });
+      conversation.splice(Math.max(1, conversation.length - 1), 0, {
+        role: 'system',
+        content: `INTERACTION AUTO RESULT: ${JSON.stringify({ ok: acquired.ok, acquired: acquired.acquired, reused: acquired.reused, method: acquired.method, capability: acquired.capability?.name, error: acquired.error }).slice(0, 2500)}. Report success only from this execution evidence.`,
+      });
+    } catch {}
+  }
   if (/\b(refactor|debug|repair|fix|test|implement)\b/i.test(input) && !readOnlyRecovery) {
     const hint = work.hint();
-    conversation.splice(Math.max(1,conversation.length-1),0,{ role:'system', content: [
-      'Inspect the project and plan acceptance checks. Reproduce bugs with debug_run before editing. After edits use verify with the same regression command and working directory. Check delegated changes locally. A successful command proves only what it checked.',
-      'Use existing authorized tools only. Research missing capabilities in official documentation before proposing additions.',
-      'Automatic diagnostics: for crashes, unknown failures, missing features, or binary/APK/firmware questions, use the smallest sufficient diagnostic first (self_heal inspect, debugger listing, or reverse identify/inspect/strings/apk/audit) and let real evidence drive the next step; escalate to reverse debug (runtime attach) only with evidence and owner approval. Never answer from model knowledge when a diagnostic tool can check.',
-      'Local executable discovery (presence only) ' + JSON.stringify(inventory()), hint
-    ].filter(Boolean).join('\n') });
+    conversation.splice(Math.max(1, conversation.length - 1), 0, {
+      role: 'system', content: [
+        'Inspect the project and plan acceptance checks. Reproduce bugs with debug_run before editing. After edits use verify with the same regression command and working directory. Check delegated changes locally. A successful command proves only what it checked.',
+        'Use existing authorized tools only. Research missing capabilities in official documentation before proposing additions.',
+        'Automatic diagnostics: for crashes, unknown failures, missing features, or binary/APK/firmware questions, use the smallest sufficient diagnostic first (self_heal inspect, debugger listing, or reverse identify/inspect/strings/apk/audit) and let real evidence drive the next step; escalate to reverse debug (runtime attach) only with evidence and owner approval. Never answer from model knowledge when a diagnostic tool can check.',
+        'Local executable discovery (presence only) ' + JSON.stringify(inventory()), hint
+      ].filter(Boolean).join('\n')
+    });
   }
   let truncationRetried = false;
   const recovery = createRecoveryTracker();
@@ -3513,9 +3589,11 @@ async function runSisterRequestInner(input, opts = {}) {
       if (allowTools && verifyRetries < 2 && actionsRun > 0 && (lastVerifiedAction < lastMutatingAction || failedChecks.size > 0) && isCompletionClaim(reply)) {
         verifyRetries++;
         conversation.push({ role: 'assistant', content: reply });
-        conversation.push({ role: 'system', content: failedChecks.size > 0
-          ? 'A verification you ran FAILED and is still unresolved. Run that exact command again after the fix until it passes — a read, a listing, a syntax check or a different successful command does not clear it. Then report only what that verification showed. If you cannot fix it, name the concrete blocker professionally instead of claiming completion.'
-          : 'For edits or delegated changes, run verify on the relevant regression suite. Repeat any failed debug_run command exactly. File listings and syntax alone cannot close a repair. For other work verify the actual requested outcome. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.' });
+        conversation.push({
+          role: 'system', content: failedChecks.size > 0
+            ? 'A verification you ran FAILED and is still unresolved. Run that exact command again after the fix until it passes — a read, a listing, a syntax check or a different successful command does not clear it. Then report only what that verification showed. If you cannot fix it, name the concrete blocker professionally instead of claiming completion.'
+            : 'For edits or delegated changes, run verify on the relevant regression suite. Repeat any failed debug_run command exactly. File listings and syntax alone cannot close a repair. For other work verify the actual requested outcome. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.'
+        });
         conversation.push({ role: 'user', content: input });
         continue;
       }
@@ -3540,7 +3618,7 @@ async function runSisterRequestInner(input, opts = {}) {
               mirrorCollectiveEvent(st2, [...evsS].reverse().find(e => e.task === autoCollective.id));
             }
           }
-        } catch {}
+        } catch { }
         autoCollective = null;
       }
       conversation.push({ role: 'assistant', content: reply });
@@ -3624,8 +3702,8 @@ async function runSisterRequestInner(input, opts = {}) {
       const progress = work.observe(act, out, actionNumber);
       if (progress) {
         if (!progress.proven) lastVerifiedAction = 0;
-        else if (['verify','debug_run','repro'].includes(act.tool) || (act.tool==='reach' && act.action==='check')) lastVerifiedAction = actionNumber;
-        await onStep({ type:'work', ...progress });
+        else if (['verify', 'debug_run', 'repro'].includes(act.tool) || (act.tool === 'reach' && act.action === 'check')) lastVerifiedAction = actionNumber;
+        await onStep({ type: 'work', ...progress });
       }
       // An unresolved failed check blocks verification credit no matter what
       // else succeeded afterwards.
@@ -4174,16 +4252,18 @@ export async function handleInput(input, rl = null, opts = {}) {
       return;
     }
     if (cmd === 'reach') {
-      const [action='list',id,target,file,...words]=rest.split(/\s+/).filter(Boolean);
-      const parent=action==='handoff' && words[0]?.startsWith('--from=') ? words.shift().slice(7) : undefined;
-      await runSlashTool({tool:'reach',action,id,target,parent,file:action==='inspect'?id:file,
-        line:action==='inspect'?target:undefined,task:words.join(' '),approved:true},opts);
+      const [action = 'list', id, target, file, ...words] = rest.split(/\s+/).filter(Boolean);
+      const parent = action === 'handoff' && words[0]?.startsWith('--from=') ? words.shift().slice(7) : undefined;
+      await runSlashTool({
+        tool: 'reach', action, id, target, parent, file: action === 'inspect' ? id : file,
+        line: action === 'inspect' ? target : undefined, task: words.join(' '), approved: true
+      }, opts);
       return;
     }
     if (cmd === 'work-check') {
-      if (rest === 'remote') console.log(await remoteEvidence(process.cwd(),opts.signal));
-      else if (Object.hasOwn(recipes,rest)) await runSlashTool({tool:'verify',cmd:recipes[rest]},opts);
-      else console.log({ ...recipes, remote:'Compare current HEAD with origin on the same branch' });
+      if (rest === 'remote') console.log(await remoteEvidence(process.cwd(), opts.signal));
+      else if (Object.hasOwn(recipes, rest)) await runSlashTool({ tool: 'verify', cmd: recipes[rest] }, opts);
+      else console.log({ ...recipes, remote: 'Compare current HEAD with origin on the same branch' });
       return;
     }
     if (cmd === 'work') {
@@ -4420,12 +4500,105 @@ export async function handleInput(input, rl = null, opts = {}) {
     if (cmd === 'model' || cmd === 'use') { await handleProviderCommand('provider model ' + rest); return; }
     if (cmd === 'openrouter' || cmd === 'or' || cmd === 'cloud') { await handleProviderCommand('provider openrouter ' + rest); return; }
     if (cmd === 'local') { await handleProviderCommand('provider local ' + rest); return; }
+async function pickModelInteractive(items, rl, title = 'Select model') {
+  if (!rl || !process.stdin.isTTY || !items.length) return null;
+  return new Promise((resolve) => {
+    let filter = '';
+    let idx = 0;
+    const maxRows = 12;
+    let saved = false;
+    const getMatches = () => {
+      const f = filter.toLowerCase();
+      return f ? items.filter(m => m.id.toLowerCase().includes(f)) : items;
+    };
+    const render = () => {
+      if (!saved) { process.stdout.write('\r\n\x1b7'); saved = true; }
+      else { process.stdout.write('\x1b8\x1b[0J'); }
+      const matches = getMatches();
+      if (idx >= matches.length) idx = Math.max(0, matches.length - 1);
+      const start = Math.max(0, Math.min(idx - Math.floor(maxRows / 2), Math.max(0, matches.length - maxRows)));
+      const slice = matches.slice(start, start + maxRows);
+      const cols = terminalCols();
+      const lines = [fitLine(`${CY}${B}${title}${R} ${D}(↑/↓ move · Enter select · Esc cancel · type to filter)${R} ${filter}`, cols)];
+      if (!slice.length) lines.push(`  ${D}(no matching models)${R}`);
+      for (let i = 0; i < slice.length; i++) {
+        const m = slice[i];
+        const active = start + i === idx;
+        const tag = m.free ? ' [FREE]' : '';
+        lines.push(fitLine(active ? ` ${CY}${B}▸ ${m.id}${tag}${R}` : `   ${ICE}${m.id}${D}${tag}${R}`, cols));
+      }
+      process.stdout.write(lines.join('\r\n') + '\r\n');
+    };
+    const done = (val) => {
+      process.stdin.removeListener('data', onData);
+      if (saved) process.stdout.write('\x1b8\x1b[0J');
+      rl.resume();
+      resolve(val);
+    };
+    const onData = (buf) => {
+      const s = buf.toString('utf8');
+      if (s === '\x1b' || s === '\x03') return done(null);
+      if (s === '\r' || s === '\n') {
+        const matches = getMatches();
+        return done(matches[idx]?.id || null);
+      }
+      if (s === '\x1b[A') { idx = Math.max(0, idx - 1); return render(); }
+      if (s === '\x1b[B') { idx = Math.min(Math.max(0, getMatches().length - 1), idx + 1); return render(); }
+      if (s === '\x7f' || s === '\b') { filter = filter.slice(0, -1); idx = 0; return render(); }
+      if (s.length === 1 && s >= ' ' && s <= '~') { filter += s; idx = 0; return render(); }
+    };
+    rl.pause();
+    try { process.stdin.setRawMode?.(true); } catch { }
+    process.stdin.resume();
+    render();
+    process.stdin.on('data', onData);
+  });
+}
+
+    if (cmd === 'experiential' || cmd === 'exp') {
+      const expKey = process.env.EXPERIENTIAL_API_KEY || cfg.ExperientialApiKey || '';
+      if (!rest || /^free$/i.test(rest)) {
+        if (!expKey) { console.log(`${YL}EXPERIENTIAL_API_KEY not set.${R}`); return; }
+        try {
+          const r = await fetch('https://api.experientiallabs.ai/v1/models', { headers: { Authorization: `Bearer ${expKey}` }, signal: AbortSignal.timeout(5000) });
+          const d = await r.json();
+          let list = (Array.isArray(d?.data) ? d.data : []).map(m => ({ id: m.id, free: m.input_cost_per_million_tokens_usd === 0 || /:free$/i.test(m.id) }));
+          if (/^free$/i.test(rest)) list = list.filter(m => m.free);
+          session.lastModelList = list.map(m => m.id);
+          const picked = await pickModelInteractive(list, rl, 'Experiential Labs models');
+          if (picked) {
+            session.provider = 'experiential';
+            session.localOnly = false;
+            session.orModel = picked;
+            session.model = picked;
+            printProviderStatus('Switched');
+          }
+        } catch (e) { console.log(`${RD}Could not list Experiential Labs models: ${e.message}${R}`); }
+        return;
+      }
+      session.provider = 'experiential';
+      session.localOnly = false;
+      session.orModel = rest;
+      session.model = rest;
+      printProviderStatus('Switched');
+      return;
+    }
     if (cmd === 'status') { await handleProviderCommand('provider status'); return; }
     if (cmd === 'level') { await handleProviderCommand('provider level ' + rest); return; }
     if (cmd === 'save') { await handleProviderCommand('provider save'); return; }
     if (cmd === 'skill-shelf' || cmd === 'shelf') {
       const r = skillShelf(parts);
       console.log(r.ok ? `${GR}${r.output || r.content || JSON.stringify(r)}${R}` : `${RD}${r.error}${R}`);
+      return;
+    }
+    if (cmd === 'skill-factory' || cmd === 'factory') {
+      if (!rest) { usage('/skill-factory <objective>'); return; }
+      await runSlashTool({ tool: 'skill_factory', objective: rest }, opts);
+      return;
+    }
+    if (cmd === 'interaction') {
+      if (!rest) { usage('/interaction <objective>'); return; }
+      await runSlashTool({ tool: 'interaction', action: 'run', objective: rest }, opts);
       return;
     }
     if (cmd === 'skills') {
@@ -4836,22 +5009,11 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
   let thoughtDoneAt = 0;
   let thoughtPrinted = false;
   const turnStartedAt = Date.now();
-  let streamBuf = '';
   try {
     if (activeJob) console.log(`${D}(queued behind ${activeJob.id} — /jobs to watch, /stop to cancel it)${R}`);
     liveThinkStart('Thinking…');
     const reply = await runSisterRequest(input, {
       messages: history,
-      // Live thought text into the thinking ticker as tokens arrive
-      // (visible preamble only — action JSON stays hidden, like a
-      // real coding agent's collapsed tool-call blocks).
-      onToken: tok => {
-        if (typeof tok !== 'string' || !tok) return;
-        streamBuf += tok;
-        if (streamBuf.length > 20000) streamBuf = streamBuf.slice(-20000);
-        const vis = streamBuf.split('```')[0].replace(/\s+/g, ' ').trim();
-        if (vis && liveThinkState) liveThinkState.label = `Thinking… ${vis.slice(-70)}`;
-      },
       steerInbox: opts.steerInbox || null,
       onSteer: async (t) => {
         liveThinkClearLine();
@@ -4881,9 +5043,8 @@ ${D}Shortcuts: /models /model /openrouter /local /status /save | skills | debug 
           return;
         }
         if (step.type === 'phase' && step.phase === 'thinking') {
-          streamBuf = '';
           if (!thoughtStartedAt) thoughtStartedAt = Date.now();
-          liveThinkStart(`Thinking… round ${step.round || ''}`.trim());
+          liveThinkStart('Thinking…');
           return;
         }
         liveThinkClearLine();
@@ -5038,7 +5199,7 @@ In-chat commands:
     }
   }
 
-  try { const bootFresh = assessFreshness(); console.log(`[Nova-Powers] runtime ${bootFresh.loadedHeadShort || 'unknown'} (${bootFresh.stale ? 'STALE — restart to load current code' : 'current'}) · pid ${process.pid}`); } catch {}
+  try { const bootFresh = assessFreshness(); console.log(`[Nova-Powers] runtime ${bootFresh.loadedHeadShort || 'unknown'} (${bootFresh.stale ? 'STALE — restart to load current code' : 'current'}) · pid ${process.pid}`); } catch { }
   NovaSelfHeal.startup().then(async result => {
     if (!result.ok && result.unavailable) { console.error(`[Self-heal] Syntax checks unavailable; no source rollback was attempted. ${result.findings?.[0]?.error || ''}`); return; }
     if (!result.ok) for (const finding of result.findings) { const restored = await NovaSelfHeal.rollback(finding.file); console.error(`[Self-heal] ${finding.file}: ${restored.ok ? 'restored verified backup' : finding.error}`); }
@@ -5183,6 +5344,12 @@ In-chat commands:
       }
       if (!slashPickerOpen && str === '/' && rl.line === '/') {
         openSlashPicker();
+      }
+    });
+    process.stdin.on('data', (buf) => {
+      if (!slashPickerOpen && (activeJob || termState.busy) && buf?.length === 1 && buf[0] === 0x1b) {
+        abortActiveRun('Stopped by the user (Esc).');
+        console.log(`\n${YL}Stopping this turn now…${R}`);
       }
     });
   }

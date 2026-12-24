@@ -1,0 +1,12 @@
+Nova UI harness helpers
+Adapted from Mika:
+  app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt (displayFlags)
+  app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShellDisplayOps.kt (createVirtualDisplay)
+  app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspect.kt (UiAutomation inspect)
+
+License: Apache License 2.0
+Copyright 2026 wangzan101
+See third_party/mika/LICENSE and third_party/mika/NOTICE.
+
+These helpers run only as a task-scoped authorized ADB shell process.
+They do not implement Mika pairing, BuiltinShellManager, or a persistent daemon.

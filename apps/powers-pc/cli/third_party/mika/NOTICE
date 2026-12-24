@@ -1,0 +1,8 @@
+Mika
+Copyright 2026 wangzan101
+
+Nova Universal Interaction Engine includes adapted portions of the Mika UI
+harness (virtual-display flags, semantic screen model, action-effect checks,
+screen diagnosis, route replay anchors, takeover control states, and device
+profile matching). Those portions remain under the Apache License, Version 2.0.
+Mika is not installed as a separate assistant, pairing channel, or daemon.

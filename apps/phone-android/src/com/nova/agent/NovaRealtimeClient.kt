@@ -359,6 +359,45 @@ object NovaRealtimeClient {
         return engine
     }
 
+    /**
+     * Start a session on a LOCAL engine (ElevenLabs websocket or
+     * the Nova pipeline engine): no SDP provider exchange — the
+     * engine's own handshake (connect + initiation, or pipeline
+     * ready) happens inside [Engine.createOffer], and any failure
+     * throws, which lands here as ERROR with the named reason.
+     * Used by NovaLiveService's switchable live modes; the SDP
+     * [start] road above remains for a future native WebRTC
+     * engine. A session never reports LISTENING unless the
+     * engine's handshake actually completed.
+     */
+    @Synchronized
+    fun startLocalEngine(engine: Engine, conversationId: String, label: String): Boolean {
+        if (state != State.IDLE && state != State.ERROR) {
+            listener?.onError("a live session is already ${state.name.lowercase()} — stop it first")
+            return false
+        }
+        config = LiveConfig(backendUrl = "", deviceToken = "", conversationId = conversationId)
+        this.engine = engine
+        state = State.CONNECTING
+        listener?.onState(state, "starting $label live session")
+        wireEngine(engine)
+        try {
+            engine.createOffer()
+        } catch (e: Exception) {
+            fail("$label live engine would not start: ${e.message ?: e.javaClass.simpleName}")
+            return false
+        }
+        try {
+            engine.setRemoteAnswer("local-engine")
+        } catch (e: Exception) {
+            fail("$label live engine rejected the local handshake: ${e.message}")
+            return false
+        }
+        engine.setMicEnabled(!muted)
+        transition(State.LISTENING, "$label session open")
+        return true
+    }
+
     /** End the session: close the engine, release the mic
      *  (through the engine), clear the credential, back to
      *  IDLE. Always safe to call, even with no session. */

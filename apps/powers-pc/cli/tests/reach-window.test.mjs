@@ -84,16 +84,16 @@ test('sparse windows preserve UTF8, CRLF, EOF, invalidate on rewrite and reuse o
 });
 test('incremental rebuild checks changed modules again',async t=>{
   const {dir,write}=await fixture(t);
-  for(const name of ['nova-self-heal.mjs','nova-sandbox.mjs']) {
+  for(const name of ['nova-self-heal.mjs','nova-sandbox.mjs','nova-runtime-version.mjs']) {
     const source=await fs.readFile(new URL('../'+name,import.meta.url),'utf8');
     await fs.writeFile(path.join(dir,name),source.replace('os.homedir()',JSON.stringify(dir)));
   }
   const {NovaSelfHeal}=await import(pathToFileURL(path.join(dir,'nova-self-heal.mjs')));
   assert.equal((await NovaSelfHeal.rebuild()).reused,0);
-  assert.equal((await NovaSelfHeal.rebuild()).reused,3);
+  assert.equal((await NovaSelfHeal.rebuild()).reused,4);
   await write('export default ;');
   const result=await NovaSelfHeal.rebuild();
-  assert.equal(result.reused,2);
+  assert.equal(result.reused,3);
   assert.equal(result.ok,false);
 });
 

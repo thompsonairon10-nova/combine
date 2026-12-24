@@ -28,7 +28,7 @@
     <key>NOVA_ADB_TARGET</key>
     <string>100.80.5.3:5555</string>
     <key>PATH</key>
-    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>/Users/aironthompson/.nvm/versions/node/v26.15.1/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>HOME</key>
     <string>/Users/aironthompson</string>
     <key>USER</key>

@@ -6,7 +6,7 @@
   <string>com.nova.powers.mcp</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin/node</string>
+    <string>/Users/aironthompson/.nvm/versions/node/v26.15.1/bin/node</string>
     <string>/Users/aironthompson/Nova-Powers-CLI/nova-powers-mcp.mjs</string>
     <string>start</string>
   </array>
@@ -15,7 +15,7 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>/Users/aironthompson/.nvm/versions/node/v26.15.1/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>NOVA_GOD_MODE</key>
     <string>1</string>
     <key>HOME</key>

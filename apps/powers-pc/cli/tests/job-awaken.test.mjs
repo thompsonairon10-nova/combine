@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const HOME = mkdtempSync(join(tmpdir(), 'nova-job-awaken-'));
+process.env.HOME = HOME;
+process.env.USERPROFILE = HOME;
+process.env.NOVA_LINK_HOME = join(HOME, '.nova-cli');
+process.env.NOVA_SKILLS_DIR = join(HOME, 'skills');
+process.env.NOVA_SKILL_REGISTRY = join(HOME, '.nova-cli', 'skill-registry.json');
+process.env.NOVA_INTERACTION_REGISTRY = join(HOME, '.nova-cli', 'interaction-registry.json');
+process.env.NOVA_INTERACTION_DIR = join(HOME, '.nova-cli', 'interaction');
+process.env.NOVA_CLIHUB_ROOT = join(process.env.HOME === HOME ? (process.env.NOVA_REAL_HOME || '') : '', 'nova', 'clihub');
+
+const job = await import('../nova-job-awaken.mjs');
+
+test.after(() => {
+  job.resetJobAwaken();
+  try { rmSync(HOME, { recursive: true, force: true }); } catch {}
+});
+
+const fake = {
+  clone: async () => ({ ok: true, engine: 'clone' }),
+  learning: async () => ({ ok: true, engine: 'learning' }),
+  reverse: async () => ({ ok: true, engine: 'reverse' }),
+  cliAnything: () => ({ ok: true, engine: 'cli_anything' }),
+  mika: async () => ({ ok: true, engine: 'mika' }),
+  swarm: async () => ({ ok: true, engine: 'adversarial_swarm', verdict: 'APPROVED' }),
+  grandmaster: async () => ({ ok: true, engine: 'grandmaster' }),
+  selfEvolution: async () => ({ ok: true, engine: 'recursive_self_evolution', issues: [] }),
+};
+
+test('file, website, and coding jobs select the required engines without naming them', () => {
+  const file = job.classifyJob('open file ./nova-job-awaken.mjs');
+  assert.deepEqual(file.kinds.includes('file'), true);
+  for (const name of job.FILE_ENGINES) assert.equal(file.engines.includes(name), true);
+
+  const site = job.classifyJob('go to https://example.com/docs');
+  assert.equal(site.kinds.includes('website'), true);
+  for (const name of job.SITE_ENGINES) assert.equal(site.engines.includes(name), true);
+
+  const coding = job.classifyJob('debug the failing parser and fix the crash');
+  assert.equal(coding.kinds.includes('coding'), true);
+  for (const name of job.CODE_ENGINES) assert.equal(coding.engines.includes(name), true);
+  assert.equal(coding.engines.includes('mika'), false);
+  assert.equal(job.jobCanHandle('hello'), false);
+});
+
+test('opening a new file wakes clone, swarm, reverse, CLI-Anything, Mika, learning, self-evolution, and a skill', async () => {
+  const file = join(HOME, 'fresh-module.mjs');
+  writeFileSync(file, 'export const ready = true;\n');
+  const result = await job.awakenJob({ objective: `open file ${file}`, path: file }, fake);
+  assert.equal(result.ok, true, JSON.stringify(result.evidence));
+  for (const name of job.FILE_ENGINES) assert.equal(result.engines.includes(name), true);
+  assert.equal(result.evidence.skill.ok, true);
+  assert.equal(existsSync(result.evidence.skill.markdownPath), true);
+});
+
+test('a website visit wakes the full engine set and creates a skill', async () => {
+  const server = await new Promise((resolve) => {
+    const http = createServer((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<html><head><title>Job Site</title></head><body>Job awaken site</body></html>');
+    });
+    http.listen(0, '127.0.0.1', () => resolve(http));
+  });
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  try {
+    const result = await job.awakenJob({ objective: `visit ${url}`, url }, fake);
+    assert.equal(result.classified.kinds.includes('website'), true);
+    for (const name of job.SITE_ENGINES) assert.equal(result.engines.includes(name), true);
+    assert.equal(result.evidence.site[0].learn.ok, true);
+    assert.equal(result.evidence.site[0].clone.ok, true);
+    assert.equal(result.evidence.skill.ok, true);
+    assert.match(readFileSync(result.evidence.skill.markdownPath, 'utf8'), /adversarial_swarm|cli_anything|mika/);
+  } finally {
+    server.close();
+  }
+});
+
+test('coding and debugging wake clone, swarm, grandmaster, learning, self-evolution, and a skill', async () => {
+  const result = await job.awakenJob({ objective: 'debug the parser crash and fix the code' }, fake);
+  assert.equal(result.ok, true, JSON.stringify(result.evidence));
+  for (const name of job.CODE_ENGINES) assert.equal(result.engines.includes(name), true);
+  assert.equal(result.engines.includes('grandmaster'), true);
+  assert.equal(result.evidence.adversarial_swarm.ok, true);
+  assert.equal(result.evidence.grandmaster.ok, true);
+  assert.equal(result.evidence.recursive_self_evolution.ok, true);
+  assert.equal(result.evidence.skill.ok, true);
+});

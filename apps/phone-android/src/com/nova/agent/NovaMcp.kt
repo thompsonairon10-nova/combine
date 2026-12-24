@@ -525,7 +525,7 @@ object NovaMcp {
         "nova_powers_glob", "nova_powers_grep", "nova_powers_parse_errors",
         "nova_powers_doctor", "nova_powers_find_app", "nova_powers_last_run",
         "nova_powers_web_fetch", "nova_powers_search_web", "nova_powers_research_workaround",
-        "nova_powers_list_skills", "nova_powers_load_skill", "nova_powers_diagnose_error",
+        "nova_powers_list_skills", "nova_powers_load_skill", "nova_powers_skill_registry", "nova_powers_diagnose_error",
         "nova_powers_audit_code", "nova_powers_debug_note"
     )
 

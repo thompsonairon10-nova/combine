@@ -2,7 +2,7 @@
 
 Generated 2026-12-13T10:54:11Z. Full skill files live in `skills/` in this repo (mirrors `~/skills/` on this Mac).
 
-## All skills (including YouTube Powerful 10)
+## All skills (241 files)
 
 - `1password.md`
 - `3-statement-model.md`
@@ -10,7 +10,6 @@ Generated 2026-12-13T10:54:11Z. Full skill files live in `skills/` in this repo 
 - `actual-setup.md`
 - `adversarial-ux-test.md`
 - `agent-merge-conflict-arbiter.md`
-- `agentmail.md`
 - `agents.md`
 - `ai-presenter-video.md`
 - `anatomy.md`
@@ -244,5 +243,4 @@ Generated 2026-12-13T10:54:11Z. Full skill files live in `skills/` in this repo 
 - `wiki-retrieve.md`
 - `wiki.md`
 - `xurl.md`
-- `youtube-powerful-10.md`
 - `youtube-content.md`

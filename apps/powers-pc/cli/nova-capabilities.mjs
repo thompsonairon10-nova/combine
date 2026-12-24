@@ -86,7 +86,7 @@ function candidatePaths(name) {
     join(homedir(), '.local', 'bin'),
     join(homedir(), '.codex', 'packages', 'standalone', 'current', 'bin'),
     join(homedir(), '.opencode', 'bin'),
-    join(homedir(), '.nvm', 'versions', 'node', 'v22.24.0', 'bin'),
+    join(homedir(), '.nvm', 'versions', 'node', 'v26.15.1', 'bin'),
     join(homedir(), '.cargo', 'bin'),
     '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin',
   ];

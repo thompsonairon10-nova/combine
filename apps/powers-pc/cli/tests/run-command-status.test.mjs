@@ -181,6 +181,14 @@ test('summaries: TAP (complete + incomplete), JSON, compiler and plain text', ()
   assert.equal(complete.tests, 2);
   assert.equal(complete.pass, 2);
   assert.equal(complete.fail, 0);
+  const spec = parseTapSummary('✔ a (1ms)\n✔ b (1ms)\nℹ tests 2\nℹ pass 2\nℹ fail 0\n');
+  assert.equal(spec.complete, true);
+  assert.equal(spec.tests, 2);
+  assert.equal(spec.pass, 2);
+  assert.equal(spec.fail, 0);
+  const specColored = parseTapSummary('\u001b[32m✔ a (1ms)\u001b[39m\n\u001b[34mℹ tests 1\u001b[39m\n\u001b[34mℹ pass 1\u001b[39m\n\u001b[34mℹ fail 0\u001b[39m\n');
+  assert.equal(specColored.complete, true);
+  assert.equal(specColored.pass, 1);
   const partial = parseTapSummary('TAP version 13\nok 1 - a\nok 9 - b\n');
   assert.equal(partial.complete, false);
   assert.equal(partial.okLines, 2);

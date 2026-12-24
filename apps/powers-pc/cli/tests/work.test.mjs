@@ -83,6 +83,7 @@ test('repair rejects ambiguous source, snapshots, and restores after a failed po
   const {dir}=fixture(t);
   const source=fs.readFileSync(new URL('../nova-self-heal.mjs',import.meta.url),'utf8');
   fs.writeFileSync(path.join(dir,'nova-self-heal.mjs'),source.replace('os.homedir()',JSON.stringify(dir)));
+  fs.copyFileSync(new URL('../nova-runtime-version.mjs',import.meta.url), path.join(dir,'nova-runtime-version.mjs'));
   // Fault injection only in the temporary copy. The second check fails after installation.
   fs.writeFileSync(path.join(dir,'nova-sandbox.mjs'), `
     let count=0;

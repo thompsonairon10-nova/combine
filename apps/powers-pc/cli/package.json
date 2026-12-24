@@ -5,7 +5,7 @@
   "main": "nova-powers.mjs",
   "scripts": {
     "test": "node smoke-test.mjs",
-    "check": "node --check nova-powers.mjs && node --check cli/nova-skill-shelf.mjs && node --check cli/nova-stream-server.mjs && node --check nova-phone-workshop.mjs && node --check nova-lineage-forge.mjs && node --check cli/nova-hermes.mjs && node --check cli/nova-antigravity.mjs && node --check cli/nova-sister-worker.mjs",
+    "check": "node --check nova-powers.mjs && node --check cli/nova-skill-shelf.mjs && node --check cli/nova-stream-server.mjs && node --check nova-phone-workshop.mjs && node --check nova-lineage-forge.mjs && node --check cli/nova-hermes.mjs && node --check cli/nova-antigravity.mjs && node --check cli/nova-sister-worker.mjs && node --check nova-powers-mcp.mjs && node --check nova-superpowers.mjs && node --check nova-skill-factory.mjs && node --check nova-skill-registry.mjs && node --check nova-skill-design.mjs && node --check nova-interaction.mjs && node --check nova-interaction-generate.mjs && node --check nova-interaction-phase3.mjs && node --check nova-clihub.mjs && node --check nova-network-diag.mjs && node --check nova-ui-harness.mjs && node --check nova-site-awaken.mjs && node --check nova-job-awaken.mjs",
     "start": "node nova-powers.mjs",
     "start:stream": "node cli/nova-stream-server.mjs",
     "start:ui": "node nova-powers-ui/fancy-server.mjs",
@@ -14,15 +14,15 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "type": "module",
   "dependencies": {
-    "@elevenlabs/client": "^1.42.0",
-    "playwright": "^1.65.2",
-    "playwright-core": "^1.65.2",
-    "ws": "^8.23.1"
+    "playwright": "^1.66.1",
+    "playwright-core": "^1.66.1",
+    "ws": "^8.23.4"
   },
-  "devDependencies": {},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/thompsonairon10-nova/Nova-Powers-CLI.git"

@@ -8,7 +8,7 @@ const kinds = {
   set_model: 'think', plan: 'plan', delegate: 'agents', delegate_parallel: 'agents',
   subtask: 'agents', browser: 'web', open_browser: 'web', research_workaround: 'search',
   search_resources: 'search', search_skills: 'search', list_skills: 'list_resources',
-  load_skill: 'read_resource', absorb_skill: 'build', generate_image: 'image',
+  load_skill: 'read_resource', absorb_skill: 'build', skill_factory: 'build', skill_registry: 'search', compose_skill: 'build', evolve_skill: 'build', interaction: 'pc', generate_image: 'image',
   build_video: 'video', generate_document: 'write', self_heal: 'build',
   doctor: 'verify', audit_code: 'verify', diagnose_error: 'verify', parse_errors: 'verify',
   git: 'code', github: 'code', install_repo: 'build', watch_repo: 'code',

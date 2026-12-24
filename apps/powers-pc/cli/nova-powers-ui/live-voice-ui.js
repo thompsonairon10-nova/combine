@@ -1,90 +1,63 @@
-// Nova Powers live voice (ElevenLabs Agents).
-// The API key stays server-side; the browser only receives a short-lived signed URL.
+// Nova Powers live voice (local quota-free loop).
 const btn = document.getElementById('liveVoiceBtn');
 const statusEl = document.getElementById('liveVoiceStatus');
-let conversation = null;
+let liveOn = false;
 
 function setStatus(t) { if (statusEl) statusEl.textContent = t; }
+
+async function refreshLive() {
+  try {
+    const r = await fetch('/api/local-live/status');
+    const d = await r.json().catch(() => ({}));
+    liveOn = !!d.running;
+    if (btn) btn.textContent = liveOn ? 'Stop Live Voice' : 'Live Voice';
+    return d;
+  } catch { return {}; }
+}
 
 if (btn) {
   btn.addEventListener('click', async () => {
     try {
-      if (conversation) {
-        await conversation.endSession();
-        conversation = null;
-        btn.textContent = 'Live Voice';
-        setStatus('');
-        return;
-      }
-      const client = window.ElevenLabsClient;
-      if (!client?.Conversation) throw new Error('ElevenLabs client failed to load');
       btn.disabled = true;
-      setStatus('Connecting…');
-      const res = await fetch('/api/elevenlabs/live-voice/session');
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-      conversation = await client.Conversation.startSession({
-        signedUrl: data.signedUrl,
-        onStatusChange: (s) => setStatus(s.status === 'connected' ? 'Live — speak now' : ('Status: ' + s.status)),
-        onMessage: (m) => setStatus(m.source === 'ai'
-          ? 'Nova (live): ' + String(m.message || '').slice(0, 120)
-          : 'You: ' + String(m.message || '').slice(0, 120)),
-        onError: (e) => setStatus('Live voice error: ' + String(e?.message || e).slice(0, 200)),
-        onDisconnect: () => {
-          conversation = null;
-          btn.disabled = false;
-          btn.textContent = 'Live Voice';
-          setStatus('');
-        },
-      });
-      btn.disabled = false;
-      btn.textContent = 'Stop Live Voice';
+      if (liveOn) {
+        const r = await fetch('/api/local-live/stop', { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        setStatus('Local live voice stopped.');
+      } else {
+        setStatus('Starting local live voice… talk to your mic.');
+        const r = await fetch('/api/local-live/start', { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        setStatus(d.already ? 'Local live voice is already up.' : ('Local live voice starting (pid ' + (d.pid || '?') + ') — talk to your Mac mic.'));
+      }
+      await refreshLive();
     } catch (e) {
-      btn.disabled = false;
-      conversation = null;
-      btn.textContent = 'Live Voice';
       setStatus('Live voice unavailable: ' + String(e?.message || e).slice(0, 200));
+    } finally {
+      btn.disabled = false;
     }
   });
+  refreshLive();
 }
 
 const speakBtn = document.getElementById('speakBtn');
-let speakAudio = null;
 if (speakBtn) {
   speakBtn.addEventListener('click', async () => {
     try {
-      if (speakAudio && !speakAudio.paused) {
-        speakAudio.pause();
-        speakAudio = null;
-        speakBtn.textContent = 'Play Voice';
-        setStatus('');
-        return;
-      }
       speakBtn.disabled = true;
-      setStatus('Generating voice…');
-      const res = await fetch('/api/elevenlabs/tts', {
+      setStatus('Speaking with the local voice…');
+      const res = await fetch('/api/local-tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text: 'Hi, this is Sister speaking live from Nova Powers. Voice is enabled on your Mac now. You can hear me.' }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || ('HTTP ' + res.status));
-      }
-      const blob = await res.blob();
-      speakAudio = new Audio(URL.createObjectURL(blob));
-      speakAudio.onended = () => {
-        speakBtn.disabled = false;
-        speakBtn.textContent = 'Play Voice';
-        setStatus('');
-      };
-      await speakAudio.play();
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || ('HTTP ' + res.status));
       speakBtn.disabled = false;
-      speakBtn.textContent = 'Stop Voice';
-      setStatus('Playing voice on this Mac…');
+      setStatus('Played local voice on this Mac.');
     } catch (e) {
       speakBtn.disabled = false;
-      speakBtn.textContent = 'Play Voice';
       setStatus('Voice unavailable: ' + String(e?.message || e).slice(0, 200));
     }
   });

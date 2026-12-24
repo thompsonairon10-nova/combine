@@ -18,7 +18,7 @@
   <string>com.nova.powers.stream</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin/node</string>
+    <string>/Users/aironthompson/.nvm/versions/node/v26.15.1/bin/node</string>
     <string>/Users/aironthompson/Nova-Powers-CLI/cli/nova-stream-server.mjs</string>
   </array>
   <key>WorkingDirectory</key>
@@ -26,7 +26,7 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/Users/aironthompson/.nvm/versions/node/v22.24.0/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>/Users/aironthompson/.nvm/versions/node/v26.15.1/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>HOME</key>
     <string>/Users/aironthompson</string>
     <key>USER</key>
