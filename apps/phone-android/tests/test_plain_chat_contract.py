@@ -99,6 +99,10 @@ class PlainChatContract(unittest.TestCase):
         self.assertIn('clientIdInput', plaid)
         self.assertTrue((SRC / 'NovaLiveDisplayPanel.kt').exists())
         self.assertIn('NovaLiveDisplayPanel.view(act)', read('NovaScreens.kt'))
+        self.assertNotIn('Open Live view', read('NovaSettings.kt'))
+        self.assertNotIn('Share screen with paired computer', read('NovaLiveDisplayPanel.kt'))
+        self.assertNotIn('Start sharing', read('NovaLiveDisplayPanel.kt'))
+        self.assertNotIn('Live phone display', read('NovaScreens.kt'))
 
     def test_list_model_drops_card_items(self):
         model = read('NovaChatListModel.kt')

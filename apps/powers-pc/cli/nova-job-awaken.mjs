@@ -1,6 +1,6 @@
 /**
  * Job-triggered engine wake for Nova Powers.
- * File opens, website visits, and coding/debug jobs activate the matching
+ * File opens, website visits, curls, and coding/debug jobs activate the matching
  * engines and write a skill. The owner does not name the engines.
  */
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const DEDUPE_MS = 10 * 60 * 1000;
 const SECRET = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sk-or-v1-[0-9a-f]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|\b(?:api[_-]?key|access[_-]?token|password|client[_-]?secret)\s*[:=]\s*\S+/i;
 const FILE_EXT = /\.(?:m?js|cjs|ts|tsx|jsx|json|md|txt|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|sh|zsh|yml|yaml|toml|xml|html|css|scss|sql|apk|bin|wasm|so|dylib|exe)$/i;
 
-export const FILE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'reverse', 'cli_anything', 'mika', 'learning', 'recursive_self_evolution', 'self_heal', 'evolve', 'skill']);
+export const FILE_ENGINES = Object.freeze(['clone', 'reverse', 'cli_anything', 'mika', 'learning', 'skill']);
 export const SITE_ENGINES = FILE_ENGINES;
 export const CODE_ENGINES = Object.freeze(['clone', 'adversarial_swarm', 'grandmaster', 'learning', 'recursive_self_evolution', 'self_heal', 'evolve', 'skill']);
 const AWARE_ENGINES = Object.freeze(['self_heal', 'evolve', 'learning', 'skill']);
@@ -55,11 +55,18 @@ export function classifyJob(objective = '') {
   const files = extractFiles(text);
   const kinds = [];
   if (urls.length || siteCanHandle(text) || /\b(website|url|https?)\b/i.test(text)) kinds.push('website');
+  if (/\bcurl\b/i.test(text)) {
+    kinds.push('curl');
+    for (const match of text.matchAll(/\bcurl\b(?:\s+--?[^\s]+(?:\s+[^\s-]\S*)?)*\s+((?:https?:\/\/|www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?)/gi)) {
+      const url = extractWebsites(match[1])[0] || (match[1].includes('://') ? match[1] : `https://${match[1].replace(/^www\./i, '')}`);
+      if (url && !urls.includes(url)) urls.push(url);
+    }
+  }
   if (files.length || /\b(open|read|show)\b.{0,40}\b(file|files)\b/i.test(text) || /\bnew files?\b/i.test(text)) kinds.push('file');
   if (/\b(code|coding|debug|debugging|refactor|repair|fix|bug|implement|syntax|crash)\b/i.test(text)) kinds.push('coding');
   if (/\b(self[- ]?heal|self[- ]?evolve|evolve)\b/i.test(text)) kinds.push('awareness');
   const engines = new Set();
-  if (kinds.includes('website') || kinds.includes('file')) FILE_ENGINES.forEach(name => engines.add(name));
+  if (kinds.includes('website') || kinds.includes('file') || kinds.includes('curl')) FILE_ENGINES.forEach(name => engines.add(name));
   if (kinds.includes('coding')) CODE_ENGINES.forEach(name => engines.add(name));
   if (kinds.includes('awareness')) AWARE_ENGINES.forEach(name => engines.add(name));
   return { kinds, urls, files, engines: [...engines] };
@@ -345,7 +352,7 @@ export async function awakenJob(request = {}, opts = {}) {
     if (!classified.kinds.includes('file')) classified.kinds.push('file');
     FILE_ENGINES.forEach(name => { if (!classified.engines.includes(name)) classified.engines.push(name); });
   }
-  if (!classified.kinds.length) return { ok: false, error: 'No file, website, or coding job was detected.' };
+  if (!classified.kinds.length) return { ok: false, error: 'No file, website, curl, or coding job was detected.' };
   if (opts.signal?.aborted) return { ok: false, error: 'Cancelled.' };
 
   const key = seenKey(classified);
@@ -354,20 +361,21 @@ export async function awakenJob(request = {}, opts = {}) {
   }
 
   const evidence = {};
-  if (classified.kinds.includes('website') && classified.urls.length) {
+  if ((classified.kinds.includes('website') || classified.kinds.includes('curl')) && classified.urls.length) {
     evidence.site = [];
     for (const url of classified.urls.slice(0, 3)) {
       evidence.site.push(await awakenSite({ url, objective }, { signal: opts.signal, force: opts.force === true }));
     }
   }
-  if (classified.engines.includes('clone') && !(classified.kinds.includes('website') && classified.urls.length && !classified.files.length)) {
+  const siteJob = (classified.kinds.includes('website') || classified.kinds.includes('curl')) && classified.urls.length && !classified.files.length;
+  if (classified.engines.includes('clone') && !siteJob) {
     evidence.clone = await (opts.clone || wakeClone)(classified);
-  } else if (classified.kinds.includes('website')) {
+  } else if (classified.kinds.includes('website') || classified.kinds.includes('curl')) {
     evidence.clone = { ok: evidence.site?.some(item => item?.clone?.ok === true), engine: 'clone', via: 'site-awaken' };
   }
-  if (classified.engines.includes('learning') && !(classified.kinds.includes('website') && !classified.files.length && !classified.kinds.includes('coding'))) {
+  if (classified.engines.includes('learning') && !(siteJob && !classified.kinds.includes('coding'))) {
     evidence.learning = await (opts.learning || wakeLearning)(classified, objective);
-  } else if (classified.kinds.includes('website')) {
+  } else if (classified.kinds.includes('website') || classified.kinds.includes('curl')) {
     evidence.learning = { ok: evidence.site?.some(item => item?.learn?.ok === true), engine: 'learning', via: 'site-awaken' };
   }
   if (classified.engines.includes('reverse')) evidence.reverse = await (opts.reverse || wakeReverse)(classified);

@@ -312,7 +312,8 @@ const DIM_BLUE = tc(128, 128, 128); // OpenCode darkStep11 muted (thinking, foot
 // Style H tokens (owner 2026-12-14, Mac-terminal CLI): user hard green,
 // Nova yellow label/body, warn amber, per-tool icon colours, diff red.
 const STY_USER = tc(0, 255, 0);        // Style H user #00ff00
-const STY_NOVA = tc(250, 204, 21);     // Powers label & body yellow #facc15
+const STY_GOLD = '\x1b[38;5;220m';     // Gold #ffd700. Mac Terminal paints this 256-color gold; 24-bit gold stays white there.
+const STY_NOVA = STY_GOLD;             // Powers label
 const APPROVAL_MODE_FILE = join(STORE, 'approval-mode.json');
 let approvalMode = (() => { try { return JSON.parse(readFileSync(APPROVAL_MODE_FILE, 'utf8'))?.mode === 'review' ? 'review' : 'auto'; } catch { return 'auto'; } })(); // 'auto' (full access) | 'review' (request review)
 function setApprovalMode(mode) {
@@ -321,7 +322,7 @@ function setApprovalMode(mode) {
   return approvalMode;
 }
 const isAutoApproval = () => approvalMode === 'auto';
-const STY_BODY = tc(192, 132, 252);    // Powers body purple #c084fc (owner 2026-12-19 visibility)
+const STY_BODY = STY_GOLD;             // Powers message body
 const STY_WARN = tc(245, 167, 66);
 const AM = STY_WARN; // amber alias used by /mode review wording     // Style H --warn #f5a742
 const STY_GR = tc(74, 222, 128);       // Style H green #4ade80 (checks, diff add)
@@ -332,8 +333,8 @@ const STY_WEB = tc(34, 211, 238);      // Style H web cyan #22d3ee
 const DEEP_BG = tbg(10, 10, 10);    // OpenCode darkStep1 background
 
 // ---------------- Nova Powers terminal theme ----------------
-// The interactive Mac terminal is Nova Powers: gold boot box,
-// model/toolsets line, welcome, gold-ruled `>` prompt, `(⊙_⊙) musing`
+// The interactive Mac terminal is Nova Powers: gold header,
+// gold Powers messages, gold-ruled `>` prompt, `(⊙_⊙) musing`
 // line, redirect hint, and a model/time/path status line. Non-TTY output
 // and --classic stay plain. Logo art remains available through /logo.
 function isThemeFancy() {
@@ -457,22 +458,22 @@ function bootInfoEntries() {
 }
 function colorizeInfoLine(plain) {
   if (!plain) return '';
-  if (plain.startsWith('╔') || plain.startsWith('╚')) return `${STY_WARN}${plain}${R}`;
+  if (plain.startsWith('╔') || plain.startsWith('╚')) return `${STY_GOLD}${plain}${R}`;
   if (plain.startsWith('║ ')) {
     const body = plain.slice(2, -2);
     const edge = plain.slice(-2);
-    const tone = body.includes('AI Agent Framework') ? `${STY_WARN}${B}` : `${D}${STY_WARN}`;
-    return `${STY_WARN}║ ${R}${tone}${body}${R}${STY_WARN}${edge}${R}`;
+    const tone = body.includes('AI Agent Framework') ? `${STY_GOLD}${B}` : `${STY_GOLD}`;
+    return `${STY_GOLD}║ ${R}${tone}${body}${R}${STY_GOLD}${edge}${R}`;
   }
   if (plain.startsWith('● ')) {
     const parts = bootModelParts();
     const head = `● ${parts.model} · ${parts.tools}`;
     const tail = plain.startsWith(head) ? plain.slice(head.length) : plain.slice(2);
-    return `${STY_WARN}${B}● ${parts.model}${R} ${STY_WARN}· ${parts.tools}${R}${DIM_BLUE}${tail}${R}`;
+    return `${STY_GOLD}${B}● ${parts.model}${R} ${STY_GOLD}· ${parts.tools}${R}${STY_GOLD}${tail}${R}`;
   }
-  if (plain.startsWith('Welcome ')) return `${ICE}${plain}${R}`;
-  if (plain.startsWith('✦ ')) return `${STY_WARN}${plain}${R}`;
-  return `${DIM_BLUE}${plain}${R}`;
+  if (plain.startsWith('Welcome ')) return `${STY_GOLD}${plain}${R}`;
+  if (plain.startsWith('✦ ')) return `${STY_GOLD}${plain}${R}`;
+  return `${STY_GOLD}${plain}${R}`;
 }
 export function printNovaPowersBoot() {
   const cols = termCols();
@@ -487,7 +488,7 @@ export function printNovaPowersBoot() {
     if (!line) { console.log(''); continue; }
     if (line.startsWith('● ')) {
       for (const wrapped of wrapTextLine(line, Math.max(20, cols - 1))) {
-        console.log(wrapped.startsWith('● ') ? colorizeInfoLine(wrapped) : `${DIM_BLUE}${wrapped}${R}`);
+        console.log(wrapped.startsWith('● ') ? colorizeInfoLine(wrapped) : `${STY_GOLD}${wrapped}${R}`);
       }
       continue;
     }
@@ -692,7 +693,7 @@ function printNovaAnswer(reply) {
   }
   if (termState.currentRun) termState.currentRun.replyChars += text.length;
   if (!isThemeFancy()) { console.log(`\nNova > ${text}\n`); if (termState.autoSpeak) SisterTools.speak(text).catch(() => { }); return; }
-  // Purple Nova label + body, no rules (owner 2026-12-19; was Style H yellow).
+  // Gold Powers label and message body.
   // "⬢ Nova" text kept so mirror parsers (phone/web) still find the turn.
   console.log(`\n${STY_NOVA}${B}⬢ Nova${R}`);
   for (const line of text.split('\n')) console.log(line ? `${STY_BODY}${line}${R}` : '');
@@ -4238,6 +4239,25 @@ async function handleProviderCommand(input, rl = null) {
 // requestLLM (fitContext + callLLM) for tools that think (auto_learn,
 // delegate, swarm). The owner typed it, so it runs as-is.
 function psSingleQuote(s) { return `'${String(s).replace(/'/g, "''")}'`; }
+function isVideoWatchRequest(rest) {
+  const first = String(rest || '').trim().split(/\s+/)[0] || '';
+  return /^(https?:\/\/|www\.)/i.test(first) || /\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(first.replace(/[?#].*$/, ''));
+}
+async function runSkillCommand(name, request, rl, opts = {}) {
+  const skillName = String(name || '').trim();
+  const loaded = SisterTools.load_skill(skillName, { sync: false });
+  if (!loaded?.ok) {
+    console.log(`${YL}No skill named ${skillName}.${R} ${D}(see /skills)${R}`);
+    return;
+  }
+  const ask = String(request || '').trim();
+  if (!ask) {
+    await runSlashTool({ tool: 'load_skill', name: skillName }, opts);
+    return;
+  }
+  const skillText = String(loaded.skill || '').slice(0, 12000);
+  await handleInput(`Use the ${skillName} skill for this request.\n\nRequest:\n${ask}\n\nSkill instructions:\n${skillText}`, rl, opts);
+}
 async function runSlashTool(act, opts = {}) {
   const st = providerStatus();
   const modelOverride = st.local ? (session.localModel || session.model || '') : (session.orModel || session.model || '');
@@ -4688,7 +4708,7 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
     if (cmd === 'skills') {
       const skills = SisterTools.list_skills();
       console.log(`\n${MG}[Sister Local Skills: ${skills.length} Available]${R}`);
-      skills.forEach(s => console.log(`  ${GR}-${R} ${s.name} ${D}(${s.type})${R}`));
+      skills.forEach(s => console.log(`  ${GR}-${R} /${s.name} ${D}(${s.type})${R}`));
       console.log('');
       return;
     }
@@ -4726,6 +4746,9 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
   /selfheal /syntax /surgical /diagnose /audit   repair & code checks
   /ps /kill /screenshot /apps /adb /workshop /phonesource /process /debugger /forge
   /skills                  list local skills
+  /<skill> [request]       run a skill by name, for example /youtube-content
+  /watch <video> [question]  watch a video with the watch skill
+  /skill <name> [request]  same skill run; use this when the name is already a command
   /provider ...            full provider command
 `);
       return;
@@ -4766,7 +4789,7 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
       }
       if (cmd === 'compile' || cmd === 'build') { await runSlashTool({ tool: 'compile_all', path: t0 || '.', toolchain: tokens[1] || undefined }, opts); return; }
       if (cmd === 'learn') { if (!rest) { usage('/learn <topic>'); return; } await runSlashTool({ tool: 'auto_learn', topic: rest }, opts); return; }
-      if (cmd === 'skill') { if (!t0) { usage('/skill <name>  (see /skills)'); return; } await runSlashTool({ tool: 'load_skill', name: t0 }, opts); return; }
+      if (cmd === 'skill') { if (!t0) { usage('/skill <name> [request]  (see /skills)'); return; } await runSkillCommand(t0, afterT0, rl, opts); return; }
       if (cmd === 'harvest') { if (!t0) { usage('/harvest <url> <skill-name> [description]'); return; } await runSlashTool({ tool: 'harvest_to_skill', url: t0, skill_name: tokens[1], description: tokens.slice(2).join(' ') }, opts); return; }
       if (cmd === 'absorb') { if (!t0) { usage('/absorb <url|owner/repo|path> [name]'); return; } await runSlashTool({ tool: 'absorb_skill', source: t0, name: tokens[1] }, opts); return; }
       if (cmd === 'speak') { const mode = (t0 || '').toLowerCase(); if (mode === 'on') { termState.autoSpeak = true; console.log(`${GR}Voice replies ON — I'll speak each answer aloud on this Mac.${R}`); } else if (mode === 'off') { termState.autoSpeak = false; console.log(`${DIM_BLUE}Voice replies OFF.${R}`); } else { const r = await runSlashTool({ tool: 'speak', text: rest || 'Hi, this is Sister speaking live from Nova Powers.' }, opts); if (r?.output) console.log(r.output); } return; }
@@ -4847,6 +4870,7 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
       if (cmd === 'diagnose') { if (!rest) { usage('/diagnose <error text...>'); return; } await runSlashTool({ tool: 'diagnose_error', error: rest }, opts); return; }
       if (cmd === 'audit') { if (!t0) { usage('/audit <path>'); return; } await runSlashTool({ tool: 'audit_code', path: t0 }, opts); return; }
       if (cmd === 'install') { if (!t0) { usage('/install <owner/name|url> [auto|npm|pip|none]'); return; } await runSlashTool({ tool: 'install_repo', repo: t0, install: tokens[1] }, opts); return; }
+      if (cmd === 'watch' && isVideoWatchRequest(rest)) { await runSkillCommand('watch', rest, rl, opts); return; }
       if (cmd === 'watch') { const action = (t0 || 'start').toLowerCase(); await runSlashTool({ tool: 'watch_repo', action, repo: tokens[1] || '.', path: tokens[1] || '.' }, opts); return; }
       if (cmd === 'events') { await runSlashTool({ tool: 'repo_events', repo: t0 || '.' }, opts); return; }
       if (cmd === 'delegate') { if (!rest) { usage('/delegate <task>'); return; } await runSlashTool({ tool: 'delegate', task: rest }, opts); return; }
@@ -4954,6 +4978,13 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
         if (op === 'compare' && (!f1 || !f2)) { usage('/reverse compare <old> <new>'); return; }
         if (!f1 && !['doctor', 'tools', 'capabilities', 'report', 'status'].includes(op)) { usage(`/reverse ${op} <file>`); return; }
         await runSlashTool({ tool: 'reverse', action: op, file: f1, old: f1, new: f2, approvalCode }, opts); return;
+      }
+      // A skill name is its own slash command unless a built-in
+      // command already owns that name. /skill <name> still works.
+      const skillCmd = SisterTools.list_skills().find(item => String(item.name || '').toLowerCase() === cmd);
+      if (skillCmd) {
+        await runSkillCommand(skillCmd.name, rest, rl, opts);
+        return;
       }
       // Every catalogued tool is callable as /<tool> with generic args.
       if (TOOL_CATALOG.some(([n]) => n === cmd)) {

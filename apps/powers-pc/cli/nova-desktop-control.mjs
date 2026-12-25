@@ -66,7 +66,21 @@ public static class NovaDesktopInput {
 }
 '@
 `;
+let geometryCache = null;
+export async function desktopAccess(prompt = false) {
+  if (process.platform === 'darwin') {
+    const status = await macDesktop(prompt ? 'prompt' : 'status');
+    return status?.ok === true && status.accessibility === true;
+  }
+  return process.platform === 'win32';
+}
 export async function desktopGeometry() {
+  if (geometryCache && Date.now() - geometryCache.at < 5000) return geometryCache.value;
+  const value = await readDesktopGeometry();
+  if (value?.ok) geometryCache = { at: Date.now(), value };
+  return value;
+}
+async function readDesktopGeometry() {
   if (process.platform === 'darwin') return macDesktop('screen-info');
   if (process.platform === 'win32') {
     const r = await win('Add-Type -AssemblyName System.Windows.Forms; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; @{left=$b.Left;top=$b.Top;width=$b.Width;height=$b.Height;ok=$true} | ConvertTo-Json -Compress');
@@ -79,17 +93,26 @@ export async function ownerDesktopInput(body) {
   if (!lease.takenOver || lease.inputExpired || lease.error) return { ok:false, error:'Take over the computer first.' };
   const action = body?.action;
   let result;
-  if (action === 'click') {
+  if (action === 'move' || action === 'click' || action === 'down' || action === 'up') {
     const geometry = await desktopGeometry();
     const point = normalizePointer(body.x, body.y, geometry);
     if (!point) return { ok:false, error:'Invalid screen coordinates.' };
     const right = body.button === 'right';
-    if (process.platform === 'darwin') result = await macDesktop('click', { ...point, button:right?'right':'left', double:body.double === true });
-    else if (process.platform === 'win32') {
-      const down = right ? 8 : 2, up = right ? 16 : 4;
-      result = await win(winNative + `[NovaDesktopInput]::SetCursorPos(${point.x},${point.y}) | Out-Null; ` +
-        Array.from({length:body.double === true ? 2 : 1}, () =>
-          `[NovaDesktopInput]::mouse_event(${down},0,0,0,[UIntPtr]::Zero); [NovaDesktopInput]::mouse_event(${up},0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60; `).join(''));
+    if (process.platform === 'darwin') {
+      if (action === 'move') result = await macDesktop('move', { ...point, drag: body.drag === 'left' || body.drag === 'right' ? body.drag : '' });
+      else if (action === 'down' || action === 'up') result = await macDesktop('button', { ...point, button:right?'right':'left', down: action === 'down' });
+      else result = await macDesktop('click', { ...point, button:right?'right':'left', double:body.double === true });
+    } else if (process.platform === 'win32') {
+      const place = `[NovaDesktopInput]::SetCursorPos(${point.x},${point.y}) | Out-Null; `;
+      if (action === 'move') result = await win(winNative + place);
+      else if (action === 'down') result = await win(winNative + place + `[NovaDesktopInput]::mouse_event(${right ? 8 : 2},0,0,0,[UIntPtr]::Zero);`);
+      else if (action === 'up') result = await win(winNative + place + `[NovaDesktopInput]::mouse_event(${right ? 16 : 4},0,0,0,[UIntPtr]::Zero);`);
+      else {
+        const down = right ? 8 : 2, up = right ? 16 : 4;
+        result = await win(winNative + place +
+          Array.from({length:body.double === true ? 2 : 1}, () =>
+            `[NovaDesktopInput]::mouse_event(${down},0,0,0,[UIntPtr]::Zero); [NovaDesktopInput]::mouse_event(${up},0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60; `).join(''));
+      }
     }
   } else if (action === 'key') {
     if (!validDesktopKey(body.key)) return { ok:false, error:'Unsupported key.' };

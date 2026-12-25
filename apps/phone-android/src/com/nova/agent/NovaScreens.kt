@@ -2269,20 +2269,12 @@ object NovaScreens {
         // vc93 A3-26: full-width buttons, like every other page's actions.
         inner.addView(consentBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         inner.addView(stopBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // vc235 (build 143) §LIVE-DISPLAY: the live phone
-        // display's standing on this page — its state in the
-        // machine's exact words, and the door to its card:
-        // the display itself lives in the chat as a card
-        // (the owner's placement direction, 2026-12-06);
-        // this page is its second home, the live-work card
-        // the handoff names as a reachability road.
-        val displayLine = NovaUi.text(act, "", 13.5f, act.theme.text)
-        val displayLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        displayLineLp.topMargin = NovaUi.dp(act, 14)
-        inner.addView(displayLine, displayLineLp)
+        // Phone screen sharing is removed from this page.
+        // Camera preview stays, and it does not share the phone screen.
+        try { NovaPhonePcShare.stop() } catch (_: Exception) { }
+        try { NovaLiveDisplay.stopSharing() } catch (_: Exception) { }
         inner.addView(NovaLiveDisplayPanel.view(act), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         fun render() {
-            displayLine.text = "Live phone display: ${NovaLiveDisplay.stateLabel()}"
             val lv = NovaAutoRun.liveViewJson()
             if (!lv.optBoolean("active") && lv.optString("note", "").isNotEmpty()) {
                 stateText.text = "No automation run right now. When Nova works on this phone, its live progress shows here."

@@ -2,17 +2,13 @@
 
 ## Computer preview
 
-On the phone open Settings, Connection, then View / control computer. The existing paired computer display opens in the browser. Choose Take over to pause Powers' computer adapter and enable touch clicks, typing, scrolling and the key buttons. Return to Powers releases control. Renew control extends the 15-minute input lease. Stopping viewing leaves takeover in place until Return to Powers.
+On the phone open Settings, Connection, then View / control computer. The paired computer display opens in the browser and shows the current computer screen. Choose Take over to pause Powers desktop actions. Drag on the screen to move the mouse pointer, tap to click, and drag farther to press and drag. Right click, typing, scrolling, and the key buttons stay available. Return to Powers releases control. Renew control extends the 15-minute input lease. Stopping viewing leaves takeover in place until Return to Powers.
 
-The viewer uses the existing authenticated PC link. No pairing changes are required. Powers must be running the updated source for the controls to appear. On macOS the computer owner must grant Screen Recording and Accessibility permission in System Settings when macOS requests it. Protected prompts and credentials should be handled directly on the computer. The adapter gate does not suspend arbitrary external programs or shell processes already running.
-
-## Phone screen on the computer
-
-Start the Live phone display with Android's permission, then tap Share screen with paired computer. Open http://127.0.0.1:17661/ on the computer running the updated Powers display service. Stop sharing with computer or stop phone display sharing to end the feed. The computer holds the latest JPEG in memory for up to 10 seconds. Frames are not written to disk. This uses the existing paired PC link and requires no pairing changes.
+The viewer uses the existing authenticated PC link. No pairing changes are required. Powers must be running the updated source for the controls to appear. On macOS, Screen Recording lets the phone see the screen, and Accessibility lets the phone move the pointer and click. Grant both in System Settings when macOS requests them. Protected prompts and credentials should be handled directly on the computer. The adapter gate does not suspend arbitrary external programs or shell processes already running.
 
 ## Phone camera
 
-Open the Live phone display card and tap Start camera preview. Android may ask for camera permission. Stop camera preview closes the camera. Use camera frame stages one image in the composer for review and Send. Preview stops when the card detaches or the app becomes hidden. It does not continuously send camera frames to an AI or to the computer.
+Open Live view and tap Start camera preview. Android may ask for camera permission. Stop camera preview closes the camera. Use camera frame stages one image in the composer for review and Send. Preview stops when the card detaches or the app becomes hidden. It does not continuously send camera frames to an AI or to the computer. Phone screen sharing is not on this page.
 
 ## Background work
 

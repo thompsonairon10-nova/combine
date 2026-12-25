@@ -26,6 +26,7 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/phone-android/assets/skills/finance/lbo-model/SKILL.md](../apps/phone-android/assets/skills/finance/lbo-model/SKILL.md) — `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/finance/merger-model/SKILL.md](../apps/phone-android/assets/skills/finance/merger-model/SKILL.md) — `web_fetch`, `web_search`
 - [apps/phone-android/assets/skills/finance/stocks/SKILL.md](../apps/phone-android/assets/skills/finance/stocks/SKILL.md) — `shell`
+- [apps/phone-android/assets/skills/media/watch/SKILL.md](../apps/phone-android/assets/skills/media/watch/SKILL.md) — `shell`
 - [apps/phone-android/assets/skills/media/youtube-content/SKILL.md](../apps/phone-android/assets/skills/media/youtube-content/SKILL.md) — `shell`, `youtube`
 - [apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md](../apps/phone-android/assets/skills/note-taking/obsidian/SKILL.md) — `shell`
 - [apps/phone-android/assets/skills/nova/intake/SKILL.md](../apps/phone-android/assets/skills/nova/intake/SKILL.md) — `shell`, `web_fetch`, `web_search`
@@ -147,5 +148,6 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [apps/powers-pc/cli/skills/system-atlas.md](../apps/powers-pc/cli/skills/system-atlas.md) — `search_files`, `write_file`
 - [apps/powers-pc/cli/skills/systematic-debugging.md](../apps/powers-pc/cli/skills/systematic-debugging.md) — `read_file`, `search_files`
 - [apps/powers-pc/cli/skills/testing.md](../apps/powers-pc/cli/skills/testing.md) — `capabilities`, `git`, `memory`
+- [apps/powers-pc/cli/skills/watch.md](../apps/powers-pc/cli/skills/watch.md) — `engine`
 - [apps/powers-pc/cli/skills/watchers.md](../apps/powers-pc/cli/skills/watchers.md) — `read_file`
 - [apps/powers-pc/cli/skills/wiki-lint.md](../apps/powers-pc/cli/skills/wiki-lint.md) — `git`

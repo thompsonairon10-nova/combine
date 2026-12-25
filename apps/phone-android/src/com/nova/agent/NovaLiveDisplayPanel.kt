@@ -1,35 +1,17 @@
 package com.nova.agent
 
-import android.graphics.Color
-import android.os.Handler
-import android.os.Looper
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 
 /**
- * NovaLiveDisplayPanel — the live phone display's controls and
- * frames area, rendered inside the Live view page as ordinary
- * rows: the real current screen from the consented MediaProjection
- * session (real frames only; with no frame it says so), the
- * capture state in the machine's exact words, the frame size
- * control, Take over / Return to Nova / Stop sharing, paired
- * computer sharing, and the camera preview controls.
- *
- * The panel carries no state of its own — it renders
- * NovaLiveDisplay's machine and NovaLiveDisplayFrames' one held
- * frame, refreshed by a poll while attached; on detach the poll
- * stops and the view's frame reference is dropped.
+ * Camera preview on the Live view page. Phone screen sharing
+ * is not offered here.
  */
 object NovaLiveDisplayPanel {
 
     fun view(act: NovaMainActivity): View {
         val t = act.theme
-        val m = NovaLiveDisplay.machine
-
         val wrap = LinearLayout(act)
         wrap.orientation = LinearLayout.VERTICAL
         wrap.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 10), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
@@ -37,88 +19,6 @@ object NovaLiveDisplayPanel {
         lp.topMargin = NovaUi.dp(act, 6)
         wrap.layoutParams = lp
 
-        // Header: title, size control.
-        val header = LinearLayout(act)
-        header.orientation = LinearLayout.HORIZONTAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        val title = NovaUi.text(act, "Live phone display", 14f, NovaTheme.chatInk(), bold = true)
-        val titleLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        header.addView(title, titleLp)
-        val sizeBtn = NovaScreens.styledButton(act)
-        sizeBtn.text = "Size: ${m.sizeLabel()}"
-        header.addView(sizeBtn)
-        wrap.addView(header)
-
-        // Capture state — always visible, exact words.
-        val stateLine = NovaUi.text(act, "", 13f, NovaTheme.chatInk(), bold = true)
-        val stateLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        stateLp.topMargin = NovaUi.dp(act, 6)
-        wrap.addView(stateLine, stateLp)
-        val runLine = NovaUi.text(act, "", 12f, t.muted)
-        wrap.addView(runLine)
-
-        // The frames area.
-        val frameView = ImageView(act)
-        frameView.setBackgroundColor(Color.BLACK)
-        frameView.scaleType = ImageView.ScaleType.FIT_CENTER
-        val frameLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(act, m.frameHeightDp()))
-        frameLp.topMargin = NovaUi.dp(act, 8)
-        wrap.addView(frameView, frameLp)
-        val noFrameLine = NovaUi.text(
-            act,
-            "No frame yet — when sharing is live, the phone's screen shows here as it changes.",
-            12f, t.muted
-        )
-        wrap.addView(noFrameLine)
-
-        // Controls.
-        val controls = LinearLayout(act)
-        controls.orientation = LinearLayout.VERTICAL
-        val controlsLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        controlsLp.topMargin = NovaUi.dp(act, 8)
-        wrap.addView(controls, controlsLp)
-        val startBtn = NovaScreens.styledButton(act)
-        startBtn.text = "Start sharing"
-        val takeBtn = NovaScreens.styledButton(act)
-        takeBtn.text = "Take over"
-        val returnBtn = NovaScreens.styledButton(act)
-        returnBtn.text = "Return to Nova"
-        val stopBtn = NovaScreens.styledButton(act)
-        stopBtn.text = "Stop sharing"
-        for (b in listOf(startBtn, takeBtn, returnBtn, stopBtn)) {
-            controls.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-
-        startBtn.setOnClickListener { act.startLiveDisplayConsent() }
-        takeBtn.setOnClickListener { NovaLiveDisplay.takeOver() }
-        returnBtn.setOnClickListener { NovaLiveDisplay.returnToNova() }
-        stopBtn.setOnClickListener { NovaLiveDisplay.stopSharing() }
-        sizeBtn.setOnClickListener {
-            NovaLiveDisplay.resize()
-            sizeBtn.text = "Size: ${NovaLiveDisplay.machine.sizeLabel()}"
-            val p = frameView.layoutParams
-            p.height = NovaUi.dp(act, NovaLiveDisplay.machine.frameHeightDp())
-            frameView.layoutParams = p
-        }
-
-        val pcShareState = NovaUi.text(act, NovaPhonePcShare.status, 12f, t.muted)
-        wrap.addView(pcShareState)
-        val pcShareStart = NovaScreens.styledButton(act)
-        pcShareStart.text = "Share screen with paired computer"
-        val pcShareStop = NovaScreens.styledButton(act)
-        pcShareStop.text = "Stop sharing with computer"
-        wrap.addView(pcShareStart)
-        wrap.addView(pcShareStop)
-        pcShareStart.setOnClickListener {
-            NovaPhonePcShare.start()
-            pcShareState.text = NovaPhonePcShare.status
-        }
-        pcShareStop.setOnClickListener {
-            NovaPhonePcShare.stop()
-            pcShareState.text = NovaPhonePcShare.status
-        }
-
-        // Camera preview is independent of screen sharing and requires an explicit start.
         val cameraTitle = NovaUi.text(act, "Camera preview", 13f, NovaTheme.chatInk(), bold = true)
         wrap.addView(cameraTitle)
         val cameraState = NovaUi.text(act, "Camera off. No frames are shared automatically.", 12f, t.muted)
@@ -145,57 +45,11 @@ object NovaLiveDisplayPanel {
                 cameraState.text = "Frame attached to the composer. Tap Send to include it."
             } else cameraState.text = "Start the camera preview and wait for a frame first."
         }
-
-        // Live refresh while the panel stands in the page: state
-        // words, the run line, the held frame, and which controls
-        // stand. Detach stops the poll and drops the view's frame
-        // reference (the slot owns the bitmap; the view never
-        // recycles it).
-        val handler = Handler(Looper.getMainLooper())
-        var shownFrame: android.graphics.Bitmap? = null
-        var shownSize = -1
-        val refresh = object : Runnable {
-            override fun run() {
-                val mm = NovaLiveDisplay.machine
-                stateLine.text = mm.stateLabel()
-                pcShareState.text = NovaPhonePcShare.status
-                val lv = try { NovaAutoRun.liveViewJson() } catch (e: Exception) { null }
-                runLine.text = when {
-                    lv != null && lv.optBoolean("active") ->
-                        "Working: ${lv.optString("title")} · ${lv.optString("state")}"
-                    mm.capturing() -> "No phone task is running right now — the screen still shows, live."
-                    else -> "No phone task is running right now."
-                }
-                val frame = NovaLiveDisplayFrames.latest()
-                if (frame !== shownFrame) {
-                    shownFrame = frame
-                    frameView.setImageBitmap(frame)
-                }
-                noFrameLine.visibility = if (frame == null) View.VISIBLE else View.GONE
-                if (shownSize != mm.sizeStep) {
-                    shownSize = mm.sizeStep
-                    sizeBtn.text = "Size: ${mm.sizeLabel()}"
-                    val p = frameView.layoutParams
-                    p.height = NovaUi.dp(act, mm.frameHeightDp())
-                    frameView.layoutParams = p
-                }
-                startBtn.visibility = if (!mm.capturing() && mm.state != NovaLiveDisplayMachine.State.AWAITING_CONSENT) View.VISIBLE else View.GONE
-                takeBtn.visibility = if (mm.state == NovaLiveDisplayMachine.State.LIVE) View.VISIBLE else View.GONE
-                returnBtn.visibility = if (mm.state == NovaLiveDisplayMachine.State.TAKEN_OVER) View.VISIBLE else View.GONE
-                stopBtn.visibility = if (mm.capturing()) View.VISIBLE else View.GONE
-                handler.postDelayed(this, 500)
-            }
-        }
         wrap.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                handler.removeCallbacks(refresh)
-                handler.post(refresh)
-            }
-
+            override fun onViewAttachedToWindow(v: View) { }
             override fun onViewDetachedFromWindow(v: View) {
-                handler.removeCallbacks(refresh)
-                shownFrame = null
-                try { frameView.setImageBitmap(null) } catch (e: Exception) { }
+                camera.stop()
+                camera.visibility = View.GONE
             }
         })
         return wrap

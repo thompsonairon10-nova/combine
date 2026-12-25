@@ -16,7 +16,7 @@ var livePID: Int32?
 if args.first == "live-input" {
     guard args.count == 2, let pid = Int32(args[1]),
           let input = try? JSONDecoder().decode([String].self, from: FileHandle.standardInput.readDataToEndOfFile()),
-          let kind = input.first, ["click","keys","focus","type","scroll"].contains(kind) else { fail("Invalid input") }
+          let kind = input.first, ["click","move","button","keys","focus","type","scroll"].contains(kind) else { fail("Invalid input") }
     livePID = pid
     args = input
 }
@@ -46,6 +46,16 @@ let codes: [String: CGKeyCode] = [
     "space":49,"delete":51,"backspace":51,"escape":53,"esc":53,
     "left":123,"right":124,"down":125,"up":126
 ]
+func mousePoint(_ rawX: String, _ rawY: String) -> CGPoint {
+    guard let x = Double(rawX), let y = Double(rawY),
+          x.isFinite, y.isFinite, abs(x) < 100000, abs(y) < 100000 else { fail("Pointer requires valid coordinates.") }
+    return CGPoint(x: x, y: y)
+}
+func postMouse(_ type: CGEventType, _ point: CGPoint, _ button: CGMouseButton, _ click: Int64 = 0) {
+    guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: button) else { fail("Could not create mouse event.") }
+    if click > 0 { event.setIntegerValueField(.mouseEventClickState, value: click) }
+    event.post(tap: .cghidEventTap)
+}
 switch action {
 case "live-info":
     guard let app = NSWorkspace.shared.frontmostApplication else { fail("No foreground app") }
@@ -69,6 +79,9 @@ case "live-info":
            "width": bounds.width, "height": bounds.height, "labels": labels])
 case "status":
     reply(["ok": true, "platform": "macos", "accessibility": AXIsProcessTrusted()])
+case "prompt":
+    let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+    reply(["ok": true, "platform": "macos", "accessibility": AXIsProcessTrustedWithOptions(options)])
 case "screen-info":
     let bounds = CGDisplayBounds(CGMainDisplayID())
     reply(["ok": true, "left": bounds.minX, "top": bounds.minY, "width": bounds.width, "height": bounds.height])
@@ -93,19 +106,34 @@ case "focus":
     guard matches.count == 1, let app = matches.first else { fail("Application name must identify one running app.") }
     guard app.activate(options: []) else { fail("Application activation failed.") }
     reply(["ok": true, "name": app.localizedName ?? name])
+case "move":
+    trusted()
+    guard args.count == 3 || args.count == 4 else { fail("Move requires valid coordinates.") }
+    let point = mousePoint(args[1], args[2])
+    let drag = args.count == 4 ? args[3] : ""
+    if drag == "right" { postMouse(.rightMouseDragged, point, .right) }
+    else if drag == "left" { postMouse(.leftMouseDragged, point, .left) }
+    else if drag.isEmpty { postMouse(.mouseMoved, point, .left) }
+    else { fail("Move drag must be left or right.") }
+    reply(["ok": true])
+case "button":
+    trusted()
+    guard args.count == 5, ["left","right"].contains(args[3]), ["down","up"].contains(args[4]) else { fail("Button requires coordinates, button and down or up.") }
+    let point = mousePoint(args[1], args[2])
+    let right = args[3] == "right"
+    let down = args[4] == "down"
+    postMouse(right ? (down ? .rightMouseDown : .rightMouseUp) : (down ? .leftMouseDown : .leftMouseUp), point, right ? .right : .left, 1)
+    reply(["ok": true])
 case "click":
     trusted()
-    guard args.count == 5, let x = Double(args[1]), let y = Double(args[2]),
-          x.isFinite, y.isFinite, abs(x) < 100000, abs(y) < 100000 else { fail("Click requires valid coordinates, button and count.") }
+    guard args.count == 5, ["left","right"].contains(args[3]) else { fail("Click requires valid coordinates, button and count.") }
+    let point = mousePoint(args[1], args[2])
     let right = args[3] == "right"
     let count = args[4] == "2" ? 2 : 1
-    let point = CGPoint(x: x, y: y)
+    postMouse(.mouseMoved, point, right ? .right : .left)
     for i in 1...count {
-        for type in [right ? CGEventType.rightMouseDown : .leftMouseDown, right ? .rightMouseUp : .leftMouseUp] {
-            guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: right ? .right : .left) else { fail("Could not create mouse event.") }
-            event.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-            event.post(tap: .cghidEventTap)
-        }
+        postMouse(right ? .rightMouseDown : .leftMouseDown, point, right ? .right : .left, Int64(i))
+        postMouse(right ? .rightMouseUp : .leftMouseUp, point, right ? .right : .left, Int64(i))
         if i < count { usleep(60000) }
     }
     reply(["ok": true])

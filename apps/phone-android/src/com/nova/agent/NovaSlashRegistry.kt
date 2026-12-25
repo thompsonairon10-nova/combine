@@ -227,7 +227,33 @@ object NovaSlashRegistry {
         out += EXTRAS
         out += SCREEN_PAGES
         try { out += settingsPageCommands() } catch (e: Exception) { }
+        // Skills become slash commands once the skill store has a
+        // context. Host fixtures call this list with no context, so
+        // the pinned command counts stay the tool and door census.
+        val taken = out.flatMap { listOf(it.slash) + it.aliases }.map { it.lowercase() }.toSet()
+        try { out += skillCommands(taken) } catch (e: Exception) { }
         return out.sortedBy { it.slash.lowercase() }
+    }
+
+    private fun skillCommands(taken: Set<String>): List<Command> {
+        val out = ArrayList<Command>()
+        for (rec in NovaSkillsStore.catalog()) {
+            val slash = rec.name.trim().lowercase()
+            if (!slash.matches(Regex("^[a-z0-9][a-z0-9_-]*$"))) continue
+            if (slash in taken) continue
+            val label = rec.description.ifBlank { "Use the ${rec.name} skill" }
+            out += Command(
+                slash,
+                group = "Skills",
+                label = label,
+                route = Route.TOOL,
+                tool = "skill",
+                template = "Use the ${rec.name} skill for this request: {args}",
+                argsHint = "what to do with this skill",
+                curated = false
+            )
+        }
+        return out
     }
 
     fun bySlash(name: String): Command? {

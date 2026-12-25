@@ -2,7 +2,7 @@
 
 Generated 2026-12-13T10:54:11Z. Full skill files live in `skills/` in this repo (mirrors `~/skills/` on this Mac).
 
-## All skills (241 files)
+## All skills (242 files)
 
 - `1password.md`
 - `3-statement-model.md`
@@ -231,6 +231,7 @@ Generated 2026-12-13T10:54:11Z. Full skill files live in `skills/` in this repo 
 - `unsloth.md`
 - `voice-changer.md`
 - `voice-isolator.md`
+- `watch.md`
 - `watchers.md`
 - `web-pentest.md`
 - `weekly-review-planning.md`

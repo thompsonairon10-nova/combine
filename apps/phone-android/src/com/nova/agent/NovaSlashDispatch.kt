@@ -36,7 +36,10 @@ object NovaSlashDispatch {
         val cmd = m.command ?: return Outcome.ShowList
         return when (cmd.route) {
             NovaSlashRegistry.Route.TOOL ->
-                if (m.args.isBlank()) Outcome.AskArgs(cmd)
+                if (cmd.tool == "skill") {
+                    val ask = m.args.ifBlank { "Follow this skill." }
+                    Outcome.Turn(cmd.template.replace("{args}", ask))
+                } else if (m.args.isBlank()) Outcome.AskArgs(cmd)
                 else Outcome.Turn(cmd.template.replace("{args}", m.args))
             NovaSlashRegistry.Route.DOOR -> Outcome.Door(cmd.target)
             NovaSlashRegistry.Route.PAGE -> Outcome.Page(cmd.target)

@@ -1,16 +1,38 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { mkdtemp, chmod, rm, stat, copyFile } from 'node:fs/promises';
+import { mkdtemp, chmod, rm, stat, copyFile, mkdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 const exec = promisify(execFile);
 const helper = fileURLToPath(new URL('./nova-macos-desktop.swift', import.meta.url));
+const compiled = join(homedir(), '.nova-cli', 'nova-macos-desktop');
+let helperReady = null;
+
+// Compile once so pointer moves stay fast enough to follow a finger on the phone.
+async function helperCommand() {
+  if (!helperReady) helperReady = (async () => {
+    try {
+      const [source, binary] = await Promise.all([stat(helper), stat(compiled)]);
+      if (binary.mtimeMs >= source.mtimeMs && (binary.mode & 0o111)) return { file: compiled, prefix: [] };
+    } catch {}
+    try {
+      await mkdir(join(homedir(), '.nova-cli'), { recursive: true, mode: 0o700 });
+      await exec('/usr/bin/swiftc', ['-O', helper, '-o', compiled], { timeout: 120000, maxBuffer: 1024 * 1024 });
+      await chmod(compiled, 0o700);
+      return { file: compiled, prefix: [] };
+    } catch {
+      return { file: '/usr/bin/swift', prefix: [helper] };
+    }
+  })();
+  return helperReady;
+}
 
 async function native(action, ...args) {
   try {
-    const { stdout } = await exec('/usr/bin/swift', [helper, action, ...args.map(String)],
+    const command = await helperCommand();
+    const { stdout } = await exec(command.file, [...command.prefix, action, ...args.map(String)],
       { timeout: 30000, maxBuffer: 1024 * 1024 });
     return JSON.parse(stdout);
   } catch (e) {
@@ -31,11 +53,13 @@ export async function macDesktop(action, args = {}) {
       return { ok: false, error: 'macOS process listing failed.' };
     }
   }
-  if (action === 'status' || action === 'screen-info' || action === 'windows') return native(action);
+  if (action === 'status' || action === 'prompt' || action === 'screen-info' || action === 'windows') return native(action);
   if (action === 'focus') return native('focus', args.title || '');
   if (action === 'keys') return native('keys', args.sequence || args.value || '');
   if (action === 'type') return native('type', args.text || args.value || '');
   if (action === 'click') return native('click', args.x, args.y, args.button === 'right' ? 'right' : 'left', args.double ? 2 : 1);
+  if (action === 'move') return native('move', args.x, args.y, ...(args.drag === 'left' || args.drag === 'right' ? [args.drag] : []));
+  if (action === 'button') return native('button', args.x, args.y, args.button === 'right' ? 'right' : 'left', args.down === false ? 'up' : 'down');
   if (action === 'scroll') return native('scroll', args.amount);
   if (action === 'screenshot' || action === 'shot') {
     const dir = await mkdtemp(join(tmpdir(), 'powers-shot-'));

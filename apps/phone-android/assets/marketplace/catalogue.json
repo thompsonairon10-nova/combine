@@ -1,5 +1,5 @@
 {
-  "shelf": "Nova skill shelf \u2014 catalogue of record (vc92 Lane G, regenerated 2026-11-19 under the owner's disposition order of 2026-11-19 01:06 EST). This catalogue enumerates exactly the skills that ship in her library \u2014 every entry is bundled in the APK under assets/skills/ and runnable on her toolset; there is no optional tier and nothing on this shelf is a document pretending to be a capability. Skills she cannot run do not appear here; they are named, with reasons, in the vc92 fence (workers/laneG/DISPOSITIONS.md).",
+  "shelf": "Nova skill shelf — catalogue of record (vc92 Lane G, regenerated 2026-11-19 under the owner's disposition order of 2026-11-19 01:06 EST). This catalogue enumerates exactly the skills that ship in her library — every entry is bundled in the APK under assets/skills/ and runnable on her toolset; there is no optional tier and nothing on this shelf is a document pretending to be a capability. Skills she cannot run do not appear here; they are named, with reasons, in the vc92 fence (workers/laneG/DISPOSITIONS.md).",
   "skills": [
     {
       "name": "3-statement-model",
@@ -89,7 +89,7 @@
       "name": "baoyu-infographic",
       "family": "Creative",
       "tier": "bundled",
-      "blurb": "Infographics: 21 layouts x 21 styles (\u4fe1\u606f\u56fe, \u53ef\u89c6\u5316).",
+      "blurb": "Infographics: 21 layouts x 21 styles (信息图, 可视化).",
       "source": "skills/creative/baoyu-infographic"
     },
     {
@@ -180,7 +180,7 @@
       "name": "customer-outreach",
       "family": "Email",
       "tier": "bundled",
-      "blurb": "Draft and send customer outreach email \u2014 campaigns, follow-ups and replies \u2014 from her mail doors.",
+      "blurb": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
       "source": "skills/email/customer-outreach"
     },
     {
@@ -327,14 +327,14 @@
       "name": "forget",
       "family": "Nova",
       "tier": "bundled",
-      "blurb": "Remove information the owner asks Nova to forget \u2014 from her memory, its copies, and work that could bring it back.",
+      "blurb": "Remove information the owner asks Nova to forget — from her memory, its copies, and work that could bring it back.",
       "source": "skills/nova/forget"
     },
     {
       "name": "form-design",
       "family": "Productivity",
       "tier": "bundled",
-      "blurb": "Design and build forms that collect clean answers \u2014 as web files.",
+      "blurb": "Design and build forms that collect clean answers — as web files.",
       "source": "skills/productivity/form-design"
     },
     {
@@ -355,7 +355,7 @@
       "name": "goals",
       "family": "Nova",
       "tier": "bundled",
-      "blurb": "Create, track and work the owner's goals \u2014 the durable outcomes in her Goals tab.",
+      "blurb": "Create, track and work the owner's goals — the durable outcomes in her Goals tab.",
       "source": "skills/nova/goals"
     },
     {
@@ -607,7 +607,7 @@
       "name": "place-discovery",
       "family": "Research",
       "tier": "bundled",
-      "blurb": "Find and compare places to go \u2014 restaurants, cafes, shops, parks, attractions \u2014 with verified locations and hours.",
+      "blurb": "Find and compare places to go — restaurants, cafes, shops, parks, attractions — with verified locations and hours.",
       "source": "skills/research/place-discovery"
     },
     {
@@ -698,7 +698,7 @@
       "name": "research-paper-writing",
       "family": "Research",
       "tier": "bundled",
-      "blurb": "Write ML papers for NeurIPS/ICML/ICLR: design\u2192submit.",
+      "blurb": "Write ML papers for NeurIPS/ICML/ICLR: design→submit.",
       "source": "skills/research/research-paper-writing"
     },
     {
@@ -740,7 +740,7 @@
       "name": "share-ideas",
       "family": "Nova",
       "tier": "bundled",
-      "blurb": "Capture ideas \u2014 hers and the owner's \u2014 into the Ideas tab as offerings, never decisions.",
+      "blurb": "Capture ideas — hers and the owner's — into the Ideas tab as offerings, never decisions.",
       "source": "skills/nova/share-ideas"
     },
     {
@@ -866,15 +866,22 @@
       "name": "translation",
       "family": "Communication",
       "tier": "bundled",
-      "blurb": "Translate text, messages and documents \u2014 accurately, in the register the situation needs.",
+      "blurb": "Translate text, messages and documents — accurately, in the register the situation needs.",
       "source": "skills/communication/translation"
     },
     {
       "name": "trip-planning",
       "family": "Research",
       "tier": "bundled",
-      "blurb": "Plan a feasible trip in one living itinerary \u2014 flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
+      "blurb": "Plan a feasible trip in one living itinerary — flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
       "source": "skills/research/trip-planning"
+    },
+    {
+      "name": "watch",
+      "family": "Media",
+      "tier": "bundled",
+      "blurb": "Watch a video (URL or local path). Downloads with yt-dlp, extracts auto-scaled frames with ffmpeg, pulls the transcript from captions (or local WhisperX / cloud Whisper fallback), and hands the result to the agent so it can answer questions about what's in the video.",
+      "source": "skills/media/watch"
     },
     {
       "name": "watchers",

@@ -27,8 +27,10 @@ object NovaInteractionFixture {
         check("greeting is not an interaction turn", NovaInteraction.turnBrief("hello").isEmpty())
         check("mika gap reports android limits", NovaInteraction.mikaGap().contains("MediaProjection"))
         check("ui harness route", NovaInteraction.select("Open a background virtual display for Settings").method == "ui-harness")
-        check("file job wakes full engine set", NovaInteraction.jobEngines("open file ./fresh-module.mjs").containsAll(listOf("clone", "adversarial_swarm", "reverse", "cli_anything", "mika", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill")))
-        check("website job wakes full engine set", NovaInteraction.jobEngines("visit https://example.com/docs").containsAll(listOf("clone", "adversarial_swarm", "reverse", "cli_anything", "mika", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill")))
+        check("file job wakes clone reverse cli mika learning and skill", NovaInteraction.jobEngines("open file ./fresh-module.mjs") == listOf("clone", "reverse", "cli_anything", "mika", "learning", "skill"))
+        check("open new files wakes the same engine set", NovaInteraction.jobEngines("open new files") == listOf("clone", "reverse", "cli_anything", "mika", "learning", "skill"))
+        check("website job wakes clone reverse cli mika learning and skill", NovaInteraction.jobEngines("visit https://example.com/docs") == listOf("clone", "reverse", "cli_anything", "mika", "learning", "skill"))
+        check("curl job wakes clone reverse cli mika learning and skill", NovaInteraction.jobEngines("curl https://example.com/docs") == listOf("clone", "reverse", "cli_anything", "mika", "learning", "skill"))
         check("coding job wakes grandmaster set", NovaInteraction.jobEngines("debug the parser crash and fix the code") == listOf("clone", "adversarial_swarm", "grandmaster", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill"))
         check("job brief asks Powers to awaken", NovaInteraction.turnBrief("debug the parser crash and fix the code").contains("job-awaken"))
         check("self heal and evolve wake without being named", NovaInteraction.jobEngines("debug the parser crash and fix the code").containsAll(listOf("self_heal", "evolve")))
@@ -44,6 +46,6 @@ object NovaInteractionFixture {
             println("NovaInteractionFixture: $failures FAILURES")
             kotlin.system.exitProcess(1)
         }
-        println("NovaInteractionFixture: 24/24 PASS")
+        println("NovaInteractionFixture: ALL PASS")
     }
 }

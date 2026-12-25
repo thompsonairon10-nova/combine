@@ -63,6 +63,9 @@ object NovaInteraction {
             lower.contains("website") || lower.contains(" url")) {
             kinds.add("website")
         }
+        if (Regex("""\bcurl\b""").containsMatchIn(lower)) {
+            kinds.add("curl")
+        }
         if (Regex("""(?:open|read|show).{0,40}files?|new files?|\.[a-z0-9]{1,8}\b""").containsMatchIn(lower)) {
             kinds.add("file")
         }
@@ -78,8 +81,8 @@ object NovaInteraction {
     fun jobEngines(jobText: String): List<String> {
         val kinds = jobKinds(jobText)
         val engines = linkedSetOf<String>()
-        if (kinds.contains("website") || kinds.contains("file")) {
-            engines.addAll(listOf("clone", "adversarial_swarm", "reverse", "cli_anything", "mika", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill"))
+        if (kinds.contains("website") || kinds.contains("file") || kinds.contains("curl")) {
+            engines.addAll(listOf("clone", "reverse", "cli_anything", "mika", "learning", "skill"))
         }
         if (kinds.contains("coding")) {
             engines.addAll(listOf("clone", "adversarial_swarm", "grandmaster", "learning", "recursive_self_evolution", "self_heal", "evolve", "skill"))
@@ -142,7 +145,7 @@ object NovaInteraction {
         }
         val auto = if (route.method == "auto") " Request action auto so the computer can acquire and remember the capability." else ""
         val job = if (jobCanHandle(jobText)) {
-            " JOB AWAKEN: ${jobKinds(jobText).joinToString(", ")} detected. Call $INTERACTION_TOOL with action job-awaken. These engines activate automatically: ${jobEngines(jobText).joinToString(", ")}. Do not ask the owner to name them."
+            " JOB AWAKEN: ${jobKinds(jobText).joinToString(", ")} detected. Call $INTERACTION_TOOL with action job-awaken. These engines activate automatically: ${jobEngines(jobText).joinToString(", ")}. Do not ask the owner to name them. Report only from the JOB AWAKEN RESULT evidence."
         } else ""
         return "\n\n=== INTERACTION ENGINE: prefer ${route.method}. ${route.reason}$auto$job Call MCP tool $INTERACTION_TOOL on the Nova-Powers server. Show the selected method, verification result, and final outcome. Never claim success from generated text alone. Respect the live-work visibility toggle. ===\n"
     }

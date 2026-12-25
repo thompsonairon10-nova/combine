@@ -1,4 +1,50 @@
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { TOOL_CATALOG } from './nova-tool-catalog.mjs';
+
+function skillDescription(text, fallback) {
+  const m = String(text || '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return fallback;
+  const line = m[1].split(/\r?\n/).find(item => item.startsWith('description:'));
+  if (!line) return fallback;
+  return line.slice('description:'.length).trim().replace(/^["']|["']$/g, '') || fallback;
+}
+
+function skillSlashCommands(reserved) {
+  const dir = process.env.NOVA_SKILLS_DIR || join(dirname(fileURLToPath(import.meta.url)), 'skills');
+  const out = [];
+  const seen = new Set(reserved);
+  const add = (name, text) => {
+    const slash = String(name || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(slash) || seen.has(slash)) return;
+    seen.add(slash);
+    out.push(['/' + slash, skillDescription(text, `Use the ${slash} skill`), 'skill']);
+  };
+  let entries = [];
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const entry of entries) {
+    if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'INDEX.md') {
+      try { add(entry.name.slice(0, -3), readFileSync(join(dir, entry.name), 'utf8')); } catch { }
+    }
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const direct = join(dir, entry.name, 'SKILL.md');
+    if (existsSync(direct)) {
+      try { add(entry.name, readFileSync(direct, 'utf8')); } catch { }
+    }
+    let nested = [];
+    try { nested = readdirSync(join(dir, entry.name), { withFileTypes: true }); } catch { continue; }
+    for (const child of nested) {
+      if (!child.isDirectory()) continue;
+      const path = join(dir, entry.name, child.name, 'SKILL.md');
+      if (!existsSync(path)) continue;
+      try { add(child.name, readFileSync(path, 'utf8')); } catch { }
+    }
+  }
+  return out;
+}
 
 const SHORTCUTS = [
   ['reach', 'Manage verified assistant handoffs'],
@@ -155,6 +201,10 @@ export function terminalCommandCatalog() {
   }
   for (const [name, description] of TOOL_CATALOG) {
     byCommand.set('/' + name, { command: '/' + name, description, kind: 'tool' });
+  }
+  const reserved = new Set([...byCommand.keys()].map(command => command.slice(1)));
+  for (const [command, description, kind] of skillSlashCommands(reserved)) {
+    byCommand.set(command, { command, description, kind });
   }
   return [...byCommand.values()].sort((a, b) => a.command.localeCompare(b.command));
 }

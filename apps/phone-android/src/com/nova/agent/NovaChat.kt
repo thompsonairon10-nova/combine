@@ -6405,6 +6405,11 @@ object NovaChat {
                 NovaSkillShelf.skillPromptBlock(actx, userText)            } catch (e: Exception) {
                 ""
             }
+            val wakeBlock = if (gateStraightQuestion) "" else try {
+                NovaJobAwaken.wakeForTurn(actx, userText)
+            } catch (e: Exception) {
+                ""
+            }
             // vc84: the learning loop's consult + the project
             // context auto-read ride the same head, beside the
             // roster hook — a learned or library skill whose
@@ -6493,7 +6498,7 @@ object NovaChat {
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
             val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
-                NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock +
+                NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock + wakeBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
             // history, trimmed only by the active brain's offered

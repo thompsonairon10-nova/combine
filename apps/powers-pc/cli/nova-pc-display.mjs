@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
-import { desktopLease, setDesktopTakeover, ownerDesktopInput } from './nova-desktop-control.mjs';
+import { desktopLease, setDesktopTakeover, ownerDesktopInput, desktopAccess } from './nova-desktop-control.mjs';
 
 const execFileAsync = promisify(execFile);
 const ffmpeg = 'C:\\Users\\Watson\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.2-full_build\\bin\\ffmpeg.exe';
@@ -38,35 +38,55 @@ function safeEqual(candidate) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 const page = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Nova PC display</title>
-<style>body{margin:0;background:#171717;color:#eee;font:16px system-ui}header,.controls,form{padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}header span{flex:1}button,input{padding:10px;border-radius:10px;font:inherit}p{padding:0 12px;color:#bbb}img{width:100%;height:auto;display:block;touch-action:manipulation}#screen.control{outline:3px solid #50be91} [hidden]{display:none!important}</style>
+<style>body{margin:0;background:#171717;color:#eee;font:16px system-ui}header,.controls,form{padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}header span{flex:1}button,input{padding:10px;border-radius:10px;font:inherit}p{padding:0 12px;color:#bbb}#stage{position:relative}img{width:100%;height:auto;display:block;touch-action:none}#screen.control{outline:3px solid #50be91;cursor:none}#pointer{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #50be91;border-radius:50%;background:rgba(80,190,145,.35);pointer-events:none} [hidden]{display:none!important}</style>
 <header><span>Nova PC display</span><button id="take">Take over</button><button id="give" hidden>Return to Powers</button><button id="toggle">Stop viewing</button></header>
 <p id="state" role="status">Connecting to this computer…</p>
-<img id="screen" alt="Current computer screen">
+<div id="stage"><img id="screen" alt="Current computer screen"><div id="pointer" hidden></div></div>
 <details id="phoneView"><summary>Phone screen on this computer</summary>
 <p id="phoneState" role="status">Start sharing from the Live phone display card in Nova.</p>
 <img id="phoneScreen" alt="Shared phone screen" hidden></details>
 <div id="tools" hidden><div class="controls"><button id="renew">Renew control</button><button id="right">Right click: off</button><button data-key="enter">Enter</button><button data-key="backspace">Backspace</button><button data-key="escape">Esc</button><button id="up">Scroll up</button><button id="down">Scroll down</button></div>
 <form id="typing"><input id="text" autocomplete="off" placeholder="Type text on computer" maxlength="1000"><button>Send text</button></form>
-<p>Tap the screen to click. Use the computer's own keyboard for passwords and protected prompts.</p></div>
+<p>Drag to move the computer pointer. Tap to click. Use the computer's own keyboard for passwords and protected prompts.</p></div>
 <script>
 const t=new URLSearchParams(location.search).get('k');history.replaceState(null,'',location.pathname);
-const img=document.querySelector('#screen'),state=document.querySelector('#state'),take=document.querySelector('#take'),give=document.querySelector('#give'),tools=document.querySelector('#tools'),toggle=document.querySelector('#toggle');
-let active=true,control=false,right=false,blob='',timer,busy=false;
-function render(){take.hidden=control;give.hidden=!control;tools.hidden=!control;img.classList.toggle('control',control)}
-async function command(action,extra={}){if(busy)return false;busy=true;try{
+const img=document.querySelector('#screen'),state=document.querySelector('#state'),take=document.querySelector('#take'),give=document.querySelector('#give'),tools=document.querySelector('#tools'),toggle=document.querySelector('#toggle'),pointer=document.querySelector('#pointer');
+let active=true,control=false,right=false,blob='',timer,busy=false,access=true,dragging=false,dragged=false,held='',last=null,moveBusy=false,queuedMove=null;
+function inControl(data){return !!data.takenOver && !data.inputExpired}
+function note(data){control=inControl(data);if(typeof data.accessibility==='boolean')access=data.accessibility;render();
+ state.textContent=!control?(data.takenOver&&data.inputExpired?'Control ended. Take over again.':'Live view · Powers has control'):access?'You have control · drag to move, tap to click':'You have control, but macOS Accessibility is off for Powers. Allow it in System Settings, Privacy and Security, Accessibility.'}
+function render(){take.hidden=control;give.hidden=!control;tools.hidden=!control;img.classList.toggle('control',control);if(!control)pointer.hidden=true}
+let chain=Promise.resolve();
+function command(action,extra={}){const run=chain.then(()=>commandNow(action,extra),()=>commandNow(action,extra));chain=run.catch(()=>{});return run}
+async function commandNow(action,extra={}){busy=true;try{
  const r=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({action,...extra})});
  const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'Control unavailable');
- control=!!data.takenOver;render();state.textContent=control?'You have control · Powers desktop actions are paused':'Live view · Powers has control';return true;
+ note(data);return true;
  }catch(e){state.textContent=e.message;return false}finally{busy=false}}
+function point(e){const b=img.getBoundingClientRect();if(!b.width||!b.height)return null;
+ return {x:Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),y:Math.max(0,Math.min(1,(e.clientY-b.top)/b.height)),left:e.clientX-b.left,top:e.clientY-b.top}}
+function showPointer(p){pointer.hidden=false;pointer.style.left=p.left+'px';pointer.style.top=p.top+'px'}
+function sendMove(p,drag){queuedMove={x:p.x,y:p.y,drag:drag||''};const run=chain.then(async()=>{
+ if(!queuedMove)return;const next=queuedMove;queuedMove=null;
+ try{const r=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({action:'move',...next})});
+  const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'Pointer move failed');note(data)}
+ catch(e){state.textContent=e.message}});
+ chain=run.catch(()=>{});return run}
 take.onclick=()=>command('takeover');give.onclick=()=>command('return');document.querySelector('#renew').onclick=()=>command('takeover');
 document.querySelector('#right').onclick=e=>{right=!right;e.target.textContent='Right click: '+(right?'on':'off')};
-img.onclick=e=>{if(!control)return;const b=img.getBoundingClientRect();if(!b.width||!b.height)return;
- command('click',{x:Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),y:Math.max(0,Math.min(1,(e.clientY-b.top)/b.height)),button:right?'right':'left'});};
+img.addEventListener('pointerdown',e=>{if(!control)return;e.preventDefault();img.setPointerCapture(e.pointerId);const p=point(e);if(!p)return;dragging=true;dragged=false;held='';last=p;showPointer(p);sendMove(p)});
+img.addEventListener('pointermove',e=>{if(!control||!dragging)return;const p=point(e);if(!p||!last)return;showPointer(p);
+ if(!dragged && Math.hypot(p.x-last.x,p.y-last.y)>0.012){dragged=true;held=right?'right':'left';command('down',{x:last.x,y:last.y,button:held})}
+ last=p;sendMove(p,held)});
+img.addEventListener('pointerup',e=>{if(!control||!dragging)return;dragging=false;const p=point(e)||last;if(!p)return;showPointer(p);
+ if(dragged){command('up',{x:p.x,y:p.y,button:held||'left'});held=''}
+ else command('click',{x:p.x,y:p.y,button:right?'right':'left'})});
+img.addEventListener('pointercancel',()=>{if(held)command('up',{x:(last&&last.x)||0,y:(last&&last.y)||0,button:held});dragging=false;held=''});
 document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>command('key',{key:b.dataset.key}));
 document.querySelector('#up').onclick=()=>command('scroll',{amount:3});document.querySelector('#down').onclick=()=>command('scroll',{amount:-3});
 document.querySelector('#typing').onsubmit=async e=>{e.preventDefault();const f=document.querySelector('#text');if(f.value && await command('type',{text:f.value}))f.value=''};
 toggle.onclick=()=>{active=!active;toggle.textContent=active?'Stop viewing':'Start viewing';if(!active){clearTimeout(timer);img.removeAttribute('src');if(blob)URL.revokeObjectURL(blob);blob='';state.textContent=control?'Viewing stopped · control remains paused':'Viewing stopped'}else refresh()};
-async function refresh(){if(!active)return;try{const r=await fetch('/frame',{headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error('Computer screen is unavailable');const next=URL.createObjectURL(await r.blob());img.src=next;if(blob)URL.revokeObjectURL(blob);blob=next;}catch(e){state.textContent=e.message;img.removeAttribute('src')}finally{if(active)timer=setTimeout(refresh,2000)}}
+async function refresh(){if(!active)return;try{const r=await fetch('/frame',{headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error('Computer screen is unavailable');const next=URL.createObjectURL(await r.blob());img.src=next;if(blob)URL.revokeObjectURL(blob);blob=next;if(control&&access)state.textContent='You have control · drag to move, tap to click'}catch(e){state.textContent=e.message;img.removeAttribute('src')}finally{if(active)timer=setTimeout(refresh,control?700:1200)}}
 addEventListener('pagehide',()=>{active=false;clearTimeout(timer);if(blob)URL.revokeObjectURL(blob)});
 let phoneTimer,phoneBlob='';
 const phoneView=document.querySelector('#phoneView'),phoneImg=document.querySelector('#phoneScreen'),phoneState=document.querySelector('#phoneState');
@@ -101,14 +121,26 @@ async function readBody(req) {
   for await (const chunk of req) { size+=chunk.length;if(size>8192) throw Error('Request too large');chunks.push(chunk); }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
-// Serialize owner input and mode changes so a Return cannot race a pending click.
-let queue = Promise.resolve(), queued = 0;
-function serialize(fn) {
-  if (queued >= 4) return Promise.resolve({ok:false,error:'Desktop is busy. Try again.'});
-  queued++;
-  const task=queue.then(fn,fn);
-  queue=task.catch(()=>{}).finally(()=>{queued--});
+// One input chain so a Return, click, or drag cannot race a pending pointer move.
+let inputChain = Promise.resolve();
+function enqueue(fn) {
+  const task = inputChain.then(fn, fn);
+  inputChain = task.then(() => {}, () => {});
   return task;
+}
+let latestMove = null, moveQueued = false;
+function queueMove(body) {
+  latestMove = body;
+  if (moveQueued) return enqueue(async () => ({ok:true,...desktopLease()}));
+  moveQueued = true;
+  return enqueue(async () => {
+    moveQueued = false;
+    const next = latestMove;
+    latestMove = null;
+    if (!next) return {ok:true,...desktopLease()};
+    const r = await ownerDesktopInput(next);
+    return {...r,...desktopLease()};
+  });
 }
 // One explicitly shared phone frame, held in memory only. Expire stale frames.
 let phoneFrame = null;
@@ -164,9 +196,18 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const body=await readBody(req);
-      const result=await serialize(async()=>{
-        if(body.action==='status') return {ok:true,...desktopLease()};
-        if(body.action==='takeover') return {ok:true,...setDesktopTakeover(true)};
+      if(body.action==='move') {
+        const result=await queueMove(body);
+        respond(res,result.ok?200:409,result);return;
+      }
+      const result=await enqueue(async()=>{
+        if(latestMove){
+          const next=latestMove; latestMove=null; moveQueued=false;
+          const moved=await ownerDesktopInput(next);
+          if(!moved.ok && body.action!=='status' && body.action!=='return') return {...moved,...desktopLease()};
+        }
+        if(body.action==='status') return {ok:true,...desktopLease(),accessibility:await desktopAccess()};
+        if(body.action==='takeover') return {ok:true,...setDesktopTakeover(true),accessibility:await desktopAccess(true)};
         if(body.action==='return') return {ok:true,...setDesktopTakeover(false)};
         const r=await ownerDesktopInput(body);
         return {...r,...desktopLease()};

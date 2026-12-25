@@ -44,6 +44,16 @@ test('file, website, and coding jobs select the required engines without naming 
   assert.equal(site.kinds.includes('website'), true);
   for (const name of job.SITE_ENGINES) assert.equal(site.engines.includes(name), true);
 
+  const opened = job.classifyJob('open new files');
+  assert.equal(opened.kinds.includes('file'), true);
+  for (const name of job.FILE_ENGINES) assert.equal(opened.engines.includes(name), true);
+  assert.equal(opened.engines.includes('adversarial_swarm'), false);
+
+  const curl = job.classifyJob('curl https://example.com/docs');
+  assert.equal(curl.kinds.includes('curl'), true);
+  assert.equal(curl.urls.includes('https://example.com/docs'), true);
+  for (const name of job.SITE_ENGINES) assert.equal(curl.engines.includes(name), true);
+
   const coding = job.classifyJob('debug the failing parser and fix the crash');
   assert.equal(coding.kinds.includes('coding'), true);
   for (const name of job.CODE_ENGINES) assert.equal(coding.engines.includes(name), true);
@@ -60,7 +70,7 @@ test('file, website, and coding jobs select the required engines without naming 
   assert.equal(job.jobCanHandle('read the current parser output and keep going'), false);
 });
 
-test('opening a new file wakes clone, swarm, reverse, CLI-Anything, Mika, learning, self-evolution, and a skill', async () => {
+test('opening a new file wakes clone, reverse, CLI-Anything, Mika, learning, and a skill', async () => {
   const file = join(HOME, 'fresh-module.mjs');
   writeFileSync(file, 'export const ready = true;\n');
   const result = await job.awakenJob({ objective: `open file ${file}`, path: file }, fake);
@@ -70,7 +80,7 @@ test('opening a new file wakes clone, swarm, reverse, CLI-Anything, Mika, learni
   assert.equal(existsSync(result.evidence.skill.markdownPath), true);
 });
 
-test('a website visit wakes the full engine set and creates a skill', async () => {
+test('a website visit wakes clone, reverse, CLI-Anything, Mika, learning, and a skill', async () => {
   const server = await new Promise((resolve) => {
     const http = createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'text/html' });
@@ -86,7 +96,29 @@ test('a website visit wakes the full engine set and creates a skill', async () =
     assert.equal(result.evidence.site[0].learn.ok, true);
     assert.equal(result.evidence.site[0].clone.ok, true);
     assert.equal(result.evidence.skill.ok, true);
-    assert.match(readFileSync(result.evidence.skill.markdownPath, 'utf8'), /adversarial_swarm|cli_anything|mika/);
+    assert.match(readFileSync(result.evidence.skill.markdownPath, 'utf8'), /cli_anything|mika/);
+  } finally {
+    server.close();
+  }
+});
+
+test('a curl wakes clone, reverse, CLI-Anything, Mika, learning, and a skill', async () => {
+  const server = await new Promise((resolve) => {
+    const http = createServer((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<html><head><title>Curl Site</title></head><body>Job awaken curl</body></html>');
+    });
+    http.listen(0, '127.0.0.1', () => resolve(http));
+  });
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  try {
+    const result = await job.awakenJob({ objective: `curl ${url}`, url }, fake);
+    assert.equal(result.classified.kinds.includes('curl'), true);
+    for (const name of job.SITE_ENGINES) assert.equal(result.engines.includes(name), true);
+    assert.equal(result.evidence.site[0].learn.ok, true);
+    assert.equal(result.evidence.site[0].clone.ok, true);
+    assert.equal(result.evidence.skill.ok, true);
+    assert.equal(existsSync(result.evidence.skill.markdownPath), true);
   } finally {
     server.close();
   }

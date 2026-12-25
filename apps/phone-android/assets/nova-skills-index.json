@@ -1,6 +1,6 @@
 {
-  "library": "Nova skills \u2014 her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
-  "count": 139,
+  "library": "Nova skills — her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
+  "count": 140,
   "bundled": 140,
   "optional": 0,
   "absentFromRepo": [],
@@ -134,7 +134,7 @@
     {
       "name": "baoyu-infographic",
       "catalogueName": null,
-      "description": "Infographics: 21 layouts x 21 styles (\u4fe1\u606f\u56fe, \u53ef\u89c6\u5316).",
+      "description": "Infographics: 21 layouts x 21 styles (信息图, 可视化).",
       "family": "Creative",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -251,7 +251,7 @@
     {
       "name": "customer-outreach",
       "catalogueName": null,
-      "description": "Draft and send customer outreach email \u2014 campaigns, follow-ups and replies \u2014 from her mail doors.",
+      "description": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
       "family": "Email",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -440,7 +440,7 @@
     {
       "name": "forget",
       "catalogueName": null,
-      "description": "Remove information the owner asks Nova to forget \u2014 from her memory, its copies, and work that could bring it back.",
+      "description": "Remove information the owner asks Nova to forget — from her memory, its copies, and work that could bring it back.",
       "family": "Nova",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -449,7 +449,7 @@
     {
       "name": "form-design",
       "catalogueName": null,
-      "description": "Design and build forms that collect clean answers \u2014 as web files.",
+      "description": "Design and build forms that collect clean answers — as web files.",
       "family": "Productivity",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -485,7 +485,7 @@
     {
       "name": "goals",
       "catalogueName": null,
-      "description": "Create, track and work the owner's goals \u2014 the durable outcomes in her Goals tab.",
+      "description": "Create, track and work the owner's goals — the durable outcomes in her Goals tab.",
       "family": "Nova",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -809,7 +809,7 @@
     {
       "name": "place-discovery",
       "catalogueName": null,
-      "description": "Find and compare places to go \u2014 restaurants, cafes, shops, parks, attractions \u2014 with verified locations and hours.",
+      "description": "Find and compare places to go — restaurants, cafes, shops, parks, attractions — with verified locations and hours.",
       "family": "Research",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -935,7 +935,7 @@
     {
       "name": "research-paper-writing",
       "catalogueName": null,
-      "description": "Write ML papers for NeurIPS/ICML/ICLR: design\u2192submit.",
+      "description": "Write ML papers for NeurIPS/ICML/ICLR: design→submit.",
       "family": "Research",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -989,7 +989,7 @@
     {
       "name": "share-ideas",
       "catalogueName": null,
-      "description": "Capture ideas \u2014 hers and the owner's \u2014 into the Ideas tab as offerings, never decisions.",
+      "description": "Capture ideas — hers and the owner's — into the Ideas tab as offerings, never decisions.",
       "family": "Nova",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -1151,7 +1151,7 @@
     {
       "name": "translation",
       "catalogueName": null,
-      "description": "Translate text, messages and documents \u2014 accurately, in the register the situation needs.",
+      "description": "Translate text, messages and documents — accurately, in the register the situation needs.",
       "family": "Communication",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -1160,7 +1160,7 @@
     {
       "name": "trip-planning",
       "catalogueName": null,
-      "description": "Plan a feasible trip in one living itinerary \u2014 flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
+      "description": "Plan a feasible trip in one living itinerary — flights, stays, transport, dining and activities kept distinct as ideas, choices and bookings.",
       "family": "Research",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
@@ -1196,11 +1196,20 @@
     {
       "name": "ux-usability-foundations",
       "catalogueName": null,
-      "description": "Make web and app interfaces clear, forgiving, accessible, and aligned with users\u2019 task flow.",
+      "description": "Make web and app interfaces clear, forgiving, accessible, and aligned with users’ task flow.",
       "family": "Creative",
       "catalogueTier": "bundled",
       "repoTier": "bundled",
       "repoPath": "skills/creative/ux-usability-foundations"
+    },
+    {
+      "name": "watch",
+      "catalogueName": null,
+      "description": "Watch a video (URL or local path). Downloads with yt-dlp, extracts auto-scaled frames with ffmpeg, pulls the transcript from captions (or local WhisperX / cloud Whisper fallback), and hands the result to the agent so it can answer questions about what's in the video.",
+      "family": "Media",
+      "catalogueTier": "bundled",
+      "repoTier": "bundled",
+      "repoPath": "skills/media/watch"
     },
     {
       "name": "watchers",

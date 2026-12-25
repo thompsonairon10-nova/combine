@@ -29,8 +29,9 @@ try {
     assert.deepEqual(theme.novaBannerPlainLines(60), ['N O V A - P O W E R S']);
     assert.deepEqual(theme.novaBannerPlainLines(10), ['NOVA-POWERS']);
     const cliSrc = readFileSync(new URL('./nova-powers.mjs', import.meta.url), 'utf8');
-    assert.match(cliSrc, /const STY_BODY = tc\(192, 132, 252\)/, 'Powers CLI body is purple (owner visibility)');
-    assert.match(cliSrc, /const STY_NOVA = tc\(250, 204, 21\)/, 'Powers CLI label stays yellow (intended design preserved)');
+    assert.match(cliSrc, /const STY_GOLD = '\\x1b\[38;5;220m'/, 'Powers CLI gold is the header and message color');
+    assert.match(cliSrc, /const STY_BODY = STY_GOLD/, 'Powers CLI body is gold');
+    assert.match(cliSrc, /const STY_NOVA = STY_GOLD/, 'Powers CLI label is gold');
     const fancyCss = readFileSync(new URL('./nova-powers-ui/style-h.html', import.meta.url), 'utf8');
     assert.match(fancyCss, /\.body\{color:#c084fc;/, 'web Powers body is purple');
     assert.match(fancyCss, /\.msg \.who \.n\{color:#e9d5ff\}/, 'web Powers label is bright purple');

@@ -2131,16 +2131,13 @@ object NovaChatDoors {
         }
 
         // Live view door (INV-335): watch a phone run's progress.
-        // The Live view page is the one home for the display
-        // controls (frames, Take over, Return, Stop sharing)
-        // and the run's progress.
-        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work", "live display", "show live display", "open live display", "watch her phone", "show me her phone")) {
+        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work")) {
             val act = NovaMainActivity.current
             if (act != null) {
-                note("The live view page shows the phone while I work on it — opening it now.")
+                note("The live view page shows the run while I work on this phone — opening it now.")
                 act.runOnUiThread { act.show("autolive") }
             } else {
-                note("Open the Live view page from Settings (On your phone) — it shows the phone while I work on it.")
+                note("The live view page shows the run while I work on this phone.")
             }
             return true
         }
