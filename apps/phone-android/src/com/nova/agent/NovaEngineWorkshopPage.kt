@@ -34,7 +34,7 @@ object NovaEngineWorkshopPage {
             val ops = NovaEngineWiring.operationsFor(engine)
             val routeLine = when {
                 ops.isEmpty() -> "Internal service · called by Nova's work loop"
-                engine in setOf(NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.DEBUGGER) -> "Connected · engine core · ${ops.joinToString()}"
+                engine in setOf(NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.DEBUGGER, NovaEngines.EngineId.UI_HARNESS) -> "Connected · engine core · ${ops.joinToString()}"
                 else -> "Connected · allowlisted tool route · ${ops.joinToString()}"
             }
             NovaScreens.bodyText(act, card, routeLine)

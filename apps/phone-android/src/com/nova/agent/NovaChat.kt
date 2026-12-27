@@ -9823,22 +9823,63 @@ object NovaChat {
         val task = args.optString("task", "").trim()
         val operations = NovaEngineWiring.operationsFor(engine)
         val operation = args.optString("operation", "").trim().ifEmpty {
-            if (engine in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE)) operations.firstOrNull().orEmpty() else ""
+            if (engine in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.UI_HARNESS, NovaEngines.EngineId.REVERSE_API)) operations.firstOrNull().orEmpty() else ""
         }
         if (operation !in operations) {
             return if (operations.isEmpty()) "The ${engine.name.lowercase()} engine is an internal service; it has no standalone workshop task."
             else "The ${engine.name.lowercase()} engine does not support \"$operation\". Choose: ${operations.joinToString(", ")}."
         }
         val childTool = NovaEngineWiring.toolFor(engine, operation)
-        val childArgs = if (childTool != null || engine == NovaEngines.EngineId.DEBUGGER) try {
-            JSONObject(args.optString("arguments", "{}"))
+        val childArgs = if (childTool != null || engine == NovaEngines.EngineId.DEBUGGER ||
+            engine == NovaEngines.EngineId.UI_HARNESS) try {
+            JSONObject(args.optString("arguments", "{}").ifBlank { "{}" })
         } catch (e: Exception) {
             return "Engine task refused: arguments must be a JSON object string."
         } else JSONObject()
+        if (engine == NovaEngines.EngineId.REVERSE_API) {
+            val mcp = JSONObject().put("action", "reverse-api").put("objective", task)
+            val url = childArgs.optString("baseUrl", "").ifBlank { childArgs.optString("url", "") }.ifBlank {
+                if (task.startsWith("http://") || task.startsWith("https://")) task else ""
+            }
+            if (url.isNotBlank()) mcp.put("baseUrl", url).put("url", url)
+            val sourcePath = childArgs.optString("sourcePath", "").ifBlank {
+                if (url.isBlank() && (task.startsWith("/") || task.startsWith("~"))) task else ""
+            }
+            if (sourcePath.isNotBlank()) mcp.put("sourcePath", sourcePath)
+            if (childArgs.optString("name", "").isNotBlank()) mcp.put("name", childArgs.optString("name"))
+            if (childArgs.optString("token", "").isNotBlank()) mcp.put("token", childArgs.optString("token"))
+            if (childArgs.optString("server", "").isBlank()) childArgs.put("server", NovaMcp.SISTER_SERVER)
+            if (childArgs.optString("tool", "").isBlank()) childArgs.put("tool", "nova_powers_interaction")
+            val existing = childArgs.optJSONObject("arguments")
+            if (existing == null) childArgs.put("arguments", mcp)
+            else {
+                val keys = mcp.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    if (!existing.has(key)) existing.put(key, mcp.get(key))
+                }
+            }
+        }
+        if (engine == NovaEngines.EngineId.UI_HARNESS && operation == "powers") {
+            val mcp = JSONObject().put("action", "ui-status").put("objective", task)
+            if (childArgs.optString("server", "").isBlank()) childArgs.put("server", NovaMcp.SISTER_SERVER)
+            if (childArgs.optString("tool", "").isBlank()) childArgs.put("tool", "nova_powers_interaction")
+            val existing = childArgs.optJSONObject("arguments")
+            if (existing == null) childArgs.put("arguments", mcp)
+            else {
+                val keys = mcp.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    if (!existing.has(key)) existing.put(key, mcp.get(key))
+                }
+            }
+        }
         val debuggerSessionId = childArgs.optString("session_id", "").trim()
         val hasDebuggerEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
             (childArgs.has("job_id") || childArgs.has("log_text") || childArgs.has("source_paths") || childArgs.has("work_paths"))
-        if (task.isEmpty() && !(engine == NovaEngines.EngineId.DEBUGGER &&
+        val harnessXml = engine == NovaEngines.EngineId.UI_HARNESS && childArgs.optString("xml", "").isNotBlank()
+        if (task.isEmpty() && engine != NovaEngines.EngineId.UI_HARNESS && !harnessXml &&
+            !(engine == NovaEngines.EngineId.DEBUGGER &&
                 (debuggerSessionId.isNotEmpty() || hasDebuggerEvidence))) {
             return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine. To review a diagnosis, pass its session_id in arguments."
         }
@@ -10004,6 +10045,27 @@ object NovaChat {
                         }
                         is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} recorded with the symptom, but its preliminary analysis failed — ${NovaSecrets.scan(out.why).redacted}. No device tests or repairs were run."
                     }
+                }
+                NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") {
+                    val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())
+                    executeTool(ctx, child)
+                } else if (operation == "read") {
+                    val xml = childArgs.optString("xml", "").trim()
+                    if (xml.isEmpty()) {
+                        failed = true
+                        "UI harness read needs arguments.xml with a screen dump."
+                    } else {
+                        val snap = NovaUiHarness.parseDump(xml, childArgs.optInt("width", 0), childArgs.optInt("height", 0))
+                        val diagnosis = NovaUiHarness.diagnose(snap)
+                        "UI harness read ${snap.elements.size} element(s). State: ${diagnosis.state}." +
+                            (diagnosis.cause?.let { " Cause: $it." } ?: "") +
+                            (if (diagnosis.needsHuman) " Human takeover: ${diagnosis.takeoverReason ?: "needed"}." else "")
+                    }
+                } else {
+                    val sdk = android.os.Build.VERSION.SDK_INT
+                    val compat = NovaUiHarness.compat(sdk, android.os.Build.MANUFACTURER, android.os.Build.BRAND, android.os.Build.PRODUCT)
+                    "UI harness status on this phone: family ${compat.family}, virtual display ${if (compat.canVirtualDisplay) "available" else "unavailable"}, own focus ${if (compat.canOwnFocus) "available" else "unavailable"}. " +
+                        compat.restrictions.joinToString(" ")
                 }
                 else -> {
                     val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())

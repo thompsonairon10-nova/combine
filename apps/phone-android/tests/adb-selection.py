@@ -16,7 +16,12 @@ with tempfile.TemporaryDirectory() as folder:
     fixture.write_text('fun localIps() = "127.0.0.1"\ninternal fun selectPhone' + selector +
                        '""".trimIndent()\n' + routing + """
 fun main() {
-    for (raw in listOf("adb devices", "adb -s other shell id", "adb connect localhost", "adb shell id; echo hi", "adb shell id" + 10.toChar() + "adb shell id", "echo hi")) check(phoneShell(raw) == raw)
+    check(phoneShell("echo hi") == "echo hi")
+    for (raw in listOf("adb devices", "adb -s other shell id", "adb connect localhost", "adb shell id; echo hi", "adb shell id" + 10.toChar() + "adb shell id")) {
+        val bound = phoneShell(raw)
+        check(bound != raw && bound.contains("ANDROID_SERIAL") && bound.contains(raw))
+    }
+    java.io.File("bound").writeText(phoneShell("adb shell id && echo BOUND"))
     java.io.File("action").writeText(phoneShell("adb shell input tap 10 20"))
     for (r in listOf(true,false)) """ +
                        'java.io.File("select-$r").writeText(selectPhone(r,true)+"\\necho \\"\\$target\\"") }')
@@ -26,17 +31,21 @@ fun main() {
     log = Path(folder, "log")
     adb = Path(folder, "adb")
     adb.write_text("""#!/bin/sh
-echo "$*" >> "$LOG"
+echo "SERIAL=${ANDROID_SERIAL:-} $*" >> "$LOG"
 case "$1" in
  devices) printf 'List of devices attached\\n%s\\n' "$ROWS";;
  mdns) echo "$MDNS";;
  connect) [ "$2" != "$FAIL" ];;
  -s) if [ "$3" = shell ]; then exit 17; fi
      [ "$2" = "$GOOD" ] && echo device || exit 1;;
+ shell) [ "${ANDROID_SERIAL:-}" = "$GOOD" ] || exit 1; echo id; exit 0;;
  *) exit 1;;
 esac
 """)
     adb.chmod(0o700)
+    timeout = Path(folder, "timeout")
+    timeout.write_text("#!/bin/sh\nshift\nexec \"$@\"\n")
+    timeout.chmod(0o700)
 
     def check(rows, good, expected, script=retry, records="", passive=False, fail=""):
         log.write_text("")
@@ -46,12 +55,12 @@ esac
         assert result.stdout.strip() == expected, (result, log.read_text())
         assert (result.returncode == 0) == bool(expected)
         commands = log.read_text().splitlines()
-        allowed = {"devices", "mdns services"}
+        allowed = {"SERIAL= devices", "SERIAL= mdns services"}
         for addr in (phone, tls):
-            allowed.update(("connect " + addr, "-s " + addr + " get-state"))
+            allowed.update(("SERIAL= connect " + addr, "SERIAL= -s " + addr + " get-state"))
         assert commands and set(commands) <= allowed, commands
         if passive:
-            assert not any(c.startswith("connect ") for c in commands)
+            assert not any(" connect " in c for c in commands)
 
     check(phone+" device\n"+tls+" device\nemulator-5554 device", phone, phone, passive=True)
     check("emulator-5554 device\n192.0.2.1:5555 device", phone, phone)
@@ -75,5 +84,18 @@ esac
         result = subprocess.run(["sh", Path(folder, "action")], env=env, timeout=15)
         actions = [line for line in log.read_text().splitlines() if " shell " in line]
         assert result.returncode == code
-        assert actions == ([f"-s {good} shell input tap 10 20"] if good else [])
-    print("15 selection, 6 pass-through and 3 dispatch cases passed")
+        assert actions == ([f"SERIAL= -s {good} shell input tap 10 20"] if good else [])
+    for good, code in ((phone, 0), ("", 1)):
+        log.write_text("")
+        rows = (phone + " device\nemulator-5554 device") if good else ""
+        env = dict(os.environ, PATH=folder + os.pathsep + os.environ["PATH"],
+                   LOG=str(log), GOOD=phone, FAIL="" if good else phone, ROWS=rows, MDNS="")
+        result = subprocess.run(["sh", Path(folder, "bound")], env=env, capture_output=True, text=True, timeout=15)
+        commands = log.read_text().splitlines()
+        assert result.returncode == code, (result, commands)
+        if good:
+            assert "BOUND" in result.stdout
+            assert any(line == f"SERIAL={phone} shell id" for line in commands), commands
+        else:
+            assert "BOUND" not in result.stdout
+    print("15 selection, 5 bound routes, 3 dispatch and 2 serial cases passed")

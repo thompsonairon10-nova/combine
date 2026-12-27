@@ -45,7 +45,7 @@ object NovaEngines {
         CREATIVE, REASONING, PLANNING, CODEGEN, TOOL_FACTORY,
         DEBUGGER, EXECUTION, BROWSER, SCREEN, API, MEMORY,
         LEARNING, MULTI_AGENT, SCHEDULER, DEPLOYMENT, RECOVERY,
-        ROUTER, PLUGIN
+        ROUTER, PLUGIN, UI_HARNESS, REVERSE_API
     }
 
     /** One engine's identity of record: what it is, what real
@@ -109,7 +109,13 @@ object NovaEngines {
             "AUTOMATIC — model dispatch for chat and engine brain calls"),
         EngineDescriptor(EngineId.PLUGIN, "Plugin engine",
             "NovaSkills shelf + NovaMcp servers", false,
-            "TOOLS — skill_shelf, MCP tools, and search_marketplace")
+            "TOOLS — skill_shelf, MCP tools, and search_marketplace"),
+        EngineDescriptor(EngineId.UI_HARNESS, "Native UI harness",
+            "NovaUiHarness screen parse, diagnosis, and compatibility; Powers ui-status for the PC harness", false,
+            "CORE — NovaUiHarness; MCP — nova_powers_interaction ui-status"),
+        EngineDescriptor(EngineId.REVERSE_API, "Reverse API Engine",
+            "Powers reverseAuthorizedApi through nova_powers_interaction action=reverse-api", false,
+            "MCP — Nova-Powers PC nova_powers_interaction action=reverse-api")
     )
 
     fun descriptor(id: EngineId): EngineDescriptor =
@@ -128,6 +134,7 @@ object NovaEngines {
         EngineId.BROWSER -> EngineBudget(300_000L, 2)
         EngineId.SCREEN -> EngineBudget(600_000L, 1)
         EngineId.SCHEDULER -> EngineBudget(120_000L, 4)
+        EngineId.REVERSE_API -> EngineBudget(600_000L, 1)
         else -> EngineBudget(180_000L, 2)
     }
 

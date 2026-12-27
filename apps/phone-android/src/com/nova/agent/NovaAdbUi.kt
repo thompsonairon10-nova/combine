@@ -56,14 +56,40 @@ object NovaAdbUi {
         fi
     """.trimIndent()
 
-    // Scope automatic selection to simple, untargeted phone commands.
+    // Scope automatic selection to phone ADB commands.
     // Never replay a command after it has been dispatched.
+    // The local 5555 listener also appears as emulator-5554, so a bare
+    // `adb shell` must still target this handset.
     internal fun phoneShell(command: String): String {
         val line = command.trim()
-        if (!Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) return command
-        val args = line.removePrefix("adb").trimStart()
-        return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+        if (!Regex("""\badb\b""").containsMatchIn(command)) return command
+        if (Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) {
+            val args = line.removePrefix("adb").trimStart()
+            return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+        }
+        return bindPhone(command)
     }
+
+    // Select this phone when it is already reachable, then run the original
+    // command with ANDROID_SERIAL set. A failed selection leaves the command
+    // unchanged so discovery and connect can still report the real blocker.
+    private fun bindPhone(command: String): String = """
+        (
+          __nova_target=""
+          __nova_file="${'$'}{TMPDIR:-/tmp}/nova-adb-target-${'$'}${'$'}"
+          if (
+        ${selectPhone(true, false)}
+            printf '%s' "${'$'}target" > "${'$'}__nova_file"
+          ); then
+            __nova_target=${'$'}(cat "${'$'}__nova_file")
+          fi
+          rm -f "${'$'}__nova_file"
+          if [ -n "${'$'}__nova_target" ]; then
+            export ANDROID_SERIAL="${'$'}__nova_target"
+          fi
+        $command
+        )
+    """.trimIndent()
 
     // Only an explicit confirmation in the header may start a repair.
     private val repairing = java.util.concurrent.atomic.AtomicBoolean(false)

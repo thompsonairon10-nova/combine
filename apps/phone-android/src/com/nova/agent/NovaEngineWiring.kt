@@ -336,7 +336,17 @@ object NovaEngineWiring {
     // ---------- F1 core: the chat tool door ----------
 
     fun engineByName(raw: String): NovaEngines.EngineId? {
-        val norm = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
+        val cleaned = raw.trim().lowercase()
+            .replace('-', ' ')
+            .replace('_', ' ')
+            .replace(Regex("\\s+"), " ")
+        if (cleaned in setOf("reverse api", "reverse api engine", "api reverse")) {
+            return NovaEngines.EngineId.REVERSE_API
+        }
+        if (cleaned in setOf("ui harness", "native ui harness", "harness", "mika")) {
+            return NovaEngines.EngineId.UI_HARNESS
+        }
+        val norm = cleaned.uppercase().replace(' ', '_')
         return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
     }
 
@@ -361,6 +371,8 @@ object NovaEngineWiring {
         NovaEngines.EngineId.DEPLOYMENT -> listOf("project", "app", "verify")
         NovaEngines.EngineId.RECOVERY -> listOf("maintain", "evolve", "fetch", "install", "status", "cancel")
         NovaEngines.EngineId.PLUGIN -> listOf("marketplace", "api", "resource")
+        NovaEngines.EngineId.UI_HARNESS -> listOf("status", "read", "powers")
+        NovaEngines.EngineId.REVERSE_API -> listOf("reverse")
     }
 
     /** Map one workshop operation to its existing tool door.
@@ -379,6 +391,8 @@ object NovaEngineWiring {
         NovaEngines.EngineId.DEPLOYMENT -> mapOf("project" to "build_project", "app" to "build_app", "verify" to "verify_signed_app")[operation]
         NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "evolve" to "self_evolve", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
         NovaEngines.EngineId.PLUGIN -> mapOf("marketplace" to "search_marketplace", "api" to "call_mcp_tool", "resource" to "read_resource")[operation]
+        NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") "call_mcp_tool" else null
+        NovaEngines.EngineId.REVERSE_API -> if (operation == "reverse") "call_mcp_tool" else null
         NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING,
         NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.SCHEDULER,
         NovaEngines.EngineId.ROUTER -> null
@@ -402,7 +416,7 @@ object NovaEngineWiring {
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
             "list" -> {
-                val sb = StringBuilder("Her engines — the registry of record (18):\n")
+                val sb = StringBuilder("Her engines — the registry of record (${NovaEngines.DESCRIPTORS.size}):\n")
                 for (d in NovaEngines.DESCRIPTORS) {
                     val jobs = ledger.jobsFor(d.id)
                     val live = jobs.count { it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED }
