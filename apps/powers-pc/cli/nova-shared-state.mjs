@@ -26,10 +26,27 @@ export function setSharedState(sessionId = 'default', key, value) {
   if (!key) return { ok: false, error: 'key required' };
   fs.mkdirSync(STATE_DIR, { recursive: true });
   const p = sessionPath(sessionId);
-  const current = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { state: {} };
-  current.state = current.state || {};
-  current.state[String(key)] = value;
-  current.updatedAt = new Date().toISOString();
-  fs.writeFileSync(p, JSON.stringify(current, null, 2));
-  return { ok: true, sessionId, key: String(key), value, updatedAt: current.updatedAt };
+  const lock = p + '.lock';
+  const deadline = Date.now() + 3000;
+  const delay = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    try { fs.mkdirSync(lock, { mode: 0o700 }); break; }
+    catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline) return { ok: false, error: 'Shared session locked: ' + lock };
+      Atomics.wait(delay, 0, 0, 10);
+    }
+  }
+  const tmp = path.join(lock, 'state');
+  try {
+    const current = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+    current.state = { ...current.state, [String(key)]: value };
+    current.updatedAt = new Date().toISOString();
+    fs.writeFileSync(tmp, JSON.stringify(current, null, 2), { flag: 'wx', mode: 0o600 });
+    fs.renameSync(tmp, p);
+    return { ok: true, sessionId, key: String(key), value, updatedAt: current.updatedAt };
+  } finally {
+    fs.rmSync(tmp, { force: true });
+    fs.rmdirSync(lock);
+  }
 }

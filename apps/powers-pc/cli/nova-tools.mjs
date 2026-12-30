@@ -6,6 +6,7 @@ import { readIndexedDocument } from './nova-document-index.mjs';
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, statfsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, relative, basename } from 'node:path';
+import { createHash as commandHash } from 'node:crypto';
 import { exec, execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -573,7 +574,8 @@ export const SisterTools = {
         if (value === null) delete env[key]; else env[key] = String(value);
       }
     }
-    const key = runCommandKey(command, cwdUsed, shell);
+    const envId = commandHash('sha256').update(JSON.stringify(Object.keys(env).sort().map(k => [k, env[k]]))).digest('hex');
+    const key = JSON.stringify([runCommandKey(command, cwdUsed, shell), envId]);
     // Never launch a duplicate while the identical command is still RUNNING.
     const live = inFlightCommands.get(key);
     if (live) {
@@ -720,7 +722,7 @@ export const SisterTools = {
     if (!String(cmd || '').trim()) {
       return { ok: false, verified: false, verdict: 'FAIL', exitCode: -1, output: '', stdout: '', stderr: '', error: 'verify needs a non-empty cmd — an empty verify is not a verification receipt.' };
     }
-    const r = await this.debug_run(cmd, opts);
+    const r = await this.debug_run(cmd, { ...opts, force: true });
     return { ...r, verified: r.ok, verdict: r.ok ? 'PASS' : 'FAIL' };
   },
 

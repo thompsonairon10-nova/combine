@@ -5,7 +5,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { runBounded } from './nova-bounded-worker.mjs';
 import { previewSource } from './nova-sandbox.mjs';
 import {
   composePlan, designSkill, extractInput, factoryCanHandle as canHandleObjective,
@@ -116,15 +116,8 @@ async function runImplementation(skill, input, signal, request = {}) {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${skill.name}-${sha256(code).slice(0, 10)}.mjs`);
   writeFileSync(file, code, { mode: 0o600 });
-  const mod = await import(`${pathToFileURL(file).href}?v=${Date.now()}`);
-  const fn = mod[skill.implementation.exportName] || mod[skill.name.replace(/-/g, '_')] || mod.default;
-  if (typeof fn !== 'function') return { ok: false, error: 'Registered implementation has no callable export.' };
-  const timer = AbortSignal.timeout ? AbortSignal.timeout(MAX_RUNTIME_MS) : null;
-  if (timer?.aborted) return { ok: false, error: 'Skill timed out before start.' };
-  const result = await Promise.race([
-    Promise.resolve(fn({ ...(input || {}), tool: skill.name })),
-    new Promise(resolve => setTimeout(() => resolve({ ok: false, error: `Skill exceeded ${MAX_RUNTIME_MS} ms.` }), MAX_RUNTIME_MS)),
-  ]);
+  const result = await runBounded(file, [skill.implementation.exportName, skill.name.replace(/-/g, '_'), 'default'],
+    [{ ...(input || {}), tool: skill.name }], signal, MAX_RUNTIME_MS, 'Skill');
   if (cancelled(signal)) return { ok: false, cancelled: true, error: 'Cancelled.' };
   const out = result && typeof result === 'object' ? result : { ok: true, output: result };
   return { ...out, durationMs: Date.now() - started };

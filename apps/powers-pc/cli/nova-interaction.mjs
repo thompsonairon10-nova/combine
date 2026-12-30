@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { runBounded } from './nova-bounded-worker.mjs';
 import { createHash } from 'node:crypto';
 import { diagnoseNetwork, analyzeAuthorizedPackets } from './nova-network-diag.mjs';
 import {
@@ -151,31 +151,20 @@ function blocked(objective) {
   return '';
 }
 
-async function withTimeout(promise, signal) {
-  if (signal?.aborted) return { ok: false, cancelled: true, error: 'Cancelled.' };
-  return Promise.race([
-    promise,
-    new Promise(resolve => setTimeout(() => resolve({ ok: false, error: `Interaction exceeded ${MAX_RUNTIME_MS} ms.` }), MAX_RUNTIME_MS)),
-  ]);
-}
-
 async function executeGeneratedCli(capability, command, extra, signal) {
   const dir = workDir();
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `${capability.name}.mjs`);
+  const file = join(dir, `${capability.name}-${createHash("sha256").update(capability.code).digest("hex")}.mjs`);
   writeFileSync(file, capability.code, { mode: 0o600 });
-  const mod = await import(`${pathToFileURL(file).href}?v=${Date.now()}`);
-  if (signal?.aborted) return { ok: false, cancelled: true, error: 'Cancelled.' };
-  return mod.run(command || Object.keys(capability.allow || {})[0], extra || []);
+  return runBounded(file, ['run'], [command || Object.keys(capability.allow || {})[0], extra || []], signal, MAX_RUNTIME_MS, 'Interaction');
 }
 
 async function executeGeneratedApi(capability, operation, args, signal) {
   const dir = workDir();
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `${capability.name}.mjs`);
+  const file = join(dir, `${capability.name}-${createHash("sha256").update(capability.code).digest("hex")}.mjs`);
   writeFileSync(file, capability.code, { mode: 0o600 });
-  const mod = await import(`${pathToFileURL(file).href}?v=${Date.now()}`);
-  return withTimeout(mod.call(operation || capability.operations?.[0]?.name, args || {}), signal);
+  return runBounded(file, ['call'], [operation || capability.operations?.[0]?.name, args || {}], signal, MAX_RUNTIME_MS, 'Interaction');
 }
 
 function remember(capability, evidence) {
@@ -315,7 +304,7 @@ export async function runInteraction(request = {}, opts = {}) {
   try {
     if (action === 'acquire') return await acquireCapability(request, opts);
     if (action === 'auto' || (action === 'run' && interactionCanHandle(objective) && !request.method && !request.tool)) {
-      return await autoAcquireCapability(request);
+      return await autoAcquireCapability(request, opts);
     }
     if ((action === 'run' || action === 'auto') && jobCanHandle(objective || request.url || request.path) && !request.method && !request.tool) {
       return awakenJob({ ...request, objective }, { signal: opts.signal, llmFn: opts.llmFn });
