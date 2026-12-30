@@ -60,7 +60,7 @@ test('restore recreates deleted files and reverses creation on failure', t => {
   assert.equal(readFileSync(f.a,'utf8'),'snapshot-a');
 });
 
-test('an invalid installed file causes rollback of all replacements', t=>{
+test('preserve in-place edits before initial verification and recover unaffected files', t=>{
   const f=fixture(t);
   const result=restoreTransaction(f.id,{install(src,dest){
     renameSync(src,dest);
@@ -68,7 +68,10 @@ test('an invalid installed file causes rollback of all replacements', t=>{
   }});
   assert.equal(result.ok,false);
   assert.equal(readFileSync(f.a,'utf8'),'live-a');
-  assert.equal(readFileSync(f.b,'utf8'),'live-b');
+  assert.equal(readFileSync(f.b,'utf8'),'bad');
+  assert.equal(result.recoverable,true);
+  assert.equal(result.backups.length,1);
+  assert.equal(readFileSync(result.backups[0],'utf8'),'live-b');
 });
 
 test('rollback preserves edits made after a verified replacement',t=>{

@@ -216,7 +216,9 @@ function atomicWrite(path,body,mode) {
   const temp=path+'.'+randomUUID()+'.tmp';
   try {
     writeFileSync(temp,body,{flag:'wx',mode});
+    const identity=lstatSync(temp);
     renameSync(temp,path);
+    return identity;
   } finally { rmSync(temp,{force:true}); }
 }
 
@@ -225,13 +227,16 @@ export function registerMarkdown(path,text,save) {
   if(previous && !previous.isFile()) throw Error('Expected a regular markdown file');
   const backup=previous && readFileSync(path);
   const mode=previous ? previous.mode & 0o777 : 0o600;
-  atomicWrite(path,text,mode);
+  const written=atomicWrite(path,text,mode);
   let saved;
   try {
     saved=save({path,hash:sha256(text)});
     return saved;
   } finally {
-    if(!saved?.ok && readFileSync(path,'utf8')===text) {
+    const current=!saved?.ok && lstatSync(path,{throwIfNoEntry:false});
+    // An identical replacement by another writer belongs to that writer.
+    if(current && current.dev===written.dev && current.ino===written.ino &&
+       readFileSync(path,'utf8')===text) {
       if(previous) atomicWrite(path,backup,mode);
       else rmSync(path,{force:true});
     }

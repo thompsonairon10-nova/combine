@@ -125,3 +125,29 @@ test('a lost parent stops a busy job and its ordinary descendants',async t=>{
  await new Promise(r=>setTimeout(r,1550));
  assert.equal(existsSync(late),false);
 });
+
+test('failed compatibility export identifies the already committed key',async()=>{
+  const state=await import('../nova-shared-state.mjs');
+  const file=join(dir,'.nova-cli','shared-sessions','broken.json');
+  mkdirSync(file,{recursive:true});
+  const result=state.setSharedState('broken','count',42);
+  assert.equal(result.ok,false);
+  assert.equal(result.committed,true);
+  assert.equal(result.key,'count');
+  rmSync(file,{recursive:true});
+  assert.equal(state.getSharedState('broken').state.count,42);
+});
+
+test('failed registration leaves an identical concurrent replacement intact',async()=>{
+  const {registerMarkdown}=await import('../nova-skill-factory.mjs');
+  const {renameSync}=await import('node:fs');
+  const file=join(dir,'parallel.md');
+  writeFileSync(file,'original');
+  const result=registerMarkdown(file,'draft',()=>{
+    writeFileSync(file+'.other','draft');
+    renameSync(file+'.other',file);
+    return {ok:false};
+  });
+  assert.equal(result.ok,false);
+  assert.equal(readFileSync(file,'utf8'),'draft');
+});

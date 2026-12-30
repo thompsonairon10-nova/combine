@@ -73,9 +73,17 @@ export function setSharedState(sessionId = 'default', key, value) {
   try {
     fs.writeFileSync(tmp,JSON.stringify(entry),{flag:'wx',mode:0o600});
     fs.renameSync(tmp,file);
-    if (!publishSession(sessionId,dir)) return {ok:false,committed:true,error:'Session export busy. Retry synchronization.'};
+    // rename consumed our temporary path. No cleanup is needed after commit.
+    // The key is durable even if the compatibility export fails.
+    try {
+      if (!publishSession(sessionId,dir)) throw Error('Session export busy');
+    } catch (error) {
+      return {ok:false,committed:true,sessionId,key:entry.key,updatedAt:entry.updatedAt,
+        error:'Session export failed: '+error.message};
+    }
     return {ok:true,sessionId,...entry};
-  } finally {
+  } catch (error) {
     fs.rmSync(tmp,{force:true});
+    throw error;
   }
 }

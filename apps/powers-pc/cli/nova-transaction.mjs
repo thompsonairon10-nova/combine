@@ -137,7 +137,7 @@ export function restoreTransaction(id, { copy = copyFileSync, install = renameSy
         try {
           const current = lstatSync(item.src,{throwIfNoEntry:false});
           if (!current || current.dev!==item.identity.dev || current.ino!==item.identity.ino ||
-              (item.verified && sha256(item.src)!==item.expected)) {
+              sha256(item.src)!==item.expected) {
             throw Error('Concurrent edit preserved; manual recovery required');
           }
           if (item.existed) {
