@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -36,10 +36,10 @@ test('restore staging failure leaves every live file intact', t => {
 
 test('restore install failure rolls back already replaced files', t => {
   const f = fixture(t); let calls = 0;
-  const result = restoreTransaction(f.id, { copy(src, dest) {
+  const result = restoreTransaction(f.id, { install(src, dest) {
     calls++;
-    if (calls === 6) throw new Error('injected second install failure');
-    copyFileSync(src, dest);
+    if (calls === 2) throw new Error('injected second install failure');
+    renameSync(src, dest);
   } });
   assert.equal(result.ok, false);
   assert.equal(result.recoverable, false);
@@ -50,12 +50,23 @@ test('restore install failure rolls back already replaced files', t => {
 test('restore recreates deleted files and reverses creation on failure', t => {
   const f = fixture(t);
   rmSync(f.a);
-  const r = restoreTransaction(f.id, {copy(src,dest) {
+  const r = restoreTransaction(f.id, {install(src,dest) {
     if (dest === f.b && src.endsWith('.tmp')) throw Error('install failed');
-    copyFileSync(src,dest);
+    renameSync(src,dest);
   }});
   assert.equal(r.ok,false);
   assert.throws(() => readFileSync(f.a), {code:'ENOENT'});
   assert.equal(restoreTransaction(f.id).ok,true);
   assert.equal(readFileSync(f.a,'utf8'),'snapshot-a');
+});
+
+test('an invalid installed file causes rollback of all replacements', t=>{
+  const f=fixture(t);
+  const result=restoreTransaction(f.id,{install(src,dest){
+    renameSync(src,dest);
+    if(dest===f.b) writeFileSync(dest,'bad');
+  }});
+  assert.equal(result.ok,false);
+  assert.equal(readFileSync(f.a,'utf8'),'live-a');
+  assert.equal(readFileSync(f.b,'utf8'),'live-b');
 });

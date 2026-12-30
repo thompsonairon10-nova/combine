@@ -1,35 +1,51 @@
-import { Worker, workerData, parentPort, isMainThread } from 'node:worker_threads';
-import { pathToFileURL } from 'node:url';
+import { fork } from 'node:child_process';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
-if (!isMainThread && workerData?.novaBounded === true && workerData.entry === import.meta.url) {
-  const { file, names, args } = workerData;
-  const mod = await import(pathToFileURL(file).href);
-  const fn = names.map(name => mod[name]).find(value => typeof value === 'function');
-  if (!fn) throw new Error('Registered implementation has no callable export.');
-  parentPort.postMessage(await fn(...args));
+if (process.send && process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.once('message', async ({file,names,args}) => {
+    try {
+      const mod = await import(pathToFileURL(file).href);
+      const fn = names.map(name => mod[name]).find(value => typeof value === 'function');
+      if (!fn) throw Error('Registered implementation has no callable export.');
+      process.send({result:await fn(...args)});
+    } catch (error) {
+      process.send({failure:String(error?.message || error)});
+    }
+  });
 }
 
-export async function runBounded(file, names, args, signal, limit, label) {
-  const cancelled = { ok: false, cancelled: true, error: 'Cancelled.' };
+export async function runBounded(file,names,args,signal,limit,label) {
+  const cancelled = {ok:false,cancelled:true,error:'Cancelled.'};
   if (signal?.aborted) return cancelled;
-  const worker = new Worker(new URL(import.meta.url), {
-    workerData: { novaBounded: true, entry: import.meta.url, file, names, args },
-    execArgv: [],
+  // Own a fresh process group so synchronous child commands can be stopped too.
+  const grouped = process.platform !== 'win32';
+  const child = fork(fileURLToPath(import.meta.url),[],{
+    detached:grouped,serialization:'advanced',execArgv:[],stdio:['ignore','ignore','ignore','ipc']
   });
-  let timer, stop;
+  const closed = new Promise(resolve => child.once('close',resolve));
+  let timer,stop;
   try {
-    return await new Promise((resolve, reject) => {
-      stop = () => resolve(cancelled);
-      worker.once('message', resolve);
-      worker.once('error', reject);
-      worker.once('exit', code => reject(new Error(label + ' exited without a result (' + code + ')')));
-      timer = setTimeout(() => resolve({ ok: false, timedOut: true, error: label + ' exceeded ' + limit + ' ms.' }), limit);
-      signal?.addEventListener('abort', stop, { once: true });
-      if (signal?.aborted) stop();
+    return await new Promise((resolve,reject)=>{
+      stop=()=>resolve(cancelled);
+      child.once('error',reject);
+      child.once('exit',code=>reject(Error(label+' exited without a result ('+code+')')));
+      child.once('message',msg=>msg.failure!==undefined ? reject(Error(msg.failure)) : resolve(msg.result));
+      timer=setTimeout(()=>resolve({ok:false,timedOut:true,error:label+' exceeded '+limit+' ms.'}),limit);
+      signal?.addEventListener('abort',stop,{once:true});
+      if(signal?.aborted) return stop();
+      child.send({file,names,args},err=>{if(err)reject(err)});
     });
   } finally {
     clearTimeout(timer);
-    signal?.removeEventListener('abort', stop);
-    await worker.terminate();
+    signal?.removeEventListener('abort',stop);
+    if(child.pid){
+      try {
+        if(grouped) process.kill(-child.pid,'SIGKILL');
+        else child.kill('SIGKILL');
+      } catch(error) {
+        if(error.code!=='ESRCH') throw error;
+      }
+    }
+    await closed;
   }
 }

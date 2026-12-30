@@ -3,7 +3,7 @@
  * verified restore/rollback, and post-change audits (changed files +
  * syntax checks). Snapshots live outside git under ~/.nova-cli/transactions.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, statSync, unlinkSync, renameSync, lstatSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomBytes } from 'node:crypto';
@@ -85,7 +85,7 @@ export function listTransactions(limit = 20) {
   }
 }
 
-export function restoreTransaction(id, { copy = copyFileSync } = {}) {
+export function restoreTransaction(id, { copy = copyFileSync, install = renameSync } = {}) {
   try {
     const safe = safeTxId(id);
     if (!safe) return { ok: false, error: 'restore needs a valid transaction id.' };
@@ -108,22 +108,35 @@ export function restoreTransaction(id, { copy = copyFileSync } = {}) {
         mkdirSync(join(entry.src, '..'), { recursive: true });
         const backup = `${entry.src}.nova-restore-${token}.bak`;
         const replacement = `${entry.src}.nova-restore-${token}.tmp`;
-        const existed = existsSync(entry.src);
-        if (existed) copy(entry.src, backup);
-        const item = { src: entry.src, backup, replacement, existed, attempted: false };
+        const current = lstatSync(entry.src, {throwIfNoEntry:false});
+        if (current && !current.isFile()) throw Error('Expected a regular file: '+entry.src);
+        const existed = Boolean(current);
+        const original = existed ? sha256(entry.src) : null;
+        const item = { src: entry.src, backup, replacement, existed, original, expected:entry.sha256, attempted: false };
         staged.push(item);
+        if (existed) {
+          copy(entry.src,backup);
+          if (sha256(backup)!==original) throw Error('Backup verification failed: '+entry.src);
+        }
         copy(join(dir, 'files', entry.stored), replacement);
       }
       for (const item of staged) {
+        if (sha256(item.replacement)!==item.expected) throw Error('Invalid staged file: '+item.src);
+        if (item.existed ? sha256(item.src)!==item.original : lstatSync(item.src,{throwIfNoEntry:false}))
+          throw Error('File changed during restore: '+item.src);
+        install(item.replacement, item.src);
         item.attempted = true;
-        copy(item.replacement, item.src);
+        if (sha256(item.src)!==item.expected) throw Error('Restore verification failed: '+item.src);
       }
     } catch (error) {
       const recoveryErrors = [];
       for (const item of staged.reverse()) {
         if (!item.attempted) continue;
         try {
-          if (item.existed) copy(item.backup, item.src);
+          if (item.existed) {
+            renameSync(item.backup,item.src);
+            if (sha256(item.src)!==item.original) throw Error('Rollback verification failed');
+          }
           else if (existsSync(item.src)) unlinkSync(item.src);
         } catch (e) { recoveryErrors.push(`${item.src}: ${e?.message || e}`); }
       }
@@ -131,7 +144,7 @@ export function restoreTransaction(id, { copy = copyFileSync } = {}) {
         try { if (existsSync(item.replacement)) unlinkSync(item.replacement); } catch {}
         if (!recoveryErrors.length) { try { unlinkSync(item.backup); } catch {} }
       }
-      if (recoveryErrors.length) return { ok: false, recoverable: true, error: error?.message || String(error), recoveryErrors, backups: staged.filter(x => x.existed).map(x => x.backup) };
+      if (recoveryErrors.length) return { ok: false, recoverable: true, error: error?.message || String(error), recoveryErrors, backups: staged.filter(x => x.existed && existsSync(x.backup)).map(x => x.backup) };
       return { ok: false, recoverable: false, error: error?.message || String(error), output: 'Restore failed; original files were recovered.' };
     }
     for (const item of staged) { try { if (item.existed) unlinkSync(item.backup); unlinkSync(item.replacement); } catch {} }

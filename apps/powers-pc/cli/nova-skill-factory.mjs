@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runBounded } from './nova-bounded-worker.mjs';
-import { previewSource } from './nova-sandbox.mjs';
+import { fileURLToPath } from 'node:url';
 import {
   composePlan, designSkill, extractInput, factoryCanHandle as canHandleObjective,
   pickRecipe, RECIPES,
@@ -190,16 +190,21 @@ export async function composeAndRun({ steps = [], input = {}, runner, signal, pe
   return output;
 }
 
-async function validateSkill(skill, recipe) {
+const stopped = () => ({ok:false, cancelled:true, state:'CANCELLED', error:'Cancelled.'});
+
+async function validateSkill(skill, recipe, signal) {
+  if(cancelled(signal)) return stopped();
   const unsafe = assertSafeCode(skill.implementation?.code);
   if (unsafe) return { ok: false, stage: 'security', error: unsafe };
   const testSource = skill.implementation?.testSource || recipe?.testSource || '';
   if (!/['"]\.\/candidate\.mjs['"]/.test(testSource)) {
     return { ok: false, stage: 'test', error: 'Functional test must import ./candidate.mjs.' };
   }
-  const trial = previewSource(skill.implementation.code, testSource);
+  const trial = await runBounded(fileURLToPath(new URL('./nova-sandbox.mjs',import.meta.url)),
+    ['previewSource'],[skill.implementation.code,testSource],signal,65000,'Skill validation');
+  if(cancelled(signal)) return stopped();
   if (!trial.ok) return trial;
-  const ran = await runImplementation(skill, recipe?.sample || skill.implementation.sample || {});
+  const ran = await runImplementation(skill, recipe?.sample || skill.implementation.sample || {}, signal);
   if (!ran.ok || (recipe?.expect && !matchesExpect(ran, recipe.expect))) {
     return { ok: false, stage: 'execute', error: ran.error || 'Live execution did not match the expected result.', result: ran };
   }
@@ -217,6 +222,7 @@ function writeMarkdown(skill, recipe) {
 }
 
 export async function repairSkill(name, { signal } = {}) {
+  if(cancelled(signal)) return stopped();
   const skill = getSkill(name);
   if (!skill?.implementation?.code) return { ok: false, error: `No registered implementation for ${name}.` };
   const recipe = RECIPES.find(r => r.name === skill.name) || pickRecipe(`${skill.name} ${skill.description}`);
@@ -230,7 +236,8 @@ export async function repairSkill(name, { signal } = {}) {
     implementation: { ...skill.implementation, code: recipe.code, testSource: recipe.testSource, exportName: recipe.name.replace(/-/g, '_'), sample: recipe.sample },
     verified: false,
   };
-  const check = await validateSkill(repaired, recipe);
+  const check = await validateSkill(repaired, recipe, signal);
+  if(cancelled(signal)) return stopped();
   if (!check.ok) {
     upsertSkill({ ...skill, implementation: { ...skill.implementation, code: snapshot.code, testSource: snapshot.testSource }, version: snapshot.version, verified: skill.verified }, { replaceWorking: true });
     return { ok: false, state: 'ROLLED_BACK', error: check.error, snapshot, run };
@@ -291,6 +298,7 @@ export async function runSkillFactory(request = {}, opts = {}) {
       mark('EXECUTING', { name: skill.name, reused: true });
       const input = extractInput(objective, RECIPES.find(r => r.name === skill.name), request.input);
       const executed = await runImplementation(skill, input, signal, request);
+      if(cancelled(signal)) return stopped();
       recordExecution(skill.name, { ok: executed.ok === true, durationMs: executed.durationMs || 0, reused: true });
       if (!executed.ok) {
         mark(executed.blocked ? 'BLOCKED' : 'FAILED', { error: executed.error });
@@ -393,21 +401,37 @@ export async function runSkillFactory(request = {}, opts = {}) {
     };
 
     mark('TESTING');
-    let check = await validateSkill(draft, recipe);
+    let check = await validateSkill(draft, recipe, signal);
+    if(cancelled(signal)) return stopped();
     let repairs = 0;
     while (!check.ok && repairs < MAX_RECOVERY && recipe) {
       repairs++;
       mark('REPAIRING', { attempt: repairs, error: check.error });
       draft.implementation.code = recipe.code;
       draft.implementation.testSource = recipe.testSource;
-      check = await validateSkill(draft, recipe);
+      check = await validateSkill(draft, recipe, signal);
+      if(cancelled(signal)) return stopped();
     }
     if (!check.ok) {
       mark('FAILED', { error: check.error });
       return { ok: false, state: 'FAILED', error: check.error, evidence: check, run };
     }
 
+    const shouldRun = opts.execute !== false && request.execute !== false;
+    let executed;
+    if (shouldRun) {
+      mark('EXECUTING', {name});
+      executed = await runImplementation(draft, extractInput(objective, recipe, request.input), signal, request);
+      if (cancelled(signal) || executed.cancelled) return stopped();
+      if (!executed.ok || (recipe?.expect && request.input == null && !matchesExpect(executed, recipe.expect))) {
+        mark('FAILED', {error:executed.error || 'Execution evidence did not match.'});
+        return {ok:false,state:'FAILED',created:false,evidence:executed,run,error:executed.error || 'Execution evidence did not match.'};
+      }
+    }
+    const shelf = await import('./cli/nova-skill-shelf.mjs').catch(()=>null);
+    if(cancelled(signal)) return stopped();
     mark('VERIFIED', { checks: check.checks });
+    if(cancelled(signal)) return stopped();
     const md = writeMarkdown(draft, recipe);
     const saved = upsertSkill({
       ...draft,
@@ -419,23 +443,10 @@ export async function runSkillFactory(request = {}, opts = {}) {
     });
     if (!saved.ok) return { ok: false, state: 'FAILED', error: saved.error, run };
     try { syncRegistryCopies(); } catch {}
-    try {
-      const { skillShelf } = await import('./cli/nova-skill-shelf.mjs');
-      skillShelf(['publish', name]);
-    } catch {}
-    mark('REGISTERED', { name, version: saved.skill.version });
-
-    if (opts.execute === false || request.execute === false) {
-      return { ok: true, state: 'REGISTERED', created: true, reused: false, skill: saved.skill, evidence: check.result, run };
-    }
-
-    mark('EXECUTING', { name });
-    const executed = await runImplementation(saved.skill, extractInput(objective, recipe, request.input), signal, request);
-    recordExecution(name, { ok: executed.ok === true, durationMs: executed.durationMs || 0, created: true });
-    if (!executed.ok || (recipe?.expect && request.input == null && !matchesExpect(executed, recipe.expect))) {
-      mark('FAILED', { error: executed.error || 'Execution evidence did not match.' });
-      return { ok: false, state: 'FAILED', created: true, skill: saved.skill, evidence: executed, run, error: executed.error || 'Execution evidence did not match.' };
-    }
+    try { shelf?.skillShelf(['publish',name]); } catch {}
+    mark('REGISTERED',{name,version:saved.skill.version});
+    if(!shouldRun) return {ok:true,state:'REGISTERED',created:true,reused:false,skill:saved.skill,evidence:check.result,run};
+    recordExecution(name,{ok:true,durationMs:executed.durationMs || 0,created:true});
     mark('COMPLETED');
     rememberOutcome(saved.skill, executed);
     return { ok: true, state: 'COMPLETED', created: true, reused: false, skill: saved.skill, evidence: executed, run };

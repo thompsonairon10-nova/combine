@@ -593,6 +593,7 @@ export const SisterTools = {
     if (!opts.force && !opts.rerun && just && Date.now() - just.at < RECENT_SUCCESS_DEDUPE_MS) {
       return { ...just.result, reused: true, reuseOf: just.result.executionId, note: `The identical command already SUCCEEDED (executionId ${just.result.executionId}) — not re-executed.` };
     }
+    recentSuccess.delete(key);
     return new Promise((resolve) => {
       let settled = false;
       const finish = (err, stdout = '', stderr = '') => {
