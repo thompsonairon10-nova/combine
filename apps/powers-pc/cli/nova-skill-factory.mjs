@@ -3,7 +3,8 @@
  * Reuses the markdown shelf, evolve_tool sandbox, recovery limits, and
  * SisterMind memory. Success requires isolated validation plus a real run.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync, readFileSync, renameSync, rmSync, lstatSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runBounded } from './nova-bounded-worker.mjs';
 import { fileURLToPath } from 'node:url';
@@ -211,14 +212,48 @@ async function validateSkill(skill, recipe, signal) {
   return { ok: true, verified: true, checks: trial.checks, result: ran };
 }
 
-function writeMarkdown(skill, recipe) {
-  const dir = skillsDir();
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, `${skill.name}.md`);
-  const text = skillMarkdown(skill, recipe);
-  if (isSecretLike(text)) throw new Error('Skill markdown contains secret-like material.');
-  writeFileSync(path, text, 'utf8');
-  return { path, hash: sha256(text) };
+function atomicWrite(path,body,mode) {
+  const temp=path+'.'+randomUUID()+'.tmp';
+  try {
+    writeFileSync(temp,body,{flag:'wx',mode});
+    renameSync(temp,path);
+  } finally { rmSync(temp,{force:true}); }
+}
+
+export function registerMarkdown(path,text,save) {
+  const previous=lstatSync(path,{throwIfNoEntry:false});
+  if(previous && !previous.isFile()) throw Error('Expected a regular markdown file');
+  const backup=previous && readFileSync(path);
+  const mode=previous ? previous.mode & 0o777 : 0o600;
+  atomicWrite(path,text,mode);
+  let saved;
+  try {
+    saved=save({path,hash:sha256(text)});
+    return saved;
+  } finally {
+    if(!saved?.ok && readFileSync(path,'utf8')===text) {
+      if(previous) atomicWrite(path,backup,mode);
+      else rmSync(path,{force:true});
+    }
+  }
+}
+
+function publishSkill(skill,recipe,save) {
+  const dir=skillsDir();
+  mkdirSync(dir,{recursive:true});
+  const text=skillMarkdown(skill,recipe);
+  if(isSecretLike(text)) throw Error('Skill markdown contains secret-like material.');
+  return registerMarkdown(join(dir,skill.name+'.md'),text,save);
+}
+
+export function syncReport(sync=syncRegistryCopies) {
+  try {
+    const result=sync();
+    const failures=(result.copies || []).filter(copy=>copy?.error);
+    return {...result,ok:result.ok===true && !failures.length,failures};
+  } catch(error) {
+    return {ok:false,error:error.message || String(error)};
+  }
 }
 
 export async function repairSkill(name, { signal } = {}) {
@@ -242,9 +277,9 @@ export async function repairSkill(name, { signal } = {}) {
     upsertSkill({ ...skill, implementation: { ...skill.implementation, code: snapshot.code, testSource: snapshot.testSource }, version: snapshot.version, verified: skill.verified }, { replaceWorking: true });
     return { ok: false, state: 'ROLLED_BACK', error: check.error, snapshot, run };
   }
-  const md = writeMarkdown(repaired, recipe);
-  const saved = upsertSkill({ ...repaired, verified: true, lastVerifiedAt: now(), markdownPath: md.path, integrity: md.hash, tests: [{ at: now(), ok: true, checks: check.checks }] }, { replaceWorking: true });
-  return { ok: saved.ok, state: 'VERIFIED', skill: saved.skill, evidence: check.result, run };
+  const saved = publishSkill(repaired,recipe,md=>upsertSkill({ ...repaired, verified: true, lastVerifiedAt: now(), markdownPath: md.path, integrity: md.hash, tests: [{ at: now(), ok: true, checks: check.checks }] }, { replaceWorking: true }));
+  if (!saved.ok) return {ok:false,state:'FAILED',error:saved.error,run};
+  return {ok:true,state:'VERIFIED',skill:saved.skill,evidence:check.result,run,sync:syncReport()};
 }
 
 function bump(version) {
@@ -432,24 +467,31 @@ export async function runSkillFactory(request = {}, opts = {}) {
     if(cancelled(signal)) return stopped();
     mark('VERIFIED', { checks: check.checks });
     if(cancelled(signal)) return stopped();
-    const md = writeMarkdown(draft, recipe);
-    const saved = upsertSkill({
+    const saved = publishSkill(draft,recipe,md=>upsertSkill({
       ...draft,
       verified: true,
       lastVerifiedAt: now(),
       markdownPath: md.path,
       integrity: md.hash,
       tests: [{ at: now(), ok: true, checks: check.checks, result: check.result }],
-    });
+    }));
     if (!saved.ok) return { ok: false, state: 'FAILED', error: saved.error, run };
-    try { syncRegistryCopies(); } catch {}
-    try { shelf?.skillShelf(['publish',name]); } catch {}
+    const sync=syncReport();
+    try {
+      if(!shelf) throw Error('Skill shelf unavailable');
+      const published=await shelf.skillShelf(['publish',name]);
+      if(published?.ok===false) throw Error(published.error || 'Shelf publication failed');
+    } catch(error) {
+      sync.ok=false;
+      sync.shelfError=error.message || String(error);
+    }
+    if(!sync.ok) run.syncWarning=sync;
     mark('REGISTERED',{name,version:saved.skill.version});
-    if(!shouldRun) return {ok:true,state:'REGISTERED',created:true,reused:false,skill:saved.skill,evidence:check.result,run};
+    if(!shouldRun) return {ok:true,state:'REGISTERED',sync,created:true,reused:false,skill:saved.skill,evidence:check.result,run};
     recordExecution(name,{ok:true,durationMs:executed.durationMs || 0,created:true});
     mark('COMPLETED');
     rememberOutcome(saved.skill, executed);
-    return { ok: true, state: 'COMPLETED', created: true, reused: false, skill: saved.skill, evidence: executed, run };
+    return { ok: true, state: 'COMPLETED', sync, created: true, reused: false, skill: saved.skill, evidence: executed, run };
   } finally {
     if (opts.nested !== true) creating.delete(objective);
   }

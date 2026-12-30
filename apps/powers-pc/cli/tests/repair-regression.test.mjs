@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs';
+import {readFileSync,utimesSync,mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Worker} from 'node:worker_threads';
@@ -83,4 +83,45 @@ test('cancelling validation leaves no registered recipe',async()=>{
   assert.equal(registry.getSkill('vowel-count')?.verified,undefined);
   const repair=await factory.repairSkill('vowel-count',{signal:controller.signal});
   assert.equal(repair.state,'CANCELLED');
+});
+
+test('legacy view stays current and only obsolete state temps are removed',async()=>{
+ const state=await import('../nova-shared-state.mjs');
+ const file=join(dir,'.nova-cli','shared-sessions','compat.json');
+ state.setSharedState('compat','one',1);
+ const stale=file+'.keys/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.tmp';
+ writeFileSync(stale,'partial');
+ utimesSync(stale,new Date(0),new Date(0));
+ state.setSharedState('compat','two',2);
+ assert.deepEqual(JSON.parse(readFileSync(file,'utf8')).state,{one:1,two:2});
+ assert.equal(existsSync(stale),false);
+});
+test('registration refusal restores original markdown and removes new files',async()=>{
+ const {registerMarkdown,syncReport}=await import('../nova-skill-factory.mjs');
+ const file=join(dir,'example.md');
+ writeFileSync(file,'original');
+ assert.equal(registerMarkdown(file,'draft',()=>({ok:false})).ok,false);
+ assert.equal(readFileSync(file,'utf8'),'original');
+ rmSync(file);
+ assert.throws(()=>registerMarkdown(file,'draft',()=>{throw Error('failed')}));
+ assert.equal(existsSync(file),false);
+ assert.equal(syncReport(()=>({ok:true,copies:[{dest:'test',error:'denied'}]})).ok,false);
+ assert.equal(syncReport(()=>{throw Error('offline')}).error,'offline');
+});
+test('a lost parent stops a busy job and its ordinary descendants',async t=>{
+ if(process.platform==='win32')return t.skip('POSIX process groups');
+ const {spawn}=await import('node:child_process');
+ const owner=join(dir,'owner.mjs'),work=join(dir,'owned.mjs');
+ const ready=join(dir,'owned-ready'),late=join(dir,'owned-late');
+ writeFileSync(work,`import {spawnSync} from 'node:child_process';
+ export function run(a,b){spawnSync(process.execPath,['-e',"const fs=require('fs');fs.writeFileSync(process.argv[1],'ok');setTimeout(()=>fs.writeFileSync(process.argv[2],'x'),1300)",a,b])}`);
+ const url=new URL('../nova-bounded-worker.mjs',import.meta.url).href;
+ writeFileSync(owner,`import {runBounded} from '${url}';await runBounded(process.argv[2],['run'],process.argv.slice(3),null,6000,'job')`);
+ const proc=spawn(process.execPath,[owner,work,ready,late],{stdio:'ignore'});
+ try {
+   for(let i=0;i<200&&!existsSync(ready);i++) await new Promise(r=>setTimeout(r,20));
+   assert.ok(existsSync(ready));
+ } finally {proc.kill('SIGKILL')}
+ await new Promise(r=>setTimeout(r,1550));
+ assert.equal(existsSync(late),false);
 });

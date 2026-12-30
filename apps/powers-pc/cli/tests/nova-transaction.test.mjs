@@ -70,3 +70,18 @@ test('an invalid installed file causes rollback of all replacements', t=>{
   assert.equal(readFileSync(f.a,'utf8'),'live-a');
   assert.equal(readFileSync(f.b,'utf8'),'live-b');
 });
+
+test('rollback preserves edits made after a verified replacement',t=>{
+  const f=fixture(t);
+  const result=restoreTransaction(f.id,{install(src,dest){
+    if(dest===f.b){
+      writeFileSync(f.a,'edited during restore');
+      throw Error('second file failed');
+    }
+    renameSync(src,dest);
+  }});
+  assert.equal(result.ok,false);
+  assert.equal(result.recoverable,true);
+  assert.equal(readFileSync(f.a,'utf8'),'edited during restore');
+  assert.ok(result.backups.some(p=>readFileSync(p,'utf8')==='live-a'));
+});

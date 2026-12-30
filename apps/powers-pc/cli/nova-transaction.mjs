@@ -124,15 +124,22 @@ export function restoreTransaction(id, { copy = copyFileSync, install = renameSy
         if (sha256(item.replacement)!==item.expected) throw Error('Invalid staged file: '+item.src);
         if (item.existed ? sha256(item.src)!==item.original : lstatSync(item.src,{throwIfNoEntry:false}))
           throw Error('File changed during restore: '+item.src);
+        item.identity = lstatSync(item.replacement);
         install(item.replacement, item.src);
         item.attempted = true;
-        if (sha256(item.src)!==item.expected) throw Error('Restore verification failed: '+item.src);
+        item.verified = sha256(item.src)===item.expected;
+        if (!item.verified) throw Error('Restore verification failed: '+item.src);
       }
     } catch (error) {
       const recoveryErrors = [];
       for (const item of staged.reverse()) {
         if (!item.attempted) continue;
         try {
+          const current = lstatSync(item.src,{throwIfNoEntry:false});
+          if (!current || current.dev!==item.identity.dev || current.ino!==item.identity.ino ||
+              (item.verified && sha256(item.src)!==item.expected)) {
+            throw Error('Concurrent edit preserved; manual recovery required');
+          }
           if (item.existed) {
             renameSync(item.backup,item.src);
             if (sha256(item.src)!==item.original) throw Error('Rollback verification failed');

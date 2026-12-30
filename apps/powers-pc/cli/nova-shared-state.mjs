@@ -34,16 +34,46 @@ export function getSharedState(sessionId = 'default', key = null) {
     : {ok:true,sessionId,state,updatedAt};
 }
 
+// Publish a compatibility view for readers that only understand session.json.
+// Retry if another writer published a key while the view was being collected.
+function publishSession(sessionId, dir) {
+  const view = () => {
+    const {state,updatedAt} = getSharedState(sessionId);
+    return JSON.stringify({state,updatedAt});
+  };
+  const tmp = path.join(dir,randomUUID()+'.tmp');
+  try {
+    for (let attempt=0; attempt<4; attempt++) {
+      const snapshot = view();
+      fs.writeFileSync(tmp,snapshot,{flag:'wx',mode:0o600});
+      fs.renameSync(tmp,sessionPath(sessionId));
+      if (view()===snapshot) return true;
+    }
+    return false;
+  } finally { fs.rmSync(tmp,{force:true}); }
+}
+
+function cleanTemps(dir) {
+  for (const file of fs.readdirSync(dir)) {
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.tmp$/.test(file)) continue;
+    const target = path.join(dir,file);
+    const st = fs.lstatSync(target,{throwIfNoEntry:false});
+    if (st?.isFile() && Date.now()-st.mtimeMs>86400000) fs.rmSync(target,{force:true});
+  }
+}
+
 export function setSharedState(sessionId = 'default', key, value) {
   if (!key) return {ok:false,error:'key required'};
   const dir = sessionPath(sessionId) + '.keys';
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  cleanTemps(dir);
   const file = path.join(dir,createHash('sha256').update(String(key)).digest('hex'));
   const tmp = path.join(dir,randomUUID()+'.tmp');
   const entry = {key:String(key),value,updatedAt:new Date().toISOString()};
   try {
     fs.writeFileSync(tmp,JSON.stringify(entry),{flag:'wx',mode:0o600});
     fs.renameSync(tmp,file);
+    if (!publishSession(sessionId,dir)) return {ok:false,committed:true,error:'Session export busy. Retry synchronization.'};
     return {ok:true,sessionId,...entry};
   } finally {
     fs.rmSync(tmp,{force:true});
