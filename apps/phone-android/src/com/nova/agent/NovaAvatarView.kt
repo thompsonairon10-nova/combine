@@ -168,7 +168,46 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         }
         c.restoreToCount(save)
     }
+    var activityVisible = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    // Draw in the existing footer so activity changes never shift the portrait.
+    private val letters = Path().apply {
+        moveTo(2f, 21f); lineTo(2f, 4f); lineTo(32f, 20f); lineTo(32f, 3f)
+        addRoundRect(44f, 4f, 76f, 20f, 6f, 6f, Path.Direction.CW)
+        moveTo(87f, 3f); lineTo(102f, 20f); lineTo(106f, 20f); lineTo(121f, 3f)
+        moveTo(128f, 21f); lineTo(144f, 3f); lineTo(160f, 21f)
+    }
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.6f
+        strokeJoin = Paint.Join.ROUND
+        shader = LinearGradient(0f, 1f, 0f, 24f,
+            intArrayOf(0xffc4c6ff.toInt(), Color.WHITE, 0xff888cff.toInt()),
+            null, Shader.TileMode.CLAMP)
+    }
+    private val spark = Path().apply {
+        moveTo(139f, 22f); lineTo(144f, 15f); lineTo(149f, 22f); close()
+    }
+    private val cyan = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff36dcff.toInt() }
+
+    private fun drawWordmark(c: Canvas) {
+        if (activityVisible || paddingBottom <= 0) return
+        val scale = minOf(width * .94f / 162f, paddingBottom * .85f / 24f)
+        val checkpoint = c.save()
+        c.translate(width / 2f - 81f * scale, height - paddingBottom / 2f - 12f * scale)
+        c.scale(scale, scale)
+        c.drawPath(letters, ink)
+        c.drawPath(spark, cyan)
+        c.restoreToCount(checkpoint)
+    }
+
     override fun onDraw(c:Canvas) {
+        drawWordmark(c)
         val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
         if(size<=0f) return
         if(size!=maskSize) {

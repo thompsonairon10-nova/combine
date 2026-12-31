@@ -1241,6 +1241,7 @@ object NovaChatDoors {
         val t = text.trim()
         val low = t.lowercase()
 
+        if (!machine) NovaChatAlerts.command(t)?.let { note(it); return true }
         // EGM first (its doors are exact).
         NovaEgm.reply(t)?.let {
             note(it)
