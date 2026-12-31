@@ -1867,7 +1867,7 @@ open class NovaMainActivity : Activity() {
         // ink, single line). It carries the Mac terminal's live
         // step line while she works; tap expands the latest tools
         // group below. Built GONE; updatePcTermStepBubble drives it.
-        val stepBubble = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        val stepBubble = NovaUi.text(this, "", 13f, activityTextColor())
         stepBubble.gravity = Gravity.CENTER
         stepBubble.setSingleLine(true)
         stepBubble.maxLines = 1
@@ -3815,7 +3815,7 @@ open class NovaMainActivity : Activity() {
         // the under-logo zone's seat (buildFace +
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
-        val headerMark = android.widget.ImageView(this)
+        val headerMark = NovaAvatarView(this)
         headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
@@ -3825,6 +3825,7 @@ open class NovaMainActivity : Activity() {
         headerMarkLp.gravity = Gravity.CENTER
         centre.addView(headerMark, headerMarkLp)
         headerMarkImg = headerMark
+        headerMark.setOnLongClickListener { toggleStepList(); true }
         headerMark.setOnClickListener { show("setpage", "cabinet") }
         headerCentre = centre
         top.addView(centre, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -5084,7 +5085,7 @@ open class NovaMainActivity : Activity() {
         if (!NovaUnderLogo.doingLineDress().dot) {
             zoneIconHost.visibility = View.GONE
         }
-        val zoneLine = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        val zoneLine = NovaUi.text(this, "", 13f, activityTextColor())
         zoneLine.gravity = Gravity.CENTER
         // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
         // 2026-12-05 — build 138): the up-top showing line
@@ -5350,6 +5351,10 @@ open class NovaMainActivity : Activity() {
      *  at once. The card never opens itself: only his tap on
      *  the pill opens it (the vc73 work-panel auto-open stays
      *  deleted). */
+    private fun activityTextColor(): Int =
+        if (android.graphics.Color.luminance(NovaTheme.surfaceAlt()) > 0.5f)
+            0xff7027af.toInt() else 0xffc59aff.toInt()
+
     private fun toggleStepList() {
         if (stepListOpen) closeStepList() else {
             stepListOpen = true
@@ -6287,6 +6292,19 @@ open class NovaMainActivity : Activity() {
                         )
                     }
                 }
+            }
+            if (logoUp && screen == "chat") {
+                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
+                    speaking = NovaMouth.active != null,
+                    busy = NovaChat.visibleChatBusy(),
+                    step = if (runningStepLine) runningLine else "",
+                    thinking = !runningStepLine && runningLine.isNotBlank(),
+                    streaming = NovaChat.streamingText.isNotBlank(),
+                    remote = NovaSteps.remoteActive,
+                    visibleLine = if (show) underLogoShownText else "",
+                    visibleTool = show && underLogoShownStepLine,
+                    editing = NovaChat.busy && NovaLiveDiff.active != null
+                ))
             }
         }
         // STEP LIST drive (step-list lane): while the list
