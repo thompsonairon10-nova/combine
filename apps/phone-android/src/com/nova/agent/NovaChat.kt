@@ -1272,7 +1272,7 @@ object NovaChat {
                     val visible = reactFilter.feed(chunk)
                     if (visible.isEmpty()) return
                     answerCandidate.append(visible)
-                    if (ctx.directChat && !withTools && !ctx.stopRequested && !ctx.stale()) {
+                    if (ctx.directChat && !ctx.stopRequested && !ctx.stale()) {
                         ctx.streamingText = NovaPhoneHands.stripInternalFooters(answerCandidate.toString())
                         ctx.streamingActive = true
                         onLiveReplyChanged?.invoke()
@@ -6638,7 +6638,10 @@ object NovaChat {
                 // router reply with its own, and the turn then
                 // continues on that reply exactly as if the
                 // seat had answered.
-                var reply = requestBrainReply(ctx, system, msgs, withTools = !ctx.directChat, round = rounds)
+                val allowTools = !ctx.directChat || !ctx.socialOnly
+                var reply = NovaBrains.withChatEffort(ctx.directChat) {
+                    requestBrainReply(ctx, system, msgs, withTools = allowTools, round = rounds)
+                }
                 // The brain call is the turn's long pole: if the
                 // account changed while it was in flight, the
                 // reply (and any error routing / fallback it
@@ -6720,7 +6723,12 @@ object NovaChat {
                 // answer text into the thinking narration and
                 // looped for a second model reply.
                 val (reactionCalls, requestedCalls) = splitReactionCalls(reply.toolCalls + textCalls)
-                val calls = if (ctx.directChat) emptyList() else requestedCalls
+                val calls = if (allowTools) requestedCalls else emptyList()
+                if (ctx.directChat && calls.isNotEmpty()) {
+                    ctx.directChat = false
+                    ctx.decidingStreamed = false
+                    resetStreamState(ctx)
+                }
                 for (rc in reactionCalls) {
                     if (stale()) {
                         recordDrop()
@@ -6795,7 +6803,7 @@ object NovaChat {
                         // own voice, once, and the leg is
                         // removed entire. The direct-provider
                         // answering pass below is untouched.)
-                        if (disp.provider != NovaBrains.ROUTER_PROVIDER && NovaBrains.needsAnsweringPass(disp.provider, disp.model, turnDispatch)) {
+                        if (!ctx.directChat && disp.provider != NovaBrains.ROUTER_PROVIDER && NovaBrains.needsAnsweringPass(disp.provider, disp.model, turnDispatch)) {
                             // The answering messages: the loop's
                             // history WITHOUT the deciding draft
                             // (the assistant message appended above
@@ -6911,7 +6919,7 @@ object NovaChat {
                     // journal line — nothing is appended to the
                     // answer, nothing surfaces in chat.
                     var settledText = voiceClean
-                    if (voiceClean.isNotBlank() && !coverageSpent &&
+                    if (!ctx.directChat && voiceClean.isNotBlank() && !coverageSpent &&
                         NovaCoverage.gateFires(userText, turnToolActivity, ctx.doorNote != null)
                     ) {
                         coverageSpent = true
@@ -6923,7 +6931,7 @@ object NovaChat {
                     }
                     if (settledText.isNotBlank()) {
                         val noAction = !turnToolActivity && ctx.dispatchCount == 0 && ctx.doorNote == null
-                        if (noAction && !idleRetrySpent && !ctx.stopRequested &&
+                        if (!ctx.directChat && noAction && !idleRetrySpent && !ctx.stopRequested &&
                             System.currentTimeMillis() < deadline && mayResumeIdleTask(userText, settledText)) {
                             idleRetrySpent = true
                             msgs.put(JSONObject().put("role", "user").put("content",
@@ -7884,6 +7892,7 @@ object NovaChat {
             )
             return text to record("recorded-markup", findings)
         }
+        if (NovaTurnRegistry.current()?.directChat == true) return text to record("recorded-chat", findings)
         val rewritten = reviewRewrite(text, findings, evidence)
         if (rewritten == null) {
             journalReview(

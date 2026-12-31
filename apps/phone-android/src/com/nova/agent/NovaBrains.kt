@@ -3049,7 +3049,7 @@ object NovaBrains {
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
         if (url == ROUTER_URL) {
-            val size = modelSize(model)
+            val size = if (directReply.get() == true) "" else modelSize(model)
             if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
         }
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
@@ -3405,7 +3405,7 @@ object NovaBrains {
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
         if (url == ROUTER_URL) {
-            val size = modelSize(model)
+            val size = if (directReply.get() == true) "" else modelSize(model)
             if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
         }
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
@@ -3898,6 +3898,16 @@ object NovaBrains {
     fun modelHasSizes(e: ModelEntry): Boolean = e.reasoning == true
 
     /** The owner's stored size for [modelId] ("" = none set). */
+    private val directReply = ThreadLocal<Boolean>()
+
+    fun <T> withChatEffort(direct: Boolean, block: () -> T): T {
+        val previous = directReply.get()
+        directReply.set(direct)
+        return try { block() } finally {
+            if (previous == null) directReply.remove() else directReply.set(previous)
+        }
+    }
+
     fun modelSize(modelId: String): String {
         return try {
             NovaStore.settings().optJSONObject("modelSizes")?.optString(modelId, "") ?: ""

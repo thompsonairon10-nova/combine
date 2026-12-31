@@ -25,7 +25,8 @@ internal object NovaAvatarMode {
             visibleTool || editing || remote -> "work"
             task.containsMatchIn(visibleLine.replace('_',' ')) -> "work"
             speaking || streaming -> "chat"
-            thinking || busy -> "thinking"
+            thinking -> "thinking"
+            busy -> "chat"
             else -> "idle"
         }
     }
