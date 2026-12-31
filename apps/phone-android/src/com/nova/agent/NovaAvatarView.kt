@@ -168,10 +168,21 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         }
         c.restoreToCount(save)
     }
+    private var expansion = 0f
+    private var resize: android.animation.ValueAnimator? = null
     var activityVisible = false
         set(value) {
             if (field == value) return
             field = value
+            resize?.cancel()
+            resize = android.animation.ValueAnimator.ofFloat(expansion, if (value) 1f else 0f).apply {
+                duration = 220L
+                addUpdateListener {
+                    expansion = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
             invalidate()
         }
 
@@ -196,7 +207,7 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
     private val cyan = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff36dcff.toInt() }
 
     private fun drawWordmark(c: Canvas) {
-        if (activityVisible || paddingBottom <= 0) return
+        if (activityVisible || expansion > 0f || paddingBottom <= 0) return
         val scale = minOf(width * .94f / 162f, paddingBottom * .85f / 24f)
         val checkpoint = c.save()
         c.translate(width / 2f - 81f * scale, height - paddingBottom / 2f - 12f * scale)
@@ -208,7 +219,7 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
 
     override fun onDraw(c:Canvas) {
         drawWordmark(c)
-        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
+        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat() + minOf(paddingBottom, (width-paddingLeft-paddingRight-height+paddingTop+paddingBottom).coerceAtLeast(0))*expansion
         if(size<=0f) return
         if(size!=maskSize) {
             maskSize=size

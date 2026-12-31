@@ -72,6 +72,26 @@ class SteerEntry(val text: String, val receivedAtMs: Long) {
  * and side-effect free, so fixtures drive them directly.
  */
 object NovaTurnClassifier {
+    // Require a complete social utterance. A greeting before a request is still a request.
+    private val greeting = Regex("""^(?:hi+|hey+|hello+|yo+|good (?:morning|afternoon|evening)) (?:nova )?""")
+    private val punctuation = Regex("""[^\p{L}\p{N}/]+""")
+    private val social = listOf(
+        """hi+|hey+|hello+|yo+|sup|wassup|what s up|whats up|what s new|good (?:morning|afternoon|evening|night)""",
+        """how (?:are |r )?(?:you|u)(?: doing| feeling| been)?(?: today| tonight| this morning)?""",
+        """how(?: s|s| is) (?:it going|your day(?: going)?|everything|life)|how have you been|how was your day""",
+        """what (?:are )?(?:you|u) (?:doing|up to)|how about (?:you|u)|and you|what about you""",
+        """(?:i m |im |i am |doing |feeling )?(?:doing |feeling )?(?:good|great|fine|okay|tired|happy|sad|bored|alright)(?: today| too| thanks)?""",
+        """i (?:love|miss) you(?: too)?|thanks(?: a lot)?|thank you(?: so much)?|you re welcome|nice to meet you|good to see you""",
+        """tell me a joke|let s (?:chat|talk)|can we (?:talk|chat)|talk to me|see you later|bye+|goodbye|lol|haha+"""
+    ).map { Regex(it) }
+
+    fun isSmallTalk(text: String): Boolean {
+        if (text.length > 160) return false
+        val words = text.lowercase().replace(punctuation, " ").trim()
+        val body = words.removePrefix("nova ").removeSuffix(" nova")
+        val afterGreeting = body.replaceFirst(greeting, "")
+        return social.any { it.matches(body) || it.matches(afterGreeting) }
+    }
 
     /**
      * The scheduled-job origin marker: the literal prefix built
@@ -124,6 +144,9 @@ class NovaTurnContext(
     val sendClass: NovaLoop.SendClass = NovaLoop.SendClass.WORK,
     val createdAtMs: Long = System.currentTimeMillis()
 ) {
+    @Volatile var directChat = origin == TurnOrigin.OWNER && attachment == null &&
+        NovaTurnClassifier.isSmallTalk(userText)
+
     /** vc111 (B1): true when a drain (the hygiene fold's
      *  post-fold drain, the settle drain, the fallback drain)
      *  claimed this context out of the pending queue, whatever

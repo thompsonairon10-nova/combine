@@ -102,6 +102,8 @@ object NovaChat {
 
     @Volatile private var sisterRun: SisterRun? = null
 
+    fun visibleDirectChat(): Boolean = visibleRunningTurn()?.directChat == true
+
     fun visibleChatBusy(): Boolean = visibleRunningTurn() != null ||
         (sisterRun?.let { run ->
             !run.stopped && run.chatId == (try { NovaStore.store().optString("activeChatId", "") } catch (e: Exception) { "" })
@@ -1270,10 +1272,15 @@ object NovaChat {
                     val visible = reactFilter.feed(chunk)
                     if (visible.isEmpty()) return
                     answerCandidate.append(visible)
+                    if (ctx.directChat && !withTools && !ctx.stopRequested && !ctx.stale()) {
+                        ctx.streamingText = NovaPhoneHands.stripInternalFooters(answerCandidate.toString())
+                        ctx.streamingActive = true
+                        onLiveReplyChanged?.invoke()
+                    }
                 }
 
                 override fun onThinkingDelta(chunk: String) {
-                    if (chunk.isEmpty()) return
+                    if (ctx.directChat || chunk.isEmpty()) return
                     // Same switch seal as onDelta: the outgoing
                     // account's reasoning never narrates into the
                     // incoming account's live feed.
@@ -1303,7 +1310,7 @@ object NovaChat {
                 // text paired with a tool call is internal
                 // narration and stays off-screen; the model still
                 // receives it in the private turn message below.
-                if (!ctx.stale() && streamed.toolCalls.isEmpty()) {
+                if (!ctx.stale() && !ctx.stopRequested && streamed.toolCalls.isEmpty()) {
                     answerCandidate.append(reactFilter.flush())
                     val answerPreview = answerCandidate.toString()
                     if (answerPreview.isNotBlank()) {
@@ -1334,7 +1341,7 @@ object NovaChat {
                 // same switch seal — it is never answer text.
                 // Thinking filter: the sync leg's reasoning is
                 // kind-filtered through its own filter instance.
-                if (!ctx.stale()) {
+                if (!ctx.directChat && !ctx.stale()) {
                     val visible = syncThinkingFilter.feed(chunk)
                     if (visible.isNotEmpty()) thoughtGuarded(echoCorpus, visible)
                 }
@@ -6594,7 +6601,9 @@ object NovaChat {
                 // A thinking episode opens at the current
                 // position; her narration fills it; producing a
                 // tool folds it and the step lands beneath.
-                NovaSteps.beginThinking()
+                if (rounds != 1 || steerBatch.isNotEmpty() || ctx.deliberation || ctx.fromQueue)
+                    ctx.directChat = false
+                if (!ctx.directChat) NovaSteps.beginThinking()
                 // vc92 fix 1 (owner screenshots, 2026-11-19):
                 // NO deciding-dispatch step is emitted here —
                 // the vc89 Change 6 per-turn deciding step
@@ -6629,7 +6638,7 @@ object NovaChat {
                 // router reply with its own, and the turn then
                 // continues on that reply exactly as if the
                 // seat had answered.
-                var reply = requestBrainReply(ctx, system, msgs, withTools = true, round = rounds)
+                var reply = requestBrainReply(ctx, system, msgs, withTools = !ctx.directChat, round = rounds)
                 // The brain call is the turn's long pole: if the
                 // account changed while it was in flight, the
                 // reply (and any error routing / fallback it
@@ -6710,7 +6719,8 @@ object NovaChat {
                 // round (the contract's call form) sent its
                 // answer text into the thinking narration and
                 // looped for a second model reply.
-                val (reactionCalls, calls) = splitReactionCalls(reply.toolCalls + textCalls)
+                val (reactionCalls, requestedCalls) = splitReactionCalls(reply.toolCalls + textCalls)
+                val calls = if (ctx.directChat) emptyList() else requestedCalls
                 for (rc in reactionCalls) {
                     if (stale()) {
                         recordDrop()
