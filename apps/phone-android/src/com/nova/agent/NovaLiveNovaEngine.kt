@@ -86,6 +86,7 @@ object NovaLivePipeline {
                 val ok = try { speak(sentence) } catch (e: Exception) { false }
                 if (ok) spoken = true
             }
+            if (cancelled) return spoken
             try { onNovaLine(reply, true) } catch (ignored: Exception) { }
             return spoken
         }
@@ -110,8 +111,11 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
     private var capture: NovaLiveAudio.Capture? = null
     @Volatile private var closed = false
     @Volatile private var micEnabled = true
-    @Volatile private var speaking = false
-    @Volatile private var ownerSpeechDuringPlayback = false
+    private val interrupt = NovaLiveAudio.Interruption()
+    private var overlap = false
+    private var cut = false
+    private var queued: Pair<ByteArray, Boolean>? = null
+
     private var segmentFile: File? = null
     private var worker: Thread? = null
     @Volatile private var turnBusy = false
@@ -145,6 +149,7 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
     override fun setMicEnabled(enabled: Boolean) {
         micEnabled = enabled
         capture?.muted = !enabled
+        if (!enabled) { NovaVoiceStack.holdLive(false); synchronized(this) { queued = null } }
     }
 
     override fun sendDataChannel(text: String) {
@@ -164,32 +169,42 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
 
     private fun onMicBlock(block: ByteArray) {
         if (closed || !micEnabled) return
-        val ev = vad.accept(block)
-        when (ev) {
-            NovaLiveAudio.VadEvent.SPEECH_START -> {
-                if (speaking) ownerSpeechDuringPlayback = true
+        val held = NovaVoiceStack.liveHeld()
+        val playing = held || NovaVoiceStack.livePlaying()
+        val rms = NovaLiveAudio.rmsPcm16(block)
+        val aec = capture?.echoEnabled == true
+        if (!vad.inSpeech()) {
+            if (playing && !aec && rms < 1800) return
+            overlap = playing
+        }
+        val ms = (block.size / 32).coerceAtLeast(1)
+        if (overlap && !cut) {
+            interrupt.feed(rms, ms, held)
+            if (!held && interrupt.pause()) NovaVoiceStack.holdLive(true)
+            if (interrupt.interrupt() && (aec || interrupt.confirmedAfterPause())) {
+                cut = true
+                onInterrupted?.invoke() ?: pipeline.cancel()
             }
-            NovaLiveAudio.VadEvent.SEGMENT_READY -> {
-                val pcm = vad.lastSegment
-                val continued = vad.lastSegmentContinued
-                if (pcm.isNotEmpty()) {
-                    dispatchSegment(pcm, continued)
-                }
-            }
-            NovaLiveAudio.VadEvent.SILENCE -> { }
+        }
+        if (vad.accept(block, ms) == NovaLiveAudio.VadEvent.SEGMENT_READY) {
+            val pcm = vad.lastSegment
+            val take = !overlap || cut
+            if (!cut) NovaVoiceStack.holdLive(false)
+            interrupt.reset()
+            overlap = false
+            cut = false
+            if (take && pcm.isNotEmpty()) dispatchSegment(pcm, vad.lastSegmentContinued)
         }
     }
 
-    private fun dispatchSegment(pcm: ByteArray, continued: Boolean) {
+    @Synchronized private fun dispatchSegment(pcm: ByteArray, continued: Boolean) {
+        if (closed || !micEnabled) return
         if (turnBusy) {
-            // A turn is already running: queue by replacing only
-            // when idle — simplest honest behavior is to drop
-            // with a named note rather than stack turns.
-            try { onError?.invoke("still answering the last line — that segment was not taken") } catch (ignored: Exception) { }
+            queued = pcm to continued
             return
         }
+        val dir = ctx.cacheDir ?: return
         turnBusy = true
-        val dir = try { ctx.cacheDir } catch (e: Exception) { null } ?: return
         val file = File(dir, "nova-live-segment-${System.currentTimeMillis()}.wav")
         try {
             file.writeBytes(NovaLiveAudio.wavBytes(pcm))
@@ -210,14 +225,7 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
                     onNovaLine = { text, isFinal ->
                         try { onNovaTranscript?.invoke(text, isFinal) } catch (ignored: Exception) { }
                     },
-                    bargeIn = {
-                        val hit = ownerSpeechDuringPlayback
-                        if (hit) {
-                            ownerSpeechDuringPlayback = false
-                            try { onInterrupted?.invoke() } catch (ignored: Exception) { }
-                        }
-                        hit
-                    }
+                    bargeIn = { closed || pipeline.cancelled }
                 )
                 if (!ok && pipeline.lastError != null && pipeline.lastError != "no speech heard in that segment") {
                     try { onError?.invoke(pipeline.lastError!!) } catch (ignored: Exception) { }
@@ -225,11 +233,14 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
                 try { if (continued) { /* continuation segments join by transcript order in the thread */ } } catch (ignored: Exception) { }
             } finally {
                 try { file.delete() } catch (ignored: Exception) { }
-                speaking = false
-                turnBusy = false
+                synchronized(this@NovaLiveNovaEngine) {
+                    turnBusy = false
+                    val next = queued
+                    queued = null
+                    if (next != null) dispatchSegment(next.first, next.second)
+                }
             }
         }, "nova-live-turn").apply { isDaemon = true }
-        speaking = true
         worker?.start()
     }
 

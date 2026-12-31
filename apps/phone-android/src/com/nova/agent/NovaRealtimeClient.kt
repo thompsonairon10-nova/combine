@@ -453,6 +453,7 @@ object NovaRealtimeClient {
         } catch (e: Exception) { }
         if (state == State.RESPONDING) {
             transition(State.INTERRUPTED, "owner barged in — playback stopped, response cancelled")
+            if (engine is NovaLiveNovaEngine) transition(State.LISTENING, "Live microphone retained")
         }
     }
 

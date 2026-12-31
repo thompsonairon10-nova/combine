@@ -516,7 +516,23 @@ object NovaVoiceStack {
      *  platform engine's registry, now unregistered by
      *  design — see NovaVoice) with this stop, so the pair
      *  still silences the one voice there is. */
+    @Volatile private var pausedLive: MediaPlayer? = null
+    internal fun liveHeld() = pausedLive != null
+    internal fun livePlaying() = runCatching { activePlayer?.isPlaying == true }.getOrDefault(false)
+    internal fun holdLive(hold: Boolean) {
+        val player = activePlayer ?: return
+        runCatching {
+            if (hold && player.isPlaying) {
+                player.pause()
+                pausedLive = player
+            } else if (!hold && pausedLive === player) {
+                pausedLive = null
+                player.start()
+            }
+        }
+    }
     fun stopPlayback() {
+        pausedLive = null
         stopStamp++
         try {
             activePlayer?.stop()
@@ -564,6 +580,7 @@ object NovaVoiceStack {
             }
             false
         } finally {
+            if (pausedLive === player) pausedLive = null
             if (activePlayer === player) activePlayer = null
             activeLatch = null
         }
