@@ -632,6 +632,7 @@ open class NovaMainActivity : Activity() {
     // pose as live.
     private var callPill: LinearLayout? = null
     private var callPillOpen: Boolean = false
+    private var callPillRevision = 0L
     private var callPillMuteIcon: android.widget.ImageView? = null
     private var groupPopPrimed: Boolean = false
     private var groupWatchGroupVersion: Long = -1L
@@ -822,6 +823,7 @@ open class NovaMainActivity : Activity() {
      *  touching the session — hang-up is the only way the
      *  pill ends a session. */
     fun toggleCallPill() {
+        callPillRevision++
         if (callPillOpen) {
             closeCallPill()
             return
@@ -845,8 +847,11 @@ open class NovaMainActivity : Activity() {
      *  pill that poses as live; the refusal is named in
      *  the thread instead. */
     private fun startLiveSessionAndPill() {
+        if (NovaLiveService.isLive()) return
+        val revision = ++callPillRevision
         NovaLiveService.start(this)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (revision != callPillRevision || screen != "chat") return@postDelayed
             if (NovaLiveService.isLive()) {
                 openCallPill()
             } else {
