@@ -9,3 +9,7 @@ Only failed debug_run, repro and verify commands trigger diagnosis. Powers sends
 Results contain engine, stream, category and a one-based line in the captured, trimmed stream. Specific errors take priority over generic ones. Classification is advisory and can miss unusual or quoted errors. It never establishes success. Timeouts, invalid replies or unavailable executables leave ordinary JavaScript diagnostics in place.
 
 Sensitive assignments can cause the remainder of a line to be masked. Avoid logging credentials. Previously written logs are not modified.
+
+## Runtime verification
+
+Run `node native/verify.mjs` from the CLI root with `rustc` on PATH. The test compiles the helper in a temporary user profile, exercises real compiler success and failure through Powers, checks log scanning, redaction and fallback, and forces a failed post-install probe to verify rollback. It leaves the existing installation untouched.
