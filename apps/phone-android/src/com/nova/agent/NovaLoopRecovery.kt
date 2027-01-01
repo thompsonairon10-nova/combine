@@ -341,7 +341,7 @@ object NovaLoopRecovery {
         val t = resultText.trimStart()
         if (t.startsWith("Shell command finished")) return ""
         if (t.startsWith("Shell command is still running")) return ""
-        if (t.startsWith("Shell command failed")) return "error:shell command failed"
+        if (t.startsWith("Shell command failed")) return NovaRustRecovery.failure(t)
         if (t.startsWith("Shell command was killed")) return "error:shell command killed"
         NovaLoopHarness.failureKind(resultText).let { if (it.isNotEmpty()) return it }
         if (!NovaLoop.outcomeOk(resultText)) return "error:not-ok"
