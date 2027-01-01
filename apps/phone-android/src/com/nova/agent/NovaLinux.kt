@@ -4030,6 +4030,21 @@ object NovaLinux {
         }
     }
 
+    // Drain both pipes even after the limit, without materializing an entire line.
+    private fun drainOutput(stream: java.io.InputStream, target: StringBuffer): Thread = Thread {
+        try {
+            stream.reader(Charsets.UTF_8).use { reader ->
+                val chunk = CharArray(4096)
+                while (true) {
+                    val count = reader.read(chunk)
+                    if (count < 0) break
+                    val keep = minOf(count, CAPTURE_CAP - target.length)
+                    if (keep > 0) target.append(chunk, 0, keep)
+                }
+            }
+        } catch (_: java.io.IOException) { /* Pipe closed during shutdown. */ }
+    }.apply { isDaemon = true }
+
     private fun runCapture(
         ctx: Context,
         argv: List<String>,
@@ -4057,28 +4072,10 @@ object NovaLinux {
             if (scriptFile == null) {
                 try { proc.outputStream.close() } catch (e: Exception) { }
             }
-            val outBuf = StringBuilder()
-            val errBuf = StringBuilder()
-            val tOut = Thread {
-                try {
-                    proc.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
-                        synchronized(outBuf) {
-                            if (outBuf.length < CAPTURE_CAP) outBuf.append(line).append('\n')
-                        }
-                    }
-                } catch (e: Exception) { }
-            }
-            val tErr = Thread {
-                try {
-                    proc.errorStream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
-                        synchronized(errBuf) {
-                            if (errBuf.length < CAPTURE_CAP) errBuf.append(line).append('\n')
-                        }
-                    }
-                } catch (e: Exception) { }
-            }
-            tOut.isDaemon = true
-            tErr.isDaemon = true
+            val outBuf = StringBuffer()
+            val errBuf = StringBuffer()
+            val tOut = drainOutput(proc.inputStream, outBuf)
+            val tErr = drainOutput(proc.errorStream, errBuf)
             tOut.start()
             tErr.start()
             val done = if (timeoutMs != null) {
