@@ -4013,11 +4013,29 @@ object NovaLinux {
      *  as long as the process runs (jobs); a probe passes
      *  its bound and a process past it is destroyed and the
      *  result carries that as its error. Never throws. */
+    // Bind cancellation to this job only, including cancellation during startup.
+    class LinkExecution {
+        @Volatile var cancelled = false
+            private set
+        private var process: java.lang.Process? = null
+
+        @Synchronized fun start(builder: ProcessBuilder): java.lang.Process {
+            check(!cancelled) { "Cancelled before launch" }
+            return builder.start().also { process = it }
+        }
+
+        @Synchronized fun cancel() {
+            cancelled = true
+            try { process?.destroyForcibly() } catch (_: Exception) { }
+        }
+    }
+
     private fun runCapture(
         ctx: Context,
         argv: List<String>,
         scriptFile: File?,
-        timeoutMs: Long?
+        timeoutMs: Long?,
+        execution: LinkExecution? = null
     ): NovaLinuxCore.LinuxResult {
         return try {
             val pb = ProcessBuilder(argv)
@@ -4035,7 +4053,7 @@ object NovaLinux {
                 env["GIT_SSL_CAINFO"] = bundledCa.absolutePath
             }
             pb.redirectErrorStream(false)
-            val proc = pb.start()
+            val proc = execution?.start(pb) ?: pb.start()
             if (scriptFile == null) {
                 try { proc.outputStream.close() } catch (e: Exception) { }
             }
@@ -4273,6 +4291,15 @@ object NovaLinux {
      *  version under her environment, bounded by
      *  [NovaLinuxCore.PROBE_TIMEOUT_MS]. The result is
      *  recorded with its freshness clocks. */
+    fun execCommand(ctx: Context, cmd: String, timeoutMs: Long, execution: LinkExecution? = null): NovaLinuxCore.LinuxResult =
+        runCapture(
+            ctx,
+            listOf(bashPath(ctx).absolutePath, "-c", cmd),
+            null,
+            timeoutMs,
+            execution
+        )
+
     fun execProbe(ctx: Context): NovaLinuxCore.LinuxResult {
         lastProbeSentAtMs = System.currentTimeMillis()
         val r = runCapture(

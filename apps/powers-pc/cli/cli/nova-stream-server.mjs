@@ -718,6 +718,7 @@ function sendTo(client, obj) {
   catch { clients.delete(client); return false; }
 }
 function broadcast(obj) {
+  if (obj?.type === 'linux-exec' || obj?.type === 'linux-cancel') return;
   for (const c of clients) sendTo(c, obj);
 }
 
@@ -895,12 +896,101 @@ function pushOutbox(forceAll) {
 
 // ---------------- inbound phone frames ----------------
 
+// One authenticated local caller, one phone, one in-flight job. No retries.
+const linuxChallenges = new Map();
+let linuxJob = null;
+
+function linuxResult(client, frame) {
+  const job = linuxJob;
+  if (!job || client !== job.client || frame.id !== job.id) return;
+  if (!Number.isInteger(frame.exitCode) || typeof frame.ok !== 'boolean' ||
+      typeof frame.stdout !== 'string' || typeof frame.stderr !== 'string' ||
+      typeof frame.internalError !== 'boolean') {
+    job.fail('Malformed phone response');
+    return;
+  }
+  const {exitCode, stdout, stderr, internalError} = frame;
+  job.finish({id: job.id, ok: frame.ok && exitCode === 0 && !internalError,
+    exitCode, stdout, stderr, internalError});
+}
+
+async function linuxRequest(req, res, send) {
+  if (!isLoopbackAddress(req.socket.remoteAddress) || req.method !== 'POST')
+    return send(403, {ok:false});
+  let key;
+  try {
+    key = fs.readFileSync(path.join(JARVIS_CLI_HOME, 'nova-powers-mcp-token.txt'), 'utf8').trim();
+  } catch {}
+  if (!key || key.length < 32) return send(503, {ok:false});
+  const mac = data => crypto.createHmac('sha256', key).update('nova-linux-v1:' + data).digest('hex');
+  const id = req.headers['x-nova-request'];
+  if (!/^[a-f0-9]{32}$/.test(String(id))) return send(400, {ok:false});
+  if (req.url === '/internal/linux/challenge') {
+    if (!safeEqualStr(req.headers['x-nova-proof'], mac('hello:' + id))) return send(403, {ok:false});
+    for (const [nonce, expiry] of linuxChallenges) if (expiry <= Date.now()) linuxChallenges.delete(nonce);
+    if (linuxChallenges.size >= 64) return send(429, {ok:false});
+    const nonce = crypto.randomBytes(24).toString('hex');
+    linuxChallenges.set(nonce, Date.now() + 10000);
+    return send(200, {nonce, proof:mac('server:' + id + ':' + nonce)});
+  }
+  const nonce = req.headers['x-nova-nonce'];
+  const expiry = linuxChallenges.get(nonce);
+  if (!expiry || expiry <= Date.now()) return send(403, {ok:false});
+  linuxChallenges.delete(nonce);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 65536) return send(413, {ok:false});
+    chunks.push(chunk);
+  }
+  const body = Buffer.concat(chunks).toString('utf8');
+  if (!safeEqualStr(req.headers['x-nova-proof'], mac('run:' + id + ':' + nonce + ':' + body)))
+    return send(403, {ok:false});
+  let args;
+  try { args = JSON.parse(body); } catch { return send(400, {ok:false}); }
+  const {command, timeoutMs} = args || {};
+  if (args?.approved !== true || typeof command !== 'string' || !command.trim() ||
+      command.includes('\0') || !Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 300000)
+    return send(400, {ok:false});
+  if (res.destroyed) return;
+  const respond = result => {
+    const payload = JSON.stringify(result);
+    if (!res.destroyed) send(200, {payload, proof:mac('result:' + id + ':' + nonce + ':' + payload)});
+  };
+  const [client] = clients;
+  if (clients.size !== 1 || !client.socket.writable || client.socket.destroyed)
+    return respond({id, ok:false, error:clients.size > 1 ? 'Ambiguous phone connection' : 'Phone disconnected'});
+  if (linuxJob) return respond({id, ok:false, error:'Phone Linux worker busy'});
+  const finish = result => {
+    if (linuxJob !== job) return;
+    clearTimeout(timer);
+    res.off('close', cancel);
+    linuxJob = null;
+    respond(result);
+  };
+  const fail = error => finish({id, ok:false, error, outcome:'unknown'});
+  const cancel = () => {
+    if (linuxJob !== job) return;
+    sendTo(client, {type:'linux-cancel', id});
+    fail('Cancelled; phone termination unconfirmed');
+  };
+  const job = linuxJob = {id, client, finish, fail};
+  const timer = setTimeout(() => {
+    sendTo(client, {type:'linux-cancel', id});
+    fail('Phone response timed out');
+  }, timeoutMs + 5000);
+  res.once('close', cancel);
+  if (!sendTo(client, {type:'linux-exec', id, command, timeoutMs})) fail('Phone write failed');
+}
+
 function handlePhoneFrame(client, msg) {
   let frame = null;
   try { frame = JSON.parse(msg); } catch { return; }
   if (!frame || typeof frame !== 'object') return;
   const road = linkRoad(client.road);
   switch (frame.type) {
+    case 'linux-exec-result': return linuxResult(client, frame);
     case 'envelope': {
       const job = (frame.job && typeof frame.job === 'object') ? frame.job : null;
       const id = safeId(job && job.id);
@@ -1097,6 +1187,7 @@ function attachClient(socket, road) {
       }
       buf = buf.subarray(off + len);
       if (opcode === 0x8) { // close
+        if (linuxJob?.client === client) linuxJob.fail('Phone disconnected');
         try { socket.write(encodeFrame(0x8, Buffer.alloc(0))); socket.end(); } catch {}
         clients.delete(client);
         if (clients.size === 0) { statusSinceISO = nowISO(); }
@@ -1135,6 +1226,7 @@ function attachClient(socket, road) {
     }
   });
   const drop = () => {
+    if (linuxJob?.client === client) linuxJob.fail('Phone disconnected');
     const had = clients.delete(client);
     if (had && clients.size === 0) { statusSinceISO = nowISO(); refreshStatus(); }
   };
@@ -1326,6 +1418,10 @@ const server = http.createServer(async (req, res) => {
   try {
   const send = (code, obj) => { try { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); } catch {} };
   const urlPathname = (() => { try { return new URL(req.url || '/', 'http://localhost').pathname; } catch { return req.url || ''; } })();
+  if (req.url === '/internal/linux' || req.url === '/internal/linux/challenge') {
+    await linuxRequest(req, res, send);
+    return;
+  }
   if (urlPathname === '/health') {
     const roads = [];
     for (const c of clients) roads.push(c.road);
@@ -1347,7 +1443,9 @@ const server = http.createServer(async (req, res) => {
         // step may also arrive as a steps.jsonl line); everything
         // else broadcasts verbatim, as in v1.10.
         if (evt.type === 'step' || evt.type === 'task') pushStepFrame(evt);
-        else broadcast(evt);
+        else if (evt.type === 'linux-exec' || evt.type === 'linux-cancel') {
+          send(403, {ok:false}); return;
+        } else broadcast(evt);
       }
       send(200, { ok: true, clients: clients.size });
     });
@@ -1436,8 +1534,11 @@ const server = http.createServer(async (req, res) => {
   // ---------- JARVIS God's Eye routes ----------
   if (urlPathname === '/jarvis/session' && req.method === 'POST') {
     const auth = String(req.headers.authorization || '');
-    const tokens = jarvisReadMcpTokens();
-    const okAuth = tokens.some((t) => auth === `Bearer ${t}`);
+    // JARVIS sessions can invoke mutating tools using the full MCP token, so
+    // only the full token may mint one. The read-only token remains valid for
+    // ordinary read-only MCP calls but must not be elevated through this route.
+    const fullToken = jarvisReadMcpTokens()[0] || '';
+    const okAuth = Boolean(fullToken) && jarvisSafeEq(auth, `Bearer ${fullToken}`);
     if (!okAuth) { send(401, { ok: false, error: 'existing Nova-Powers bearer token required' }); return; }
     const sess = issueJarvisSession();
     if (!sess) { send(503, { ok: false, error: 'Nova-Powers MCP token file unavailable' }); return; }

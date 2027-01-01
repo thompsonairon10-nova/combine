@@ -318,6 +318,7 @@ function mcpTools(rea, assistantBackend, assistantNames) {
 
   return [
     A('nova_android_shell','Android full-control shell via adb','Run a shell command (or raw adb subcommand) on the connected Android phone over adb. Args: command/cmd, optional serial, timeoutMs, su, raw.',{ command:{type:'string'}, cmd:{type:'string'}, serial:{type:'string'}, timeoutMs:{type:'number'}, su:{type:'boolean'}, raw:{type:'boolean'} },[],{access:'approval'}),
+    A('nova_linux_execute','Execute command in NovaPhone internal Linux','Run a command inside NovaPhone\'s private Linux environment over the authenticated NovaLink bridge. Args: command, optional cwd, timeoutMs.',{ command:{type:'string'}, cwd:{type:'string'}, timeoutMs:{type:'number'} },['command'],{access:'approval'}),
     A('nova_powers_status','Nova-Powers PC tool status (read-only)','Discovery/status. Shows Nova-Powers is available as a PC MCP tool server and lists capabilities. Nova remains the assistant/active model.',{},[],{access:'read'}),
     A('nova_powers_models','List Nova-Powers PC models (read-only)','Lists OpenRouter/local models configured on this PC for Nova-Powers tasks. Does NOT change Nova active model.',{ filter:{type:'string',description:'Optional filter (free,coder,gemini,claude)'}, limit:{type:'number',description:'Max models returned (default: all models)'} },[],{access:'read'}),
     A('nova_powers_list_tools','List all Nova-Powers tools (read-only)','Returns the full Nova-Powers tool/action catalog available on this PC.',{},[],{access:'read'}),
@@ -328,7 +329,7 @@ function mcpTools(rea, assistantBackend, assistantNames) {
     A('nova_powers_list_dir','List directory','List directory entries. Args: path, depth?, limit?',{ path:{type:'string'}, depth:{type:'number'}, limit:{type:'number'} },['path'],{access:'read'}),
     A('nova_powers_glob','Find files by glob','Find files matching a glob pattern. Args: pattern, path/cwd?, limit?',{ pattern:{type:'string'}, path:{type:'string'}, cwd:{type:'string'}, limit:{type:'number'} },['pattern'],{access:'read'}),
     A('nova_powers_grep','Search file contents','Search code/text with regex or literal. Args: pattern, path/cwd?, include/glob?, literal?, caseSensitive?, limit?',{ pattern:{type:'string'}, path:{type:'string'}, cwd:{type:'string'}, include:{type:'string'}, glob:{type:'string'}, literal:{type:'boolean'}, caseSensitive:{type:'boolean'}, limit:{type:'number'} },['pattern'],{access:'read'}),
-    A('nova_powers_parse_errors','Parse error locations (read-only)','Extract file:line(:col) locations from error/build output text.',{ text:{type:'string'}, output:{type:'string'} },[],{access:'read'}),
+    A('nova_powers_parse_errors','Parse error locations (read-only)','Extract file:line(:col) locations from error/build output text.',{ text:{type:'string'}, output:{type:'string'} },[],{access:'read',invoke:async(args,entry)=>{ const {SisterTools}=await import(pathToFileURL(path.join(path.dirname(entry),'nova-tools.mjs')).href); return {ok:true,locations:SisterTools.parse_error_locations(String(args.text||args.output||''))}; }}),
 
     A('nova_powers_doctor','PC doctor / env info (read-only)','Check node/npm/git/python/rg + project scripts for a cwd. Args: cwd/path?',{ cwd:{type:'string'}, path:{type:'string'} },[],{access:'read'}),
     // REA discovery and diagnostics (read-only)
@@ -371,7 +372,7 @@ function mcpTools(rea, assistantBackend, assistantNames) {
     A('nova_rea_reverse_repair','Repair from finding','Apply a narrowly scoped source repair from a verified finding (requires approval). Args: finding, sourceFile, targetText, replacementText, approvalCode.',{ finding:{type:'object'}, sourceFile:{type:'string'}, targetText:{type:'string'}, replacementText:{type:'string'}, approvalCode:{type:'string'} },['sourceFile','targetText','replacementText','approvalCode'],{access:'approval',invoke:args => reverseActions({ action: 'repair', finding: args.finding || {}, sourceFile: args.sourceFile, targetText: args.targetText, replacementText: args.replacementText, approvalCode: args.approvalCode })}),
 
     // File changes (consequential)
-    A('nova_powers_write_file','Write file','Write/overwrite a file on PC (creates dirs). Returns diff. Set preview=true to get the diff without writing. Args: path, content, preview?',{ path:{type:'string'}, content:{type:'string'}, preview:{type:'boolean'} },['path','content'],{access:'approval'}),
+    A('nova_powers_write_file','Write file','Write/overwrite a file on PC (creates dirs). Returns diff. Set preview=true to get the diff without writing. Args: path, content, preview?',{ path:{type:'string'}, content:{type:'string'}, preview:{type:'boolean'} },['path','content'],{access:'approval',invoke:async(args,entry)=>{const {SisterTools}=await import(pathToFileURL(path.join(path.dirname(entry),'nova-tools.mjs')).href);return SisterTools.write_file(args.path,args.content,{preview:args.preview===true});}}),
     A('nova_powers_edit_file','Edit file (safe diff)','Replace text in a file (unique match by default). Returns diff. Set preview=true to get the diff without writing. Args: path, target/oldString, replacement/newString, replaceAll?, preview?',{ path:{type:'string'}, target:{type:'string'}, oldString:{type:'string'}, replacement:{type:'string'}, newString:{type:'string'}, replaceAll:{type:'boolean'}, preview:{type:'boolean'} },['path'],{access:'approval'}),
 
     // Web/research
@@ -406,7 +407,10 @@ function mcpTools(rea, assistantBackend, assistantNames) {
     A('nova_powers_learn','Learn / research topic','Engines learning/research on a topic with optional URLs.',{ topic:{type:'string'}, query:{type:'string'}, urls:{type:'array',items:{type:'string'}} },[],{access:'approval'}),
     A('nova_powers_plan','Plan / todo','Get or update session plan/todo.',{ action:{type:'string'}, goal:{type:'string'}, steps:{type:'array',items:{}}, step:{}, done:{type:'boolean'}, index:{type:'number'} },[],{access:readActions('get','get','show','list','status')}),
     A('nova_powers_delegate','Delegate/subtask','Delegate a subtask to a fresh Nova-Powers sub-agent.',{ task:{type:'string'}, prompt:{type:'string'}, model:{type:'string'} },[],{access:'approval'}),
-    A('nova_powers_collective','Collective task ledger','Create/claim/observe/submit/independently-verify/stop/handoff collective tasks in the existing authenticated Powers runtime. Args: action, conversation/chatId, taskId, agent, method, evidence, result, artifacts, reviewer, cmd (optional verify command).',{ action:{type:'string'}, conversation:{type:'string'}, chatId:{type:'string'}, taskId:{type:'string'}, objective:{type:'string'}, agent:{type:'string'}, method:{type:'string'}, progress:{type:'boolean'}, evidence:{type:'string'}, result:{}, artifacts:{type:'array',items:{type:'string'}}, reviewer:{type:'string'}, passed:{type:'boolean'}, cmd:{type:'string'}, toAgent:{type:'string'}, remainingWork:{type:'string'}, verificationRequirements:{type:'string'}, workspace:{type:'string'}, processId:{type:'string'}, afterSeq:{type:'number'} },[],{access:readActions('status','history','status','get','list')}),
+    A('nova_powers_collective','Collective task ledger','Create/claim/observe/submit/independently-verify/stop/handoff collective tasks in the existing authenticated Powers runtime. Args: action, conversation/chatId, taskId, agent, method, evidence, result, artifacts, reviewer, cmd (optional verify command).',{ action:{type:'string'}, conversation:{type:'string'}, chatId:{type:'string'}, taskId:{type:'string'}, objective:{type:'string'}, agent:{type:'string'}, method:{type:'string'}, progress:{type:'boolean'}, evidence:{type:'string'}, result:{}, artifacts:{type:'array',items:{type:'string'}}, reviewer:{type:'string'}, passed:{type:'boolean'}, cmd:{type:'string'}, toAgent:{type:'string'}, remainingWork:{type:'string'}, verificationRequirements:{type:'string'}, workspace:{type:'string'}, processId:{type:'string'}, afterSeq:{type:'number'} },[],{access:readActions('status','history','status','get','list'),invoke:async(args,entry)=>{
+      const {executeCollectiveMcpAction,callLLM}=await import(pathToFileURL(entry).href);
+      return executeCollectiveMcpAction(args,typeof callLLM==='function'?(items,maxTokens)=>callLLM(items,maxTokens,{}):async()=>{throw new Error('No LLM callback available for this direct MCP tool call.');});
+    }}),
     A('nova_powers_jarvis','JARVIS live intelligence + God\'s Eye View engine','Shared computer-side JARVIS adapter and managed MIT God\'s Eye View globe engine: free keyless live feeds (USGS earthquakes, NOAA storms, adsb.lol flights, Open-Meteo weather, BBC World news, CelesTrak satellites, aggregated brief), natural-language globe control (command text + optional context), engine lifecycle (engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover), engine command spool (commands after seq), and MCP discovery/calls (mcp_discover|mcp_call server/tool/arguments). Streaming progress rides SSE when the caller sends Accept: text/event-stream. Read-only feeds are source-attributed and TTL-cached.',{ action:{type:'string'}, lat:{type:'number'}, lon:{type:'number'}, radiusNm:{type:'number'}, text:{type:'string'}, command:{type:'string'}, transcript:{type:'string'}, context:{type:'object'}, after:{type:'number'}, limit:{type:'number'}, server:{type:'string'}, tool:{type:'string'}, arguments:{type:'object'}, input:{type:'string'}, force:{type:'boolean'}, retries:{type:'number'}, ensureEngine:{type:'boolean'}, timeoutMs:{type:'number'} },[],{access:readActions('status','status','sources','quakes','storms','flights','weather','news','satellites','brief','briefing','commands','poll_commands','engine_status','engine_health','mcp_discover','mcp_servers')}),
     A('nova_powers_list_skills','List skills (read-only)','List local skills.',{},[],{access:'read'}),
     A('nova_powers_load_skill','Load skill (read-only)','Load a local skill by name.',{ name:{type:'string'} },['name'],{access:'read',invoke:async args => {
@@ -487,6 +491,54 @@ A('nova_powers_search_skills','Search skills/tools: local+GitHub+web (read-only)
   ];
 }
 
+// The stream server owns the authenticated phone socket. Never echo a request as a result.
+async function runPhoneLinux(args, token, signal) {
+  const id = crypto.randomBytes(16).toString('hex');
+  const fail = error => ({ok:false, id, error});
+  if (args.approved !== true || typeof args.command !== 'string' || !args.command.trim() ||
+      args.command.includes('\0')) return fail('An approved nonempty command is required');
+  if (args.cwd != null && (typeof args.cwd !== 'string' || args.cwd.includes('\0')))
+    return fail('Invalid working directory');
+  const timeoutMs = args.timeoutMs ?? 60000;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 300000)
+    return fail('timeoutMs must be an integer from 1000 to 300000');
+  // Build 366 launches bash in the app home and ignores the cwd frame field.
+  const command = args.cwd ? "cd -- '" + args.cwd.replaceAll("'", "'\\''") + "' || exit 1\n" + args.command : args.command;
+  const body = JSON.stringify({command, timeoutMs, approved:true});
+  if (Buffer.byteLength(body) > 65536) return fail('Command too large');
+  const port = Number(process.env.NOVA_STREAM_PORT || 17655);
+  const url = 'http://127.0.0.1:' + port + '/internal/linux';
+  const mac = data => crypto.createHmac('sha256', token).update('nova-linux-v1:' + data).digest('hex');
+  async function post(suffix, proof, data, nonce, limit) {
+    const response = await fetch(url + suffix, {
+      method:'POST', redirect:'error', body:data,
+      headers:{'x-nova-request':id, 'x-nova-proof':proof, 'x-nova-nonce':nonce},
+      signal:AbortSignal.any([signal, AbortSignal.timeout(limit)])
+    });
+    if (!response.ok) throw Error('Stream unavailable');
+    return response.json();
+  }
+  let dispatched = false;
+  try {
+    const challenge = await post('/challenge', mac('hello:' + id), '', '', 4000);
+    const nonce = challenge.nonce;
+    if (!/^[a-f0-9]{48}$/.test(nonce) || !safeEqual(challenge.proof, mac('server:' + id + ':' + nonce)))
+      return fail('Stream authentication failed');
+    dispatched = true;
+    const response = await post('', mac('run:' + id + ':' + nonce + ':' + body), body, nonce, timeoutMs + 8000);
+    if (!safeEqual(response.proof, mac('result:' + id + ':' + nonce + ':' + response.payload)))
+      throw Error('Invalid response');
+    const result = JSON.parse(response.payload);
+    if (result.id !== id || typeof result.ok !== 'boolean' ||
+        (result.ok && (result.exitCode !== 0 || result.internalError !== false)))
+      throw Error('Invalid result');
+    return result;
+  } catch {
+    if (!dispatched) return fail('Authenticated NovaLink stream unavailable; check the running stream version');
+    return {...fail(signal.aborted ? 'Cancelled; phone termination unconfirmed' : 'No verified phone response'), outcome:'unknown'};
+  }
+}
+
 export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PORT || DEFAULT_PORT), quiet = false } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('NOVA_MCP_PORT must be a valid TCP port.');
   const readOnlyStartup = process.env.NOVA_MCP_READ_ONLY_STARTUP === '1';
@@ -535,6 +587,7 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
   let busy = false;
   let jobQueueTail = Promise.resolve();
 
+  const linuxCalls = new Map();
   const server = http.createServer(async (req, res) => {
     const pathname = String(req.url || '/').split('?', 1)[0];
     if (req.method === 'GET' && pathname === '/health') {
@@ -565,6 +618,11 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
     const reply = (result) => json(res, 200, { jsonrpc: '2.0', id, result });
     const fail = (code, text) => json(res, 200, { jsonrpc: '2.0', id, error: { code, message: text } });
 
+    if (message.method === 'notifications/cancelled' && id === undefined) {
+      if (isFullToken) linuxCalls.get(message.params?.requestId)?.abort();
+      res.writeHead(202);
+      return res.end();
+    }
     if (message.method === 'notifications/initialized' && id === undefined) {
       res.writeHead(202, { 'cache-control': 'no-store' });
       return res.end();
@@ -636,6 +694,24 @@ export async function startNovaPowersMcp({ port = Number(process.env.NOVA_MCP_PO
       } catch (e) {
         return reply({ isError: true, content: [{ type: 'text', text: `Android shell failed: ${e?.message || String(e)}` }] });
       }
+    }
+
+    if (toolName === 'nova_linux_execute') {
+      if (isReadOnlyToken || args.approved !== true) return approvalError(toolName);
+      if ((typeof id !== 'string' && !Number.isSafeInteger(id)) || linuxCalls.has(id))
+        return fail(-32600, 'Unique request id required');
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      linuxCalls.set(id, controller);
+      res.once('close', cancel);
+      try {
+        const result = await runPhoneLinux(args, token, controller.signal);
+        if (!res.destroyed) return reply({isError: !result.ok, content:[{type:'text', text:JSON.stringify(result)}]});
+      } finally {
+        res.off('close', cancel);
+        linuxCalls.delete(id);
+      }
+      return;
     }
 
     if (toolName === 'nova_powers_models') {

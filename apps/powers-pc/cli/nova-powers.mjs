@@ -2966,6 +2966,31 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
 // Execution journal wrapper: every dispatched action gets one redacted
 // JSONL event (tool, cwd/path, exit state, duration, approval state).
 // Journaling is best-effort and never changes the action result.
+export async function executeCollectiveMcpAction(act = {}, requestLLM = async () => '') {
+  const action = { ...act, tool: 'collective' };
+  const startedAt = Date.now();
+  let result;
+  let error = '';
+  try {
+    result = await executeActionInner(action, requestLLM, undefined, undefined, 0);
+    return result;
+  } catch (e) {
+    error = e?.message || String(e);
+    throw e;
+  } finally {
+    try {
+      SisterMind.journal?.({
+        kind: 'action', tool: 'collective',
+        ok: typeof result?.ok === 'boolean' ? result.ok : !error,
+        durationMs: Date.now() - startedAt,
+        cwd: process.cwd(),
+        needsApproval: result?.needsApproval === true || undefined,
+        error: error ? SisterTools._redact(String(error)).slice(0, 300) : undefined,
+      });
+    } catch { }
+  }
+}
+
 export async function executeAction(act, requestLLM, localOnly, signal, workerDepth = 0) {
   const startedAt = Date.now();
   const finish = (result, error = '') => {
