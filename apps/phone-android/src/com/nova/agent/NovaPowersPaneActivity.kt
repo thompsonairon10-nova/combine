@@ -525,19 +525,21 @@ class NovaPhoneTermBridge(
             .toString()
     }
 
-    /** The call pill's tap, best-effort real: live stops;
-     *  not live starts NovaLiveService once the mic grant
-     *  stands (Android's ask fires when it does not, and the
-     *  refusal is named — never a pill posing as live). */
+    /** A live tap only changes visibility. Hang-up belongs to the native controls. */
     @JavascriptInterface
     fun toggleCallPill(): String {
         ensurePhoneChat()?.let { return err(it) }
         val act = ctx as Activity
         if (NovaLiveService.isLive()) {
-            NovaLiveService.stop(act)
-            pushLoadDelayed(400)
-            return ok("live voice stopped",
-                JSONObject().put("live", false))
+            val host = (act as? NovaMainActivity) ?: NovaMainActivity.faceActivity()
+                ?: return err("Open Nova chat to see the call controls.")
+            host.runOnUiThread {
+                // A call may end while the WebView callback waits for the UI thread.
+                if (!host.isFinishing && !host.isDestroyed && NovaLiveService.isLive()) {
+                    host.toggleCallPill()
+                }
+            }
+            return ok("call controls requested", JSONObject().put("live", true))
         }
         val granted = act.checkSelfPermission(NovaMicRoad.PERMISSION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -556,6 +558,7 @@ class NovaPhoneTermBridge(
      *  the session never came live (the old face's road). */
     fun startLiveChecked() {
         val act = ctx as? Activity ?: return
+        if (NovaLiveService.isLive()) return
         NovaLiveService.start(act)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (!NovaLiveService.isLive()) {
