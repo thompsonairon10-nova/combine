@@ -706,7 +706,22 @@ export const SisterTools = {
     // run_command already persists the complete log (logPath) and the structured
     // status; debug_run adds parsed error locations + a status-aware hint.
     const r = await this.run_command(cmd, opts);
-    const locations = this.parse_error_locations(r.output || ((r.stderr || '') + '\n' + (r.stdout || '')));
+    const stdout = this._redact(r.stdout || '');
+    const stderr = this._redact(r.stderr || '');
+    const output = this._redact(r.output || '');
+    const locations = this.parse_error_locations(output || (stderr + '\n' + stdout));
+    let diagnostic = null;
+    if (r.status === RUN_COMMAND_STATUS.FAILED && !opts.signal?.aborted) {
+      try {
+        const { nativeDiagnostic } = await import('./native/powers-diagnostic.mjs');
+        for (const [stream, log] of (stderr || stdout ? [['stderr', stderr], ['stdout', stdout]] : [['output', output]])) {
+          const candidate = await nativeDiagnostic(log, opts.signal);
+          if (!candidate) continue;
+          if (!diagnostic || diagnostic.category === 'error') diagnostic = { ...candidate, stream };
+          if (diagnostic.category !== 'error') break;
+        }
+      } catch { /* The optional native helper cannot change command status. */ }
+    }
     const hint = r.status === RUN_COMMAND_STATUS.SUCCESS
       ? 'Command succeeded.'
       : r.status === RUN_COMMAND_STATUS.TIMEOUT
@@ -716,7 +731,9 @@ export const SisterTools = {
           : r.status === RUN_COMMAND_STATUS.CANCELLED
             ? 'Command was cancelled.'
             : 'Command failed. Inspect status/exit code, locations and log, fix, then rerun/verify.';
-    return { ...r, output: this._redact(r.output || ''), stdout: this._redact(r.stdout || ''), stderr: this._redact(r.stderr || ''), locations, hint };
+    return { ...r, output, stdout, stderr, locations,
+      ...(diagnostic ? { diagnostic } : {}),
+      hint: diagnostic ? `Check ${diagnostic.stream} line ${diagnostic.outputLine} for a possible ${diagnostic.category} issue. ${hint}` : hint };
   },
 
   async verify(cmd, opts = {}) {
