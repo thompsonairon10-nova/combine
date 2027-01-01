@@ -2484,9 +2484,19 @@ object NovaChat {
                 }
                 return
             }
-            // The job answered: a standing chain finishes.
+            // An answer alone never proves the requested task finished.
             if (kind.isEmpty() && !ctx.brainRoadSettled) {
                 if (chain != null) {
+                    if (!ctx.loopGuard.taskProven(chain.optString("ask", ""))) {
+                        val pending = NovaAutoResume.closeChain(chain, NovaAutoResume.OUTCOME_PARKED_OWNER)
+                        chains.put(chainId, pending)
+                        autoResumeChainsWrite(ctx.chatId, chains)
+                        NovaWatchdogLog.record(
+                            NovaWatchdogLog.KIND_JOB_PARKED, "", "Completion unverified", ids,
+                            NovaWatchdogLog.composeLine("", "No matching completion receipt", ids)
+                        )
+                        return
+                    }
                     val closed = NovaAutoResume.closeChain(chain, NovaAutoResume.OUTCOME_FINISHED)
                     chains.remove(closed.optString("chainId"))
                     autoResumeChainsWrite(ctx.chatId, chains)
@@ -2553,6 +2563,9 @@ object NovaChat {
                 chain, kind, ctx.failureStep, doneStepLabels,
                 ctx.replyText ?: "", System.currentTimeMillis()
             )
+            noted.put("recoveryCheckpoint", ctx.loopGuard.recovery.checkpoint())
+            noted.put("diagnosticIndex", if (ctx.loopGuard.recovery.progressCount > 0) 0
+                else (chain.optInt("diagnosticIndex", -1) + 1) % 4)
             val used = NovaAutoResume.attemptsUsed(noted)
             NovaWatchdogLog.record(
                 NovaWatchdogLog.KIND_JOB_ERROR,
@@ -6486,6 +6499,10 @@ object NovaChat {
             // loop starts from) is recorded before the first
             // round, so every later step has its baseline.
             ctx.loopGuard.begin(msgs.length())
+            if (ctx.resumeChainId.isNotEmpty()) {
+                val saved = autoResumeChainsOf(ctx.chatId).optJSONObject(ctx.resumeChainId)
+                ctx.loopGuard.recovery.restore(saved?.optString("recoveryCheckpoint", "").orEmpty())
+            }
             // THE LOOP HARNESS (the Cabinet build): the
             // run's harness state begins with the turn,
             // beside the loop guard's own begin — fresh
@@ -7159,8 +7176,15 @@ object NovaChat {
                     // the turn here with the harness's one
                     // plain line; the full record stands in
                     // the watchdog log.
+                    val recoveryPost = NovaLoopRecovery.stateFootprint(c.name, c.argsJson, ::recoveryFileHash)
+                    if (NovaBrains.resolveToolName(c.name) == "shell") {
+                        ctx.loopGuard.recordShell(NovaLoopRecovery.commandOf(c.argsJson), resultText)
+                    }
+                    val tracker = ctx.loopGuard.recovery
+                    val previousEvidence = tracker.progressCount
+                    val recoveryDecision = tracker.note(c.name, c.argsJson, recoveryPre, recoveryPost, resultText)
                     val harnessPark = try {
-                        NovaLoopHarness.afterCall(ctx.turnId, c.name, c.argsJson, resultText)
+                        NovaLoopHarness.afterCall(ctx.turnId, c.name, c.argsJson, resultText, progress = tracker.progressCount > previousEvidence)
                     } catch (e: Exception) { null }
                     if (harnessPark != null) {
                         noteFailureExit(ctx, NovaAutoResume.KIND_HARNESS_PARK, lastStepLabel(ctx))
@@ -7327,15 +7351,14 @@ object NovaChat {
                     // above has already had its say — walls
                     // settle or pivot there and the Tracker
                     // re-guards them itself (RP-216-L4).
-                    val recoveryPost = NovaLoopRecovery.stateFootprint(c.name, c.argsJson, ::recoveryFileHash)
                     var recoveryPivot: NovaLoopRecovery.Tracker.Decision.Pivot? = null
-                    when (val rd = ctx.loopGuard.recovery.note(c.name, c.argsJson, recoveryPre, recoveryPost, resultText)) {
+                    when (val rd = recoveryDecision) {
                         is NovaLoopRecovery.Tracker.Decision.Blocked -> {
                             runCatching { NovaWorkBoard.record(ctx,c.name,"blocked") }
                             try {
                                 NovaJournal.write(
                                     "loop", "recovery-blocked",
-                                    "Recovery blocked: ${rd.tool} on ${rd.targetKey} failed twice without progress after the turn's one pivot was spent (${rd.kind}); the turn settled naming the blocker."
+                                    "Recovery blocked: ${rd.tool} on ${rd.targetKey} failed twice without progress without further evidence to earn a pivot (${rd.kind}); the turn settled naming the blocker."
                                 )
                             } catch (e: Exception) {
                             }
@@ -7348,40 +7371,19 @@ object NovaChat {
                         NovaLoopRecovery.Tracker.Decision.Continue -> {
                         }
                     }
-                    ctx.noteLoopOutcome(c.name, NovaLoop.outcomeOk(resultText))
+                    ctx.noteLoopOutcome(c.name, NovaLoop.outcomeOk(resultText) &&
+                        !NovaLoopHarness.isRefusal(resultText) && NovaLoopRecovery.failureKindOf(resultText).isEmpty())
                     val msgsBeforeStep = msgs.length()
                     when (val verdict = ctx.loopGuard.noteStep(
                         rounds, msgsBeforeStep, msgsBeforeStep + 1, c.name, c.argsJson, resultText
                     )) {
                         is NovaLoop.Guard.Verdict.Rewind -> {
-                            val truncateTo = ctx.loopGuard.rollbackTo(verdict.targetStep)
-                            if (truncateTo != null) {
-                                while (msgs.length() > truncateTo) msgs.remove(msgs.length() - 1)
-                                // vc206 (Section F, owner's word 2026-11-30 06:52 EST):
-                                // the loop's rollback SHOWS in the chat — the grey
-                                // "Checkpoint restore" strip, naming the step the
-                                // turn rewound to. Visibility only: the rewind
-                                // itself is the guard's standing road, unchanged.
-                                NovaCheckpointRestore.note("her turn, rewound to step ${verdict.targetStep} of this turn — the step that repeated (${verdict.toolName}) was rolled back")
-                            // vc206 (Section A2): the rewind is
-                            // also a guard observation — the
-                            // daemon counts the repeated step.
-                            try { NovaDaemon.observeFailure(verdict.toolName, "loop rewind at step ${verdict.targetStep}") } catch (e: Exception) { }
+                            ctx.loopGuard.retainCheckpoint(verdict.targetStep)
+                            runCatching {
+                                NovaJournal.write("loop", "duplicate", "Repeated step ${verdict.targetStep} for ${verdict.toolName}. History retained.")
                             }
-                            ctx.loopDoorClosed.add(verdict.toolName)
-                            try {
-                                NovaJournal.write(
-                                    "loop", "rewind",
-                                    "Step rewound: ${verdict.toolName} returned the same result as step ${verdict.targetStep}; the conversation was rewound to before that step and the tool is closed for the rest of this turn (rewind ${ctx.loopGuard.rewindsSpent} of ${NovaLoop.MAX_REWINDS})."
-                                )
-                            } catch (e: Exception) {
-                            }
-                            msgs.put(
-                                JSONObject().put("role", "user").put(
-                                    "content",
-                                    NovaLoop.rewindNote(verdict.toolName, verdict.targetStep)
-                                )
-                            )
+                            msgs.put(JSONObject().put("role", "tool").put("toolCallId", c.id)
+                                .put("name", c.name).put("content", NovaLoop.rewindNote(verdict.toolName, verdict.targetStep)))
                             break
                         }
                         is NovaLoop.Guard.Verdict.Stop -> {
@@ -7464,7 +7466,7 @@ object NovaChat {
                         try {
                             NovaJournal.write(
                                 "loop", "recovery-pivot",
-                                "Recovery pivot: ${pv.tool} on ${pv.targetKey} failed twice without progress; the approach is closed for the rest of this turn and the strategy-change directive was attached (pivot ${ctx.loopGuard.recovery.pivotsSpent} of ${NovaLoopRecovery.MAX_RECOVERY_PIVOTS})."
+                                "Recovery pivot: ${pv.tool} on ${pv.targetKey} failed twice without progress; the approach is closed until progress and the strategy-change directive was attached (pivot ${ctx.loopGuard.recovery.pivotsSpent} of ${NovaLoopRecovery.MAX_RECOVERY_PIVOTS * 2} maximum, including earned attempts)."
                             )
                         } catch (e: Exception) {
                         }
@@ -8031,6 +8033,22 @@ object NovaChat {
             shipText = outcome.first
             reviewRecord = outcome.second
         }
+        if (reviewEligible && ctx.resumeChainId.isNotEmpty() && !stopped && !ctx.stopRequested) {
+            val receipts = deliverReport?.receipts.orEmpty()
+            if (receipts.isNotEmpty() && receipts.all { it.state == NovaDeliver.State.VERIFIED }) {
+                for (receipt in receipts) {
+                    ctx.loopGuard.recordDelivery(receipt.name, receipt.bytes, receipt.sha256, receipt.locator)
+                }
+            }
+            val originalAsk = autoResumeChainsOf(ctx.chatId).optJSONObject(ctx.resumeChainId)?.optString("ask", "").orEmpty()
+            if (!ctx.loopGuard.taskProven(originalAsk)) {
+                shipText = if (NovaLoop.completionClaimVerb(shipText) != null) {
+                    "I couldn't verify the full task after recovery. The tool results are in the step history."
+                } else {
+                    shipText + "\n\nRecovery ended without evidence that the full task was completed."
+                }
+            }
+        }
         shipText = NovaCodeDisplayPolicy.stripThoughtTags(shipText)
         // vc60 G11: capture this turn's terminal reply + its chat
         // for the settle-block notification post.
@@ -8325,6 +8343,9 @@ object NovaChat {
         if (call.name in ctx.heldToolNames) return "Tool held by the owner for this job: ${call.name}."
         NovaLoop.sendRefusalFor(ctx.sendClass, call.name)?.let { return it }
         NovaLoop.doorRefusalFor(ctx.loopDoorClosed, call.name)?.let { return it }
+        if (ctx.loopGuard.repeatClosed(call.name, call.argsJson)) {
+            return "Not run — duplicate call. Use a different diagnostic or verify a changed state first."
+        }
         // §LOOP-RECOVERY (vc216 amendment 2): the recovery
         // door — an approach (tool + target + method) closed
         // this turn by two no-progress failures refuses here,
@@ -8333,6 +8354,9 @@ object NovaChat {
         // evidence in hand, passes untouched; a turn whose
         // recovery record never closed anything reads null
         // here on every call.
+        if (ctx.loopGuard.recovery.retryClosed(call.name, call.argsJson)) {
+            return "Not run — this route failed with the same evidence. Check the prerequisite with another authorized tool or work on an independent step."
+        }
         NovaLoopRecovery.doorRefusalFor(ctx.loopGuard.recovery, call.name, call.argsJson)?.let { return it }
         // BUILD 69: THE WATCHDOG GUARD — a forbidden-action
         // register checked at this same funnel head for EVERY

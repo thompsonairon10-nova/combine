@@ -254,13 +254,23 @@ object NovaLoopHarness {
      * plain line and ends the run's loop there.
      */
     @Synchronized
-    fun afterCall(runKey: String, tool: String, argsJson: String, resultText: String): String? {
+    fun afterCall(runKey: String, tool: String, argsJson: String, resultText: String, progress: Boolean? = null): String? {
         if (runKey.isEmpty()) return null
         if (isRefusal(resultText)) return null
         val st = state(runKey)
         if (st.parked) return null
         val ck = NovaLoop.callKey(tool, argsJson)
         val kind = failureKind(resultText)
+        if (progress != null) {
+            if (kind.isNotEmpty()) st.singed.add(ck)
+            if (progress) {
+                st.fuse = 0
+                st.wallHits.clear()
+                return null
+            }
+            st.fuse++
+            return fuseParkOrNull(st, runKey, tool, kind)
+        }
         if (kind.isEmpty()) {
             // A success: progress only when it carries NEW
             // data for this call — read on the data with
@@ -289,6 +299,7 @@ object NovaLoopHarness {
         st.wallCombos.getOrPut(wall) { mutableSetOf() }.add(ck)
         st.singed.add(ck)
         st.fuse++
+        // Chat owns a target-aware tracker. Let it diagnose and pivot before parking.
         if (hits >= HIT_CAP) {
             st.blocked.addAll(st.wallCombos[wall] ?: emptySet())
             st.parked = true

@@ -390,7 +390,8 @@ object NovaLoopRecovery {
         "[LOOP RECOVERY — attached by code, not a new conversation: $tool" +
             (if (targetKey.isNotEmpty()) " on $targetKey" else "") +
             " has failed twice without progress, so that approach is closed " +
-            "for the rest of this turn. " + PIVOT_DIRECTIVE + "]"
+            "until new evidence arrives. Inspect the exit status and first diagnostic. " +
+            "Prefer an authorized read-only check or a different tool. " + PIVOT_DIRECTIVE + "]"
 
     /** The BLOCKED settle line: the budget is spent and a
      *  second method has failed twice — the turn ends
@@ -451,6 +452,12 @@ object NovaLoopRecovery {
         private class Streak {
             var count: Int = 0
             var lastFailureIdentity: String = ""
+            val failures = mutableMapOf<String, Int>()
+            fun failed(method: String): Int {
+                count = (failures[method] ?: 0) + 1
+                failures[method] = count
+                return count
+            }
 
             /** methodKey -> the evidence sequence at closure.
              *  An approach reopens when the turn's evidence
@@ -463,7 +470,16 @@ object NovaLoopRecovery {
         /** callKey -> hash of the last NEW data it returned
          *  (the harness's novelty read, kept here so evidence
          *  is this file's own record). */
-        private val lastData = mutableMapOf<String, String>()
+        private val seenEvidence = linkedSetOf<String>()
+        val evidence: Set<String> get() = seenEvidence.toSet()
+        val progressCount: Int get() = evidenceSeq
+        private fun remember(value: String): Boolean {
+            if (!seenEvidence.add(NovaLoop.sha256Hex(value))) return false
+            failedRoutes.clear()
+            methodClosures.clear()
+            evidenceSeq++
+            return true
+        }
 
         /** Screen signatures visited this turn (phone_hands). */
         private val visitedScreens = mutableSetOf<String>()
@@ -473,9 +489,32 @@ object NovaLoopRecovery {
          *  records the sequence; new evidence is any later
          *  increment. */
         private var evidenceSeq: Int = 0
+        // Persist fingerprints only. Raw tool arguments and diagnostics stay out of the queue.
+        private val failedRoutes = linkedSetOf<String>()
+        private val methodClosures = linkedSetOf<String>()
+        private fun route(tool: String, target: String, method: String) =
+            NovaLoop.sha256Hex(listOf(tool,target,method).joinToString("|") { "${it.length}:$it" })
+        fun checkpoint(): String = listOf(seenEvidence.takeLastDigests(256),
+            failedRoutes.takeLastDigests(64), methodClosures.takeLastDigests(64)).joinToString(";")
+        private fun Set<String>.takeLastDigests(limit: Int) = toList().takeLast(limit).joinToString(",")
+        fun restore(value: String) {
+            val fields = value.split(';')
+            if (fields.size != 3 || value.length > 26000) return
+            val valid = Regex("[0-9a-f]{64}")
+            listOf(seenEvidence, failedRoutes, methodClosures).forEachIndexed { i, set ->
+                set.addAll(fields[i].split(',').filter { valid.matches(it) })
+            }
+        }
+        fun retryClosed(tool: String, args: String): Boolean {
+            val resolved = NovaBrains.resolveToolName(tool)
+            if (NovaLoop.callKey(resolved,args) in failedRoutes) return true
+            if (methodClosures.isEmpty()) return false
+            return route(resolved,targetKeyOf(resolved,args),methodKeyOf(resolved,args)) in methodClosures
+        }
 
         /** Pivots spent this turn, against
          *  [MAX_RECOVERY_PIVOTS]. Never refills (RP-216-L2). */
+        private var evidenceAtPivot = 0
         var pivotsSpent: Int = 0
             private set
 
@@ -502,12 +541,11 @@ object NovaLoopRecovery {
          *  (normalized, so a re-stamped receipt is not new).
          *  Returns true when the evidence moved. */
         private fun noteEvidence(tool: String, argsJson: String, resultText: String): Boolean {
-            val ck = NovaLoop.callKey(tool, argsJson)
-            val h = NovaLoop.sha256Hex(NovaLoopHarness.normalizeData(resultText))
-            if (lastData[ck] == h) return false
-            lastData[ck] = h
-            evidenceSeq++
-            return true
+            val data = NovaLoopHarness.normalizeData(resultText)
+            if (data.isBlank() || data.equals("ok", true) || data.equals("done", true) ||
+                data.startsWith("Shell command is still running")) return false
+            // A different invocation alone does not make an old result new.
+            return remember("result:$tool:$data")
         }
 
         /** The streak decision at the limit, shared by every
@@ -518,9 +556,13 @@ object NovaLoopRecovery {
             st: Streak, tool: String, targetKey: String, methodKey: String, kind: String
         ): Decision {
             runCatching { NovaSelfRepair.recordFailure("$tool:$targetKey:$methodKey", kind) }
-            return if (pivotsSpent < MAX_RECOVERY_PIVOTS) {
+            val earned = evidenceSeq > evidenceAtPivot && pivotsSpent < MAX_RECOVERY_PIVOTS * 2
+            return if (pivotsSpent < MAX_RECOVERY_PIVOTS || earned) {
+                evidenceAtPivot = evidenceSeq
                 pivotsSpent++
                 st.closedMethods[methodKey] = evidenceSeq
+                methodClosures.add(route(tool,targetKey,methodKey))
+                st.failures.remove(methodKey)
                 st.count = 0
                 Decision.Pivot(tool, targetKey)
             } else {
@@ -554,13 +596,17 @@ object NovaLoopRecovery {
             // A killed shell is a wall in its own right. Do not let
             // its diagnostic tail count as a failed retry.
             if (resultText.trimStart().startsWith("Shell command was killed")) return Decision.Continue
-            if (!shellFailure && NovaTurnWall.kindFor(resultText) != null) return Decision.Continue
+            if (!shellFailure && NovaTurnWall.kindFor(resultText) != null) {
+                failedRoutes.add(NovaLoop.callKey(resolved,argsJson))
+                return Decision.Continue
+            }
             if (!shellFailure && NovaLoopHarness.isRefusal(resultText)) return Decision.Continue
             val target = targetKeyOf(resolved, argsJson)
             val method = methodKeyOf(resolved, argsJson)
             val st = streak(resolved, target)
             val kind = failureKindOf(resultText)
             val failed = kind.isNotEmpty()
+            if (failed) failedRoutes.add(NovaLoop.callKey(resolved,argsJson))
 
             // ---- phone_hands: the screen is the state ----
             if (resolved == "phone_hands") {
@@ -596,7 +642,8 @@ object NovaLoopRecovery {
             }
 
             // ---- the general family ----
-            val stateMeasured = preState.isNotEmpty() || postState.isNotEmpty()
+            val changed = postState.isNotBlank() && postState != preState &&
+                remember("state:$postState")
             if (!failed) {
                 // A success: progress only when the world
                 // moved (a measured footprint change) or the
@@ -612,10 +659,11 @@ object NovaLoopRecovery {
                 // just because the compiler or packaging script emitted a
                 // fresh diagnostic. File-state movement remains the proof
                 // of progress for measurable attempts.
-                val changedState = stateMeasured && postState != preState
-                val newData = if (failed) false else noteEvidence(resolved, argsJson, resultText)
+                val changedState = changed
+                val newData = !changed && noteEvidence(resolved, argsJson, resultText)
                 val progressed = changedState || newData
                 if (progressed) {
+                    st.failures.clear()
                     st.count = 0
                     st.lastFailureIdentity = ""
                 }
@@ -625,13 +673,14 @@ object NovaLoopRecovery {
             // measured state change can establish progress even when the
             // operation failed. Without a measurement, retain the streak.
             val identity = failureIdentityOf(resultText)
-            val progressed = stateMeasured && postState != preState
+            val progressed = changed
             if (progressed) {
+                st.failures.clear()
                 st.count = 0
                 st.lastFailureIdentity = identity
                 return Decision.Continue
             }
-            st.count++
+            st.failed(method)
             st.lastFailureIdentity = identity
             return if (st.count >= FAILURE_STREAK_LIMIT) {
                 atLimit(st, resolved, target, method, kind)

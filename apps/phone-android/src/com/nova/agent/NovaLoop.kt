@@ -431,6 +431,17 @@ object NovaLoop {
 
         private val snapshotList = mutableListOf<StepSnapshot>()
         private val seenStates = mutableMapOf<String, Int>()
+        private val repeatedAt = mutableMapOf<String, Int>()
+
+        // Preserve the actual history. Retire just the duplicate until evidence advances.
+        fun retainCheckpoint(step: Int) {
+            val original = snapshotList.first { it.step == step }
+            repeatedAt[original.callKey] = recovery.progressCount
+            rewindsSpent++
+        }
+
+        fun repeatClosed(name: String, argsJson: String): Boolean =
+            repeatedAt[callKey(name, argsJson)] == recovery.progressCount
 
         /** §LOOP-RECOVERY (vc216 amendment 2): the turn's
          *  progress-based recovery record — per-(tool, target)
@@ -443,6 +454,33 @@ object NovaLoop {
          *  happened in the world, and un-seeing them would
          *  let a rewind launder a streak (RP-216-L5). */
         val recovery: NovaLoopRecovery.Tracker = NovaLoopRecovery.Tracker()
+        private val verifiedFiles = mutableSetOf<String>()
+        private val commandResults = mutableMapOf<String, Boolean>()
+
+        fun recordShell(command: String, result: String) {
+            if (command.isBlank()) return
+            val head = result.lineSequence().firstOrNull()?.trim()
+            commandResults[sha256Hex(command.trim())] = head == "Shell command finished — exit 0."
+        }
+
+        fun taskProven(ask: String): Boolean {
+            if (deliveryProven(ask)) return true
+            val requested = Regex("""(?i)(?:please +)?(?:run|execute) +(.+)""")
+                .matchEntire(ask.trim())?.groupValues?.get(1) ?: return false
+            return commandResults[sha256Hex(requested)] == true
+        }
+        fun recordDelivery(name: String, bytes: Long, digest: String, location: String) {
+            if (bytes > 0 && digest.matches(Regex("[0-9a-fA-F]{64}")) && location.isNotBlank()) {
+                verifiedFiles.add(name)
+            }
+        }
+        // A delivery receipt proves delivery only. Never infer a complete build,
+        // signature verification, installation or test run from an unrelated file.
+        fun deliveryProven(ask: String): Boolean {
+            val request = Regex("""(?i)(?:please +)?(?:deliver|save|send) +(?:me +)?([a-z0-9_.-]+[.][a-z0-9]+)(?: +to +(?:my +)?downloads)?[.!]?""")
+            val name = request.matchEntire(ask.trim())?.groupValues?.get(1) ?: return false
+            return name in verifiedFiles
+        }
 
         /** Steps executed this turn (calls noted; step 0 is
          *  not a call). */
@@ -547,20 +585,14 @@ object NovaLoop {
     fun rewindNote(toolName: String, targetStep: Int): String =
         "[LOOP — attached by code, not a new conversation: the $toolName call " +
             "just made returned the same result as step $targetStep of this " +
-            "turn, so the conversation has been rewound to before that step " +
-            "and $toolName is closed for the rest of this turn. The repeated " +
-            "result was discarded, not kept. Choose a different action — " +
-            "repeating the same call again will stop this turn.]"
+            "turn. Earlier results and diagnostics remain available. Inspect the failure " +
+            "and choose a different action. The duplicate is closed until evidence changes.]"
 
     /** The no-progress stop line: the budget is spent and the
      *  loop is still circling, so the turn ends, naming the
      *  tool — never a generic cover line. */
     fun noProgressLine(toolName: String): String =
-        "Stopped — I caught myself going in a circle: $toolName kept " +
-            "returning the same result for the same call, and after rewinding " +
-            "twice I was still circling, so I stopped the turn rather than " +
-            "spend more rounds on it. The repeated calls were discarded; " +
-            "what the earlier steps did stands in the record above."
+        "The same $toolName results kept recurring. I preserved the earlier work and diagnostics."
 
     /** The step-cap stop line, naming the count. */
     fun stepCapLine(steps: Int): String =
@@ -614,6 +646,10 @@ object NovaLoop {
         // the process outcome (status/exit code) says success — output text,
         // including an individual TAP "ok N" line, never does.
         NovaToolStatus.read(resultText)?.let { return it.state == NovaToolStatus.State.SUCCESS }
+        val head = resultText.trimStart()
+        if (head.startsWith("Shell command failed") || head.startsWith("Shell command was killed") ||
+            head.startsWith("Shell command is still running") || head.startsWith("Error") ||
+            head.startsWith("Failed") || head.startsWith("BLOCKED:") || head.startsWith("Loop harness")) return false
         if (NovaTurnWall.kindFor(resultText) != null) return false
         if (resultText.startsWith("Not run —")) return false
         if (resultText.startsWith("Not done —")) return false

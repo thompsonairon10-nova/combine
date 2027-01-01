@@ -390,6 +390,13 @@ object NovaAutoResume {
      *  not the note's doing — it is the settle hook's own
      *  code act when it enqueues the try, per the
      *  2026-11-25 amendment). */
+    fun diagnosticPlan(index: Int): String = when (index) {
+        0 -> "Read the first diagnostic and check the exact prerequisite with a read-only probe."
+        1 -> "Use a different authorized interface. For a shell failure, try the source reader or a registered diagnostic."
+        2 -> "Isolate the smallest failing input and compare its expected and actual state."
+        else -> "Complete independent checks while waiting for the prerequisite. Recheck it before resuming."
+    }
+
     fun resumeNote(chain: JSONObject, nextAttempt: Int): String {
         val last = lastAttempt(chain)
         val step = last?.optString("step", "") ?: ""
@@ -413,11 +420,12 @@ object NovaAutoResume {
             "try $nextAttempt — the wall road has no try limit: you keep " +
                 "probing until the block clears and the job finishes."
         } else {
-            "try $nextAttempt of $MAX_ATTEMPTS."
+            "error attempt ${errorAttemptsUsed(chain) + 1} of $MAX_ATTEMPTS."
         }
         return "[RESUME — attached by code, not a new message from him: this job " +
             "parked at the failing step and you are picking it back up on your " +
             "own — $tryText $doneText $stoppedText " +
+            diagnosticPlan(chain.optInt("diagnosticIndex", 0)) + " Keep all permission and verification checks. " +
             "Workaround duty: do not repeat the exact failing command or route " +
             "unchanged. First verify where you are and what state the road is " +
             "in (pwd, path/tool availability, the standing probe), inspect the " +
