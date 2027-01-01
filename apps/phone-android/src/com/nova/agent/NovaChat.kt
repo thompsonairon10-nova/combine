@@ -7474,7 +7474,7 @@ object NovaChat {
                         msgs.put(
                             JSONObject().put("role", "user").put(
                                 "content",
-                                NovaLoopRecovery.pivotNote(pv.tool, pv.targetKey)
+                                NovaLoopRecovery.pivotNote(pv.tool, pv.targetKey, pv.kind)
                             )
                         )
                         break

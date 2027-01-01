@@ -386,11 +386,12 @@ object NovaLoopRecovery {
      *  messages (the rewindNote mould): the frame is code's
      *  — it names the closed path — and the directive inside
      *  it is the owner's text, verbatim (RP-216-L3). */
-    fun pivotNote(tool: String, targetKey: String): String =
+    fun pivotNote(tool: String, targetKey: String, kind: String = ""): String =
         "[LOOP RECOVERY — attached by code, not a new conversation: $tool" +
             (if (targetKey.isNotEmpty()) " on $targetKey" else "") +
             " has failed twice without progress, so that approach is closed " +
             "until new evidence arrives. Inspect the exit status and first diagnostic. " +
+            (if (tool == "shell") NovaRustRecovery.nextCheck(kind) else "") +
             "Prefer an authorized read-only check or a different tool. " + PIVOT_DIRECTIVE + "]"
 
     /** The BLOCKED settle line: the budget is spent and a
@@ -440,7 +441,7 @@ object NovaLoopRecovery {
              *  standing: the approach is closed, the budget
              *  is spent — the wiring injects [pivotNote] and
              *  breaks the round so the brain re-plans. */
-            data class Pivot(val tool: String, val targetKey: String) : Decision()
+            data class Pivot(val tool: String, val targetKey: String, val kind: String = "") : Decision()
 
             /** The streak reached the limit with the budget
              *  spent: the wiring settles the turn with
@@ -564,7 +565,7 @@ object NovaLoopRecovery {
                 methodClosures.add(route(tool,targetKey,methodKey))
                 st.failures.remove(methodKey)
                 st.count = 0
-                Decision.Pivot(tool, targetKey)
+                Decision.Pivot(tool, targetKey, kind)
             } else {
                 Decision.Blocked(tool, targetKey, kind)
             }

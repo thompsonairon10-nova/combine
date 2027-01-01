@@ -11,10 +11,23 @@ internal object NovaRustRecovery {
 
     private external fun diagnose(data: ByteBuffer): Int
 
+    // Internal planning input only. Never interpolate untrusted shell output.
+    fun nextCheck(kind: String): String = when (kind) {
+        "error:permission" -> "Check granted access and use an authorized file reader for inspection. Do not elevate privileges. "
+        "error:storage" -> "Inspect free space on the output volume and estimate required space before another write. Do not delete files. "
+        "error:dependency" -> "Inspect the working directory, dependency manifest and available tool paths before choosing a supported build entry. "
+        "error:compiler" -> "Use the first compiler location to read the source and check declarations before a targeted compile. "
+        "error:test" -> "Read the failing assertion and fixture, then isolate the failing test before a wider run. "
+        else -> ""
+    }
+
     fun failure(text: String): String {
         val generic = "error:shell command failed"
         if (!available) return generic
-        val bytes = text.take(16384).toByteArray(Charsets.UTF_8)
+        // Bound direct-memory use while preserving the final diagnostic.
+        val sample = if (text.length <= 16384) text
+            else text.take(8192) + "\n" + text.takeLast(8192)
+        val bytes = sample.toByteArray(Charsets.UTF_8)
         val buffer = ByteBuffer.allocateDirect(bytes.size)
         buffer.put(bytes)
         return when (try { diagnose(buffer) } catch (_: UnsatisfiedLinkError) { 0 }) {
