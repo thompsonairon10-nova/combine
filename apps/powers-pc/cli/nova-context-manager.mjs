@@ -28,17 +28,7 @@ const RAW_LOG_DIR = join(STORE, 'logs', 'terminal');
 const RAW_LOG_INDEX = join(RAW_LOG_DIR, 'index.jsonl');
 const MAX_RAW_LOG_BYTES = 4 * 1024 * 1024; // per-file safety cap for pathological output
 
-const REDACTIONS = [
-  [/(Bearer\s+)[A-Za-z0-9._\-~+/=]+/gi, '$1[redacted]'],
-  [/(sk[-_][A-Za-z0-9_-]{8,})/g, '[redacted-key]'],
-  [/(NOVA1-[A-Za-z0-9_-]+)/g, '[redacted-pair-code]'],
-  [/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)([^\s"'\`]+)/gi, '$1[redacted]'],
-];
-function redact(text = '') {
-  let s = String(text ?? '');
-  for (const [rx, rep] of REDACTIONS) s = s.replace(rx, rep);
-  return s;
-}
+import { redactLog as redact, compactDiagnostic } from './nova-log-safety.mjs';
 
 /** Token estimate: chars/4 with a floor for unbroken strings (same rule as
  *  the evaluation harness estimator — no spaces means denser tokens). */
@@ -123,10 +113,10 @@ export function captureTerminalOutput({ cmd = '', result = {}, excerptChars = 40
   const day = now.toISOString().slice(0, 10);
   const dir = join(RAW_LOG_DIR, day);
   mkdirSync(dir, { recursive: true });
-  const out = { ok: true, id, cmd: redact(String(cmd).slice(0, 500)), stdout: '', stderr: '', rawLog: null, truncated: { stdout: 0, stderr: 0 } };
+  const out = { ok: true, id, cmd: redact(cmd).slice(0, 500), stdout: '', stderr: '', rawLog: null, truncated: { stdout: 0, stderr: 0 } };
   const save = (name, text) => {
     if (!text) return '';
-    let body = text;
+    let body = redact(text);
     if (Buffer.byteLength(body, 'utf8') > MAX_RAW_LOG_BYTES) {
       // keep the TAIL of pathological output (errors usually surface last);
       // the loss is recorded, never silent
@@ -171,7 +161,8 @@ export function formatToolResult(out, { outputLimit = 6000, excerptChars = 4000 
   // Terminal-ish results: separate the streams and bound each
   if (typeof out.stdout === 'string' || typeof out.stderr === 'string') {
     const cap = captureTerminalOutput({ cmd: out.cmd || '', result: out, excerptChars });
-    const base = { ...out };
+    const base = { ...out, diagnostic: compactDiagnostic(out.diagnostic) };
+    for (const key of ['cmd','error','summary','hint']) if (typeof base[key] === 'string') base[key] = redact(base[key]);
     delete base.stdout; delete base.stderr; delete base.output;
     base.ok = out.ok !== false;
     base.status = out.status || (out.cancelled ? 'CANCELLED' : out.timedOut ? 'TIMEOUT' : out.ok === false ? 'FAILED' : 'SUCCESS');
@@ -195,6 +186,7 @@ export function formatToolResult(out, { outputLimit = 6000, excerptChars = 4000 
     // Last resort stays VALID JSON: structured state + bounded markers
     // only (never slice JSON text mid-string — consumers parse this).
     const minimal = {
+      diagnostic: base.diagnostic,
       ok: base.ok, status: base.status, exitCode: base.exitCode ?? null,
       executionId: base.executionId || null, timedOut: !!base.timedOut, cancelled: !!base.cancelled,
       logPath: base.logPath || null, rawLog: cap.rawLog,
@@ -203,7 +195,9 @@ export function formatToolResult(out, { outputLimit = 6000, excerptChars = 4000 
     };
     const minimalJson = JSON.stringify(minimal);
     if (minimalJson.length <= limit) return minimalJson;
-    return JSON.stringify({ ok: base.ok, status: base.status, exitCode: base.exitCode ?? null, executionId: base.executionId || null, stdout: '(bounded)', stderr: '(bounded)', logPath: base.logPath || null, rawLog: cap.rawLog });
+    return JSON.stringify({ ok: base.ok, status: base.status, exitCode: base.exitCode ?? null,
+      diagnostic: base.diagnostic, timedOut: !!base.timedOut, cancelled: !!base.cancelled,
+      executionId: String(base.executionId || '').slice(0,80), stdout: '(bounded)', stderr: '(bounded)' });
   }
   const body = JSON.stringify(out);
   return body.length <= limit ? body

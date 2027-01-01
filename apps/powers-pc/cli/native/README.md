@@ -1,7 +1,11 @@
-# Powers Rust diagnostics
+# Powers native diagnostics, protocol v2
 
-With a Rust 2021 capable compiler on PATH, run `node native/install.mjs` from the CLI root on the host. Both CLI copies use the same per-user executable. Re-run after source updates. No Cargo downloads are needed.
+Run `node native/install.mjs` from either CLI root on the host with Rust 2021 support. No Cargo dependencies. The installer compiles locally, probes the candidate and installed executable, and restores the previous same-version executable on a failed post-install probe. If interrupted, inspect the version-specific .installing directory before clearing a stale lock.
 
-Failed debug_run, repro and verify commands can include a diagnostic object. outputLine is one-based within the named captured stream, not a source file line. The scanner prefers specific errors over generic ones, checking stderr first. It is a heuristic, never a verification receipt. Successful commands, cancellations and timeouts do not trigger it.
+The helper filename uses a source digest. Identical releases can share it. Changed source requires a fresh install. The digest distinguishes versions and does not authenticate an executable. Set NOVA_RUST_DIAGNOSTICS=0 to disable native processing.
 
-Each redacted stream is limited to 1 MiB and a 1.5 second process timeout. Missing binaries, oversized input and unsupported output leave JavaScript diagnostics available. Set NOVA_RUST_DIAGNOSTICS=0 to disable it. The installer compiles before replacing the previous executable.
+Only failed debug_run, repro and verify commands trigger diagnosis. Powers sends both redacted streams to one process with a shared 1500 ms timeout. The first argument specifies stderr byte length. Native memory for a line is capped at 16 KiB. The scanner consumes later lines even if a line exceeds that bound. Existing command capture limits still apply. JavaScript still buffers the original command output.
+
+Results contain engine, stream, category and a one-based line in the captured, trimmed stream. Specific errors take priority over generic ones. Classification is advisory and can miss unusual or quoted errors. It never establishes success. Timeouts, invalid replies or unavailable executables leave ordinary JavaScript diagnostics in place.
+
+Sensitive assignments can cause the remainder of a line to be masked. Avoid logging credentials. Previously written logs are not modified.

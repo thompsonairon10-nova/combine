@@ -1,5 +1,7 @@
 // Compact older tool receipts for model context. The stored conversation is
 // untouched, and recent receipts remain verbatim.
+import { compactDiagnostic } from './nova-log-safety.mjs';
+
 export function compressToolHistory(messages, { keepRecent = 6, maxChars = 1800 } = {}) {
   if (!Array.isArray(messages)) return messages;
   const boundary = Math.max(0, messages.length - Math.max(1, keepRecent));
@@ -18,7 +20,8 @@ export function compressToolHistory(messages, { keepRecent = 6, maxChars = 1800 
     try {
       const parsed = JSON.parse(payload);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        for (const key of ['ok', 'verified', 'verdict', 'exitCode', 'timedOut', 'path', 'error']) {
+        summary.diagnostic = compactDiagnostic(parsed.diagnostic);
+        for (const key of ['status', 'ok', 'verified', 'verdict', 'exitCode', 'timedOut', 'path', 'error']) {
           const value = parsed[key];
           if (typeof value === 'boolean' || typeof value === 'number') summary[key] = value;
           else if (typeof value === 'string') summary[key] = value.slice(0, 300);

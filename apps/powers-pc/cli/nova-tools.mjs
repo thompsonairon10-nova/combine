@@ -1,3 +1,4 @@
+import { redactLog } from './nova-log-safety.mjs';
 import { resolveAdb } from './nova-adb-path.mjs';
 import { readWindow } from './nova-window.mjs';
 import { readIndexedDocument } from './nova-document-index.mjs';
@@ -656,14 +657,7 @@ export const SisterTools = {
     });
   },
 
-  _redact(text = '') {
-    let s = String(text ?? '');
-    s = s.replace(/(Bearer\s+)[A-Za-z0-9._\-~+/=]+/gi, '$1[redacted]');
-    s = s.replace(/(sk[-_][A-Za-z0-9_-]{8,})/g, '[redacted-key]');
-    s = s.replace(/(NOVA1-[A-Za-z0-9_-]+)/g, '[redacted-pair-code]');
-    s = s.replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)([^\s"'\`]+)/gi, '$1[redacted]');
-    return s;
-  },
+  _redact: redactLog,
 
   parse_error_locations(text = '') {
     const out = [];
@@ -714,12 +708,8 @@ export const SisterTools = {
     if (r.status === RUN_COMMAND_STATUS.FAILED && !opts.signal?.aborted) {
       try {
         const { nativeDiagnostic } = await import('./native/powers-diagnostic.mjs');
-        for (const [stream, log] of (stderr || stdout ? [['stderr', stderr], ['stdout', stdout]] : [['output', output]])) {
-          const candidate = await nativeDiagnostic(log, opts.signal);
-          if (!candidate) continue;
-          if (!diagnostic || diagnostic.category === 'error') diagnostic = { ...candidate, stream };
-          if (diagnostic.category !== 'error') break;
-        }
+        diagnostic = await nativeDiagnostic(stderr, stdout || (!stderr ? output : ''), opts.signal);
+        if (diagnostic && !stdout && !stderr) diagnostic.stream = 'output';
       } catch { /* The optional native helper cannot change command status. */ }
     }
     const hint = r.status === RUN_COMMAND_STATUS.SUCCESS
@@ -732,6 +722,8 @@ export const SisterTools = {
             ? 'Command was cancelled.'
             : 'Command failed. Inspect status/exit code, locations and log, fix, then rerun/verify.';
     return { ...r, output, stdout, stderr, locations,
+      ...(r.error ? {error: redactLog(r.error)} : {}),
+      ...(r.cmd ? {cmd: redactLog(r.cmd)} : {}),
       ...(diagnostic ? { diagnostic } : {}),
       hint: diagnostic ? `Check ${diagnostic.stream} line ${diagnostic.outputLine} for a possible ${diagnostic.category} issue. ${hint}` : hint };
   },
