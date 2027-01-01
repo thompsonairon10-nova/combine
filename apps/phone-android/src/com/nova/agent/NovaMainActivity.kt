@@ -10993,7 +10993,9 @@ open class NovaMainActivity : Activity() {
                 // already ran at the append door for live
                 // turns; the gate is what cleans OLD records).
                 val herFullText = NovaChat.displayTextFor(m.optString("text"))
-                val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
+                val setupText = if (herFullText.contains("[[diagram: ")) NovaCodeDisplayPolicy.visibleText(herFullText) else ""
+                val diagrams = NovaInlineSetup.parse(setupText)
+                val isRevealMsg = diagrams.isEmpty() && NovaChat.isRevealTarget(m.optString("id"))
                 val rawHerText = when {
                     isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
                         NovaChat.revealDisplayText(m.optString("id"), herFullText)
@@ -11038,7 +11040,7 @@ open class NovaMainActivity : Activity() {
                 // update target — the ticker rewrites this view's
                 // text as the prefix grows instead of rebuilding
                 // the whole thread every 50 ms.
-                if (NovaChat.isRevealTarget(m.optString("id"))) {
+                if (isRevealMsg) {
                     revealTargetView = herBody
                     revealTargetId = m.optString("id")
                     revealTargetText = NovaChat.displayTextFor(m.optString("text"))
@@ -11152,7 +11154,17 @@ open class NovaMainActivity : Activity() {
                     )
                     herName.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                     wrap.addView(herName)
-                    wrap.addView(herBody, herLp)
+                    if (diagrams.isEmpty()) {
+                        wrap.addView(herBody, herLp)
+                    } else {
+                        val inline = NovaInlineSetup.render(this, setupText, diagrams) { part ->
+                            val segment = selectableBody(part, 16f, herBody.currentTextColor, 1.5f, markedUp = true)
+                            segment.setOnLongClickListener { herBody.performLongClick() }
+                            segment
+                        }
+                        herLp.width = if (bubbleCap > 0) bubbleCap else ViewGroup.LayoutParams.MATCH_PARENT
+                        wrap.addView(inline, herLp)
+                    }
                 }
                 addStampRow(wrap, m, endAligned = false)
                 addEditedRow(wrap, m, endAligned = false)
@@ -13535,4 +13547,90 @@ object NovaFaceLogic {
         } else {
             -1
         }
+}
+
+// A diagram is data only. Render bounded rows as native views in the message.
+internal object NovaInlineSetup {
+    private val block = Regex("""(?ms)^\[\[diagram: ([^\r\n\]]{1,80})]][ \t]*\r?\n(.*?)^\[\[/diagram]][ \t]*\r?$""")
+    data class Diagram(val range: IntRange, val title: String, val rows: List<List<String>>)
+
+    fun parse(text: String): List<Diagram> {
+        if (!text.contains("[[diagram: ") || text.length > 60000) return emptyList()
+        val result = mutableListOf<Diagram>()
+        for (match in block.findAll(text)) {
+            if (result.size == 4) break
+            if (text.take(match.range.first).lineSequence().count { it.trimStart().startsWith("```") } % 2 != 0) continue
+            val rows = match.groupValues[2].trim().lines().map { line -> line.split('|').map { it.trim() } }
+            if (rows.size !in 2..12 || rows.any { it.size > 3 || it.any { v -> v.isBlank() || v.length > 120 } }) continue
+            result.add(Diagram(match.range, match.groupValues[1].trim(), rows))
+        }
+        return result
+    }
+
+    fun render(ctx: android.content.Context, text: String, diagrams: List<Diagram>,
+               prose: (String) -> android.widget.TextView): android.widget.LinearLayout {
+        fun dp(n: Int) = NovaUi.dp(ctx, n)
+        val dark = NovaTheme.dark
+        val ink = if (dark) 0xfff4f5ff.toInt() else 0xff182036.toInt()
+        fun column() = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        fun label(value: String, color: Int, size: Float) = android.widget.TextView(ctx).apply {
+            this.text = value
+            setTextColor(color)
+            textSize = size
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+            setTextIsSelectable(true)
+        }
+        val body = column()
+        var cursor = 0
+        fun paragraph(part: String) {
+            if (part.isNotBlank()) body.addView(prose(part.trim()))
+        }
+        for (diagram in diagrams) {
+            paragraph(text.substring(cursor, diagram.range.first))
+            val panel = column()
+            panel.setPadding(dp(8), dp(8), dp(8), dp(12))
+            panel.addView(label(diagram.title, ink, 17f).apply {
+                setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                gravity = android.view.Gravity.START
+            })
+            diagram.rows.forEachIndexed { i, cells ->
+                val count = cells.size
+                if (i > 0) {
+                    val previous = diagram.rows[i - 1].size
+                    val arrows = when {
+                        previous == count -> List(count) { "↓" }
+                        previous == 1 && count == 2 -> listOf("↙", "↘")
+                        previous == 1 -> listOf("↙", "↓", "↘")
+                        count == 1 && previous == 2 -> listOf("↘", "↙")
+                        count == 1 -> listOf("↘", "↓", "↙")
+                        else -> listOf("↓")
+                    }
+                    val links = android.widget.LinearLayout(ctx)
+                    arrows.forEach { links.addView(label(it, ink, 18f), android.widget.LinearLayout.LayoutParams(0, -2, 1f)) }
+                    panel.addView(links, -1, -2)
+                }
+                val row = android.widget.LinearLayout(ctx)
+                row.isBaselineAligned = false
+                cells.forEachIndexed { j, value ->
+                    val colors = intArrayOf(0xff384777.toInt(), 0xff11665e.toInt(), 0xff86421f.toInt())
+                    val node = label(value, android.graphics.Color.WHITE, 15f).apply {
+                        setPadding(dp(8), dp(12), dp(8), dp(12))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = dp(14).toFloat()
+                            setColor(colors[(i+j) % colors.size])
+                        }
+                    }
+                    row.addView(node, android.widget.LinearLayout.LayoutParams(0, -1, 1f).apply {
+                        setMargins(dp(3), 0, dp(3), 0)
+                    })
+                }
+                panel.addView(row, -1, -2)
+            }
+            body.addView(panel, -1, -2)
+            cursor = diagram.range.last + 1
+        }
+        paragraph(text.substring(cursor))
+        return body
+    }
 }
