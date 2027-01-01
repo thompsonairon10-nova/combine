@@ -9293,12 +9293,14 @@ open class NovaMainActivity : Activity() {
                 // (messageView, from its persisted episodes,
                 // under the same switch).
                 val arr = JSONArray()
-                for (ep in NovaSteps.episodes()) arr.put(ep.toJson())
-                NovaStepsView.railView(
+                val timeline = NovaSteps.episodes().toList()
+                for (ep in timeline) arr.put(ep.toJson())
+                val rail = NovaStepsView.railView(
                     this, arr, railExpanded,
                     { id -> toggleRailLine(id) },
                     System.currentTimeMillis()
                 )
+                NovaRichReply(this).progress(timeline.filterIsInstance<NovaSteps.Step>(), rail)
             }
             NovaChatListModel.Kind.THINKING -> {
                 // THINKING-BOX REMOVAL (owner order
@@ -10993,9 +10995,15 @@ open class NovaMainActivity : Activity() {
                 // already ran at the append door for live
                 // turns; the gate is what cleans OLD records).
                 val herFullText = NovaChat.displayTextFor(m.optString("text"))
-                val setupText = if (herFullText.contains("[[diagram: ")) NovaCodeDisplayPolicy.visibleText(herFullText) else ""
-                val diagrams = NovaInlineSetup.parse(setupText)
-                val isRevealMsg = diagrams.isEmpty() && NovaChat.isRevealTarget(m.optString("id"))
+                val sourceAllowed = m.optBoolean("sourceRequested", false) && !NovaHtmlEngine.hasPage(herFullText)
+                val blocks = if (sourceAllowed) NovaCodeDisplayPolicy.sourceSegments(NovaCodeDisplayPolicy.stripThoughtTags(herFullText)).filter {
+                    val diff = it.lang?.lowercase() in setOf("diff", "patch")
+                    !diff || m.optBoolean("diffsRequested", false)
+                } else emptyList()
+                val rich = herFullText.length <= 60000 && (herFullText.contains("[[") ||
+                    herFullText.contains('|') || Regex("(?m)^#{1,4} +").containsMatchIn(herFullText))
+                val setupText = if (rich) NovaCodeDisplayPolicy.visibleText(herFullText) else ""
+                val isRevealMsg = !rich && blocks.isEmpty() && NovaChat.isRevealTarget(m.optString("id"))
                 val rawHerText = when {
                     isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
                         NovaChat.revealDisplayText(m.optString("id"), herFullText)
@@ -11154,17 +11162,18 @@ open class NovaMainActivity : Activity() {
                     )
                     herName.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                     wrap.addView(herName)
-                    if (diagrams.isEmpty()) {
-                        wrap.addView(herBody, herLp)
+                    if (!rich || setupText.isBlank()) {
+                        if (blocks.isEmpty() || rawHerText.isNotBlank()) wrap.addView(herBody, herLp)
                     } else {
-                        val inline = NovaInlineSetup.render(this, setupText, diagrams) { part ->
-                            val segment = selectableBody(part, 16f, herBody.currentTextColor, 1.5f, markedUp = true)
+                        val inline = NovaRichReply(this).render(setupText) { part ->
+                            val segment = selectableBody(part, 16f, herInk, 1.5f, markedUp = true)
                             segment.setOnLongClickListener { herBody.performLongClick() }
                             segment
                         }
                         herLp.width = if (bubbleCap > 0) bubbleCap else ViewGroup.LayoutParams.MATCH_PARENT
                         wrap.addView(inline, herLp)
                     }
+                    for (block in blocks) wrap.addView(codeBlockView(block, m))
                 }
                 addStampRow(wrap, m, endAligned = false)
                 addEditedRow(wrap, m, endAligned = false)
@@ -13632,5 +13641,251 @@ internal object NovaInlineSetup {
         }
         paragraph(text.substring(cursor))
         return body
+    }
+}
+
+// Plain text stays on the normal chat path. Rich blocks are native, inert data.
+private class NovaRichReply(private val ctx: android.content.Context) {
+    private val ink = NovaTheme.chatInk()
+    private fun dp(n: Int) = NovaUi.dp(ctx,n)
+    private fun column() = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
+    private fun label(value: String, size: Float = 14f) =
+        NovaUi.text(ctx, value, size * NovaSettingsLook.fontScale(), ink).apply {
+            setPadding(dp(6),dp(7),dp(6),dp(7))
+            setTextIsSelectable(true)
+        }
+
+    fun progress(steps: List<NovaSteps.Step>, rail: android.view.View): android.view.View {
+        if (steps.isEmpty()) return rail
+        val complete = steps.count { it.state == "done" }
+        val failed = steps.count { it.state == "fail" }
+        val running = steps.count { it.state == "running" }
+        val stopped = steps.count { it.state == "stopped" }
+        val summary = listOf(complete to "done", running to "running", failed to "failed", stopped to "stopped")
+            .filter { it.first > 0 }.joinToString("  ·  ") { "${it.first} ${it.second}" }
+        return column().apply {
+            addView(label(summary,13f))
+            addView(android.widget.ProgressBar(ctx,null,android.R.attr.progressBarStyleHorizontal).apply {
+                max = steps.size
+                progress = complete
+                contentDescription = "Recorded steps: $summary"
+            },-1,-2)
+            addView(rail)
+        }
+    }
+
+    private fun table(rows: List<List<String>>): android.view.View {
+        val grid = column()
+        val widths = rows.first().indices.map { c ->
+            dp((rows.maxOf { it[c].length } * 8 + 24).coerceIn(102,242))
+        }
+        rows.forEachIndexed { i, values ->
+            val row = android.widget.LinearLayout(ctx)
+            values.forEachIndexed { c, value ->
+                val cell = label(value)
+                cell.text = NovaMark.apply(value)
+                if (i == 0) cell.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                row.addView(cell,widths[c],-2)
+            }
+            grid.addView(row)
+            grid.addView(android.view.View(ctx).apply { setBackgroundColor((ink and 0xffffff) or 0x33000000) },-1,dp(1))
+        }
+        return android.widget.HorizontalScrollView(ctx).apply { isFillViewport = true; addView(grid) }
+    }
+
+    private fun chart(title: String, data: List<Pair<String,Double>>, line: Boolean): android.view.View {
+        val box = column()
+        box.addView(label(title,17f).apply { setTypeface(android.graphics.Typeface.DEFAULT_BOLD) })
+        val detail = label("")
+        val accent = if (NovaTheme.dark) 0xff8bdad4.toInt() else 0xff126d72.toInt()
+        val low = minOf(0.0, data.minOf { it.second })
+        val high = maxOf(0.0, data.maxOf { it.second })
+        val span = (high-low).takeIf { it > 0 } ?: 1.0
+        val plot = object : android.view.View(ctx) {
+            var selected = 0
+            val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            fun choose(i: Int) {
+                selected = i.coerceIn(data.indices)
+                detail.text = data[selected].let { "${it.first}   ${it.second}" }
+                contentDescription = "$title. ${detail.text}"
+                invalidate()
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                val slot = width.toFloat()/data.size
+                fun y(v: Double) = dp(12) + ((high-v)/span * (height-dp(24))).toFloat()
+                pen.color = ink
+                pen.alpha = 90
+                pen.strokeWidth = dp(1).toFloat()
+                canvas.drawLine(0f,y(0.0),width.toFloat(),y(0.0),pen)
+                data.forEachIndexed { i, item ->
+                    val x = slot*(i+0.5f)
+                    val point = y(item.second)
+                    pen.color = accent
+                    pen.strokeWidth = dp(2).toFloat()
+                    if (line && i > 0) canvas.drawLine(x-slot,y(data[i-1].second),x,point,pen)
+                    pen.alpha = if (selected == i) 255 else 150
+                    if (line || item.second == 0.0) canvas.drawCircle(x,point,dp(if (i == selected) 6 else 4).toFloat(),pen)
+                    else canvas.drawRoundRect(x-slot*.32f,minOf(point,y(0.0)),x+slot*.32f,maxOf(point,y(0.0)),dp(4).toFloat(),dp(4).toFloat(),pen)
+                }
+            }
+            override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+                if (e.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                    choose((e.x * data.size / width.coerceAtLeast(1)).toInt())
+                    performClick()
+                }
+                return true
+            }
+            override fun performClick(): Boolean { super.performClick(); return true }
+        }
+        box.addView(plot,-1,dp(156))
+        val labels = android.widget.LinearLayout(ctx)
+        data.forEachIndexed { i, item ->
+            labels.addView(android.widget.Button(ctx).apply {
+                text = item.first
+                isAllCaps = false
+                contentDescription = "${item.first}, ${item.second}"
+                setOnClickListener { plot.choose(i) }
+            })
+        }
+        box.addView(android.widget.HorizontalScrollView(ctx).apply { addView(labels) })
+        box.addView(detail)
+        detail.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+        plot.choose(0)
+        return box
+    }
+
+    private fun illustration(kind: String, caption: String): android.view.View {
+        val box = column()
+        val drawing = object : android.view.View(ctx) {
+            val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                val scale = minOf(width/260f,height/112f)
+                canvas.save()
+                canvas.translate((width-260*scale)/2f,0f)
+                canvas.scale(scale,scale)
+                pen.color = if (NovaTheme.dark) 0xff26394b.toInt() else 0xffe6f2fb.toInt()
+                canvas.drawRoundRect(0f,0f,260f,112f,18f,18f,pen)
+                pen.color = if (NovaTheme.dark) 0xff8cdace.toInt() else 0xff10695f.toInt()
+                pen.style = android.graphics.Paint.Style.STROKE
+                pen.strokeWidth = 3f
+                pen.strokeCap = android.graphics.Paint.Cap.ROUND
+                fun phone(x: Float) {
+                    canvas.drawRoundRect(x,23f,x+35f,89f,7f,7f,pen)
+                    canvas.drawLine(x+14,82f,x+21,82f,pen)
+                }
+                fun computer(x: Float) {
+                    canvas.drawRoundRect(x,28f,x+74,77f,5f,5f,pen)
+                    canvas.drawLine(x-6,84f,x+80,84f,pen)
+                }
+                when (kind) {
+                    "phone" -> phone(112f)
+                    "computer" -> computer(93f)
+                    "server" -> for (i in 0..2) {
+                        val y = 21f+i*25
+                        canvas.drawRoundRect(88f,y,172f,y+20,4f,4f,pen)
+                        canvas.drawPoint(100f,y+10,pen)
+                        canvas.drawLine(137f,y+10,159f,y+10,pen)
+                    }
+                    else -> {
+                        phone(32f)
+                        computer(155f)
+                        for (i in 0..4) canvas.drawCircle(82f+i*14,55f,1.5f,pen)
+                    }
+                }
+                pen.style = android.graphics.Paint.Style.FILL
+                canvas.restore()
+            }
+        }
+        drawing.contentDescription = kind
+        box.addView(drawing,-1,dp(112))
+        box.addView(label(caption).apply { gravity = android.view.Gravity.CENTER })
+        return box
+    }
+
+    fun render(text: String, prose: (String) -> android.widget.TextView): android.view.View {
+        val root = column()
+        val lines = text.lines()
+        val paragraphs = mutableListOf<String>()
+        fun flush() {
+            val value = paragraphs.joinToString("\n").trim()
+            if (value.isNotEmpty()) root.addView(prose(value))
+            paragraphs.clear()
+        }
+        fun cells(s: String) = s.trim().trim('|').split('|').map { it.trim() }
+        var i = 0
+        while (i < lines.size) {
+            val raw = lines[i]
+            val line = raw.trim()
+            val picture = Regex("""\[\[illustration: (phone|computer|server|connection)\|(.{1,100})]]""").matchEntire(line)
+            if (picture != null) {
+                flush()
+                root.addView(illustration(picture.groupValues[1],picture.groupValues[2].trim()),-1,-2)
+                i++
+                continue
+            }
+            val heading = Regex("^(#{1,4}) +(.+)$").matchEntire(line)
+            if (heading != null) {
+                flush()
+                val title = prose(heading.groupValues[2])
+                title.textSize = (25f - 2f * heading.groupValues[1].length) * NovaSettingsLook.fontScale()
+                title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                title.setPadding(0,dp(13),0,dp(5))
+                if (android.os.Build.VERSION.SDK_INT >= 28) title.isAccessibilityHeading = true
+                root.addView(title)
+                i++
+                continue
+            }
+            if (line.contains('|') && i+1 < lines.size) {
+                val header = cells(line)
+                val rule = cells(lines[i+1])
+                if (header.size in 2..8 && rule.size == header.size && rule.all { it.matches(Regex(":?-{3,}:?")) }) {
+                    flush()
+                    i+=2
+                    val rows = mutableListOf(header)
+                    while (i < lines.size && rows.size <= 60 && lines[i].contains('|')) {
+                        val row = cells(lines[i])
+                        if (row.size != header.size) break
+                        rows.add(row)
+                        i++
+                    }
+                    root.addView(table(rows))
+                    continue
+                }
+            }
+            val graph = Regex("""\[\[(bar|line): (.{1,90})]]""").matchEntire(line)
+            if (graph != null) {
+                val end = (i+1 until minOf(i+14,lines.size)).firstOrNull { lines[it].trim() == "[[/chart]]" }
+                if (end != null) {
+                    val data = lines.subList(i+1,end).mapNotNull {
+                        val pair = cells(it)
+                        val n = pair.getOrNull(1)?.toDoubleOrNull()
+                        if (pair.size == 2 && pair[0].length in 1..36 && n != null && kotlin.math.abs(n) <= 1e15) pair[0] to n else null
+                    }
+                    if (data.size >= 2 && data.size == end-i-1) {
+                        flush()
+                        root.addView(chart(graph.groupValues[2],data,graph.groupValues[1]=="line"),-1,-2)
+                        i=end+1
+                        continue
+                    }
+                }
+            }
+            if (line.startsWith("[[diagram: ")) {
+                val end = (i+1 until minOf(i+16,lines.size)).firstOrNull { lines[it].trim()=="[[/diagram]]" }
+                if (end != null) {
+                    val section = lines.subList(i,end+1).joinToString("\n")
+                    val diagrams = NovaInlineSetup.parse(section)
+                    if (diagrams.isNotEmpty()) {
+                        flush()
+                        root.addView(NovaInlineSetup.render(ctx,section,diagrams,prose),-1,-2)
+                        i=end+1
+                        continue
+                    }
+                }
+            }
+            paragraphs.add(raw)
+            i++
+        }
+        flush()
+        return root
     }
 }
