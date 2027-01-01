@@ -159,6 +159,7 @@ object NovaVault {
         if (which == "openrouter" || which == "nova-router") {
             if (value.isNotEmpty() && runCatching { b.decryptSecret(out) }.getOrNull() != value) return false
         }
+        NovaStore.settings().remove("phoneDead_$which")
         NovaStore.settings().put(field, out)
         NovaStore.saveNow()
         return true
@@ -168,6 +169,7 @@ object NovaVault {
      *  An unknown slot removes nothing. */
     fun removeKey(which: String) {
         val field = KEY_SLOTS[which] ?: return
+        NovaStore.settings().remove("phoneDead_$which")
         NovaStore.settings().put(field, "")
         NovaStore.saveNow()
     }
@@ -299,30 +301,20 @@ object NovaVault {
         }
     }
 
-    // ---------- vc118-A: the persisted dead-key record ----------
-    //
-    // A baked key can die — revoked, spent out (402), or the
-    // account closed (Track A §4.1). Plain "plainKey
-    // non-empty" would offer a dead key forever, so the
-    // failure is recorded, persisted in settings as
-    // "bakedDead_<slot>" -> "<httpStatus>|<epochMs>" — slot,
-    // status and when, NEVER the key value. Any leg's
-    // 401/403/402 on a baked-backed slot records it (the
-    // record/clear CALLS live at the provider error sites in
-    // NovaBrains); any successful call or probe for the slot
-    // clears it — dead is a last-failure record, not a life
-    // sentence, so a transient provider-side rejection cannot
-    // brick a provider until rebuild. Only a slot with a
-    // baked key behind it can carry a record.
+    // Track the credential actually selected by plainKey. Chat and credit
+    // checks share the phone key until an explicit router override is saved.
+    // Only the status and timestamp are persisted. Never store key material here.
+    private fun deadField(slot: String): String {
+        if (storedKey(slot).isNotEmpty()) return "phoneDead_$slot"
+        if (slot == "nova-router" && storedKey("openrouter").isNotEmpty()) {
+            return "phoneDead_openrouter"
+        }
+        return "bakedDead_$slot"
+    }
 
-    private fun deadField(slot: String): String = "bakedDead_$slot"
-
-    /** Record [slot]'s baked key as dead on an HTTP
-     *  401/403/402. Any other code records nothing; a slot
-     *  with no baked key records nothing. */
     fun recordKeyFailure(slot: String, httpCode: Int) {
         if (httpCode != 401 && httpCode != 403 && httpCode != 402) return
-        if (NovaBakedKeys.keyFor(slot).isEmpty()) return
+        if (plainKey(slot).isEmpty()) return
         NovaStore.settings().put(deadField(slot), "$httpCode|${System.currentTimeMillis()}")
         NovaStore.saveNow()
     }
@@ -350,14 +342,14 @@ object NovaVault {
         return System.currentTimeMillis() - dead.second < 5 * 60 * 1000L
     }
 
-    /** True when [slot]'s baked key stands recorded dead within the retry window. */
+    /** True when [slot]'s active key stands recorded dead within the retry window. */
     fun keyDead(slot: String): Boolean = deadActive(slot)
 
     /** The HTTP status [slot]'s active dead record carries, or 0. */
     fun keyDeadCode(slot: String): Int = if (deadActive(slot)) deadRecord(slot)?.first ?: 0 else 0
 
     /**
-     * THE availability predicate for a baked-backed slot
+     * Availability predicate for the selected credential
      * (Track A §4.2): a key is on hand AND not recorded
      * dead. Availability seams (routerCanRun, the fallback
      * chain, turn dispatch, brain-card adoption) read this,
