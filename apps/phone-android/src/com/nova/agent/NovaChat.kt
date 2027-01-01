@@ -2534,7 +2534,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(endKind), "the job parked", ids)
                 )
-                if (ctx.replyText.isNullOrBlank()) appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, outcome))
+                if (ctx.replyText.isNullOrBlank()) describeEvent(ctx, NovaAutoResume.reportFor(closed, outcome))
                 return
             }
             // A resumable failure. A chain starts only on a
@@ -2628,7 +2628,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — the bound spent", ids)
                 )
-                appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, NovaAutoResume.OUTCOME_PARKED_BOUND))
+                describeEvent(ctx, NovaAutoResume.reportFor(closed, NovaAutoResume.OUTCOME_PARKED_BOUND))
             } else {
                 // TASK-CONTEXT REPAIR (items 2, 7 and 9):
                 // resumable, but he never authorized
@@ -2648,7 +2648,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — waiting for his word", ids)
                 )
-                appendNovaWithSteps(ctx, NovaAutoResume.reportFor(parkedChain, NovaAutoResume.OUTCOME_PARKED_OWNER))
+                describeEvent(ctx, NovaAutoResume.reportFor(parkedChain, NovaAutoResume.OUTCOME_PARKED_OWNER))
             }
         } catch (e: Exception) { }
     }

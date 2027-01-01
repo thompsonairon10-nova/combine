@@ -3488,6 +3488,13 @@ async function runSisterRequestInner(input, opts = {}) {
       return fact;
     }
   };
+  // Keep the machine-readable job state separate from the model's wording.
+  const describeStop = async reason => {
+    const fact = reason.replace(/^BLOCKED:\s*/, '');
+    const line = await describeIncomplete(fact);
+    const digits = text => (text.match(/\d+/g) || []).join('|');
+    return 'BLOCKED: ' + (digits(line) === digits(fact) ? line : fact);
+  };
   let actionsRun = 0;
   let refusalRetries = 0;
   let actionParseRetries = 0;
@@ -3787,7 +3794,7 @@ async function runSisterRequestInner(input, opts = {}) {
         reply = 'UNVERIFIED: ' + (isCompletionClaim(reply) ? await describeIncomplete(professionalUnverified(failedChecks, lastMutatingAction)) : reply);
       }
       else if (actionsRun === 0 && isHardRefusal(reply)) reply = 'UNVERIFIED: ' + reply;
-      else if (recoveryBlocker && isCompletionClaim(reply)) reply = `${recoveryBlocker} No completion is claimed.`;
+      else if (recoveryBlocker && isCompletionClaim(reply)) reply = await describeStop(recoveryBlocker);
       else if (completionState({ actionsRun, lastMutatingAction, lastVerifiedAction, plan: sessionPlan }) === 'IMPLEMENTED' && isCompletionClaim(reply)) reply = await describeIncomplete(professionalUnverified(failedChecks, lastMutatingAction));
       else if (failedChecks.size > 0 && isCompletionClaim(reply)) reply = await describeIncomplete(professionalUnverified(failedChecks, lastMutatingAction));
       if (autoCollective) {
@@ -3961,13 +3968,13 @@ async function runSisterRequestInner(input, opts = {}) {
       }
       for (const r of results) pushResult(r);
       flushRecoveryNotes();
-      if (recoveryBlocker) return recoveryBlocker;
+      if (recoveryBlocker) return await describeStop(recoveryBlocker);
     } else {
       for (const act of acts) {
         const { out } = await execOne(act);
         pushResult({ act, out });
         flushRecoveryNotes();
-        if (recoveryBlocker) return recoveryBlocker;
+        if (recoveryBlocker) return await describeStop(recoveryBlocker);
         if (out?.recoveryHold || recovery.redirect) break;
       }
 
