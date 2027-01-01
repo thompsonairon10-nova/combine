@@ -6697,6 +6697,11 @@ object NovaChat {
                     // exactly as the non-router failure arm has
                     // always done. The old single-model fallback
                     // arm is deleted with its setting.
+                    if (reply.error == NovaBrains.OPENROUTER_SETUP) {
+                        ctx.brainRoadSettled = true
+                        appendNovaWithSteps(ctx, NovaBrains.OPENROUTER_SETUP)
+                        return
+                    }
                     if (fallbackPath(ctx, userText, attachment, reply.error)) stoppedSettle = true
                     return
                 }
@@ -6706,6 +6711,13 @@ object NovaChat {
                 // stored on HIS last message before anything
                 // downstream (thought, tool calls, the stored
                 // reply) can see its characters.
+                if (reply.dispatch?.provider in setOf("nova-router", "openrouter") &&
+                    reply.text.isBlank() && reply.toolCalls.isEmpty() && !ctx.decidingStreamed && !ctx.stopRequested) {
+                    NovaSteps.foldThinking()
+                    ctx.brainRoadSettled = true
+                    appendNovaWithSteps(ctx, NovaBrains.OPENROUTER_EMPTY)
+                    return
+                }
                 val reactStripped = stripAndApplyReaction(reply.text)
                 val (rawCleanText, textCalls) = extractTextToolCalls(reactStripped, ctx.turnId)
                 // PHONE HANDS (2026-11-21): the skills-footer

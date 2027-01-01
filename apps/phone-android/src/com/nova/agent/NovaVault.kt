@@ -55,24 +55,12 @@ object NovaVault {
     private const val ENC_PREFIX = "enc1:"
 
     val KEY_SLOTS = mapOf(
-        // vc118-A (Track A §6.1): the brain-provider slots are
-        // gone — google, openrouter, abliteration, parasail,
-        // bailian, custom-endpoint, openai, anthropic and
-        // nova-router name nothing here now, and every
-        // accessor fails closed on them. Provider keys are
-        // baked into the build (NovaBakedKeys); [plainKey]
-        // consults it directly for the six baked slots, NOT
-        // through this map. (Any values already stored under
-        // the old backing fields — googleKey, orKey, ablKey,
-        // parasailKey, bailianKey, customEndpointKey,
-        // openaiKey, anthropicKey, novaRouterKey — stay in
-        // the owner's saved data, unread — data is never
-        // wiped by a removal. The vc94 Order 12 note that
-        // stood here for the removed connectors' slots
-        // (github, googleclient, googlesecret, googletokens,
-        // googleandroid, gmailapp, googlemail, googlepass,
-        // plaidclient, plaidsecret) stands unchanged in
-        // effect: those names too fail closed.)
+        // New encrypted fields never reactivate retired plaintext slots.
+        "openrouter" to "phoneOpenRouterCredential",
+        "nova-router" to "phoneNovaRouterCredential",
+        "google" to "phoneGeminiCredential",
+        "nvidia" to "phoneNvidiaCredential",
+        "elevenlabs" to "phoneVoiceCredential",
         // vc118-B (Track C0): the five connector slots — new
         // slots, new backing fields; the vc94-era values under
         // the dead fields stay unread (see the header note).
@@ -112,7 +100,11 @@ object NovaVault {
 
     fun plainKey(which: String): String {
         ensureMigrated()
-        val v = storedKey(which)
+        // Both routes target OpenRouter. A configured override always wins,
+        // including when it is locked. Never fall through to a different account.
+        val slot = if (which == "nova-router" && storedKey(which).isEmpty() &&
+            storedKey("openrouter").isNotEmpty()) "openrouter" else which
+        val v = storedKey(slot)
         if (v.isNotEmpty()) {
             if (v.startsWith(ENC_PREFIX)) {
                 val b = NovaBridgeHost.bridge
@@ -137,14 +129,11 @@ object NovaVault {
         // vc118-A (Track A §3.2): the baked fallback — for
         // the six provider slots NovaBakedKeys knows, the
         // build's own key serves when the vault holds none.
-        // (Post-removal the provider slots are not in
-        // KEY_SLOTS, so storedKey above already read "" for
-        // them and the baked value is their only source; for
-        // the kept service slots keyFor answers "" and this
-        // changes nothing.) The baked value is NEVER written
+        // The baked value is NEVER written
         // into the vault or settings by any path — it is not
         // the user's data, and no settings dump, export or
         // backup of the phone ever carries it.
+        if (v.isNotEmpty() && (which == "openrouter" || which == "nova-router")) return ""
         return NovaBakedKeys.keyFor(which)
     }
 
@@ -166,6 +155,9 @@ object NovaVault {
             } else {
                 return false // fail closed: never plaintext
             }
+        }
+        if (which == "openrouter" || which == "nova-router") {
+            if (value.isNotEmpty() && runCatching { b.decryptSecret(out) }.getOrNull() != value) return false
         }
         NovaStore.settings().put(field, out)
         NovaStore.saveNow()
@@ -299,6 +291,7 @@ object NovaVault {
         return when (NovaStore.settings().optString("provider", "google")) {
             "google" -> plainKey("google")
             "openrouter" -> plainKey("openrouter")
+            "nvidia" -> plainKey("nvidia")
             // vc101: the current pick may be the Nova router —
             // its key is its own slot's.
             "nova-router" -> plainKey("nova-router")

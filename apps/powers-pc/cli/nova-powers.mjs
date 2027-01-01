@@ -1919,7 +1919,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'phone_workshop') {
     if (act.action === 'status') return await SisterPhoneWorkshop.status();
-    if (act.action === 'build') return await SisterPhoneWorkshop.build(cfg.ApiKey);
+    if (act.action === 'build') return await SisterPhoneWorkshop.build();
     if (act.action === 'verify') return await SisterPhoneWorkshop.verify();
     if (act.action === 'install') {
       if (act.confirm !== true) return { ok: false, error: 'Installing requires an explicit owner request to push/install the APK.' };
@@ -2629,7 +2629,7 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
     };
 
     const apkStep = async () => {
-      const r = await SisterPhoneWorkshop.build(cfg.ApiKey);
+      const r = await SisterPhoneWorkshop.build();
       return { ok: !!r.ok, detail: String(r.msg || r.error || r.output || 'phone_workshop build').slice(0, 500), artifacts: findArtifact(targetDir, 'apk') };
     };
     const dirLooksAndroidApp = ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts', 'gradlew'].some(f => exists(join(targetDir, f)));
@@ -4944,11 +4944,11 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
       }
       if (cmd === 'buildnova' || cmd === 'build-nova') {
         const novaDir = rest || '/Users/aironthompson/nova';
-        const keyRes = await SisterTools.vault?.('get', 'openrouter_api_key').catch(() => null);
-        const key = keyRes?.value || process.env.NOVA_BAKED_KEY_OPENROUTER || '';
-        if (!key) { console.log(c.red('openrouter_api_key not found in vault or NOVA_BAKED_KEY_OPENROUTER.')); return; }
-        console.log(c.dim(`Running build.sh in ${novaDir} with vault key...`));
-        const res = spawnSync('bash', ['./build.sh'], { cwd: novaDir, env: { ...process.env, NOVA_BAKED_KEY_OPENROUTER: key }, stdio: 'inherit' });
+        const env = { ...process.env };
+        for (const name of Object.keys(env)) {
+          if (name.startsWith('NOVA_BAKED_KEY_') || name === 'OPENROUTER_API_KEY') delete env[name];
+        }
+        const res = spawnSync('bash', ['./build.sh'], { cwd: novaDir, env, stdio: 'inherit' });
         if (res.status !== 0) console.log(c.red(`build.sh exited with code ${res.status}`));
         return;
       }

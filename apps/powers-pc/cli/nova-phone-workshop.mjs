@@ -110,7 +110,7 @@ async function status() {
   };
 }
 
-async function build(bakedRouterKey) {
+async function build() {
   const script = path.join(SOURCE, 'build.sh');
   const toolchain = toolchainPath();
   const bash = BASH_CANDIDATES.find(candidate => fs.existsSync(candidate));
@@ -120,7 +120,6 @@ async function build(bakedRouterKey) {
   if (!bash) missing.push('bash is missing; install Git for Windows or set NOVA_GIT_BASH (macOS: /bin/bash expected).');
   if (!fs.existsSync(KEYSTORE)) missing.push(`PC workshop keystore is missing: ${KEYSTORE}`);
   if (blockers.length) missing.push(`The compatible Android build toolchain is incomplete (${blockers.map(file => path.relative(toolchain, file)).join(', ')}).`);
-  if (!bakedRouterKey) missing.push('The source build gate requires the configured app provider key; it was not read from the build environment.');
   if (missing.length) return { ok: false, error: missing.join(' ') };
 
   let signing;
@@ -134,11 +133,13 @@ async function build(bakedRouterKey) {
     ...signing,
     NOVA_TOOLCHAIN: bashPath(toolchain),
     NOVA_KEYSTORE: bashPath(KEYSTORE),
-    NOVA_BAKED_KEY_OPENROUTER: bakedRouterKey
   };
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("NOVA_BAKED_KEY_") || name === "OPENROUTER_API_KEY") delete env[name];
+  }
   const result = await runProcess(bash, [bashPath(script)], { cwd: SOURCE, env });
   const output = tail(`${result.stdout}${result.stderr}`);
-  const safeOutput = [bakedRouterKey]
+  const safeOutput = Object.values(signing).filter(value => typeof value === "string")
     .filter(Boolean)
     .reduce((text, secret) => text.replaceAll(secret, '[redacted]'), output);
   if (!result.ok) {

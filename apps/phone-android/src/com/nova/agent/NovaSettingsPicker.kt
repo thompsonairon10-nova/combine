@@ -862,7 +862,7 @@ object NovaSettingsPicker {
         // ---------- header ----------
         NovaScreens.bodyText(
             act, inner,
-            "Keys are built in — just pick. She starts on Ember."
+            "Choose a provider and model for this phone."
         )
         NovaScreens.secondaryButton(act, inner, if (refreshBusy) "Refreshing…" else "Refresh") {
             if (!refreshBusy) refreshAll(act, refresh)
@@ -1151,7 +1151,66 @@ object NovaSettingsPicker {
         }
     }
 
+    private fun phoneRouterKeys(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        val card = NovaScreens.v14Card(act, inner)
+        val overrideSet = NovaVault.storedKey("nova-router").isNotEmpty()
+        NovaScreens.mutedText(act, card, if (overrideSet)
+            "Chat uses the separate Nova Router key. Remove it to use the phone's OpenRouter key."
+            else "Chat and the credit check use this phone's OpenRouter key. Powers keeps its own key.")
+        fun changed(slot: String) {
+            NovaVault.clearKeyFailure(slot)
+            if (slot == "openrouter" && !overrideSet) NovaVault.clearKeyFailure("nova-router")
+            statusNote = ""
+            creditLine = null
+            refresh()
+        }
+        fun control(slot: String, label: String) {
+            val saved = NovaVault.storedKey(slot).isNotEmpty()
+            val action = if (saved) "Replace" else "Add"
+            NovaScreens.secondaryButton(act, card, "$action $label key") {
+                val input = EditText(act).apply {
+                    hint = "API key"
+                    inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    isSaveEnabled = false
+                    importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                    imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                }
+                val dialog = android.app.AlertDialog.Builder(act)
+                    .setTitle("$label key for this phone")
+                    .setView(input)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Save", null)
+                    .create()
+                dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                dialog.setOnDismissListener { input.text.clear() }
+                dialog.show()
+                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                    val value = input.text.toString().trim()
+                    if (value.isEmpty() || value.any { it.isWhitespace() || it.isISOControl() }) {
+                        input.error = "Enter one API key without spaces."
+                    } else if (runCatching { NovaVault.storeKey(slot, value) }.getOrDefault(false)) {
+                        dialog.dismiss()
+                        changed(slot)
+                    } else {
+                        input.error = "Could not save securely. Unlock your phone and try again."
+                    }
+                }
+            }
+            if (saved) NovaScreens.secondaryButton(act, card, "Remove $label key") {
+                android.app.AlertDialog.Builder(act).setMessage("Remove the $label key from this phone?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove") { _, _ ->
+                        NovaVault.removeKey(slot)
+                        changed(slot)
+                    }.show()
+            }
+        }
+        control("openrouter", "OpenRouter")
+        if (overrideSet) control("nova-router", "Nova Router")
+    }
+
     private fun providerPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        phoneRouterKeys(act, inner, refresh)
         val keyMissing = !NovaBrains.routerCanRun()
         val entries = NovaBrains.orEntries(act)
         rowsExpanded = false
@@ -1246,7 +1305,7 @@ object NovaSettingsPicker {
 
         // ---------- the grouped list under this category's search bar ----------
         if (keyMissing) {
-            NovaScreens.mutedText(act, inner, "The OpenRouter key built into this build isn't usable right now, so these models can't run yet — the list stands so you can see what's here, and you can still set the sections up.")
+            NovaScreens.mutedText(act, inner, NovaBrains.OPENROUTER_SETUP)
         }
         val listBox = LinearLayout(act)
         listBox.orientation = LinearLayout.VERTICAL

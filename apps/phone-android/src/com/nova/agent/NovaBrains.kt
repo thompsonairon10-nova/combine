@@ -1930,6 +1930,9 @@ object NovaBrains {
      * both read this (beside [geminiCanChat], the Gemini
      * rule's single seam, as the model).
      */
+    const val OPENROUTER_SETUP = "OpenRouter is unavailable. Open Settings › Providers API › OpenRouter to add or replace the phone key."
+    const val OPENROUTER_EMPTY = "OpenRouter returned an empty reply. Check the selected model in Settings › Providers API."
+
     fun routerCanRun(): Boolean = NovaVault.keyUsable(ROUTER_PROVIDER)
 
     // ---------- vc110: the talk road's free ceiling ----------
@@ -2223,7 +2226,7 @@ object NovaBrains {
         if (!routerCanRun()) {
             return BrainReply(
                 "", emptyList(),
-                "the model picks can't run right now (the built-in key is recorded dead), so nothing was dispatched."
+                OPENROUTER_SETUP
             )
         }
         val slots = pickWalkSlots(pick)
@@ -2294,7 +2297,7 @@ object NovaBrains {
         if (key.isEmpty()) {
             return BrainReply(
                 "", emptyList(),
-                "the model picks need their OpenRouter key first; mine is built in, and it isn't available in this build, so nothing was dispatched. There is no key for you to add — the fix is a new build carrying a working key."
+                OPENROUTER_SETUP
             )
         }
         val r = try {
@@ -2331,9 +2334,9 @@ object NovaBrains {
         sink: NovaChat.StreamSink
     ): BrainReply? {
         val pick = pickHere()
-        if (!routerCanRun()) return null
+        if (!routerCanRun()) return BrainReply("", emptyList(), OPENROUTER_SETUP)
         val slots = pickWalkSlots(pick)
-        if (slots.isEmpty()) return null
+        if (slots.isEmpty()) return BrainReply("", emptyList(), "Choose an OpenRouter model in Settings › Providers API.")
         noteServing(pick, slots.first().second)
         var last: BrainReply? = null
         var anyAttempt = false
@@ -2349,6 +2352,7 @@ object NovaBrains {
                 }
             } else {
                 val key = NovaVault.plainKey(ROUTER_PROVIDER)
+                if (key.isBlank()) return BrainReply("", emptyList(), OPENROUTER_SETUP)
                 r = streamOpenAiShape(ROUTER_URL, model, key, system, messages, withTools, sink, cacheStablePrefix = true)
             }
             if (r == null) continue
@@ -2874,7 +2878,7 @@ object NovaBrains {
         // (pick() normalises it away; the registry dropped it).
         val key = NovaVault.plainKey(provider)
         if (key.isEmpty()) {
-            return BrainReply("", emptyList(), "no built-in $provider key in this build, so nothing was dispatched")
+            return BrainReply("", emptyList(), if (provider == "openrouter") OPENROUTER_SETUP else "No usable $provider key is available.")
         }
         val reply = try {
             when (provider) {
@@ -4991,7 +4995,7 @@ object NovaBrains {
                 "Image (picture generation and edits): ${pickChain(Pick.IMAGE).joinToString(" → ")}.\n" +
                 "Audio (sound for your videos — narration, music and sound): ${pickChain(Pick.AUDIO).let { if (it.isEmpty()) "not set yet" else it.joinToString(" → ") }}.\n" +
                 "Dispatch: each call walks its section's chain in order, each slot through its own door; the first success answers and is named (section · model · slot). When every model in a section fails, the reply says so plainly, with the failure itself — nothing answers in its place. " +
-                (if (routerCanRun()) "The system's built-in OpenRouter key is in this build, so the sections can run." else "The system's built-in OpenRouter key isn't being accepted right now, so the OpenRouter sections can't run — there's no key for you to add; a new build carrying a working key is the fix, and until then a turn that cannot be served says so plainly.")
+                (if (routerCanRun()) "An OpenRouter key is available on this phone." else OPENROUTER_SETUP)
         }
         val d = assignForRole(ctx, "planner")
         val x = assignForRole(ctx, "executor")
