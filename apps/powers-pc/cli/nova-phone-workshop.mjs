@@ -110,6 +110,18 @@ async function status() {
   };
 }
 
+// Pass only the local build toolchain and signing inputs to build.sh.
+export function phoneBuildEnvironment(source = process.env) {
+  const allowed = new Set([
+    'PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL',
+    'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA',
+    'JAVA_HOME', 'ANDROID_HOME', 'ANDROID_SDK_ROOT', 'ANDROID_NDK_HOME', 'ANDROID_USER_HOME',
+    'GRADLE_USER_HOME', 'KOTLIN_HOME', 'SDKROOT', 'DEVELOPER_DIR', 'NOVA_TOOLCHAIN',
+    'NOVA_R8_JAR', 'NOVA_GRADLE_KIT', 'NOVA_KEYSTORE', 'NOVA_KEY_ALIAS', 'NOVA_KEY_PASS', 'NOVA_KS_PASS'
+  ]);
+  return Object.fromEntries(Object.entries(source).filter(([name]) => allowed.has(name.toUpperCase())));
+}
+
 async function build() {
   const script = path.join(SOURCE, 'build.sh');
   const toolchain = toolchainPath();
@@ -128,15 +140,12 @@ async function build() {
   } catch (error) {
     return { ok: false, error: error.message };
   }
-  const env = {
+  const env = phoneBuildEnvironment({
     ...process.env,
     ...signing,
     NOVA_TOOLCHAIN: bashPath(toolchain),
     NOVA_KEYSTORE: bashPath(KEYSTORE),
-  };
-  for (const name of Object.keys(env)) {
-    if (name.startsWith("NOVA_BAKED_KEY_") || name === "OPENROUTER_API_KEY") delete env[name];
-  }
+  });
   const result = await runProcess(bash, [bashPath(script)], { cwd: SOURCE, env });
   const output = tail(`${result.stdout}${result.stderr}`);
   const safeOutput = Object.values(signing).filter(value => typeof value === "string")

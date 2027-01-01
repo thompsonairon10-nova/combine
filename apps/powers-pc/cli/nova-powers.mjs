@@ -17,7 +17,7 @@ import { terminalCommandCatalog } from './nova-terminal-catalog.mjs';
 import { readTerminalModelSelection, writeTerminalModelSelection, planStepText, isPlanStepPlaceholder } from './nova-terminal-model.mjs';
 import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nova-terminal-step.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
-import { SisterPhoneWorkshop } from './nova-phone-workshop.mjs';
+import { SisterPhoneWorkshop, phoneBuildEnvironment } from './nova-phone-workshop.mjs';
 import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
 try {
   const { readFileSync } = await import('node:fs');
@@ -4944,10 +4944,7 @@ async function pickModelInteractive(items, rl, title = 'Select model') {
       }
       if (cmd === 'buildnova' || cmd === 'build-nova') {
         const novaDir = rest || '/Users/aironthompson/nova';
-        const env = { ...process.env };
-        for (const name of Object.keys(env)) {
-          if (name.startsWith('NOVA_BAKED_KEY_') || name === 'OPENROUTER_API_KEY') delete env[name];
-        }
+        const env = phoneBuildEnvironment();
         const res = spawnSync('bash', ['./build.sh'], { cwd: novaDir, env, stdio: 'inherit' });
         if (res.status !== 0) console.log(c.red(`build.sh exited with code ${res.status}`));
         return;
