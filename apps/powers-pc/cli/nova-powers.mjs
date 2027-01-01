@@ -73,7 +73,7 @@ import { NovaCapabilities } from './nova-capabilities.mjs';
 import { createCollectiveLedger } from './nova-collective.mjs';
 import { jarvisAction } from './nova-jarvis.mjs';
 import { NovaTransaction } from './nova-transaction.mjs';
-import { createRecoveryTracker, noteAttempt, checkRecoveryAttempt } from './nova-recovery.mjs';
+import { createRecoveryTracker, noteAttempt, checkRecoveryAttempt, verificationPassed, canConfirm, continueWindow, recoveryReceipt } from './nova-recovery.mjs';
 import { SisterEngines } from './nova-engines.mjs';
 import { startNovaPowersMcp } from './nova-powers-mcp.mjs';
 import { NovaSelfHeal } from './nova-self-heal.mjs';
@@ -658,6 +658,33 @@ export function planFlowLine(plan) {
 // Completion states (owner architecture): IMPLEMENTED is not done —
 // COMPLETE only when verification covers the last mutating action and
 // no plan steps remain. Pure for tests.
+export function isInspectionCommand(cmd) {
+  const text = String(cmd || '').trim();
+  if (!text) return false;
+  if (/(?:^|[\s;&|])(?:sudo\s+)?(?:rm|mv|cp|chmod|chown|mkdir|rmdir|touch|tee|dd|truncate|install)\b/i.test(text)) return false;
+  if (/\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|add|remove|uninstall|update|ci)\b/i.test(text)) return false;
+  if (/\bgit\s+(?:add|commit|push|pull|checkout|switch|reset|rebase|merge|stash|clean|rm|mv|tag|cherry-pick)\b/i.test(text)) return false;
+  const withoutSafeRedirects = text.replace(/\d?>&\d/g, '').replace(/\d?>\/dev\/null\b/g, '');
+  if (/(?:^|[^>&])>(?!>)|>>/.test(withoutSafeRedirects)) return false;
+  const parts = text.split(/\s*(?:&&|\|\||;|\n|\|)\s*/).map(part => part.trim()).filter(Boolean);
+  if (!parts.length) return false;
+  const inspect = /^(?:cd(?:\s+\S+)?|git\s+(?:status|log|diff|show|rev-parse|branch|remote|describe|ls-files|fetch)|ls\b|pwd\b|cat\b|head\b|tail\b|wc\b|stat\b|file\b|which\b|type\b|echo\b|printf\b|uname\b|whoami\b|date\b|node\s+--(?:check|version|test)|python3?\s+(?:--version|-m\s+py_compile)|rg\b|grep\b|find\b|adb\s+devices\b|ps\b|df\b|du\b|test\b|\[\s)/i;
+  return parts.every(part => inspect.test(part) && !/\bfind\b[\s\S]*-(?:delete|exec|ok)\b/i.test(part));
+}
+
+export function isCheckCommand(cmd) {
+  const text = String(cmd || '').trim();
+  if (!text || /[;&|\n`<>]/.test(text)) return false;
+  return [
+    /^node\s+--test\b/, /^node\s+--check\b/,
+    /^(?:npm|yarn|pnpm|bun)\s+(?:run\s+)?(?:test|check|lint|build)\b/,
+    /^(?:python3?\s+-m\s+)?(?:pytest|unittest)\b/,
+    /^(?:npx\s+)?(?:vitest|jest|tsc|playwright\s+test)\b/,
+    /^(?:cargo|go|swift|dotnet|mvn)\s+test\b/,
+    /^(?:\.\/)?gradlew?\s+(?:test|check|build|testDebugUnitTest)\b/,
+  ].some(pattern => pattern.test(text));
+}
+
 export function completionState({ actionsRun = 0, lastMutatingAction = 0, lastVerifiedAction = 0, blocked = false, plan = null } = {}) {
   if (blocked) return 'BLOCKED';
   if (!actionsRun) return 'COMPLETE';
@@ -3096,8 +3123,14 @@ export function approvalHold(kind, detail = {}) {
 export function isCompletionClaim(text) {
   return /\b(done|completed|complete|finished|fixed|deleted|removed|created|written|updated|installed|built|succeeded|successfully)\b/i.test(String(text || ''));
 }
-function professionalUnverified() {
-  return 'That work ran, but it has not been verified yet, so I am not marking it finished. No completion is being claimed. Please send the request again and I will verify it directly before reporting completion.';
+function pendingChecks(checks) {
+  return Array.from(checks, ([key, step]) => key.split('|')[0] + ' at step ' + step).join(', ');
+}
+
+function professionalUnverified(checks, lastChange) {
+  if (checks.size) return 'The result has not been verified yet. Unresolved checks: ' + pendingChecks(checks) + '. Each needs a passing rerun with the original tool, command and working directory.';
+  if (!lastChange) return 'No passing verification for this task was recorded.';
+  return 'The result has not been verified yet. No passing check was recorded after step ' + lastChange + '.';
 }
 
 export async function runConversation(input, opts = {}) {
@@ -3155,7 +3188,7 @@ function jobRecord(job, status, note = '') {
   const redact = value => SisterTools._redact(String(value || '')).slice(0, 500);
   return {
     id: job.id, ownerPid: process.pid, input: redact(job.input), inputHash: job.inputHash || '',
-    status, round: job.round || 0, lastTool: job.lastTool || '',
+    recovery: job.recovery, status, round: job.round || 0, lastTool: job.lastTool || '',
     phase: job.phase || '', actionHash: job.actionHash || '',
     startedAt: job.startedAt, updatedAt: new Date().toISOString(), note: redact(note)
   };
@@ -3193,7 +3226,7 @@ async function runAsJob(input, fn, { requestId = '', signal } = {}) {
       activeJob = job;
       persistJob(job, 'running');
       const out = await fn(job);
-      persistJob(job, String(out || '').startsWith('BLOCKED:') ? 'blocked' : 'done', out);
+      persistJob(job, job.cancelRequested ? 'cancelled' : /^(BLOCKED|UNVERIFIED):/.test(String(out)) ? 'blocked' : 'done', out);
       return out;
     } catch (e) {
       persistJob(job, job.controller.signal.aborted || signal?.aborted ? 'cancelled' : 'failed', e?.message || e);
@@ -3257,7 +3290,10 @@ function launchBackground(job, { localOnly, recovery = false } = {}) {
         },
         onStep: async () => { }
       });
-      job.status = 'done'; job.phase = 'finished'; job.result = String(out || '').slice(0, 12000);
+      job.status = /^(BLOCKED|UNVERIFIED):/.test(String(out)) ? 'failed' : 'done';
+      job.phase = job.status === 'done' ? 'finished' : 'unverified';
+      if (job.status === 'failed') job.error = String(out).slice(0, 500);
+      job.result = String(out || '').slice(0, 12000);
     } catch (e) {
       job.status = 'failed'; job.phase = 'failed'; job.error = String(e?.message || e);
     } finally { checkpointBackground(job); if (recovery) releaseRecovery(job.id); }
@@ -3440,7 +3476,7 @@ async function runSisterRequestInner(input, opts = {}) {
   // green: no later successful tool call (read-only, another command, anything)
   // may hide a failed test. key -> action number of the latest failure.
   const failedChecks = new Map();
-  const checkKeyOf = (act) => `${String(act.tool || '')}|${String(act.cwd || '')}|${String(act.cmd || act.command || '').trim()}`;
+  const checkKeyOf = (act) => `${String(act.tool || '')}|${String(act.cwd || '')}|${String(act.cmd || act.command || act.path || act.target || '').trim()}`;
   const work = workSession(input);
   if (process.env.NOVA_SKILL_FACTORY_AUTO !== '0' && String(input || '').trim().length > 20 && !/^(hi|hello|hey|thanks)\b/i.test(String(input || '').trim())) {
     try {
@@ -3509,8 +3545,13 @@ async function runSisterRequestInner(input, opts = {}) {
 
   let recoveryBlocker = '';
   const pendingRecoveryNotes = [];
-  const maxRounds = Math.max(10, Number(process.env.NOVA_MAX_ROUNDS || 100) || 100);
-  for (let round = 0; round < maxRounds; round++) {
+  const ownerRoundLimit = Number(process.env.NOVA_MAX_ROUNDS);
+  let maxRounds = Number.isFinite(ownerRoundLimit) && ownerRoundLimit > 0 ? Math.max(10, ownerRoundLimit) : 100;
+  for (let round = 0; ; round++) {
+    if (round >= maxRounds) {
+      if (!continueWindow(recovery, ownerRoundLimit > 0)) break;
+      maxRounds += 32;
+    }
     throwIfAborted();
     // Steer mode (/busy steer): owner lines typed mid-run land here at the
     // next round boundary, ahead of the next model call.
@@ -3657,7 +3698,7 @@ async function runSisterRequestInner(input, opts = {}) {
       if (!reply) throw new Error('Model returned an empty response.');
       // A recoverable wall after work has started resumes in this job.
       // Keep approval holds and the recovery tracker's terminal blocker intact.
-      if (allowTools && actionsRun > 0 && !executionHold(input, reply) && !recoveryBlocker && blockerResumeRetries < 2
+      if (allowTools && actionsRun > 0 && !executionHold(input, reply) && !recoveryBlocker && !recovery.pending.size && blockerResumeRetries < 2
         && isRefusalReply(reply) && !/needsApproval|approval required|permission denied|owner approval/i.test(reply)) {
         blockerResumeRetries++;
         conversation.push({ role: 'assistant', content: reply });
@@ -3696,28 +3737,35 @@ async function runSisterRequestInner(input, opts = {}) {
       // mutating work with no verification tool run since bounces her
       // back in-turn to verify first (up to 2x) — she suggests the best
       // route and keeps going, but never reports finished unverified.
-      if (allowTools && verifyRetries < 2 && actionsRun > 0 && (lastVerifiedAction < lastMutatingAction || failedChecks.size > 0) && isCompletionClaim(reply)) {
+      const confirmed = canConfirm(recovery, lastMutatingAction, lastVerifiedAction, failedChecks.size, sessionPlan);
+      const taskRequested = /^\s*(?:please\s+)?(?:install|update|pull|clone|build|fix|repair|run|download|push|deploy|rebuild|test)\b/i.test(input);
+      const needsProof = !confirmed && (lastMutatingAction > 0 || failedChecks.size || recovery.totalFailures ||
+        recovery.walls || recovery.pending.size || (allowTools && taskRequested && isCompletionClaim(reply)));
+      if (allowTools && !recovery.pending.size && verifyRetries < 2 && needsProof && isCompletionClaim(reply) && !executionHold(input, reply)) {
         verifyRetries++;
         conversation.push({ role: 'assistant', content: reply });
         conversation.push({
           role: 'system', content: failedChecks.size > 0
-            ? 'A verification you ran FAILED and is still unresolved. Run that exact command again after the fix until it passes — a read, a listing, a syntax check or a different successful command does not clear it. Then report only what that verification showed. If you cannot fix it, name the concrete blocker professionally instead of claiming completion.'
+            ? 'Unresolved checks: ' + pendingChecks(failedChecks) + '. Use the ORIGINAL tool and working directory for each failed step. A verification you ran FAILED and is still unresolved. Run that exact command again after the fix until it passes — a read, a listing, a syntax check or a different successful command does not clear it. Then report only what that verification showed. If you cannot fix it, name the concrete blocker professionally instead of claiming completion.'
             : 'For edits or delegated changes, run verify on the relevant regression suite. Repeat any failed debug_run command exactly. File listings and syntax alone cannot close a repair. For other work verify the actual requested outcome. Then report only what that verification showed. If verification fails, take another route (workaround) and verify again; if a tool you ran proves a concrete blocker, report it professionally and end with the single best route you recommend and why.'
         });
         conversation.push({ role: 'user', content: input });
         continue;
       }
-      if (actionsRun === 0 && isHardRefusal(reply)) reply = professionalBlocker();
+      if (needsProof) {
+        reply = 'UNVERIFIED: ' + (isCompletionClaim(reply) ? professionalUnverified(failedChecks, lastMutatingAction) : reply);
+      }
+      else if (actionsRun === 0 && isHardRefusal(reply)) reply = professionalBlocker();
       else if (recoveryBlocker && isCompletionClaim(reply)) reply = `${recoveryBlocker} No completion is claimed.`;
-      else if (completionState({ actionsRun, lastMutatingAction, lastVerifiedAction, plan: sessionPlan }) === 'IMPLEMENTED' && isCompletionClaim(reply)) reply = professionalUnverified();
-      if (failedChecks.size > 0 && isCompletionClaim(reply)) reply = professionalUnverified();
+      else if (completionState({ actionsRun, lastMutatingAction, lastVerifiedAction, plan: sessionPlan }) === 'IMPLEMENTED' && isCompletionClaim(reply)) reply = professionalUnverified(failedChecks, lastMutatingAction);
+      else if (failedChecks.size > 0 && isCompletionClaim(reply)) reply = professionalUnverified(failedChecks, lastMutatingAction);
       if (autoCollective) {
         try {
           const led = autoCollective.ledger;
           const cur = led.get(autoCollective.id);
           if (cur.state === 'running') {
             led.submit(autoCollective.id, 'powers', String(reply).slice(0, 2000));
-            const verified = failedChecks.size === 0 && (actionsRun === 0 || lastVerifiedAction >= lastMutatingAction);
+            const verified = confirmed;
             if (verified) {
               const vt = led.verify(autoCollective.id, 'controller', true, `turn verification: actionsRun=${actionsRun} lastVerifiedAction=${lastVerifiedAction} lastMutatingAction=${lastMutatingAction}`);
               const evsV = led.history(autoCollective.conversation);
@@ -3751,12 +3799,14 @@ async function runSisterRequestInner(input, opts = {}) {
       if (recordHistory) try { SisterMind.recordTurn('assistant', outcome); } catch { }
       return outcome;
     }
+    recovery.redirect = false;
     const acts = parsedBatch.acts;
     // Like a modern coding agent: independent read-only calls in one
     // reply run in parallel; everything else stays sequential.
     const parallelReadTools = new Set(['read_file', 'list_skills', 'load_skill', 'list_dir', 'search_files', 'verify_syntax', 'audit_code']);
     const outputLimit = localMode ? 6000 : 8000;
     const execOne = async act => {
+      throwIfAborted();
       if (readOnlyRecovery && !isRecoveryRead(act.tool))
         return { act, out: { ok: false, error: 'Recovery permits read-only inspection only.' } };
       const recoveryGate = checkRecoveryAttempt(recovery, act);
@@ -3768,6 +3818,7 @@ async function runSisterRequestInner(input, opts = {}) {
       await onAction(act);
       const announceText = SisterTools._redact(`${act.tool} ${String(act.cmd || act.command || act.path || act.url || act.query || act.selector || act.text || act.task || '').slice(0, 160)}`).trim();
       await onStep({ type: 'action', round: round + 1, tool: act.tool, input: act, announce: `About to run ${announceText}` });
+      throwIfAborted();
       const actionNumber = ++actionsRun;
       completedTools.push(act.tool);
       if (_job) {
@@ -3793,26 +3844,29 @@ async function runSisterRequestInner(input, opts = {}) {
         const checkTools = new Set(['verify', 'debug_run', 'repro', 'verify_syntax', 'compile_all']);
         const readOnlyTools = new Set(['read_file', 'read_window', 'list_dir', 'glob', 'grep', 'search_files', 'doctor',
           'list_skills', 'load_skill', 'status', 'models', 'list_tools', 'diagnose_error', 'audit_code', 'web_fetch', 'search_web', 'search_resources', 'find_app', 'parse_errors']);
-        if (checkTools.has(act.tool)) {
+        const commandCheck = ['run_command','computer'].includes(act.tool) && isCheckCommand(act.cmd || act.command || '');
+        const requestedCommand = act.tool === 'run_command' && /^\s*(?:please\s+)?run\s+/i.test(input) &&
+          input.replace(/^\s*(?:please\s+)?run\s+/i,'').trim() === String(act.cmd || act.command || '').trim();
+        if (checkTools.has(act.tool) || commandCheck || requestedCommand) {
           const ck = checkKeyOf(act);
-          // RUNNING (duplicate suppressed) and CANCELLED are neutral:
-          // they neither fail the check nor verify it.
-          const neutralCheck = out?.status === 'RUNNING' || out?.status === 'CANCELLED' || out?.running === true || out?.duplicate === true;
-          const failed = !neutralCheck && (out?.ok === false || out?.verified === false || out?.timedOut === true || out?.cancelled === true || Number(out?.exitCode) > 0);
-          if (failed) failedChecks.set(ck, actionNumber);
-          else if (!neutralCheck) failedChecks.delete(ck);
-          if (!failed && !neutralCheck && failedChecks.size === 0) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
+          if (!verificationPassed(out)) {
+            failedChecks.set(ck, actionNumber);
+          } else {
+            failedChecks.delete(ck);
+            if (!failedChecks.size) lastVerifiedAction = Math.max(lastVerifiedAction, actionNumber);
+          }
         } else if (!readOnlyTools.has(act.tool)
           && !(act.tool === 'git' && /\b(status|log|diff|show)\b/i.test((act.args || []).join(' ')))
+          && !(act.tool === 'computer' && ['ps', 'processes', 'status', 'screenshot', 'shot', 'windows', 'disk', 'volumes', 'profile', 'machine', 'sessions'].includes(String(act.action || '').toLowerCase()))
+          && !((act.tool === 'run_command' || act.tool === 'computer') && isInspectionCommand(act.cmd || act.command || ''))
           && !(act.tool === 'reach' && act.action === 'check')) {
           lastMutatingAction = Math.max(lastMutatingAction, actionNumber);
         }
       }
-      if (act.tool === 'reach' && act.action === 'check' && out?.verified === true && failedChecks.size === 0) lastVerifiedAction = actionNumber;
+      if (act.tool === 'reach' && act.action === 'check' && out?.verified === true && verificationPassed(out) && failedChecks.size === 0) lastVerifiedAction = actionNumber;
       const progress = work.observe(act, out, actionNumber);
       if (progress) {
-        if (!progress.proven) lastVerifiedAction = 0;
-        else if (['verify', 'debug_run', 'repro'].includes(act.tool) || (act.tool === 'reach' && act.action === 'check')) lastVerifiedAction = actionNumber;
+        // A work-board update cannot independently certify a tool result.
         await onStep({ type: 'work', ...progress });
       }
       // An unresolved failed check blocks verification credit no matter what
@@ -3830,9 +3884,19 @@ async function runSisterRequestInner(input, opts = {}) {
       }
       try {
         const rec = noteAttempt(recovery, act, out);
-        if (rec.action === 'switch' || rec.action === 'block') pendingRecoveryNotes.push(rec.message);
+        if (rec.action === 'progress' || (rec.action === 'switch' && recovery.closed.size)) blockerResumeRetries = 0;
+        if (_job) _job.recovery = recoveryReceipt(recovery);
+        if (rec.action === 'switch' || rec.action === 'block') {
+          recovery.redirect = true;
+          pendingRecoveryNotes.push(rec.message);
+        }
         if (rec.action === 'block') recoveryBlocker = rec.message;
-      } catch { }
+        if (recovery.calls && recovery.checkpoint === recovery.calls && rec.action !== 'exempt') {
+          await onStep({ type: 'checkpoint', ...recoveryReceipt(recovery) });
+        }
+      } catch {
+        recoveryBlocker = recovery.blocker ||= 'BLOCKED: Recovery tracking failed. Inspect the last tool result before resuming.';
+      }
       await onToolResult(act, out);
       const diff = typeof out?.diff === 'string' && out.diff ? out.diff : '';
       // A failed result is summarized by its structured error/status — never by raw
@@ -3857,7 +3921,7 @@ async function runSisterRequestInner(input, opts = {}) {
       const results = [];
       // Bound concurrent inspection and observe recovery decisions between batches.
       const parallelReads = policy().parallelReads;
-      for (let i = 0; i < acts.length && !recoveryBlocker; i += parallelReads) {
+      for (let i = 0; i < acts.length && !recoveryBlocker && !recovery.redirect; i += parallelReads) {
         const batch = acts.slice(i, i + parallelReads);
         results.push(...await Promise.all(batch.map(act => execOne(act).catch(e => {
           throwIfAborted();
@@ -3873,12 +3937,13 @@ async function runSisterRequestInner(input, opts = {}) {
         pushResult({ act, out });
         flushRecoveryNotes();
         if (recoveryBlocker) return recoveryBlocker;
+        if (out?.recoveryHold || recovery.redirect) break;
       }
 
     }
   }
 
-  throw new Error(`Sister reached the ${maxRounds}-round tool limit before returning a final answer.`);
+  return `BLOCKED: Reached ${maxRounds} rounds without authorization or fresh progress for another segment. Prior results retained.`;
 }
 
 export async function runSisterRequest(input, opts = {}) {
