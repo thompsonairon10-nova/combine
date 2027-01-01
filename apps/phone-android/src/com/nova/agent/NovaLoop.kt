@@ -326,8 +326,7 @@ object NovaLoop {
 
     // ---------- (d) + (e) + (f) the guard ----------
 
-    /** The step cap: at most this many executed tool calls in
-     *  one turn, beside the shipped round cap and deadline. */
+    /** Checkpoint interval. The deadline still applies across all segments. */
     const val MAX_STEPS: Int = 32
 
     /** The rewind budget: at most this many context rewinds in
@@ -508,9 +507,20 @@ object NovaLoop {
             )
         }
 
-        /** True when the step cap is reached — the wiring
-         *  checks this before executing the next call. */
-        fun capReached(): Boolean = stepsTaken >= MAX_STEPS
+        private var checkpointStep = 0
+        private var checkpointEvidence = 0
+
+        fun capReached(): Boolean = stepsTaken - checkpointStep >= MAX_STEPS
+
+        // Called before the pending call. Keep all snapshots, recovery state,
+        // current messages and the original deadline across a rollover.
+        fun advanceSegment(): Boolean {
+            val evidence = recovery.progressCount
+            if (!capReached() || evidence <= checkpointEvidence) return false
+            checkpointStep = stepsTaken
+            checkpointEvidence = evidence
+            return true
+        }
 
         /**
          * Note one executed step and decide. On Continue the
@@ -594,11 +604,9 @@ object NovaLoop {
     fun noProgressLine(toolName: String): String =
         "The same $toolName results kept recurring. I preserved the earlier work and diagnostics."
 
-    /** The step-cap stop line, naming the count. */
     fun stepCapLine(steps: Int): String =
-        "Stopped — that turn reached the step limit ($steps tool calls in " +
-            "one turn), so I stopped there rather than keep spending calls. " +
-            "What the steps already did stands in the record above."
+        "After $steps calls, the latest $MAX_STEPS steps produced no new evidence. " +
+            "The task is incomplete. Earlier results remain in the step history."
 
     // ---------- Episode 16 (the Cabinet build): the blank terminal ----------
 

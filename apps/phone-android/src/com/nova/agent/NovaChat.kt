@@ -7036,18 +7036,19 @@ object NovaChat {
                         appendNovaWithSteps(ctx, stoppedLine(lastToolName.takeIf { it.isNotEmpty() }), stopped = true)
                         return
                     }
-                    // The unified loop (beat (d)): the step cap —
-                    // beside the deadline, a turn may spend at
-                    // most NovaLoop.MAX_STEPS executed tool calls.
-                    // Checked BEFORE the next call runs, in the
-                    // stop poll's seat; the settle names the
-                    // count. (vc230: this is a STEP cap, not a
-                    // round cap — the round ceiling is removed;
-                    // the step cap stands as shipped.)
+                    // A productive segment continues in this worker. Do not
+                    // enqueue a new turn or replay the pending tool batch.
                     if (ctx.loopGuard.capReached()) {
-                        NovaSteps.foldThinking()
-                        appendNovaWithSteps(ctx, NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken))
-                        return
+                        if (!ctx.loopGuard.advanceSegment()) {
+                            noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
+                            NovaSteps.foldThinking()
+                            appendNovaWithSteps(ctx, NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken))
+                            return
+                        }
+                        runCatching {
+                            NovaJournal.write("loop", "checkpoint",
+                                "Continuing after ${ctx.loopGuard.stepsTaken} steps. Evidence updates: ${ctx.loopGuard.recovery.progressCount}.")
+                        }
                     }
                     // vc108 Mechanism 3: the current-call holder
                     // is set around the dispatch so the steps its
