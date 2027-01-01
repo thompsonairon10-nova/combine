@@ -209,9 +209,12 @@ object NovaSelfMaintainDoor {
     }
 
     private fun markerText(ctx: android.content.Context): String {
-        val lib = library(ctx)
-        val marker = File(lib, "SOURCE-MARKER.txt")
-        return if (marker.isFile) marker.readText().trim() else ""
+        if (!NovaLinux.isSourceInstalled(ctx)) return ""
+        val marker = File(NovaLinux.rootDir(ctx), NovaLinuxCore.SOURCE_MARKER_NAME)
+        val text = runCatching { marker.readText(Charsets.UTF_8).trim() }.getOrNull() ?: return ""
+        return if (NovaLinuxCore.sourceMarkerCurrent(
+                text, NovaSourcePin.VERSION_CODE, NovaLinuxCore.SOURCE_SHA256
+            )) text else ""
     }
 
     private fun today(): String =
@@ -273,6 +276,10 @@ object NovaSelfMaintainDoor {
         }
         gate("prepare a self-maintenance change set (${parsed.size} file(s))")?.let { return it }
 
+        val verifiedMarker = markerText(ctx)
+        if (verifiedMarker.isEmpty()) {
+            return "SelfMaintain: source revision missing or stale. Verify the installed source library before preparing a run. Nothing staged."
+        }
         val buildId = NovaSelfMaintain.nextBuildId(recordsDir(ctx), today())
         val work = File(workRoot(ctx), buildId).apply { mkdirs() }
         val libHash = NovaSelfMaintain.treeHash(lib)
@@ -317,7 +324,7 @@ object NovaSelfMaintainDoor {
             settledAt = "",
             baseVersionCode = pkgInfo?.longVersionCode?.toInt() ?: -1,
             baseVersionName = pkgInfo?.versionName ?: "",
-            sourceMarker = markerText(ctx),
+            sourceMarker = verifiedMarker,
             libraryHashAtOpen = libHash,
             libraryHashAtSettle = "",
             changeSourceKind = kind,
