@@ -2506,7 +2506,7 @@ object NovaChat {
                         ids,
                         NovaWatchdogLog.composeLine("", "the job finished after its error(s)", ids)
                     )
-                    appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, NovaAutoResume.OUTCOME_FINISHED))
+                    // The verified answer already reached chat. Keep the retry history in the journal.
                 }
                 return
             }
@@ -2534,7 +2534,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(endKind), "the job parked", ids)
                 )
-                appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, outcome))
+                if (ctx.replyText.isNullOrBlank()) appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, outcome))
                 return
             }
             // A resumable failure. A chain starts only on a
@@ -6391,7 +6391,7 @@ object NovaChat {
             }
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
             val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
-                SUGGESTION_OUTCOMES_PROMPT +
+                SUGGESTION_OUTCOMES_PROMPT + NovaFailureVoice.guidance +
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock + wakeBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
@@ -6549,7 +6549,7 @@ object NovaChat {
                 rounds++
                 if (System.currentTimeMillis() > deadline) {
                     noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
-                    appendNovaWithSteps(ctx, NovaFailureTell.timeoutLine(lastToolName, lastToolResult))
+                    appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
                     return
                 }
                 // Switch seal, checked BEFORE the stop branch:
@@ -7002,7 +7002,7 @@ object NovaChat {
                         }
                         try { NovaLoopHarness.noteBlankTerminal(ctx.turnId, blankTerminals) } catch (e: Exception) { }
                         noteFailureExit(ctx, NovaAutoResume.KIND_BLANK, lastStepLabel(ctx))
-                        appendNovaWithSteps(ctx, NovaLoop.blankReplyLine())
+                        appendNovaWithSteps(ctx, "The model sent back an empty reply, so I don’t have an answer yet.")
                     }
                     return
                 }
@@ -7042,7 +7042,7 @@ object NovaChat {
                         if (!ctx.loopGuard.advanceSegment()) {
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken))
+                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText))
                             return
                         }
                         runCatching {
@@ -7190,7 +7190,7 @@ object NovaChat {
                     if (harnessPark != null) {
                         noteFailureExit(ctx, NovaAutoResume.KIND_HARNESS_PARK, lastStepLabel(ctx))
                         NovaSteps.foldThinking()
-                        appendNovaWithSteps(ctx, harnessPark)
+                        appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                         return
                     }
                     // vc92 Fix 10: this call is now the turn's
@@ -7313,7 +7313,7 @@ object NovaChat {
                                 noteFailureExit(ctx, NovaAutoResume.KIND_WALL, lastStepLabel(ctx))
                                 NovaSteps.foldThinking()
                                 if (cannedShows) {
-                                    appendNovaWithSteps(ctx, report)
+                                    appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText, repeated = false))
                                 }
                             }
                             return
@@ -7365,7 +7365,7 @@ object NovaChat {
                             }
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaLoopRecovery.blockedLine(rd.tool, rd.targetKey, rd.kind))
+                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                             return
                         }
                         is NovaLoopRecovery.Tracker.Decision.Pivot -> { recoveryPivot = rd; runCatching { NovaWorkBoard.record(ctx,c.name,"switch method") }; Unit }
@@ -7390,7 +7390,7 @@ object NovaChat {
                         is NovaLoop.Guard.Verdict.Stop -> {
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaLoop.noProgressLine(verdict.toolName))
+                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                             return
                         }
                         NovaLoop.Guard.Verdict.Continue -> {
@@ -7484,7 +7484,7 @@ object NovaChat {
                         // the last step and what it came back
                         // with — never the old generic line.
                         noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
-                        appendNovaWithSteps(ctx, NovaFailureTell.timeoutLine(lastToolName, lastToolResult))
+                        appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
                         return
                     }
                 }
@@ -8044,9 +8044,9 @@ object NovaChat {
             val originalAsk = autoResumeChainsOf(ctx.chatId).optJSONObject(ctx.resumeChainId)?.optString("ask", "").orEmpty()
             if (!ctx.loopGuard.taskProven(originalAsk)) {
                 shipText = if (NovaLoop.completionClaimVerb(shipText) != null) {
-                    "I couldn't verify the full task after recovery. The tool results are in the step history."
+                    "I couldn't confirm that everything you asked for worked."
                 } else {
-                    shipText + "\n\nRecovery ended without evidence that the full task was completed."
+                    shipText
                 }
             }
         }
@@ -12169,7 +12169,17 @@ object NovaChat {
         val ceiling = NovaBrains.isTalkCeilingError(cloudErr)
         val now = System.currentTimeMillis()
         val damped = ceiling && NovaBrains.talkCeilingToldToday(now)
-        val lead = if (damped) "" else NovaFailureTell.brainFailureLine(cloudErr) + "\n\n"
+        val explanation = when {
+            damped -> "I still can't get a reply from the model."
+            ceiling -> "I've hit the model's usage limit, so I can't get a reply right now."
+            cloudErr.contains("timed out", true) || cloudErr.contains("timeout", true) ->
+                "I waited for the model to answer, but it took too long."
+            cloudErr.contains("unauthorized", true) || cloudErr.contains("invalid api key", true) ->
+                "The model provider didn't accept my sign-in, so I couldn't get an answer."
+            cloudErr.contains("rate limit", true) -> "The provider is limiting how often I can send requests right now."
+            cloudErr.contains("unable to resolve host", true) -> "I couldn't connect to the model provider."
+            else -> "I couldn't get an answer from the model. I don't know why yet."
+        }
         NovaJournal.write("brain", "failure", cloudErr.take(300))
         if (ceiling && !damped) NovaBrains.markTalkCeilingTold(now)
         // AUTO-RESUME: the unavailable settle is the brain
@@ -12178,8 +12188,7 @@ object NovaChat {
         ctx.brainRoadSettled = true
         appendNovaWithSteps(
             ctx,
-            lead +
-                "I can't answer that one right now — my brain is the models on the other end of the connection, and they just failed; there is no second brain on this phone to land on. I won't guess my way through it. When the connection's back, ask me again and I'll take it from the top.",
+            explanation,
             reveal = true
         )
         return false

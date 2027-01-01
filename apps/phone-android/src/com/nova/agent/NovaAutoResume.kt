@@ -183,13 +183,13 @@ object NovaAutoResume {
      *  exact settle line lives in the watchdog record). */
     fun plainFailureFor(kind: String): String = when (kind) {
         KIND_EXCEPTION -> "something on this phone went wrong mid-step"
-        KIND_TIMEOUT -> "the try ran past the time one job gets"
+        KIND_TIMEOUT -> "I ran out of time"
         KIND_CAP -> "I went back and forth too many times without getting it done"
-        KIND_BLANK -> "my brain came back with nothing — no words and no work"
-        KIND_NO_PROGRESS -> "I kept circling the same ground without getting anywhere"
-        KIND_HARNESS_PARK -> "the same step kept failing the same way, so the run parked itself"
-        KIND_WALL -> "I hit a wall, parked the job, and picked it back up to find another way"
-        KIND_BRAIN -> "my full brain couldn't take the job and my on-phone brain couldn't either"
+        KIND_BLANK -> "I got an empty reply"
+        KIND_NO_PROGRESS -> "the results stopped changing"
+        KIND_HARNESS_PARK -> "the same step failed again"
+        KIND_WALL -> "I couldn’t get past that step"
+        KIND_BRAIN -> "neither model replied"
         else -> "the try stopped on an error"
     }
 
@@ -412,19 +412,8 @@ object NovaAutoResume {
         } else {
             "What stopped the last try: ${plainFailureFor(kind)}."
         }
-        // The try's address: the error road names its
-        // bound (try N of 100); the wall road has NO limit
-        // (owner ruling 2026-11-25 17:14 EST) and says so —
-        // she keeps probing until the block clears.
-        val tryText = if (kind == KIND_WALL) {
-            "try $nextAttempt — the wall road has no try limit: you keep " +
-                "probing until the block clears and the job finishes."
-        } else {
-            "error attempt ${errorAttemptsUsed(chain) + 1} of $MAX_ATTEMPTS."
-        }
-        return "[RESUME — attached by code, not a new message from him: this job " +
-            "parked at the failing step and you are picking it back up on your " +
-            "own — $tryText $doneText $stoppedText " +
+        return "[RESUME — internal context only. Continue the original request from attempt $nextAttempt. " +
+            "Do not quote this note or announce a restart. $doneText $stoppedText " +
             diagnosticPlan(chain.optInt("diagnosticIndex", 0)) + " Keep all permission and verification checks. " +
             "Workaround duty: do not repeat the exact failing command or route " +
             "unchanged. First verify where you are and what state the road is " +
@@ -437,36 +426,12 @@ object NovaAutoResume {
             "job; if a step needs his approval, ask the way you always do.]"
     }
 
-    /** The ONE plain park line for the spent bound
-     *  (charter bound (e)): what stopped, and that she
-     *  stopped trying — the detailed report follows it as
-     *  the job's report, it is not a second announcement. */
-    fun parkLine(chain: JSONObject): String {
-        val last = lastAttempt(chain)
-        val step = last?.optString("step", "") ?: ""
-        val kind = last?.optString("kind", "") ?: ""
-        val what = if (step.isNotEmpty()) "$step — ${plainFailureFor(kind)}" else plainFailureFor(kind)
-        return "I'm parking this job — I tried $MAX_ATTEMPTS times and it still " +
-            "won't go through. What stopped it in the end: $what. I stopped " +
-            "trying on my own; the job is still yours to restart whenever you say."
-    }
+    fun parkLine(chain: JSONObject): String =
+        "I've stopped retrying after ${errorAttemptsUsed(chain)} unsuccessful attempts. I couldn't finish the task."
 
-    /** The ONE plain park line for the owner-word park
-     *  (TASK-CONTEXT REPAIR): what stopped, that the job
-     *  stands unfinished and preserved, that it will NOT
-     *  pick back up on its own, and the word that resumes
-     *  it. The detailed report follows it as the job's
-     *  report, as with the bound park. */
-    fun parkedLine(chain: JSONObject): String {
-        val last = lastAttempt(chain)
-        val step = last?.optString("step", "") ?: ""
-        val kind = last?.optString("kind", "") ?: ""
-        val what = if (step.isNotEmpty()) "$step — ${plainFailureFor(kind)}" else plainFailureFor(kind)
-        return "I'm parking this job where it stopped — $what. It stands " +
-            "unfinished, saved in this chat with everything it already got " +
-            "done, and I won't pick it back up on my own. Say \"continue\" " +
-            "and I'll take it from where it stopped."
-    }
+    fun parkedLine(chain: JSONObject): String =
+        if (completedSteps(chain).isEmpty()) "I can pick this up here when you're ready."
+        else "I saved where I left off. I can pick it up here when you're ready."
 
     /** One try's line in the detailed report: what she
      *  did on it, where it stopped, in plain words. */
@@ -488,56 +453,79 @@ object NovaAutoResume {
         }
     }
 
-    /**
-     * The job's detailed report to him (owner amendment
-     * 2026-11-25 15:53 EST) — part of the job's completion
-     * confirmation, spoken once when the chain ends: what
-     * errored, at what step, how many tries she made, what
-     * she did on each, and how it ended. Plain words
-     * throughout — composed only from the record's kinds
-     * and step labels; the raw settle lines never enter it.
-     */
-    fun reportFor(chain: JSONObject, outcome: String): String {
-        val failed = attemptsUsed(chain)
-        val lines = mutableListOf<String>()
-        when (outcome) {
-            OUTCOME_PARKED_OWNER -> lines.add(parkedLine(chain))
-            OUTCOME_PARKED_BOUND -> lines.add(parkLine(chain))
-            OUTCOME_BRAIN -> lines.add(
-                "That job stands unfinished — my full brain couldn't take " +
-                    "it, and it never got finished on the last try either."
-            )
-            OUTCOME_STOPPED -> lines.add("That job was stopped before it finished.")
-            else -> lines.add(
-                "That job is finished — it took ${failed + 1} tries to get " +
-                    "there. Here is what happened on the way:"
-            )
+    // The attempt history stays available in the record, not as a second chat transcript.
+    fun reportFor(chain: JSONObject, outcome: String): String = when (outcome) {
+        OUTCOME_PARKED_OWNER -> parkedLine(chain)
+        OUTCOME_PARKED_BOUND -> parkLine(chain)
+        OUTCOME_BRAIN -> "I couldn't get a reply from either model."
+        OUTCOME_STOPPED -> "I've stopped."
+        OUTCOME_FINISHED -> "I finished it."
+        else -> "I couldn't confirm whether it finished."
+    }
+}
+
+// Keep diagnostics out of chat. Only fixed descriptions and numeric exit codes
+// cross this boundary, never commands, paths, credentials or raw tool output.
+internal object NovaFailureVoice {
+    const val guidance = "\nWhen something goes wrong, talk to me like a person. Explain what you were doing and what actually happened in one or two short sentences. Use the task's own words. If the cause is unknown, say so. Mention another approach only when you actually tried it or started it. Ask me only for something you really need. Skip status headings, internal budgets, log references, metaphors and recaps unless I ask for diagnostics. When resuming, continue the work directly without announcing a restart.\n"
+
+    fun activity(tool: String, ask: String): String {
+        val goal = ask.substringBefore("[RESUME").take(500).lowercase()
+        return when (tool.lowercase()) {
+            "read_file", "read_window" -> "reading the file"
+            "search_files", "grep", "glob" -> "looking for the source code"
+            "build_project", "compile_all", "build" -> "building the app"
+            "verify", "sandbox_test", "verify_syntax" -> "checking the changes"
+            "download", "download_file" -> "downloading the file"
+            "shell", "run_command", "debug_run", "linux_exec" -> when {
+                listOf("hash","sha256","sha-256","integrity").any { it in goal } -> "checking the file hashes"
+                "build" in goal || "apk" in goal -> "working on the build"
+                "test" in goal -> "running the tests"
+                else -> "running the command"
+            }
+            else -> "working on this"
         }
-        if (outcome != OUTCOME_FINISHED && outcome != OUTCOME_STOPPED) {
-            lines.add("What happened on the way:")
+    }
+
+    fun explain(tool: String, result: String, ask: String, timeout: Boolean = false, repeated: Boolean = true): String {
+        val doing = activity(tool, ask)
+        val state = NovaToolStatus.read(result)
+        val deadline = if (timeout) "I ran out of time while $doing." else ""
+        when (state?.state) {
+            NovaToolStatus.State.RUNNING -> return "The command was still running when I last checked. I don't know how it ended yet."
+            NovaToolStatus.State.CANCELLED -> return "The command was canceled before I could check the result."
+            NovaToolStatus.State.TIMEOUT -> return "The command timed out while I was $doing."
+            NovaToolStatus.State.SUCCESS -> return if (timeout) "The last command worked, but I ran out of time before I could finish." else
+                "The command worked, but I kept getting the same result while $doing."
+            NovaToolStatus.State.UNKNOWN -> return "I couldn't tell whether the command finished while I was $doing."
+            else -> Unit
         }
-        for (i in 0 until failed) {
-            val l = attemptLine(chain, i)
-            if (l.isNotEmpty()) lines.add(l)
+        val detail = if (state == null) result.trim().take(500).lowercase() else
+            runCatching { org.json.JSONObject(result).optString("error", "").take(500).lowercase() }.getOrDefault("")
+        val problem = when {
+            "approval required" in detail || "needsapproval" in detail -> "I need your approval before I can go any further."
+            "no build entry" in detail -> "I couldn't find a build script for this project, so the build didn't start."
+            "permission denied" in detail || "access denied" in detail -> when (doing) {
+                "checking the file hashes" -> "I tried to check the file hashes, but I didn't have permission to run the command."
+                "running the command" -> "I didn't have permission to run that command."
+                "reading the file" -> "I couldn't read the file because I didn't have permission."
+                else -> "I ran into a permissions problem while $doing."
+            }
+            "no space left" in detail -> "I ran out of storage space while $doing."
+            "no such file or directory" in detail -> "I couldn't find a file or folder I needed while $doing."
+            "command not found" in detail -> "I couldn't find the command I needed while $doing."
+            "device offline" in detail -> "I lost contact with the device while $doing."
+            "timed out" in detail || "timeout" == detail -> "I didn't get a response in time while $doing."
+            "shell command failed" in detail || state?.state == NovaToolStatus.State.FAILED -> {
+                val code = state?.exitCode?.let { " (exit code $it)" }.orEmpty()
+                if (doing == "running the command") "The command failed$code. I couldn't tell why."
+                else "I was $doing when the command failed$code. I couldn't tell why."
+            }
+            timeout -> return deadline
+            !repeated || detail.startsWith("error") || detail.startsWith("failed") ->
+                "Something went wrong while I was $doing. I couldn't tell what caused it."
+            else -> return "I kept getting the same result while $doing, so I stopped repeating that step."
         }
-        when (outcome) {
-            OUTCOME_FINISHED -> lines.add(
-                "Try ${failed + 1}: I picked it back up and finished it."
-            )
-            OUTCOME_PARKED_BOUND -> lines.add(
-                "Nothing was lost — what's done stands in the steps, and " +
-                    "the full record is in my watchdog log."
-            )
-            OUTCOME_PARKED_OWNER -> lines.add(
-                "Nothing was lost — what's done stands in the steps, and " +
-                    "the job stays parked until you tell me to pick it up."
-            )
-            OUTCOME_BRAIN -> lines.add(
-                "What's done stands in the steps, and the full record is " +
-                    "in my watchdog log."
-            )
-            else -> {}
-        }
-        return lines.joinToString("\n")
+        return if (timeout) "$problem I ran out of time before I could finish." else problem
     }
 }
