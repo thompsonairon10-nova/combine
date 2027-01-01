@@ -1518,7 +1518,7 @@ object NovaChat {
      *  the action they describe. Choices are offered in plain
      *  words and the owner answers in the chat. */
     const val SUGGESTION_OUTCOMES_PROMPT: String =
-        "\n\nSuggestions and looking ahead: End every user-facing reply with one brief, relevant suggestion for a useful next action, check, or follow-up. Keep it natural and specific; on a simple answer, make it a light optional follow-up rather than inventing work. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. When the owner truly has a choice, offer the options in plain words in your reply — the owner answers by typing in the chat."
+        "\n\nSuggestions and looking ahead: Offer a next step only when useful. Let ordinary replies end naturally. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. When the owner truly has a choice, offer the options in plain words in your reply — the owner answers by typing in the chat."
 
     /** A parsed reply: the display text plus the reaction she chose, if any. */
     data class ReactionParse(val text: String, val emoji: String?)
@@ -3343,7 +3343,7 @@ object NovaChat {
         ask.append("\nThe reply to revise:\n").append(text)
         val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", ask.toString()))
         return try {
-            val reply = NovaBrains.sendSyncForAnswering(ctx, REVIEW_REWRITE_SYSTEM, msgs)
+            val reply = NovaBrains.sendSyncForAnswering(ctx, REVIEW_REWRITE_SYSTEM + NovaFailureVoice.ownVoice, msgs)
             if (reply.error != null) null else reply.text.trim().takeIf { it.isNotEmpty() }
         } catch (e: Exception) {
             null
@@ -6549,7 +6549,7 @@ object NovaChat {
                 rounds++
                 if (System.currentTimeMillis() > deadline) {
                     noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
-                    appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
+                    describeEvent(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
                     return
                 }
                 // Switch seal, checked BEFORE the stop branch:
@@ -7042,7 +7042,7 @@ object NovaChat {
                         if (!ctx.loopGuard.advanceSegment()) {
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText))
+                            describeEvent(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText))
                             return
                         }
                         runCatching {
@@ -7190,7 +7190,7 @@ object NovaChat {
                     if (harnessPark != null) {
                         noteFailureExit(ctx, NovaAutoResume.KIND_HARNESS_PARK, lastStepLabel(ctx))
                         NovaSteps.foldThinking()
-                        appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
+                        describeEvent(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                         return
                     }
                     // vc92 Fix 10: this call is now the turn's
@@ -7313,7 +7313,7 @@ object NovaChat {
                                 noteFailureExit(ctx, NovaAutoResume.KIND_WALL, lastStepLabel(ctx))
                                 NovaSteps.foldThinking()
                                 if (cannedShows) {
-                                    appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText, repeated = false))
+                                    describeEvent(ctx, NovaFailureVoice.explain(c.name, resultText, userText, repeated = false))
                                 }
                             }
                             return
@@ -7365,7 +7365,7 @@ object NovaChat {
                             }
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
+                            describeEvent(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                             return
                         }
                         is NovaLoopRecovery.Tracker.Decision.Pivot -> { recoveryPivot = rd; runCatching { NovaWorkBoard.record(ctx,c.name,"switch method") }; Unit }
@@ -7390,7 +7390,7 @@ object NovaChat {
                         is NovaLoop.Guard.Verdict.Stop -> {
                             noteFailureExit(ctx, NovaAutoResume.KIND_NO_PROGRESS, lastStepLabel(ctx))
                             NovaSteps.foldThinking()
-                            appendNovaWithSteps(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
+                            describeEvent(ctx, NovaFailureVoice.explain(c.name, resultText, userText))
                             return
                         }
                         NovaLoop.Guard.Verdict.Continue -> {
@@ -7484,7 +7484,7 @@ object NovaChat {
                         // the last step and what it came back
                         // with — never the old generic line.
                         noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
-                        appendNovaWithSteps(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
+                        describeEvent(ctx, NovaFailureVoice.explain(lastToolName, lastToolResult, userText, timeout = true))
                         return
                     }
                 }
@@ -7962,6 +7962,30 @@ object NovaChat {
      * anything is captured or stored; canned notices and
      * every other landing pass false and never reach it.
      */
+    // Text only. Never dispatch tools or send command output for narration.
+    private fun voiceForEvent(ctx: NovaTurnContext, fact: String): String {
+        if (ctx.stopRequested || ctx.stale() || ctx.brainRoadSettled ||
+            android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return fact
+        val instruction = NovaFailureVoice.ownVoice +
+            " Speak as Nova. Explain this unfinished task in your own words. The event is the only evidence. " +
+            "Preserve its cause and uncertainty. Don't add actions, plans, permissions or success claims. Return only chat text."
+        val messages = JSONArray().put(JSONObject().put("role", "user").put("content", fact))
+        return try {
+            val reply = NovaBrains.sendSyncForAnswering(appCtx, instruction, messages)
+            val wording = NovaCodeDisplayPolicy.stripThoughtTags(reply.text).trim()
+            val numbers = Regex("[0-9]+")
+            if (reply.error != null || wording.length !in 1..500 ||
+                NovaLoop.completionClaimVerb(wording) != null ||
+                numbers.findAll(fact).map { it.value }.toList() != numbers.findAll(wording).map { it.value }.toList() ||
+                wording.contains("<tool", true) || wording.startsWith("{")) fact else wording
+        } catch (_: Exception) { fact }
+    }
+
+    private fun describeEvent(ctx: NovaTurnContext, fact: String) {
+        val message = voiceForEvent(ctx, fact)
+        if (!ctx.stopRequested && !ctx.stale()) appendNovaWithSteps(ctx, message)
+    }
+
     private fun appendNovaWithSteps(ctx: NovaTurnContext, text: String, reveal: Boolean = false, stopped: Boolean = false, reviewEligible: Boolean = false) {
         // vc218 §ENGINE-WIRING (F2): the settle gate — a turn
         // the planning engine held a plan for is judged by the
@@ -8044,7 +8068,7 @@ object NovaChat {
             val originalAsk = autoResumeChainsOf(ctx.chatId).optJSONObject(ctx.resumeChainId)?.optString("ask", "").orEmpty()
             if (!ctx.loopGuard.taskProven(originalAsk)) {
                 shipText = if (NovaLoop.completionClaimVerb(shipText) != null) {
-                    "I couldn't confirm that everything you asked for worked."
+                    voiceForEvent(ctx, "I couldn't verify the requested outcome.")
                 } else {
                     shipText
                 }
@@ -10512,7 +10536,7 @@ object NovaChat {
             // APP-BUILD lane, D-4: the pinpoint rule rides
             // every worker's system text (the owner's gate
             // for agent work, 2026-11-23).
-            "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT + botPolicy
+            "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT + botPolicy + NovaFailureVoice.ownVoice
         // The settle lines this run returns, named for its
         // road: an agent's lines name it as an agent.
         val stoppedLine = if (agent) {
@@ -12303,10 +12327,10 @@ object NovaChat {
     private fun honestyPass(ctx: NovaTurnContext, userText: String, finalText: String): String {
         if (ctx.dispatchCount > 0 || !isWorkShaped(userText)) return finalText
         if (mayResumeIdleTask(userText, finalText)) {
-            return "No task tool ran in this turn. The model returned text without an executable action. No change was verified."
+            return voiceForEvent(ctx, "I didn’t run anything or verify a change.")
         }
         if ('?' in finalText) return finalText
-        return finalText + "\n\nNo task tool ran in this turn. Any reported changes are unverified."
+        return if (NovaLoop.completionClaimVerb(finalText) != null) voiceForEvent(ctx, "I didn’t run anything or verify a change.") else finalText
     }
 
     // ---------- link surfacing ----------
