@@ -4026,7 +4026,7 @@ object NovaLinux {
 
         @Synchronized fun cancel() {
             cancelled = true
-            try { process?.destroyForcibly() } catch (_: Exception) { }
+            try { process?.outputStream?.close() } catch (_: Exception) { }
         }
     }
 
@@ -4045,6 +4045,28 @@ object NovaLinux {
         } catch (_: java.io.IOException) { /* Pipe closed during shutdown. */ }
     }.apply { isDaemon = true }
 
+    // Bash monitor mode gives the command its own process group. Keep stdin
+    // private to the supervisor so link cancellation also stops ordinary children.
+    private val linkSupervisor = """
+        set -m || exit 125
+        case ${'$'}- in *m*) ;; *) exit 125 ;; esac
+        "${'$'}1" -c "${'$'}2" </dev/null &
+        job=${'$'}!
+        # A blocking reader owns the control pipe. EOF means cancellation.
+        exec 3<&0
+        (
+            IFS= read -r _ <&3 || :
+            kill -KILL -- "-${'$'}job" 2>/dev/null
+        ) </dev/null >/dev/null 2>&1 &
+        watcher=${'$'}!
+        exec 3<&-
+        wait "${'$'}job" 2>/dev/null
+        status=${'$'}?
+        kill -KILL "${'$'}watcher" 2>/dev/null || :
+        wait "${'$'}watcher" 2>/dev/null || :
+        exit "${'$'}status"
+    """.trimIndent()
+
     private fun runCapture(
         ctx: Context,
         argv: List<String>,
@@ -4053,7 +4075,10 @@ object NovaLinux {
         execution: LinkExecution? = null
     ): NovaLinuxCore.LinuxResult {
         return try {
-            val pb = ProcessBuilder(argv)
+            val pb = if (execution == null) ProcessBuilder(argv) else {
+                require(argv.size == 3 && argv[1] == "-c")
+                ProcessBuilder(argv[0], "-c", linkSupervisor, "nova-link", argv[0], argv[2])
+            }
             pb.directory(homeDir(ctx))
             val env = pb.environment()
             env.clear()
@@ -4069,7 +4094,7 @@ object NovaLinux {
             }
             pb.redirectErrorStream(false)
             val proc = execution?.start(pb) ?: pb.start()
-            if (scriptFile == null) {
+            if (scriptFile == null && execution == null) {
                 try { proc.outputStream.close() } catch (e: Exception) { }
             }
             val outBuf = StringBuffer()
@@ -4085,8 +4110,8 @@ object NovaLinux {
                 true
             }
             if (!done) {
-                proc.destroyForcibly()
-                proc.waitFor(5, TimeUnit.SECONDS)
+                if (execution != null) execution.cancel() else proc.destroyForcibly()
+                if (!proc.waitFor(5, TimeUnit.SECONDS)) proc.destroyForcibly()
                 tOut.join(1000)
                 tErr.join(1000)
                 return NovaLinuxCore.LinuxResult(
@@ -4101,6 +4126,7 @@ object NovaLinux {
                 true, outBuf.toString(), errBuf.toString(), proc.exitValue(), ""
             )
         } catch (e: Exception) {
+            execution?.cancel()
             NovaLinuxCore.LinuxResult(
                 true, "", "", null,
                 "${e.javaClass.simpleName}: ${e.message ?: "no message given"}"
