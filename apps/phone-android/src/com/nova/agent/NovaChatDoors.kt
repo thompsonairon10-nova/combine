@@ -1198,6 +1198,9 @@ object NovaChatDoors {
                 .trimEnd('.', '!', '?', ',', ' ')
             if (s.startsWith("please ")) s = s.removePrefix("please ")
             if (s.endsWith(" please")) s = s.removeSuffix(" please")
+            // Strip only explicit one-run modifiers. Keep the original words for resolveManner.
+            s = s.removePrefix("quietly ").removePrefix("show me, ").removePrefix("show me ")
+                .removeSuffix(" quietly").removeSuffix(" live").removeSuffix(", just do it")
             if (s.isEmpty()) return null
 
             // turn/switch <on|off> <kind> — "turn off Bluetooth"
@@ -5648,7 +5651,15 @@ object NovaChatDoors {
                     } catch (e: Exception) {
                         ""
                     }
-                    return shellResultText(outcome, tail) + reachSuffix
+                    // A failed observation may use the native phone reader. Keep the CLI
+                    // result intact and never run a second copy of a user action.
+                    val resultText = shellResultText(outcome, tail) + reachSuffix
+                    if (outcome.state != NovaLinuxCore.TermState.FAILED ||
+                        reachSuffix.isNotBlank() || turnCtx?.stopRequested == true) return resultText
+                    val failedRead = NovaPhoneRead.failedObservation(command, tail) ?: return resultText
+                    val foreground = try { NovaAdbUi.recoverForeground(ctx, failedRead) } catch (_: Exception) { null }
+                    return if (foreground == null || turnCtx?.stopRequested == true) resultText
+                    else resultText + "\nSeparate read-only phone check verified the foreground package: $foreground"
                 }
             }
             if (System.currentTimeMillis() >= deadline) {
@@ -6064,7 +6075,7 @@ object NovaChatDoors {
         }
         var sendError: Exception? = null
         val sent = try {
-            NovaLinux.submitTermCommand(ctx, command, cwd, jobId)
+            NovaLinux.submitTermCommand(ctx, NovaAdbUi.phoneShell(command), cwd, jobId)
         } catch (e: Exception) {
             sendError = e
             -1
@@ -6810,13 +6821,24 @@ object NovaChatDoors {
             }
             val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
             val shellDivider = adbArgs.indexOf('\u0000')
-            val linuxCmd = if (shellDivider >= 0) {
+            val originalCmd = if (shellDivider >= 0) {
                 val prefix = adbArgs.substring(0, shellDivider)
                 val remote = adbArgs.substring(shellDivider + 1)
                 "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); a.append(sys.argv[3]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(prefix)} ${NovaLinuxCore.shellQuote(remote)}"
             } else {
                 "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(adbArgs)}"
             }
+            // Preserve the remote string as one argument. Host operations, pairing
+            // and explicit serials retain their original pass-through.
+            val phoneCall = when {
+                shellDivider >= 0 && adbArgs.substring(0, shellDivider) == "shell" ->
+                    "$adbBin -s \"\$target\" shell " + NovaLinuxCore.shellQuote(adbArgs.substring(shellDivider + 1))
+                shellDivider < 0 && (adbArgs == "get-state" || adbArgs.startsWith("exec-out ")) ->
+                    "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; os.execv(b,[b,'-s',sys.argv[2],*shlex.split(sys.argv[3])])")} $adbBin \"\$target\" ${NovaLinuxCore.shellQuote(adbArgs)}"
+                else -> null
+            }
+            val linuxCmd = if (phoneCall == null) originalCmd else
+                "(\n" + NovaAdbUi.selectPhone(true, false) + "\n$phoneCall\n)"
             val adbLabel = when {
                 adbPairM != null -> "Pair adb"
                 adbConnectM != null -> "Connect adb"
@@ -6896,78 +6918,10 @@ object NovaChatDoors {
                     return@Thread
                 }
 
-                // THE DIRECT ROADS, ON THE QUIET MANNER ONLY
-                // (the supplement — both roads ship for the
-                // whole switch class, and the manner is his
-                // choice): the rooted permission's airplane /
-                // location legs and Bluetooth's adapter road
-                // are consulted first when the manner is QUIET.
-                // Under LIVE they are not consulted at all, and
-                // the bridge's own direct route is suppressed
-                // around the toggle (the phoneSettingsSet
-                // discipline), so the screen roads perform the
-                // change where he can watch — a loud ask never
-                // quietly swaps to a direct road.
-                val live = false
-                val pieceKind = when (kind) {
-                    "airplane mode" -> "airplane"
-                    "location" -> "location"
-                    else -> null
-                }
-                val directLine: String? = if (live) {
-                    null
-                } else if (pieceKind != null && NovaSecureSettings.held()) {
-                    // THE ROOTED PERMISSION (direct-doors lane,
-                    // 2026-11-23): held, the settings layer
-                    // flips it directly and the flip is read
-                    // back in the glue. Not held, the shipped
-                    // toggles below still serve the ask: the
-                    // door's job is to do, not to teach (the
-                    // walkthrough offer lives on the tool path
-                    // and in Settings). A flip that does not
-                    // read back falls through, claiming nothing.
-                    try {
-                        NovaSecureSettings.flip(pieceKind, on)
-                    } catch (th: Throwable) {
-                        null
-                    }
-                } else if (kind == "bluetooth" &&
-                    NovaBluetoothAdapter.road() == NovaBluetoothAdapterCore.Road.READY
-                ) {
-                    // BLUETOOTH'S ADAPTER ROAD (the supplement):
-                    // adapter-direct when its grant stands. The
-                    // grant-missing ask does NOT ride the door
-                    // (the door's job is to do) — it lives on
-                    // the tool path and the Settings card; here
-                    // a missing grant simply falls through to
-                    // the shipped toggle below.
-                    try {
-                        val bt = NovaBluetoothAdapter.flip(on)
-                        if (bt.kind == NovaBluetoothAdapter.FlipKind.LANDED) bt.line else null
-                    } catch (th: Throwable) {
-                        null
-                    }
-                } else null
-                // vc206 (Section B1): the suppressDirectRoute
-                // flag is deleted with the helper — the bridge
-                // has no direct route to suppress; every set
-                // here travels a screen road or the rooted
-                // flip, exactly as the flag's ON state behaved.
-                val r = try {
-                    directLine ?: when (kind) {
-                        "wifi", "wi-fi" -> b.toggleWifi(on)
-                        "bluetooth" -> b.toggleBluetooth(on)
-                        "airplane mode" -> b.toggleAirplaneMode(on)
-                        "mobile data" -> b.toggleMobileData(on)
-                        "hotspot" -> b.toggleHotspot(on)
-                        "nfc" -> b.toggleNfc(on)
-                        else -> b.toggleLocation(on)
-                    }
-                } finally {
-                    // vc206: the suppress-flag clear stood here;
-                    // the flag is deleted with the helper.
-                }
-                NovaJournal.logAction("Turned $kind $onWord from chat", if (r.startsWith("OK")) "done" else "failed")
+                val key = NovaPhoneTools.normalizeToggleKind(kind)
+                val r = if (key == null) "BLOCKED: Unknown phone setting." else
+                    NovaSettingMode.change(b, key, on, t) { turnCtx?.stopRequested == true }
+                NovaJournal.logAction("Requested $kind $onWord from chat", if (r.startsWith("OK")) "done" else "failed")
                 settleStep(step, r.startsWith("OK"), r)
                 // vc106: a BLOCKED result settles with the
                 // pivot appended (toggleSettleNote — the wall
