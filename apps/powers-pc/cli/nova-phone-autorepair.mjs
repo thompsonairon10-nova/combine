@@ -177,6 +177,29 @@ function buildWorktreeEnv(sourceDir) {
     ];
     for (const c of candidates) if (fs.existsSync(c)) { env.NOVA_GRADLE_KIT = c; break; }
   }
+  // If NOVA_GRADLE_KIT points to a .zip file, extract it to a stable directory and use that.
+  if (env.NOVA_GRADLE_KIT && env.NOVA_GRADLE_KIT.endsWith('.zip')) {
+    const zipPath = env.NOVA_GRADLE_KIT;
+    const extractDir = path.join(os.homedir(), '.nova-cli', 'gradle-kit');
+    if (!fs.existsSync(path.join(extractDir, 'gradle', 'bin', 'gradle'))) {
+      try {
+        if (fs.existsSync(extractDir)) fs.rmSync(extractDir, { recursive: true, force: true });
+        fs.mkdirSync(extractDir, { recursive: true });
+        const { spawnSync } = require('node:child_process');
+        const r = spawnSync('python3', ['-c', `
+import zipfile, sys
+with zipfile.ZipFile(sys.argv[1], "r") as z:
+    z.extractall(sys.argv[2])
+`, zipPath, extractDir], { encoding: 'utf8', timeout: 120000 });
+        if (r.status !== 0) throw new Error(r.stderr || r.stdout || 'extract failed');
+      } catch (e) {
+        // fall through - build.sh will fail with clear error
+      }
+    }
+    if (fs.existsSync(path.join(extractDir, 'gradle', 'bin', 'gradle'))) {
+      env.NOVA_GRADLE_KIT = extractDir;
+    }
+  }
   // Use existing workshop password-file integration securely (no credential display/copy).
   if (!env.NOVA_WORKSHOP_PASS_FILE) {
     const pf = path.join(os.homedir(), '.nova-cli', 'workshop-pass.txt');
@@ -227,14 +250,17 @@ async function runCompileCheck(wt, buildResult) {
   const changed = runSync('git', ['-C', wt, 'diff', '--name-only', '--', 'project/src'], { timeoutMs: 30000 });
   const files = (changed.stdout || '').split('\n').map(s => s.trim()).filter(Boolean);
   const kt = files.filter(f => f.endsWith('.kt'));
-  const compiled = /=== kotlinc/.test(buildResult?.stdout || '') && buildResult?.ok === true;
+  // Check if Kotlin class files were produced (more reliable than grepping truncated build output)
+  const kotlinClassesDir = path.join(wt, 'build-out', 'build', 'classes-kotlin');
+  const hasKotlinClasses = fs.existsSync(kotlinClassesDir) && fs.readdirSync(kotlinClassesDir).length > 0;
+  const compiled = hasKotlinClasses && buildResult?.ok === true;
   if (!kt.length) return { ok: true, skipped: true, reason: 'No changed Kotlin source files; full build compiled the source tree.' };
   return {
     ok: compiled,
     files: kt,
     reason: compiled
       ? 'Full Android compile (kotlinc + javac + d8) completed in build.sh for the changed Kotlin sources.'
-      : 'Full Android compile evidence missing from build output.',
+      : 'Full Android compile evidence missing (no Kotlin class files produced).',
   };
 }
 
@@ -373,12 +399,22 @@ export async function generatePatchWithCodingEngine(diagnostic, { sourceDir, run
       runner = mod.runSisterRequest;
     }
     if (typeof runner !== 'function') throw new Error('runSisterRequest not exported');
-    let sourceExcerpt = '';
-    if (d.file && sourceDir) {
+    let sourceExcerpt = d.evidence?.excerpt ? String(d.evidence.excerpt).slice(0, 6000) : '';
+    if (!sourceExcerpt && d.file && sourceDir) {
       const rel = String(d.file).replace(/^\/+/, '');
       if (rel && !rel.includes('..') && !path.isAbsolute(rel)) {
         const abs = path.join(sourceDir, rel);
-        if (fs.existsSync(abs)) sourceExcerpt = fs.readFileSync(abs, 'utf8').slice(0, 6000);
+        if (fs.existsSync(abs)) {
+          const content = fs.readFileSync(abs, 'utf8');
+          const marker = String(d.evidence?.marker || d.evidence?.find || '');
+          const idx = marker ? content.indexOf(marker) : -1;
+          if (idx >= 0) {
+            const start = Math.max(0, content.lastIndexOf('\n', Math.max(0, idx - 1200)));
+            sourceExcerpt = content.slice(start, start + 2400);
+          } else {
+            sourceExcerpt = content.slice(0, 6000);
+          }
+        }
       }
     }
     const evidence = JSON.stringify({
