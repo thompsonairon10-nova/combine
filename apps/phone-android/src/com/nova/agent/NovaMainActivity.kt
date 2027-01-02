@@ -9805,6 +9805,82 @@ open class NovaMainActivity : Activity() {
         return NovaBubbleColourLogic.herInk(account, fill, defaultInk)
     }
 
+    private fun messageSelection(body: TextView, message: JSONObject, whole: String) {
+        val id = message.optString("id")
+        // Android owns word boundaries, drag handles, Select all and Copy.
+        body.customSelectionActionModeCallback = object : android.view.ActionMode.Callback {
+            override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                if (id.isNotBlank()) {
+                    menu.add(android.view.Menu.NONE, 0x4e01, 1, "😊 Emoji")
+                        .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                }
+                menu.add(android.view.Menu.NONE, 0x4e02, 2, "Copy message")
+                    .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                return true
+            }
+
+            override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu) = false
+            override fun onDestroyActionMode(mode: android.view.ActionMode) = Unit
+
+            override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean {
+                when (item.itemId) {
+                    0x4e01 -> {
+                        mode.finish()
+                        showMessageEmoji(body, id, message.optString("reaction"))
+                    }
+                    0x4e02 -> {
+                        val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", whole))
+                        mode.finish()
+                    }
+                    else -> return false
+                }
+                return true
+            }
+        }
+    }
+
+    private fun showMessageEmoji(body: TextView, id: String, current: String) {
+        if (!body.isAttachedToWindow || isFinishing || isDestroyed) return
+        val choices = listOf("👍" to "Like", "❤️" to "Love", "😂" to "Laugh",
+            "😮" to "Surprised", "😢" to "Sad", "🙏" to "Thanks",
+            "🔥" to "Fire", "👏" to "Applause", "👎" to "Dislike")
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 3
+            val inset = NovaUi.dp(this@NovaMainActivity, 12)
+            setPadding(inset, inset, inset, inset)
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("React to message")
+            .setView(grid)
+            .setNegativeButton("Cancel", null)
+        fun react(emoji: String?) {
+            if (!body.isAttachedToWindow || !NovaChat.setReaction(id, emoji)) {
+                android.widget.Toast.makeText(this, "Message no longer available", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        if (current.isNotEmpty()) dialog.setNeutralButton("Remove reaction") { _, _ -> react(null) }
+        val picker = dialog.create()
+        for ((emoji, label) in choices) {
+            val button = android.widget.Button(this).apply {
+                text = emoji
+                textSize = 23f
+                isSelected = emoji == current
+                contentDescription = if (isSelected) "Remove $label reaction" else label
+                setOnClickListener {
+                    picker.dismiss()
+                    react(if (emoji == current) null else emoji)
+                }
+            }
+            grid.addView(button, android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = NovaUi.dp(this@NovaMainActivity, 60)
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+            })
+        }
+        picker.show()
+    }
+
     private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
         // vc206 (Section D): every chat body size rides his font
         // scale through this seam (NovaSettingsLook.fontScale;
@@ -9839,7 +9915,7 @@ open class NovaMainActivity : Activity() {
             tv.text = spanned
             if (hasLinks) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
-                tv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+                tv.linksClickable = true
             }
             return tv
         }
@@ -9864,7 +9940,7 @@ open class NovaMainActivity : Activity() {
             }
             tv.text = spanned
             tv.setLinkTextColor(NovaTheme.linkInk())
-            tv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            tv.linksClickable = true
         }
         return tv
     }
@@ -10663,6 +10739,7 @@ open class NovaMainActivity : Activity() {
                     1.5f
                 )
                 val fullUserText = m.optString("text")
+                messageSelection(hisBody, m, fullUserText)
                 val messageFoldKey = m.optString("id").ifEmpty { "user-${fullUserText.hashCode()}" }
                 val longUserMessage = fullUserText.length > 1200 || fullUserText.count { it == '\n' } >= 12
                 val userMessageExpanded = expandedUserMessages.contains(messageFoldKey)
@@ -10894,6 +10971,7 @@ open class NovaMainActivity : Activity() {
                 // (not marked-up) branch keeps the note's own
                 // words exact; only its links change.
                 val note = selectableBody(noteText, 12.5f, theme.muted)
+                messageSelection(note, m, noteText)
                 // Short notes centre; long ones read left-aligned.
                 note.gravity = if (noteText.length > 300) Gravity.START else Gravity.CENTER
                 // vc93 A2-13: a CENTRED note gets MATCH_PARENT
@@ -10947,17 +11025,13 @@ open class NovaMainActivity : Activity() {
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
                 val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
-                sisBody.setOnLongClickListener {
-                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
-                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
-                    true
-                }
+                messageSelection(sisBody, m, NovaChat.displayTextFor(m.optString("text")))
                 sisBody.background = NovaUi.bubbleNova(this, if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254))
                 sisBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
                 val sisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 sisLp.gravity = Gravity.START
                 wrap.addView(sisBody, sisLp)
+                m.optString("reaction").takeIf { it.isNotBlank() }?.let { wrap.addView(reactionBadge(it)) }
                 // Sister messages pass through the same structured
                 // options parser as Nova's messages. Render each card
                 // once beneath the bubble; the render gate has already
@@ -11046,15 +11120,7 @@ open class NovaMainActivity : Activity() {
                 val herFill = novaMessageFill(herAcct)
                 val herInk = novaMessageInk(herAcct, herFill)
                 val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
-                // Owner order 2026-12-13: long-press her message
-                // copies it whole (gate-cleaned plain text) — the
-                // tap-and-hold way, with a visible "Copied" toast.
-                herBody.setOnLongClickListener {
-                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", herFullText))
-                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
-                    true
-                }
+                messageSelection(herBody, m, herFullText)
                 // vc93 A2-3: while this message is the reveal
                 // target, register its body view (with its id and
                 // full text) as the reveal ticker's in-place
