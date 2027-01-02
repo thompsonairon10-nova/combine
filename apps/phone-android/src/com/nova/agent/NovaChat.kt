@@ -2796,15 +2796,7 @@ object NovaChat {
     fun compactedLine(number: Int, folded: Int, total: Int, beforeTokens: Long, afterTokens: Long): String =
         "Compacted this chat (Compact #$number) — folded $folded of $total messages into a brief; what I carry went from ~$beforeTokens to ~$afterTokens tokens. My long-term memories weren't touched."
 
-    /** ATOMICITY (vc90 Change 9 refinement): true while a
-     *  compaction runs. The send gate treats a running
-     *  compaction like a running turn — a new message queues
-     *  instead of starting a turn — and the fold itself is
-     *  lock-stepped (the Hermes method's compression lock):
-     *  nothing races it. */
-    @Volatile
-    var compacting: Boolean = false
-        private set
+    val compacting: Boolean get() = compactLocks.isNotEmpty()
 
     /** Per-chat compaction locks (the UPGRADE's locks +
      *  commit fences): the chat ids with a compaction
@@ -3376,7 +3368,7 @@ object NovaChat {
     private fun performCompact(c: JSONObject, currentLast: Boolean, older: Int = 0): Boolean {
         val id = c.optString("id")
         if (id.isBlank() || !NovaStore.settings().optBoolean("memoryOn", true) || !compactLocks.add(id)) return false
-        compacting = true
+        var applied = false
         try {
             val live = c.optJSONArray("messages") ?: return false
             val basis = NovaStore.mutate { live.toString() }
@@ -3445,6 +3437,7 @@ object NovaChat {
                 NovaStore.saveSoon()
                 true
             }
+            applied = committed
             if (committed) {
                 bumpHistoryEpoch()
                 onTranscriptChanged?.invoke()
@@ -3455,8 +3448,14 @@ object NovaChat {
             NovaJournal.logAction("Chat archive error: " + e.javaClass.simpleName, "failed")
             return false
         } finally {
-            compactLocks.remove(id)
-            compacting = compactLocks.isNotEmpty()
+            try {
+                if (!applied && (currentLast || older > 0)) NovaStore.mutate {
+                    c.put("compactCooldownUntil", maxOf(c.optLong("compactCooldownUntil"), System.currentTimeMillis() + 60000L))
+                    NovaStore.saveSoon()
+                }
+            } finally {
+                compactLocks.remove(id)
+            }
         }
     }
 
@@ -3582,8 +3581,10 @@ object NovaChat {
      * compaction. HARD LINE: the memory store is never
      * touched.
      */
-    fun autoCompactIfNeeded(offeredTokens: Long, model: String = ""): Boolean {
-        val c = activeChat()
+    fun autoCompactIfNeeded(offeredTokens: Long, model: String = ""): Boolean =
+        autoCompactFor(activeChat(), offeredTokens, model)
+
+    private fun autoCompactFor(c: JSONObject, offeredTokens: Long, model: String): Boolean {
         val window = autoCompactWindow(offeredTokens)
         // vc92 Lane K (audit E-5; owner Fix 10, 2026-11-19):
         // this catch used to swallow the failure whole, so a
@@ -3666,22 +3667,64 @@ object NovaChat {
      * prepared before it happens. APPLYING the draft is
      * still the visible, atomic performCompact step.
      */
-    fun maybePrepareCompactDraft(offeredTokens: Long, model: String = "") {
-        val c = activeChat()
+    private val maintenance = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    private fun launchChatMaintenance(id: String) {
+        if (id.isBlank() || !maintenance.add(id)) return
+        try {
+            Thread({
+                try {
+                    val c = chatById(id) ?: return@Thread
+                    if (NovaTurnRegistry.runningTurnsFor(id).isNotEmpty() ||
+                        NovaTurnRegistry.pendingFor(id).isNotEmpty() || isCompacting(id)) return@Thread
+                    NovaStore.mutate { refreshCompactAnchor(c) }
+                    NovaStore.saveNow()
+                    if (!NovaStore.settings().optBoolean("memoryOn", true) ||
+                        System.currentTimeMillis() < c.optLong("compactCooldownUntil")) return@Thread
+                    val assignment = NovaBrains.assignForRole(appCtx, TURN_ROLE)
+                    val tokens = offeredWindowTokens(appCtx, assignment)
+                    if (chatById(id) !== c) return@Thread
+                    if (!autoCompactFor(c, tokens, assignment.model)) prepareDraftFor(c, tokens)
+                } catch (_: Exception) {
+                    NovaJournal.logAction("Background chat maintenance failed", "failed")
+                } finally {
+                    maintenance.remove(id)
+                }
+            }, "nova-chat-maintenance").start()
+        } catch (_: Exception) {
+            maintenance.remove(id)
+        }
+    }
+
+    fun maybePrepareCompactDraft(offeredTokens: Long, model: String = "") =
+        prepareDraftFor(activeChat(), offeredTokens)
+
+    private fun prepareDraftFor(c: JSONObject, offeredTokens: Long) {
         val chatId = c.optString("id", "")
-        if (chatId.isEmpty() || isCompacting(chatId)) return
-        val window = autoCompactWindow(offeredTokens)
-        if (usageAnchor(c) <= compactPrepareThreshold(window)) return
-        val msgs = c.optJSONArray("messages") ?: return
-        if (!NovaStore.settings().optBoolean("memoryOn", true)) return
-        val cut = compactCut(msgs) ?: return
-        val fold = JSONArray()
-        for (i in cut) fold.put(msgs.getJSONObject(i))
-        val digest = "fold-" + NovaSkills.sha256Hex(chatId + "|" + fold.toString())
-        if (c.optString("preparedDigest") == digest) return
-        val summary = compactSummarize(fold) ?: return
-        c.put("preparedBrief", summary).put("preparedDigest", digest)
-        NovaStore.saveSoon()
+        if (chatId.isEmpty() || !compactLocks.add(chatId)) return
+        try {
+            if (System.currentTimeMillis() < c.optLong("compactCooldownUntil") ||
+                !NovaStore.settings().optBoolean("memoryOn", true) ||
+                usageAnchor(c) <= compactPrepareThreshold(autoCompactWindow(offeredTokens))) return
+            val basis = NovaStore.mutate { c.optJSONArray("messages")?.toString() } ?: return
+            val msgs = JSONArray(basis)
+            val cut = compactCut(msgs) ?: return
+            val fold = JSONArray()
+            for (i in cut) fold.put(msgs.getJSONObject(i))
+            val digest = "fold-" + NovaSkills.sha256Hex(chatId + "|" + fold.toString())
+            if (c.optString("preparedDigest") == digest) return
+            val summary = compactSummarize(fold)
+            NovaStore.mutate {
+                if (chatById(chatId) === c && NovaStore.settings().optBoolean("memoryOn", true)) {
+                    if (summary != null && c.optJSONArray("messages")?.toString() == basis)
+                        c.put("preparedBrief", summary).put("preparedDigest", digest)
+                    else c.put("compactCooldownUntil", System.currentTimeMillis() + 60000L)
+                    NovaStore.saveSoon()
+                }
+            }
+        } finally {
+            compactLocks.remove(chatId)
+        }
     }
 
     private const val PC_TASK_PREFIX = "PC task via Nova Powers link: "
@@ -5198,62 +5241,9 @@ object NovaChat {
         // sampled here, after the doors (door-handled commands
         // and smart-reply picks never reach this seat).
         NovaSmartReply.recordUserSample(intake.textToStore)
-        // vc90 Change 9 UPGRADE (dual layers): the
-        // SESSION-HYGIENE backstop — on an already-heavy
-        // chat (anchor past 85% of the window), she compacts
-        // BEFORE this message is processed. His message is
-        // already stored above; it queues behind the fold
-        // (the atomicity rule) and the fold's thread starts
-        // its turn when the fold lands.
-        val hygieneFires = try {
-            val hCtx = appCtx
-            val hAssign = NovaBrains.assignForRole(hCtx, TURN_ROLE)
-            hygieneNeeded(offeredWindowTokens(hCtx, hAssign))
-        } catch (e: Exception) {
-            false
-        }
-        // vc111: THE SORT — the hygiene/busy queue branches
-        // that stood here are replaced by the lane sort. The
-        // send's chat is the active chat (the transcript append
-        // above landed there); its seal (genAtStart/scopeAtStart)
-        // was captured at hand-off. A send claimed by intake or
-        // localRoute above created NO context and never reaches
-        // here. Three lanes:
-        //  - the chat is compacting (the hygiene fold fires, or
-        //    a fold is already running on it): the send waits as
-        //    a PENDING context — the per-chat fold fence (E5);
-        //  - a turn is RUNNING on the chat: an owner's send
-        //    STEERS it (no context is created); a machine send
-        //    never steers — it waits PENDING like the fold lane;
-        //  - otherwise the send creates its context and its
-        //    turn starts at once, in parallel with every other
-        //    chat's turn.
+        // Background archival never owns a send. Use normal conversation and work admission.
         val sortChatId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
         val sendOrigin = if (cronOrigin) TurnOrigin.CRON else TurnOrigin.OWNER
-        if (hygieneFires || isCompacting(sortChatId)) {
-            NovaTurnRegistry.create(
-                sortChatId, genAtStart, scopeAtStart, sendOrigin,
-                intake.textToStore, turnVoice, attachment
-            ).also { it.doorNote = doorNote }
-            appendMessage("note", "This chat has grown heavy — I'm compacting it first, and your message will be picked up as soon as the fold lands.")
-            if (hygieneFires) {
-                // The fold's own thread is this lane's drain:
-                // when the fold lands it claims the chat's
-                // oldest PENDING context and runs its turn.
-                Thread {
-                    try { performCompact(activeChat(), currentLast = true) } catch (e: Exception) { }
-                    // nova-concurrent lane: the fold drain
-                    // passes the same admission gate as the
-                    // settle drain — a context whose lane is
-                    // full (or whose declared lease is held)
-                    // stays PENDING for the next settle.
-                    // Multi-job form: the one scheduler drain
-                    // makes the pick (global FIFO + skip rule).
-                    drainScheduler()
-                }.start()
-            }
-            return
-        }
         val runningSet = NovaTurnRegistry.runningTurnsFor(sortChatId)
         if (runningSet.isNotEmpty()) {
             if (machine) {
@@ -6401,29 +6391,7 @@ object NovaChat {
             // never be the one dropped. Dropped messages remain
             // in the stored transcript.
             val offeredTokens = offeredWindowTokens(actx, assignment)
-            // vc212: the isLocalBrain latch that stood here
-            // (assignment.provider == "local") leaves with the
-            // local brain — no assignment can carry it now.
-            // vc90 CHANGE 9 (owner order 2026-11-18 21:01
-            // EST): automatic compaction — she watches the
-            // carried history against this turn's window and
-            // folds the chat herself past half of it, before
-            // the history below is built. One quiet line in
-            // the chat per actual compaction; the memory
-            // store is never touched.
-            // nova-concurrent lane: the in-body auto-compact
-            // folds this chat's stored transcript; with
-            // another turn running on the same chat it must
-            // never fold the transcript under that turn. Skip
-            // while a sibling runs — the surviving turn's own
-            // head (or the next turn's) compacts later under
-            // the shipped hygiene rules; the send-time hygiene
-            // fence is unchanged.
-            if (NovaTurnRegistry.runningTurnsFor(ctx.chatId).size <= 1) {
-                try {
-                    autoCompactIfNeeded(offeredTokens, assignment.model)
-                } catch (e: Exception) { }
-            }
+            // Bound this request immediately, even when the summary provider is offline.
             val trimmed = windowHistory(historyMessages(ctx.chatId), system, offeredTokens)
             if (trimmed.droppedCount > 0) {
                 NovaJournal.write(
@@ -7531,26 +7499,6 @@ object NovaChat {
                 } catch (e: Exception) {
                 }
                 resetStreamState(ctx)
-                // vc90 Change 9 UPGRADE: turn end refreshes the
-                // compressor's usage anchor for this chat and,
-                // on a side thread, may PREPARE the next
-                // compaction's draft summary (prepared
-                // compaction — drafting ahead is allowed;
-                // applying stays the visible atomic step).
-                Thread {
-                    try {
-                        val doneChat = activeChat()
-                        refreshCompactAnchor(doneChat)
-                        NovaStore.saveNow()
-                        val a2 = try { NovaBrains.assignForRole(appCtx, TURN_ROLE) } catch (e: Exception) { null }
-                        if (a2 != null) {
-                            maybePrepareCompactDraft(
-                                offeredWindowTokens(appCtx, a2),
-                                a2.model
-                            )
-                        }
-                    } catch (e: Exception) { }
-                }.start()
                 // vc73 Amendment 12: the workTurn sink wiring that
                 // stood here is REMOVED with the sink (nothing read
                 // the record after the panel's deletion).
@@ -7709,6 +7657,7 @@ object NovaChat {
                     // lane and never folded into this one.
                     val startedNext = ctx.concurrentRole != ConcurrentRole.TALK &&
                         drainScheduler()
+                    launchChatMaintenance(ctx.chatId)
                     // vc212: the fallback-queue drain trigger that
                     // stood here leaves with the local brain (the
                     // queue it drained has no producer left); the
