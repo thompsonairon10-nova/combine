@@ -60,7 +60,7 @@ object NovaLivePipeline {
         ): Boolean {
             cancelled = false
             lastError = null
-            val transcript = try { transcribe(wav) } catch (e: Exception) { null }
+            val transcript = NovaClipRetry.transcribe(wav, { !cancelled && !bargeIn() }, transcribe)
             if (transcript.isNullOrBlank()) {
                 lastError = "no speech heard in that segment"
                 return false
@@ -247,49 +247,30 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
     /**
      * One real Nova turn: send the transcript through the
      * standing chat road, then watch the thread for her new
-     * reply (changed text on the latest nova message), waiting
+     * reply by immutable message ID, waiting
      * until it settles. Returns the full reply text, or null
      * on timeout (named by the caller, never fabricated).
      */
     private fun askNovaTurn(text: String): String? {
-        val baseline = latestNovaText()
-        try {
-            NovaChat.sendUser(text)
-        } catch (e: Exception) {
-            return null
-        }
-        var last = baseline
+        val chat = NovaChat.activeChat().optString("id")
+        val inbox = NovaVoiceInbox(NovaChat.messages())
+        val previous = inbox.latestOwner(NovaChat.messages())
+        try { NovaChat.sendUser(text) } catch (_: Exception) { return null }
+        val owner = inbox.latestOwner(NovaChat.messages())
+        if (owner.isBlank() || owner == previous) return null
+        var last: NovaVoiceInbox.Reply? = null
         var stablePolls = 0
         val deadline = System.currentTimeMillis() + 180_000L
-        while (System.currentTimeMillis() < deadline && !closed) {
-            try { Thread.sleep(500) } catch (e: InterruptedException) { break }
-            val now = latestNovaText()
-            if (now.isNotBlank() && now != baseline) {
-                if (now == last) {
-                    stablePolls++
-                    if (stablePolls >= 3) return now
-                } else {
-                    stablePolls = 0
-                    last = now
-                }
-            }
+        while (System.currentTimeMillis() < deadline && !closed && !pipeline.cancelled) {
+            try { Thread.sleep(500) } catch (_: InterruptedException) { return null }
+            if (closed || pipeline.cancelled || NovaChat.activeChat().optString("id") != chat) return null
+            val rows = NovaChat.messages()
+            if (inbox.latestOwner(rows) != owner) return null
+            val now = inbox.next(rows, owner)
+            stablePolls = if (now != null && now == last) stablePolls + 1 else 0
+            if (now != null && stablePolls >= 3) return now.text
+            last = now
         }
-        return if (last != baseline && last.isNotBlank()) last else null
-    }
-
-    private fun latestNovaText(): String {
-        return try {
-            val msgs = NovaChat.visibleThreadMessages()
-            for (i in msgs.length() - 1 downTo 0) {
-                val m: JSONObject = msgs.optJSONObject(i) ?: continue
-                if (m.optString("kind", "") == "nova") {
-                    val t = m.optString("text", "")
-                    if (t.isNotBlank()) return t
-                }
-            }
-            ""
-        } catch (e: Exception) {
-            ""
-        }
+        return null
     }
 }
