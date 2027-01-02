@@ -107,7 +107,7 @@ object NovaWorkBoard {
     fun desktopAllowed(ctx: NovaTurnContext): Boolean =
         ctx.origin == TurnOrigin.OWNER && !ctx.isStopRequested() && desktopRequest(ctx.userText)
 
-    fun hint(ctx: NovaTurnContext): String {
+    fun hint(ctx: NovaTurnContext, includeHistory: Boolean = false): String {
         if (ctx.stale()) return ""
         if (desktopAllowed(ctx)) return """
             The owner requested a Mac task. Discover nova_powers_computer on Nova-Powers PC.
@@ -119,6 +119,7 @@ object NovaWorkBoard {
             If inputMayHaveRun, observe before retrying. Stop on owner takeover. Respect approvals for sensitive actions.
             If unavailable, report the blocker. Never redirect desktop input to Android.
         """.trimIndent() + "\n"
+        if (!includeHistory) return ""
         val recent = history(ctx.chatId).take(5)
         if (recent.isEmpty()) return ""
         return "\nRecent tool observations in this chat, newest first: " + recent.joinToString(", ") +
