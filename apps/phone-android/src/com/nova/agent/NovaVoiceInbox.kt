@@ -21,18 +21,19 @@ internal class NovaVoiceInbox(initial: JSONArray) {
         return ""
     }
 
-    fun next(rows: JSONArray, owner: String? = null): Reply? {
-        var eligible = owner == null
+    fun next(rows: JSONArray, owner: String): Reply? {
+        if (owner.isBlank()) return null
+        var eligible = false
         var first: Reply? = null
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             val id = row.optString("id")
-            if (owner != null && row.optString("kind") == "user") {
+            if (row.optString("kind") == "user") {
                 eligible = id == owner
                 first = null
             }
             if (!eligible || id.isBlank() || id in seen || row.optString("kind") != "nova" ||
-                row.has("liveApprovalId")) continue
+                row.optString("voiceOwnerId") != owner || row.has("liveApprovalId")) continue
             val text = row.optString("text").trim()
             if (text.isNotEmpty() && first == null) first = Reply(id, text)
         }
@@ -56,4 +57,15 @@ internal object NovaClipRetry {
         }
         return null
     }
+}
+
+/** A new recording supersedes the previous recording, even in the same chat. */
+internal class NovaDictationLease {
+    class Ticket(val chat: String)
+    @Volatile private var ticket: Ticket? = null
+    fun begin(chat: String): Ticket = Ticket(chat).also { ticket = it }
+    fun current() = ticket
+    fun accepts(t: Ticket?, chat: String) =
+        t != null && ticket === t && chat.isNotBlank() && t.chat == chat
+    fun cancel() { ticket = null }
 }

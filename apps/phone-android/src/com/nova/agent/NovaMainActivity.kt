@@ -3610,7 +3610,8 @@ open class NovaMainActivity : Activity() {
         val dictationListener: (String, Array<out Any?>) -> Unit = { event, args ->
             if (event == "dictation") {
                 val text = args.getOrNull(0) as? String ?: ""
-                runOnUiThread { landDictationText(text) }
+                val ticket = dictationLease.current()
+                runOnUiThread { if (acceptDictation(ticket)) landDictationText(text) }
             }
             if (event == "dictation.hearCaptured") {
                 // Defect-fix lane (defect 8 pull-forward): her
@@ -6734,6 +6735,8 @@ open class NovaMainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        dictationLease.cancel()
+        releaseDictation()
         // Self-drive build: drop the live-face reference.
         if (faceRef?.get() === this) faceRef = null
         // vc90 Change 3a: the call shutdown that stood here is
@@ -8024,6 +8027,21 @@ open class NovaMainActivity : Activity() {
      *  to the draft — dictation must never silently eat words
      *  the owner already typed — and arm the vc101 voice
      *  turn-kind marker. */
+    private val dictationLease = NovaDictationLease()
+    private fun acceptDictation(ticket: NovaDictationLease.Ticket?) =
+        !isFinishing && !isDestroyed && dictationLease.accepts(ticket, NovaChat.activeChat().optString("id"))
+
+    private fun releaseDictation() {
+        val old = androidSpeechRecognizer
+        androidSpeechRecognizer = null
+        androidSpeechListening = false
+        runCatching { old?.destroy() }
+        if (!isFinishing && !isDestroyed) {
+            paintHearState(null)
+            refreshComposerActions()
+        }
+    }
+
     private fun landDictationText(text: String) {
         if (!::composerInput.isInitialized) return
         val existing = composerInput.text.toString()
@@ -8047,6 +8065,10 @@ open class NovaMainActivity : Activity() {
     /** The mic's dictation door, routed. A tap while her ear
      *  is recording stops it and transcribes. */
     private fun startDictationRouted() {
+        if (androidSpeechListening) {
+            startAndroidSpeechFallback()
+            return
+        }
         if (hearRecording) {
             hearRecording = false
             paintHearState(null)
@@ -8059,6 +8081,7 @@ open class NovaMainActivity : Activity() {
             }
             return
         }
+        dictationLease.begin(NovaChat.activeChat().optString("id"))
         val rec = try { NovaVoiceStack.record(applicationContext) } catch (e: Exception) { null }
         if (rec != null && rec.hearReady) {
             val r = try { NovaBridgeHost.bridge?.startHearRecording() } catch (e: Exception) { null }
@@ -8081,48 +8104,45 @@ open class NovaMainActivity : Activity() {
             refreshComposerActions()
             return
         }
-        // Whisper-or-none (build 93 strip): her own ear is
-        // not ready — kick its setup and name the wall in the
-        // mic road's state-line style. No other ear serves
-        // this tap.
+        // Fallback to Android's authorized SpeechRecognizer when Whisper is not ready.
         kickHearSetupOnce()
+        if (android.speech.SpeechRecognizer.isRecognitionAvailable(applicationContext)) {
+            startAndroidSpeechFallback()
+            return
+        }
         try {
             val granted = checkSelfPermission(NovaMicRoad.PERMISSION) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
             NovaJournal.write(
                 "voice", "mic-road",
-                "Dictation tap could not be served — Whisper is the only ear and it is not ready: " +
+                "Dictation tap could not be served — Whisper is not ready and no SpeechRecognizer is available: " +
                     NovaMicRoad.stateLine(granted, earReady = false)
             )
         } catch (e: Exception) { }
-        // BUILD 95: the ear's wall records its hit on its
-        // own blocker (whisper-not-ready) through the
-        // program seam — named in chat as shipped, and in
-        // the blocker log from this build on.
         NovaBlockerLog.programHit(
             "whisper-not-ready", "dictation · mic tap", "Whisper is not ready",
             "dictation start", "the ear did not open"
         )
-        NovaChat.surfaceNote("I can't hear you yet — my own ear (Whisper, in my Linux) is not set up, and there is no other ear to hear through. I've kicked its setup; give it a little while and tap the mic again. Typing still reaches me.")
+        NovaChat.surfaceNote("I can't hear you yet — my own ear (Whisper, in my Linux) is not set up, and no system speech recognizer is available. Typing still reaches me.")
         refreshComposerActions()
     }
 
-    /** Transcribe a finished hear clip off the UI thread
-     *  through her Whisper ear — the only ear (build 93
-     *  strip). Land the text, or name the failure plainly:
-     *  a failed ear is named from its own failure word
-     *  (lastHearError); a quiet room names nothing beyond
-     *  the miss. There is no fallback ear. Every exit
-     *  repaints the composer at rest. */
     private fun transcribeHearClip(path: String) {
+        val ticket = dictationLease.current()
+        if (!acceptDictation(ticket)) {
+            paintHearState(null)
+            refreshComposerActions()
+            return
+        }
         paintHearState("Hearing…")
         Thread {
             val text = try {
-                NovaClipRetry.transcribe(java.io.File(path), { !isFinishing && !isDestroyed }) {
+                NovaClipRetry.transcribe(java.io.File(path), { acceptDictation(ticket) }) {
                     NovaVoiceStack.transcribe(applicationContext, it)
                 }
             } catch (e: Exception) { null }
             runOnUiThread {
+                if (!acceptDictation(ticket)) return@runOnUiThread
                 paintHearState(null)
                 if (!text.isNullOrBlank()) {
                     landDictationText(text)
@@ -8136,11 +8156,13 @@ open class NovaMainActivity : Activity() {
                         try {
                             NovaJournal.write(
                                 "voice", "dictation-ear-failed",
-                                "Dictation: her own hearing leg failed ($hearError). Named plainly in chat; Whisper is the only ear, so no fallback opened."
+                                "Dictation: her own hearing leg failed ($hearError). Falling back to Android SpeechRecognizer."
                             )
                         } catch (e: Exception) { }
-                        // BUILD 95: the hear leg's failure
-                        // records its hit on the ear's blocker.
+                        if (android.speech.SpeechRecognizer.isRecognitionAvailable(applicationContext)) {
+                            startAndroidSpeechFallback()
+                            return@runOnUiThread
+                        }
                         NovaBlockerLog.programHit(
                             "whisper-not-ready", "dictation · hear leg", hearError,
                             "transcribe the hear clip", "nothing landed"
@@ -8153,6 +8175,94 @@ open class NovaMainActivity : Activity() {
                 refreshComposerActions()
             }
         }.start()
+    }
+
+    private var androidSpeechRecognizer: android.speech.SpeechRecognizer? = null
+    @Volatile private var androidSpeechListening = false
+
+    /** Fallback to Android's authorized SpeechRecognizer when Whisper is
+     *  unavailable or fails. Guards against overlapping sessions and
+     *  preserves any unfinished draft on error or silence. */
+    private fun startAndroidSpeechFallback() {
+        val ticket = dictationLease.current()
+        runOnUiThread {
+            if (!acceptDictation(ticket)) {
+                releaseDictation()
+                return@runOnUiThread
+            }
+            if (androidSpeechListening) {
+                try { androidSpeechRecognizer?.stopListening() } catch (_: Exception) { }
+                androidSpeechListening = false
+                paintHearState(null)
+                refreshComposerActions()
+                return@runOnUiThread
+            }
+            if (checkSelfPermission(NovaMicRoad.PERMISSION) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                NovaChat.surfaceNote("Microphone permission is needed to hear you — your draft is untouched.")
+                refreshComposerActions()
+                return@runOnUiThread
+            }
+            try { androidSpeechRecognizer?.destroy() } catch (_: Exception) { }
+            val sr = try { android.speech.SpeechRecognizer.createSpeechRecognizer(applicationContext) }
+                catch (_: Exception) { releaseDictation(); return@runOnUiThread }
+            androidSpeechRecognizer = sr
+            sr.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {
+                    if (androidSpeechRecognizer !== sr || !acceptDictation(ticket)) return
+                    androidSpeechListening = true
+                    paintHearState("⏺ Listening…")
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    if (androidSpeechRecognizer === sr && acceptDictation(ticket)) paintHearState("Hearing…")
+                }
+                override fun onError(error: Int) {
+                    if (androidSpeechRecognizer !== sr) return
+                    if (!acceptDictation(ticket)) { releaseDictation(); return }
+                    androidSpeechListening = false
+                    paintHearState(null)
+                    try { sr.destroy() } catch (_: Exception) { }
+                    if (androidSpeechRecognizer === sr) androidSpeechRecognizer = null
+                    val msg = when (error) {
+                        android.speech.SpeechRecognizer.ERROR_NO_MATCH,
+                        android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                            "I didn't catch any words that time — your draft is untouched, tap the mic to try again."
+                        else ->
+                            "Speech recognition hit an error (code $error) — your draft is untouched, tap the mic to try again."
+                    }
+                    NovaChat.surfaceNote(msg)
+                    refreshComposerActions()
+                }
+                override fun onResults(results: android.os.Bundle?) {
+                    if (androidSpeechRecognizer !== sr) return
+                    if (!acceptDictation(ticket)) { releaseDictation(); return }
+                    androidSpeechListening = false
+                    paintHearState(null)
+                    try { sr.destroy() } catch (_: Exception) { }
+                    if (androidSpeechRecognizer === sr) androidSpeechRecognizer = null
+                    val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                    val text = matches?.firstOrNull()?.trim()
+                    if (!text.isNullOrBlank()) {
+                        landDictationText(text)
+                    } else {
+                        NovaChat.surfaceNote("I didn't catch any words that time — your draft is untouched, tap the mic to try again.")
+                    }
+                    refreshComposerActions()
+                }
+                override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+            androidSpeechListening = true
+            paintHearState("⏺ Listening…")
+            try { sr.startListening(intent) } catch (_: Exception) { releaseDictation() }
+        }
     }
 
     /** The ear's listening state in the mic's own state slot

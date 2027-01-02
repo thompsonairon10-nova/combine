@@ -185,6 +185,7 @@ class NovaTurnContext(
      *  this rode a queuedDoorNote field beside the single
      *  queued text; the registry form carries it on the
      *  context itself. */
+    @Volatile var voiceOwnerId: String = ""
     @Volatile var doorNote: String? = null
 
     /** Build 91 (2026-11-27): a call-sight frame riding

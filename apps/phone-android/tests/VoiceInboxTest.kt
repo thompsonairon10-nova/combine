@@ -5,6 +5,13 @@ import org.json.JSONObject
 import java.io.File
 
 fun main() {
+    val lease = NovaDictationLease()
+    val a = lease.begin("one")
+    check(lease.accepts(a,"one") && !lease.accepts(a,"two"))
+    val b = lease.begin("one")
+    check(!lease.accepts(a,"one") && lease.accepts(b,"one"))
+    lease.cancel()
+    check(!lease.accepts(b,"one"))
     val rows = JSONArray()
     fun add(id: String, kind: String, text: String) {
         rows.put(JSONObject().put("id",id).put("kind",kind).put("text",text))
@@ -15,14 +22,19 @@ fun main() {
     repeat(10) { rows.remove(0) }
     check(inbox.latestOwner(rows) == "voice")
     check(inbox.next(rows,"voice") == null)
+    add("job","nova","unrelated background result")
+    check(inbox.next(rows,"voice") == null)
     add("reply","nova","same answer")
+    rows.getJSONObject(rows.length()-1).put("voiceOwnerId","voice")
     val reply = checkNotNull(inbox.next(rows,"voice"))
     check(reply.id == "reply")
     inbox.delivered(reply)
-    check(inbox.next(rows) == null)
+    check(inbox.next(rows,"voice") == null)
     add("other","user","new request")
     add("new","nova","same answer")
     check(inbox.next(rows,"voice") == null)
+    check(inbox.next(rows,"other") == null)
+    rows.getJSONObject(rows.length()-1).put("voiceOwnerId","other")
     check(inbox.next(rows,"other")?.id == "new")
     val wav = File.createTempFile("voice-test",".wav")
     try {

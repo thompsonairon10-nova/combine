@@ -40,6 +40,8 @@ object NovaLivePipeline {
         @Volatile var cancelled: Boolean = false
             private set
 
+        fun beginRecognition() { cancelled = false }
+
         fun cancel() {
             cancelled = true
             try { stopSpeaking() } catch (ignored: Exception) { }
@@ -65,6 +67,13 @@ object NovaLivePipeline {
                 lastError = "no speech heard in that segment"
                 return false
             }
+            return handleText(transcript, onUserLine, onNovaLine, bargeIn)
+        }
+
+        fun handleText(transcript: String, onUserLine: (String) -> Unit,
+                       onNovaLine: (String, Boolean) -> Unit, bargeIn: () -> Boolean): Boolean {
+            if (cancelled || bargeIn()) return false
+            lastError = null
             val text = transcript.trim()
             try { onUserLine(text) } catch (ignored: Exception) { }
             val reply = try { askNova(text) } catch (e: Exception) { null }
@@ -120,25 +129,52 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
     private var worker: Thread? = null
     @Volatile private var turnBusy = false
 
+    private val sessionChat = NovaChat.activeChat().optString("id")
+    private var androidEar: NovaAndroidEar? = null
+
+    private fun startAndroidEar() {
+        val ear = NovaAndroidEar(ctx,
+            { !closed && micEnabled && !turnBusy },
+            receive@{ text ->
+                if (closed || !micEnabled) return@receive
+                pipeline.beginRecognition()
+                turnBusy = true
+                worker = Thread({
+                    try {
+                        pipeline.handleText(text, { onOwnerTranscript?.invoke(it,true) },
+                            { line, final -> onNovaTranscript?.invoke(line,final) },
+                            { closed || pipeline.cancelled })
+                    } finally {
+                        turnBusy = false
+                        if (!closed && micEnabled) androidEar?.listen(350)
+                    }
+                }, "nova-android-voice").apply { start() }
+            }, { reason -> onError?.invoke(reason) })
+        check(ear.available()) { "Neither local Whisper nor Android speech recognition is available" }
+        androidEar = ear
+        ear.listen()
+    }
+
     override fun createOffer(): String {
-        // Local pipeline: readiness = her ear is up. If Whisper
-        // is not ready the session refuses honestly here rather
-        // than opening a pill that cannot hear.
         val earReady = try {
             val rec = NovaVoiceStack.record(ctx)
             rec.hearReady
         } catch (e: Exception) { false }
         if (!earReady) {
-            throw IllegalStateException(
-                "her ear (Whisper in her Linux) is not ready yet — open Nova once and let the voice stack finish setting up, then go live"
-            )
+            startAndroidEar()
+            return "nova-android-speech"
         }
         closed = false
         vad.reset()
         val cap = NovaLiveAudio.Capture { block -> onMicBlock(block) }
         capture = cap
         cap.muted = !micEnabled
-        cap.start()
+        try { cap.start() } catch (_: Exception) {
+            runCatching { cap.stop() }
+            capture = null
+            startAndroidEar()
+            return "nova-android-speech"
+        }
         return "nova-local-pipeline"
     }
 
@@ -148,6 +184,7 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
 
     override fun setMicEnabled(enabled: Boolean) {
         micEnabled = enabled
+        if (enabled) androidEar?.listen() else androidEar?.pause()
         capture?.muted = !enabled
         if (!enabled) { NovaVoiceStack.holdLive(false); synchronized(this) { queued = null } }
     }
@@ -162,6 +199,7 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
 
     override fun close() {
         closed = true
+        androidEar?.pause()
         try { pipeline.cancel() } catch (ignored: Exception) { }
         try { capture?.stop() } catch (ignored: Exception) { }
         capture = null
@@ -252,12 +290,11 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
      * on timeout (named by the caller, never fabricated).
      */
     private fun askNovaTurn(text: String): String? {
-        val chat = NovaChat.activeChat().optString("id")
+        val chat = sessionChat
+        if (closed || NovaChat.activeChat().optString("id") != chat) return null
         val inbox = NovaVoiceInbox(NovaChat.messages())
-        val previous = inbox.latestOwner(NovaChat.messages())
-        try { NovaChat.sendUser(text) } catch (_: Exception) { return null }
-        val owner = inbox.latestOwner(NovaChat.messages())
-        if (owner.isBlank() || owner == previous) return null
+        val owner = try { NovaChat.sendTrackedVoice(text, chat) } catch (_: Exception) { return null }
+        if (owner.isBlank()) return null
         var last: NovaVoiceInbox.Reply? = null
         var stablePolls = 0
         val deadline = System.currentTimeMillis() + 180_000L
