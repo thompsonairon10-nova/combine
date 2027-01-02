@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, X509Certificate } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { getWorkshopSigningEnvironment } from './nova-lineage-forge.mjs';
+import { detectPhoneFailures, selectRepairPlan, runApprovedRepairFlow, verifyApkArtifact } from './nova-phone-repair.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = process.env.NOVA_PHONE_SOURCE
@@ -250,9 +251,95 @@ async function install(deviceSerial = '') {
   return { ok: true, device: serial, apk: APK, output: result.stdout.trim() };
 }
 
+
+function expectedSignerFromKeystore(signing) {
+  if (!signing?.NOVA_KEYSTORE || !signing?.NOVA_KEY_ALIAS) return null;
+  const toolchain = toolchainPath();
+  const keytool = path.join(toolchain, 'jdk17', 'bin', IS_WIN ? 'keytool.exe' : 'keytool');
+  const r = spawnSync(keytool, ['-exportcert', '-rfc', '-keystore', signing.NOVA_KEYSTORE, '-alias', signing.NOVA_KEY_ALIAS, '-storepass', signing.NOVA_KS_PASS], { encoding: 'utf8', timeout: 60000 });
+  if (r.status !== 0) return null;
+  const m = String(r.stdout || '').match(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/);
+  if (!m) return null;
+  return createHash('sha256').update(Buffer.from(m[1].replace(/\s+/g, ''), 'base64')).digest('hex').toLowerCase();
+}
+
+async function repairPlan({ includeTests = false } = {}) {
+  const st = await status();
+  const tests = includeTests
+    ? await runProcess('python3', ['tests/test_phone_terminal_history_contract.py'], { cwd: SOURCE, env: { PATH: process.env.PATH, HOME: process.env.HOME } })
+    : null;
+  const failureContext = {
+    workshopStatus: st,
+    testResult: tests ? { ok: tests.ok, error: tests.ok ? null : 'Phone contract tests failed or missing' } : null,
+  };
+  const detected = detectPhoneFailures(failureContext);
+  const plan = selectRepairPlan(detected);
+  return { ok: true, detected, plan, workshopStatus: st, testResult: failureContext.testResult };
+}
+
+async function runRepairFlow(opts = {}) {
+  const { approved = false, dryRun = false, deviceSerial = '' } = opts;
+  return await runApprovedRepairFlow({
+    approved,
+    dryRun,
+    failureContext: { workshopStatus: await status() },
+    detect: detectPhoneFailures,
+    select: selectRepairPlan,
+    snapshot: async () => {
+      const st = await status();
+      const backup = APK + '.pre-repair-' + Date.now();
+      if (fs.existsSync(APK)) fs.copyFileSync(APK, backup);
+      return { ok: true, backup: fs.existsSync(backup) ? backup : null, workshopStatus: st };
+    },
+    apply: async () => ({ ok: true, note: 'No automatic source mutation performed by workshop; apply the smallest source fix before calling repair flow.' }),
+    runRelevantTests: async () => {
+      const t = await runProcess('python3', ['tests/test_phone_terminal_history_contract.py'], { cwd: SOURCE, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+      return { ok: t.ok, error: t.ok ? null : 'Phone contract tests failed or missing' };
+    },
+    runFullBuild: async () => {
+      const b = await build();
+      return { ok: !!b?.ok, ...b, error: b?.ok ? null : (b?.error || 'Build failed') };
+    },
+    verifyBuild: async ({ build: b }) => {
+      const signing = getWorkshopSigningEnvironment();
+      const expectedSignerSha256 = expectedSignerFromKeystore(signing);
+      const toolchain = toolchainPath();
+      const signer = path.join(toolchain, 'build-tools-35', 'android-15', 'apksigner');
+      const aapt = path.join(toolchain, 'build-tools-35', 'android-15', 'aapt');
+      const v = await runProcess(signer, ['verify', '--print-certs', APK]);
+      const m = `${v.stdout}${v.stderr}`.match(/Signer #1 certificate SHA-256 digest:\s*([0-9a-f:]+)/i);
+      const signerSha256 = m?.[1]?.replaceAll(':', '').toLowerCase() || '';
+      const bad = await runProcess(aapt, ['dump', 'badging', APK]);
+      const artifact = verifyApkArtifact({
+        apkPath: APK,
+        certPath: CERTIFICATE,
+        expectedSignerSha256,
+        expectedPackage: 'com.nova.agent',
+        badgingText: bad.ok ? bad.stdout : '',
+        signerSha256
+      });
+      const ok = !!v.ok && artifact.ok && (!b?.sha256 || artifact.sha256 === b.sha256);
+      return { ok, verify: v, artifact, error: ok ? null : ([v.ok ? '' : 'apksigner verify failed', ...artifact.problems].filter(Boolean).join('; ') || 'Verification failed') };
+    },
+    rollback: async ({ snapshot }) => {
+      try {
+        if (snapshot?.backup && fs.existsSync(snapshot.backup)) {
+          fs.copyFileSync(snapshot.backup, APK);
+          return { ok: true, restored: snapshot.backup };
+        }
+        return { ok: true, restored: null, note: 'No APK backup to restore.' };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
+  });
+}
+
 export const SisterPhoneWorkshop = {
   status,
   build,
   verify,
-  install
+  install,
+  repairPlan,
+  runRepairFlow
 };

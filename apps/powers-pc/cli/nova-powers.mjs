@@ -18,6 +18,7 @@ import { readTerminalModelSelection, writeTerminalModelSelection, planStepText, 
 import { terminalStepRecord, terminalStepResult, terminalChatFrame } from './nova-terminal-step.mjs';
 import { GrandmasterEngine } from './nova-grandmaster.mjs';
 import { SisterPhoneWorkshop, phoneBuildEnvironment } from './nova-phone-workshop.mjs';
+import { runIsolatedRepair, normalizeDiagnostic, loadRepairLedger, standingAutoRepairMode } from './nova-phone-autorepair.mjs';
 import { SisterPhoneBridge } from './nova-phone-bridge.mjs';
 try {
   const { readFileSync } = await import('node:fs');
@@ -1946,6 +1947,16 @@ async function executeActionInner(act, requestLLM, localOnly, signal, workerDept
   }
   if (act.tool === 'phone_workshop') {
     if (act.action === 'status') return await SisterPhoneWorkshop.status();
+    if (act.action === 'plan' || act.action === 'diagnose') return await SisterPhoneWorkshop.repairPlan({ includeTests: act.includeTests === true });
+    if (act.action === 'repair') {
+      if (act.approved !== true && act.confirm !== true) return approvalHold('phone_workshop:repair', { note: 'Phone repair requires explicit approval. It snapshots, applies smallest change, runs tests+full build, verifies APK/signing lineage, and rolls back on any failure. Signing keys stay on the Mac workshop.' });
+      return await SisterPhoneWorkshop.runRepairFlow({ approved: true, dryRun: act.dryRun === true, deviceSerial: act.device || '' });
+    }
+    if (act.action === 'autorepair' || act.action === 'repair_source') {
+      if ((act.approved !== true && act.confirm !== true) || standingAutoRepairMode() !== 'free') return approvalHold('phone_workshop:autorepair', { note: 'Source auto-repair requires standing Auto-Repair approval. It uses an isolated git worktree from a verified source revision, applies only evidence-based/coding-engine patches, runs tests/compile/build/signing-lineage verification, discards failed candidates, and only delivers a signed APK to Downloads (install remains owner-approved). Original source/signing keys/pairing are preserved.' });
+      return await runIsolatedRepair({ diagnostic: act.diagnostic || act.evidence || act, deliver: act.deliver === true, deviceSerial: act.device || '', dryRun: act.dryRun === true, sourceDir: act.sourceDir || undefined }, { approved: true, deliver: act.deliver === true, deviceSerial: act.device || '', dryRun: act.dryRun === true, sourceDir: act.sourceDir || undefined });
+    }
+    if (act.action === 'repair_history') return { ok: true, ...loadRepairLedger() };
     if (act.action === 'build') return await SisterPhoneWorkshop.build();
     if (act.action === 'verify') return await SisterPhoneWorkshop.verify();
     if (act.action === 'install') {

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { groupReachStatus } from '../nova-reach.mjs';
 import { runSisterRequest, recoverBackgroundJobs } from '../nova-powers.mjs';
 import { logExperience } from '../nova-rag.mjs';
+import { runIsolatedRepair, standingAutoRepairMode } from '../nova-phone-autorepair.mjs';
 
 const HOME_CLI = path.join(homedir(), '.nova-cli');
 const CLI_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -221,6 +222,43 @@ async function processJobFile(filePath, fileName) {
   // belong to the link watcher, not Sister: never claim or unlink them.
   const jobKind = String(spec?.kind || '');
   if (jobKind.startsWith('phone-') || jobKind === 'command' || jobKind === 'download' || jobKind === 'fetch') return;
+  // Phone-originated autonomous repair (authenticated envelope from stream server).
+  if (ftype === 'phone_autorepair' || jobKind === 'phone_autorepair' || spec?.type === 'phone_autorepair') {
+    const jobId = String(spec?.id || baseId);
+    if (!jobId || activeJobs.has(jobId) || doneJobs.has(jobId)) return;
+    activeJobs.add(jobId);
+    try { fs.unlinkSync(filePath); } catch {}
+    const road = String(spec?.road || 'tunnel');
+    const steps = [];
+    steps.push(appendStep(jobId, 'start', 'Powers claimed phone auto-repair diagnostic evidence and is starting isolated repair.'));
+    try {
+      const approved = spec?.approved === true || String(spec?.standingApproval || '').includes('autoRepair=free');
+      const diagnostic = spec?.diagnostic || spec?.evidence || {};
+      if (!approved || standingAutoRepairMode() !== 'free') {
+        const msg = `Auto-repair blocked: standing Auto-Repair approval missing/revoked (Powers mode=${standingAutoRepairMode()}).`;
+        steps.push(appendStep(jobId, 'failed', msg));
+        writeResult(jobId, 'error', msg, steps, road);
+        return;
+      }
+      const r = await runIsolatedRepair({ diagnostic, deliver: true, deviceSerial: process.env.NOVA_DEFAULT_ADB || '' }, { approved: true, deliver: true, deviceSerial: process.env.NOVA_DEFAULT_ADB || '' });
+      const msg = r.ok
+        ? `Phone auto-repair ${r.duplicate ? '(duplicate prevention: prior verified repair)' : 'completed'}. APK sha256=${r.artifact?.sha256 || ''} delivered=${!!r.delivered?.ok} path=${r.delivered?.remotePath || ''}. Install remains owner-approved.`
+        : `Phone auto-repair failed: ${r.error || 'unknown'}`;
+      steps.push(appendStep(jobId, r.ok ? 'done' : 'failed', msg));
+      writeResult(jobId, r.ok ? 'done' : 'error', msg, steps, road);
+      logExperienceLocal({ jobId, source: 'phone-autorepair', task: String(diagnostic?.symptom || diagnostic?.failure || 'phone autorepair').slice(0,240), outcome: r.ok ? 'verified' : 'failed', evidence: JSON.stringify({ok:r.ok,duplicate:!!r.duplicate,sha256:r.artifact?.sha256,delivered:!!r.delivered?.ok,error:r.error}).slice(0,400) });
+      console.log(`[Sister-Worker] phone_autorepair ${jobId} ${r.ok ? 'ok' : 'failed'}`);
+    } catch (e) {
+      const msg = `Phone auto-repair error: ${e.message}`;
+      steps.push(appendStep(jobId, 'failed', msg));
+      writeResult(jobId, 'error', msg, steps, road);
+    } finally {
+      doneJobs.add(jobId);
+      activeJobs.delete(jobId);
+    }
+    return;
+  }
+
 
   const cfg = loadConfig();
   if (cfg.LinkSecret && spec?.secret && spec.secret !== cfg.LinkSecret) {

@@ -1037,6 +1037,20 @@ function handlePhoneFrame(client, msg) {
       retireOutbox(id, 'brain');
       return;
     }
+    case 'phone_autorepair': {
+      // Authenticated phone-originated diagnostic evidence (standing Auto-Repair approval conveyed by phone).
+      // Claimed durably as an intake envelope for the worker to execute.
+      const diag = (frame.diagnostic && typeof frame.diagnostic === 'object') ? frame.diagnostic : null;
+      const approved = frame.approved === true;
+      const standing = String(frame.standingApproval || '');
+      if (!diag) { sendTo(client, { type: 'nack', id: null, error: 'phone_autorepair missing diagnostic' }); return; }
+      const id = safeId(frame.id) || ('phone-autorepair-' + Date.now() + '-' + Math.random().toString(16).slice(2,8));
+      const job = { id, type: 'phone_autorepair', text: 'phone_autorepair', diagnostic: diag, approved, standingApproval: standing, road };
+      const claim = claimEnvelope(job, road);
+      if (!claim.ok) { sendTo(client, { type: 'nack', id, error: 'claim failed' }); return; }
+      sendTo(client, { type: 'ack', id, road, duplicate: claim.duplicate, kind: 'phone_autorepair' });
+      return;
+    }
     case 'tunnel.peer': {
       // FIX4 (D2 arrival leg): the phone (v15.3.3+) sends its
       // WireGuard tunnel public key once when it connects, so

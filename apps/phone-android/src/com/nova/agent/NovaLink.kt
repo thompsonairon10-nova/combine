@@ -875,7 +875,12 @@ object NovaLink {
                 }, "nova-linux-link").start()
             }
             "ack" -> {
-                // Transport acknowledgement is internal state, not chat content.
+                // Clear a queued auto-repair envelope only after the PC durably claimed it.
+                val pending = synchronized(this) { pendingAutorepairFrame }
+                if (pending != null && jobId.isNotEmpty()) {
+                    val pendingId = runCatching { org.json.JSONObject(pending).optString("id") }.getOrDefault("")
+                    if (pendingId == jobId) synchronized(this) { pendingAutorepairFrame = null }
+                }
             }
             "nack" -> {
                 val chatId = pendingPowerChatId(jobId) ?: return
@@ -1285,6 +1290,7 @@ object NovaLink {
         val old = heldSession
         heldSession = session
         old?.close()
+        flushPendingAutorepair()
         val result = "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
         recordOutcome(true, result, true)
         if (!session.isOpen()) {
@@ -1294,6 +1300,30 @@ object NovaLink {
             onHeldSessionDropped(session, session.dropReason ?: "the PC closed the connection.")
         }
         finish(true, result)
+    }
+
+    @Volatile private var pendingAutorepairFrame: String? = null
+
+    /** Queue an authenticated auto-repair envelope; re-sent automatically on reconnect.
+     *  Uses a stable id so the PC's durable claim deduplicates retries. */
+    fun sendAuthedEnvelope(payload: org.json.JSONObject): Boolean {
+        if (!payload.has("id")) {
+            payload.put("id", "phone-autorepair-${java.util.UUID.randomUUID().toString().replace("-", "")}")
+        }
+        synchronized(this) { pendingAutorepairFrame = payload.toString() }
+        return flushPendingAutorepair()
+    }
+
+    private fun flushPendingAutorepair(): Boolean {
+        val frame = synchronized(this) { pendingAutorepairFrame } ?: return false
+        val session = heldSession
+        if (session == null || !session.isOpen() || !session.greeted) return false
+        return try {
+            val err = session.sendTextFrame(frame)
+            if (err == null) true else false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** Reply to a PC-originated job (owner order 2026-12-13):
@@ -1307,6 +1337,18 @@ object NovaLink {
             if (!imageBase64.isNullOrEmpty()) frame.put("imageBase64", imageBase64)
             heldSession?.sendTextFrame(frame.toString())
         } catch (e: Exception) { }
+    }
+
+    /** LINK-TASK RETURN (Powers order, 2026-12-27): the settled
+     *  reply for a phone-task envelope job rides back over the
+     *  held session under the job's own id, so the PC waiter
+     *  receives Nova's real answer — never the queued ack.
+     *  Called once per job from NovaChat's settle (the append
+     *  seam, or the markSettledAndNotify funnel for a turn that
+     *  settled without an append); the context's linkJobReplied
+     *  latch keeps it to exactly one frame. */
+    fun reportLinkTaskSettled(jobId: String, ok: Boolean, text: String) {
+        sendLinkResult(jobId, ok, "phone-task", text.take(12000))
     }
 
     /**
@@ -1330,12 +1372,22 @@ object NovaLink {
                 NovaJournal.logAction("PC link task received: ${task.take(120)}", "done")
                 val deliver = {
                     try {
-                        NovaChat.sendUserQueued("PC task via Nova Powers link: $task", false)
-                    } catch (e: Exception) { }
+                        NovaChat.sendUserQueued(
+                            "PC task via Nova Powers link: $task", false
+                        )
+                    } catch (e: Exception) {
+                        if (jobId.isNotEmpty()) {
+                            sendLinkResult(jobId, false, "phone-task", "Nova could not queue that PC task: ${e.message ?: "unknown error"}")
+                        }
+                    }
                 }
                 val act = NovaMainActivity.current
                 if (act != null) act.runOnUiThread { deliver() } else deliver()
-                sendLinkResult(jobId, true, "phone-task", "Queued in Nova chat; task execution is pending")
+                // LINK-TASK RETURN (2026-12-27): NO ack frame here.
+                // The job id rides the turn context and the settled
+                // reply fires under it exactly once at settle (see
+                // NovaChat's stamp sites + reportLinkTaskSettled),
+                // so the PC waiter gets Nova's real answer.
             }
             "phone-tap" -> {
                 val x = job.optInt("x", -1); val y = job.optInt("y", -1)

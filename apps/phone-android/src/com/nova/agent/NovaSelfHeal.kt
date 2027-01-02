@@ -498,7 +498,17 @@ object NovaSelfHeal {
         // caller; the two roads share the legs and their
         // locks, never a second extraction path.
         try {
-            appCtx?.let { NovaLinux.ensureSourceInstalled(it) }
+            appCtx?.let { ctx ->
+                if (NovaLinux.ensureSourceInstalled(ctx)) {
+                    val archive = File.createTempFile("source-check-", ".zip", ctx.cacheDir)
+                    try {
+                        ctx.assets.open(NovaLinuxCore.SOURCE_ASSET).use { src ->
+                            archive.outputStream().use { src.copyTo(it) }
+                        }
+                        NovaSourceRepair.audit(NovaLinux.sourceDir(ctx),archive,NovaLinuxCore.SOURCE_SHA256)
+                    } finally { archive.delete() }
+                }
+            }
         } catch (e: Exception) {
             notePassFailure("source-install", e)
         }
@@ -595,6 +605,7 @@ object NovaSelfHeal {
             }
             persistPending()
             journal(stage, enriched)
+            try { maybeStartApprovedAutoRepair(stage, enriched) } catch (e: Exception) { notePassFailure("auto-repair-plan", e) }
         }
         // Store first: a rollback replaces the in-memory root,
         // and later journal lines must land in the RESTORED
@@ -787,6 +798,10 @@ object NovaSelfHeal {
                 "the rest of the pass continued; nothing was hidden."
         )
     }
+
+    /** Test-visible: evaluate auto-repair decision for given signals/mode (no side effects). */
+    fun planAutoRepairForTest(signals: List<NovaRepairPlanner.Signal>, mode: String): NovaRepairPlanner.Plan =
+        NovaRepairPlanner.select(signals, NovaRepairPlanner.modeFromApproval(mode))
 
     // ---------------- bundled assets (audit E-4 / E-S1) ----------------
 
@@ -1472,6 +1487,244 @@ object NovaSelfHeal {
         // written through as-is, so a delivered report is
         // never resurrected by the persisted copy.
         persistPending(mergeFirst = false)
+    }
+
+    // ---------------- automatic repair (standing approval A) ----------------
+
+    @Volatile private var autoRepairInFlight = false
+
+    private fun maybeStartApprovedAutoRepair(stage: String, detail: String) {
+        if (!NovaStore.isLoaded()) return
+        // Only run automatic repair when standing approval allows (model A).
+        val mode = try { NovaGate.autoRepairMode() } catch (_: Exception) { "ask" }
+        val signals = detectRepairSignals(stage, detail)
+        val plan = NovaRepairPlanner.select(signals, NovaRepairPlanner.modeFromApproval(mode))
+        if (plan.action == NovaRepairPlanner.Action.NONE) return
+        // Integrity/signing risks are never handed off for automatic source repair.
+        if (signals.any { it.integrityRisk }) {
+            journal("auto-repair", "Auto-repair refused (integrity/signing risk): ${plan.reason} [$stage]")
+            return
+        }
+        // For source/build/test class issues (no safe local fix), hand off diagnostic
+        // evidence to the Powers workshop automatically under standing approval.
+        val needsPowers = signals.any {
+            it.id.startsWith("source-") || it.id == "build-failed" || it.id == "tests-failed"
+        }
+        if (needsPowers) {
+            try { sendDiagnosticToPowers(stage, detail, signals) } catch (e: Exception) { notePassFailure("auto-repair-handoff", e) }
+            return
+        }
+        if (plan.action == NovaRepairPlanner.Action.REPORT_ONLY) {
+            journal("auto-repair", "Auto-repair not started: ${plan.reason} [$stage]")
+            return
+        }
+        if (plan.requiresApproval) {
+            // Standing approval does not cover this; do not prompt. Report only.
+            journal("auto-repair", "Auto-repair blocked (needs standing approval): ${plan.reason} [$stage]")
+            return
+        }
+        if (autoRepairInFlight) return
+        autoRepairInFlight = true
+        try {
+            executeApprovedAutoRepair(plan, stage, detail)
+        } finally {
+            autoRepairInFlight = false
+        }
+    }
+
+    /** Phone-side diagnostic evidence for Powers (sent via NovaLink when auto-repair is approved). */
+    fun diagnosticEvidence(stage: String, detail: String): JSONObject {
+        val signals = detectRepairSignals(stage, detail)
+        val arr = org.json.JSONArray()
+        for (sg in signals) arr.put(org.json.JSONObject().put("id", sg.id).put("detail", sg.detail).put("repairable", sg.repairable).put("integrityRisk", sg.integrityRisk))
+        return org.json.JSONObject()
+            .put("source", "nova-phone")
+            .put("stage", stage)
+            .put("detail", detail)
+            .put("signals", arr)
+            .put("ts", System.currentTimeMillis())
+            .put("accountScope", NovaStore.accountScope)
+    }
+
+    private fun detectRepairSignals(stage: String, detail: String): List<NovaRepairPlanner.Signal> {
+        val s = stage.lowercase()
+        val d = detail.lowercase()
+        val signals = mutableListOf<NovaRepairPlanner.Signal>()
+        // Integrity/signing risks: never auto-repair.
+        if (s.contains("integrity") || d.contains("integrity mismatch") || d.contains("signature") || d.contains("lineage") || d.contains("tamper")) {
+            signals.add(NovaRepairPlanner.Signal("integrity-risk", detail = detail, integrityRisk = true))
+        }
+        when {
+            s.contains("store-unrepairable") || d.contains("could not repair it myself") || d.contains("store file was damaged") ->
+                signals.add(NovaRepairPlanner.Signal("store-corrupt", detail = detail, repairable = true))
+            s.contains("settings-lost") || s.contains("settings") && d.contains("settings key") ->
+                signals.add(NovaRepairPlanner.Signal("settings-lost", detail = detail, repairable = true))
+            s.contains("manifest") && d.contains("drift") && !d.contains("mismatch") ->
+                signals.add(NovaRepairPlanner.Signal("manifest-drift-healthy", detail = detail, repairable = true))
+            s.contains("source") && (d.contains("missing") || d.contains("not found")) ->
+                signals.add(NovaRepairPlanner.Signal("source-missing", detail = detail, repairable = true))
+            s.contains("source") && d.contains("stale") ->
+                signals.add(NovaRepairPlanner.Signal("source-stale", detail = detail, repairable = true))
+            s.contains("build") && (d.contains("failed") || d.contains("compile") || d.contains("error")) ->
+                signals.add(NovaRepairPlanner.Signal("build-failed", detail = detail, repairable = true))
+            s.contains("test") && (d.contains("failed") || d.contains("failure")) ->
+                signals.add(NovaRepairPlanner.Signal("tests-failed", detail = detail, repairable = true))
+        }
+        // Also look at live store/manifest state for automatic detection.
+        try {
+            val f = NovaStore.currentFile()
+            if (f != null && f.exists()) {
+                val raw = runCatching { f.readText(Charsets.UTF_8) }.getOrNull()
+                if (raw != null && raw.isNotBlank()) {
+                    try { org.json.JSONObject(raw) } catch (_: Exception) {
+                        if (signals.none { it.id == "store-corrupt" }) signals.add(NovaRepairPlanner.Signal("store-corrupt", detail = "store JSON unreadable", repairable = true))
+                    }
+                } else if (raw == null) {
+                    if (signals.none { it.id == "store-corrupt" }) signals.add(NovaRepairPlanner.Signal("store-corrupt", detail = "store unreadable", repairable = true))
+                }
+            }
+        } catch (_: Exception) {}
+        return signals
+    }
+
+    private fun sendDiagnosticToPowers(stage: String, detail: String, signals: List<NovaRepairPlanner.Signal>) {
+        try {
+            val mode = try { NovaGate.autoRepairMode() } catch (_: Exception) { "ask" }
+            if (mode != "free") {
+                journal("auto-repair", "Diagnostic not sent to Powers (standing approval not free). [$stage]")
+                return
+            }
+            val evidence = diagnosticEvidence(stage, detail)
+            // Mark as standing-approved auto-repair request; Powers must still verify/workshop gates.
+            val payload = org.json.JSONObject()
+                .put("type", "phone_autorepair")
+                .put("approved", true)
+                .put("standingApproval", "autoRepair=free")
+                .put("diagnostic", evidence)
+            val ok = try { NovaLink.sendAuthedEnvelope(payload) } catch (e: Exception) { false }
+            journal("auto-repair", if (ok) "Diagnostic evidence sent to Powers for isolated repair. [$stage]" else "Diagnostic evidence queued for reconnect and will be sent on authenticated link recovery. [$stage]")
+        } catch (e: Exception) {
+            notePassFailure("auto-repair-handoff", e)
+        }
+    }
+
+    /**
+     * Executes an already-approved (standing) smallest safe repair.
+     * Snapshot first. Verify after. Roll back automatically on any failure.
+     * Never fabricates source markers and never bypasses integrity checks.
+     */
+    private fun executeApprovedAutoRepair(plan: NovaRepairPlanner.Plan, stage: String, detail: String) {
+        val target = NovaStore.currentFile() ?: run {
+            journal("auto-repair", "Auto-repair aborted: no store file.")
+            return
+        }
+        val dir = target.parentFile ?: run {
+            journal("auto-repair", "Auto-repair aborted: no store dir.")
+            return
+        }
+        val heal = File(dir, HEAL_DIR)
+        val snaps = File(dir, "snapshots")
+        snaps.mkdirs(); heal.mkdirs()
+
+        // Snapshot first (verified checksum registered). Never fabricate.
+        val snapFile = File(snaps, "auto-repair-${System.currentTimeMillis()}.json")
+        try {
+            if (target.exists()) {
+                val bytes = target.readBytes()
+                // Only snapshot parseable state; refuse to snapshot corrupt bytes as "good".
+                org.json.JSONObject(String(bytes, Charsets.UTF_8))
+                snapFile.writeBytes(bytes)
+                NovaRecovery.registerSnapshotChecksums(heal, snaps)
+                if (!NovaRecovery.snapshotVerifies(heal, snapFile)) {
+                    throw IllegalStateException("Snapshot checksum verification failed")
+                }
+            } else {
+                throw IllegalStateException("Store file missing; no verified snapshot possible")
+            }
+        } catch (e: Exception) {
+            journal("auto-repair", "Auto-repair aborted (snapshot failed): ${e.message}")
+            try { if (snapFile.exists()) snapFile.delete() } catch (_: Exception) {}
+            return
+        }
+        journal("auto-repair", "Auto-repair starting (standing approval): ${plan.action} for [$stage] snapshot=${snapFile.name}")
+
+        fun rollback(reason: String) {
+            try {
+                if (!NovaRecovery.snapshotVerifies(heal, snapFile)) throw IllegalStateException("Rollback snapshot failed verification")
+                val parsed = parseJson(readTextSafe(snapFile)) ?: throw IllegalStateException("Rollback snapshot unreadable")
+                NovaStore.installMigratedState(parsed)
+                NovaStore.saveNow()
+                    run {
+                        val partition = dir
+                        val h = File(partition, HEAL_DIR)
+                        NovaRecovery.writeManifest(h, NovaRecovery.buildManifest(partition, coveredRelPaths(partition)))
+                        NovaRecovery.registerSnapshotChecksums(h, File(partition, "snapshots"))
+                    }
+                journal("auto-repair", "Auto-repair rolled back after failure (${plan.action}): $reason")
+            } catch (e: Exception) {
+                journal("auto-repair", "Auto-repair FAILED and rollback failed (${plan.action}): $reason / ${e.message}")
+            }
+        }
+
+        var error: String? = null
+        try {
+            when (plan.action) {
+                NovaRepairPlanner.Action.RESTORE_STORE_FROM_VERIFIED_BACKUP,
+                NovaRepairPlanner.Action.RESTORE_SETTINGS_FROM_VERIFIED_BACKUP -> {
+                    // Smallest verified repair: restore from newest verified good snapshot (not the one we just took).
+                    val good = newestGoodSnapshot(dir) ?: throw IllegalStateException("No verified good snapshot to restore")
+                    if (good.first.name == snapFile.name) throw IllegalStateException("Only pre-repair snapshot exists; refusing unsafe restore")
+                    NovaStore.installMigratedState(good.second)
+                    NovaStore.saveNow()
+                    // verify
+                    val cur = NovaStore.currentFile() ?: throw IllegalStateException("Restored store missing")
+                    org.json.JSONObject(cur.readText(Charsets.UTF_8))
+                    run {
+                        val partition = dir
+                        val h = File(partition, HEAL_DIR)
+                        NovaRecovery.writeManifest(h, NovaRecovery.buildManifest(partition, coveredRelPaths(partition)))
+                        NovaRecovery.registerSnapshotChecksums(h, File(partition, "snapshots"))
+                    }
+                }
+                NovaRepairPlanner.Action.REBASELINE_MANIFEST -> {
+                    // Only rebaseline when current store parses and snapshot verified; never fabricate.
+                    val cur = NovaStore.currentFile() ?: throw IllegalStateException("No store file")
+                    org.json.JSONObject(cur.readText(Charsets.UTF_8))
+                    run {
+                        val partition = dir
+                        val h = File(partition, HEAL_DIR)
+                        NovaRecovery.writeManifest(h, NovaRecovery.buildManifest(partition, coveredRelPaths(partition)))
+                        NovaRecovery.registerSnapshotChecksums(h, File(partition, "snapshots"))
+                    }
+                    val mf = File(heal, NovaRecovery.MANIFEST_FILE)
+                    if (!mf.exists()) throw IllegalStateException("Manifest rebaseline failed")
+                }
+                NovaRepairPlanner.Action.REEXTRACT_SOURCE -> {
+                    // Not auto-selected (needs verified signed bundle context). Never fabricate.
+                    throw IllegalStateException("Source auto-repair not available without verified signed bundle context")
+                }
+                NovaRepairPlanner.Action.REPORT_ONLY, NovaRepairPlanner.Action.NONE -> {
+                    throw IllegalStateException("No-op plan")
+                }
+            }
+        } catch (e: Exception) {
+            error = e.message ?: e.javaClass.simpleName
+        }
+
+        if (error != null) {
+            rollback(error ?: "unknown")
+            return
+        }
+
+        // Post-repair verification
+        try {
+            val cur = NovaStore.currentFile() ?: throw IllegalStateException("Store missing after repair")
+            org.json.JSONObject(cur.readText(Charsets.UTF_8))
+        } catch (e: Exception) {
+            rollback("Post-repair verification failed: ${e.message}")
+            return
+        }
+        journal("auto-repair", "Auto-repair completed (${plan.action}) for [$stage]")
     }
 
     // ---------------- store ----------------
